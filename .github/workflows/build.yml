@@ -42,9 +42,16 @@ jobs:
           echo "CALM_KEYSTORE_PASSWORD=${ANDROID_SIGNING%%:*}" >> "$GITHUB_ENV"
 
       - name: Build APK
-        run: flutter build apk --release --target-platform android-arm64 --build-number ${{ github.run_number }}
+        run: flutter build apk --release --target-platform android-arm64 --build-number ${{ github.run_number }} --dart-define=APP_BUILD=${{ github.run_number }}
 
       - run: cp build/app/outputs/flutter-apk/app-release.apk CalmTasks.apk
+
+      # The app reads this to offer in-app updates (repo must stay public).
+      - name: version.json
+        run: |
+          printf '{"build": %s, "commit": "%s", "apk": "https://github.com/%s/releases/download/latest/CalmTasks.apk"}\n' \
+            "${{ github.run_number }}" "$(git rev-parse --short HEAD)" "${{ github.repository }}" > version.json
+          cat version.json
 
       - uses: actions/upload-artifact@v5
         with:
@@ -58,5 +65,7 @@ jobs:
         run: |
           gh release view latest >/dev/null 2>&1 || \
             gh release create latest --title "Latest build" --notes "Newest build from main."
+          # APK first, so version.json never points at an older file.
           gh release upload latest CalmTasks.apk --clobber
+          gh release upload latest version.json --clobber
           gh release edit latest --notes "Build ${{ github.run_number }} from $(git rev-parse --short HEAD)."

@@ -4,29 +4,40 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/task_store.dart';
+import 'platform/app_updater.dart';
 import 'platform/home_widget_bridge.dart';
 import 'ui/home/home_screen.dart';
 import 'ui/lists/lists_screen.dart';
 import 'ui/store_scope.dart';
 import 'ui/theme.dart';
+import 'ui/update_scope.dart';
 import 'ui/widgets/quick_add_sheet.dart';
 
 class CalmTasksApp extends StatelessWidget {
-  const CalmTasksApp({super.key, required this.store, required this.widgets});
+  const CalmTasksApp({
+    super.key,
+    required this.store,
+    required this.widgets,
+    required this.updater,
+  });
 
   final TaskStore store;
   final HomeWidgetBridge widgets;
+  final AppUpdater updater;
 
   @override
   Widget build(BuildContext context) {
     return StoreScope(
       store: store,
-      child: MaterialApp(
-        title: 'Calm Tasks',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        home: RootShell(widgets: widgets),
+      child: UpdateScope(
+        updater: updater,
+        child: MaterialApp(
+          title: 'Calm Tasks',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
+          home: RootShell(widgets: widgets, updater: updater),
+        ),
       ),
     );
   }
@@ -34,9 +45,10 @@ class CalmTasksApp extends StatelessWidget {
 
 /// Bottom bar (Today, Lists) with the add button in the middle.
 class RootShell extends StatefulWidget {
-  const RootShell({super.key, required this.widgets});
+  const RootShell({super.key, required this.widgets, required this.updater});
 
   final HomeWidgetBridge widgets;
+  final AppUpdater updater;
 
   @override
   State<RootShell> createState() => _RootShellState();
@@ -69,6 +81,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     // The widget may have ticked tasks off while we were away.
     if (state == AppLifecycleState.resumed) {
       StoreScope.read(context).load();
+      widget.updater.check();
     }
   }
 
@@ -173,21 +186,27 @@ class _Tab extends StatelessWidget {
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
-                  color: selected ? scheme.primaryContainer : Colors.transparent,
+                  color: selected
+                      ? scheme.primaryContainer
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Icon(selected ? activeIcon : icon, color: color),
               ),
               const SizedBox(height: 4),
-              Text(label,
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: color,
-                      fontWeight:
-                          selected ? FontWeight.w600 : FontWeight.w500)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: color,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
             ],
           ),
         ),

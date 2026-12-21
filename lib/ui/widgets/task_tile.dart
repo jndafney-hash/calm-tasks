@@ -38,43 +38,50 @@ class TaskTile extends StatelessWidget {
           ? null
           : formatMinutes(task.dueMinutes!, use24h: use24h);
       final isToday = daysBetween(now, task.due!) == 0;
-      when = [
-        if (showDate && !isToday) day,
-        ?time,
-      ].join(' · ');
+      when = [if (showDate && !isToday) day, ?time].join(' · ');
       if (when.isEmpty) when = null;
     }
     final meta = <Widget>[
       if (list != null)
-        _Meta(
-          leading: ListDot(Color(list.color), size: 7),
-          label: list.name,
-        ),
+        _Meta(leading: ListDot(Color(list.color), size: 7), label: list.name),
       if (total > 0)
         _Meta(
-          leading: Icon(Icons.subdirectory_arrow_right_rounded,
-              size: 14, color: scheme.onSurfaceVariant),
+          leading: Icon(
+            Icons.subdirectory_arrow_right_rounded,
+            size: 14,
+            color: scheme.onSurfaceVariant,
+          ),
           label: '$done/$total',
         ),
       if (task.note.trim().isNotEmpty)
-        Icon(Icons.sticky_note_2_outlined,
-            size: 14,
-            color: scheme.onSurfaceVariant,
-            semanticLabel: 'Has a note'),
+        Icon(
+          Icons.sticky_note_2_outlined,
+          size: 14,
+          color: scheme.onSurfaceVariant,
+          semanticLabel: 'Has a note',
+        ),
       if (when != null)
-        Text(when,
-            style: text.bodySmall?.copyWith(
-                color: overdue ? Calm.overdue : scheme.primary,
-                fontWeight: FontWeight.w600)),
+        Text(
+          when,
+          style: text.bodySmall?.copyWith(
+            color: overdue ? Calm.overdue : scheme.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       if (priorityColor(task.priority.index, scheme) case final c?)
-        Icon(Icons.flag_rounded,
-            size: 14, color: c, semanticLabel: '${task.priority.name} priority'),
+        Icon(
+          Icons.flag_rounded,
+          size: 14,
+          color: c,
+          semanticLabel: '${task.priority.name} priority',
+        ),
     ];
 
     final card = Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.of(context).push(TaskDetailScreen.route(task.id)),
+        onTap: () =>
+            Navigator.of(context).push(TaskDetailScreen.route(task.id)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 14, 4),
           child: Row(
@@ -156,12 +163,19 @@ Future<void> deleteWithUndo(BuildContext context, int taskId) async {
   if (gone.isEmpty) return;
   messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(gone.length > 1
-          ? 'Deleted “${gone.first.title}” and ${gone.length - 1} subtask${gone.length > 2 ? 's' : ''}'
-          : 'Deleted “${gone.first.title}”'),
-      action: SnackBarAction(label: 'Undo', onPressed: () => store.restore(gone)),
-    ));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          gone.length > 1
+              ? 'Deleted “${gone.first.title}” and ${gone.length - 1} subtask${gone.length > 2 ? 's' : ''}'
+              : 'Deleted “${gone.first.title}”',
+        ),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => store.restore(gone),
+        ),
+      ),
+    );
 }
 
 class _Meta extends StatelessWidget {
@@ -172,20 +186,25 @@ class _Meta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          leading,
-          const SizedBox(width: 5),
-          Text(label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      leading,
+      const SizedBox(width: 5),
+      Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+    ],
+  );
 }
 
 class _SwipeBg extends StatelessWidget {
-  const _SwipeBg(
-      {required this.color, required this.icon, required this.alignment});
+  const _SwipeBg({
+    required this.color,
+    required this.icon,
+    required this.alignment,
+  });
 
   final Color color;
   final IconData icon;
@@ -193,10 +212,12 @@ class _SwipeBg extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-            color: color, borderRadius: BorderRadius.circular(18)),
-        alignment: alignment,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
-        child: Icon(icon, color: Colors.white),
-      );
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(18),
+    ),
+    alignment: alignment,
+    padding: const EdgeInsets.symmetric(horizontal: 22),
+    child: Icon(icon, color: Colors.white),
+  );
 }

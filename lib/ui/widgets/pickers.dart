@@ -28,17 +28,18 @@ Future<ListChoice?> pickList(BuildContext context, {int? current}) {
     builder: (context) {
       final scheme = Theme.of(context).colorScheme;
       Widget row(String name, Color color, int depth, int? id) => ListTile(
-            contentPadding: EdgeInsets.only(left: 24.0 + depth * 22, right: 24),
-            leading: ListDot(color, size: 12),
-            title: Text(name),
-            trailing: current == id
-                ? Icon(Icons.check_rounded, color: scheme.primary)
-                : null,
-            onTap: () => Navigator.pop(context, ListChoice(id)),
-          );
+        contentPadding: EdgeInsets.only(left: 24.0 + depth * 22, right: 24),
+        leading: ListDot(color, size: 12),
+        title: Text(name),
+        trailing: current == id
+            ? Icon(Icons.check_rounded, color: scheme.primary)
+            : null,
+        onTap: () => Navigator.pop(context, ListChoice(id)),
+      );
       return ConstrainedBox(
         constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.7),
+          maxHeight: MediaQuery.of(context).size.height * 0.7,
+        ),
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.only(bottom: 24),
@@ -55,8 +56,11 @@ Future<ListChoice?> pickList(BuildContext context, {int? current}) {
 }
 
 /// Bottom sheet: quick dates, a calendar, and an optional time.
-Future<DueChoice?> pickDue(BuildContext context,
-    {DateTime? due, int? minutes}) {
+Future<DueChoice?> pickDue(
+  BuildContext context, {
+  DateTime? due,
+  int? minutes,
+}) {
   final now = StoreScope.read(context).now;
   final today = dayOf(now);
   return showModalBottomSheet<DueChoice>(
@@ -89,7 +93,8 @@ class _DueSheetState extends State<_DueSheet> {
     return d;
   }
 
-  void _done() => Navigator.pop(context, DueChoice(_due, _due == null ? null : _minutes));
+  void _done() =>
+      Navigator.pop(context, DueChoice(_due, _due == null ? null : _minutes));
 
   Future<void> _calendar() async {
     final picked = await showDatePicker(
@@ -123,10 +128,13 @@ class _DueSheetState extends State<_DueSheet> {
     final options = <(String, IconData, DateTime?)>[
       ('Today', Icons.wb_sunny_outlined, t),
       ('Tomorrow', Icons.wb_twilight_rounded, t.add(const Duration(days: 1))),
-      ('This weekend', Icons.weekend_outlined,
-          t.weekday == DateTime.saturday || t.weekday == DateTime.sunday
-              ? t
-              : _next(DateTime.saturday)),
+      (
+        'This weekend',
+        Icons.weekend_outlined,
+        t.weekday == DateTime.saturday || t.weekday == DateTime.sunday
+            ? t
+            : _next(DateTime.saturday),
+      ),
       ('Next week', Icons.next_week_outlined, _next(DateTime.monday)),
       ('Someday', Icons.all_inclusive_rounded, null),
     ];
@@ -144,18 +152,21 @@ class _DueSheetState extends State<_DueSheet> {
               children: [
                 for (final (label, icon, date) in options)
                   ChoiceChip(
-                    avatar: Icon(icon,
-                        size: 18,
-                        color: _same(_due, date)
-                            ? scheme.onPrimary
-                            : scheme.primary),
+                    avatar: Icon(
+                      icon,
+                      size: 18,
+                      color: _same(_due, date)
+                          ? scheme.onPrimary
+                          : scheme.primary,
+                    ),
                     label: Text(label),
                     selected: _same(_due, date),
                     labelStyle: TextStyle(
-                        color: _same(_due, date)
-                            ? scheme.onPrimary
-                            : scheme.onSurface,
-                        fontWeight: FontWeight.w600),
+                      color: _same(_due, date)
+                          ? scheme.onPrimary
+                          : scheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
                     onSelected: (_) => setState(() => _due = date),
                   ),
               ],
@@ -165,22 +176,29 @@ class _DueSheetState extends State<_DueSheet> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: Icon(Icons.calendar_month_outlined,
-                        color: scheme.primary),
+                    leading: Icon(
+                      Icons.calendar_month_outlined,
+                      color: scheme.primary,
+                    ),
                     title: const Text('Pick a date'),
                     subtitle: _due == null
                         ? null
                         : Text(
-                            '${weekdayName(_due!)}, ${monthName(_due!)} ${_due!.day}'),
+                            '${weekdayName(_due!)}, ${monthName(_due!)} ${_due!.day}',
+                          ),
                     onTap: _calendar,
                   ),
                   const Divider(indent: 16, endIndent: 16),
                   ListTile(
-                    leading:
-                        Icon(Icons.schedule_rounded, color: scheme.primary),
-                    title: Text(_minutes == null || _due == null
-                        ? 'Add a time'
-                        : formatMinutes(_minutes!, use24h: use24h)),
+                    leading: Icon(
+                      Icons.schedule_rounded,
+                      color: scheme.primary,
+                    ),
+                    title: Text(
+                      _minutes == null || _due == null
+                          ? 'Add a time'
+                          : formatMinutes(_minutes!, use24h: use24h),
+                    ),
                     trailing: _minutes == null || _due == null
                         ? null
                         : IconButton(
@@ -196,12 +214,16 @@ class _DueSheetState extends State<_DueSheet> {
             const SizedBox(height: 16),
             FilledButton(
               style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16))),
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
               onPressed: _done,
-              child: const Text('Done',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+              child: const Text(
+                'Done',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+              ),
             ),
           ],
         ),
@@ -253,9 +275,9 @@ class _SheetTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-        child: Text(text, style: Theme.of(context).textTheme.titleLarge),
-      );
+    padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+    child: Text(text, style: Theme.of(context).textTheme.titleLarge),
+  );
 }
 
 /// A rounded "pill" button used for task properties.
@@ -294,9 +316,14 @@ class PropertyPill extends StatelessWidget {
               children: [
                 Icon(icon, size: 17, color: fg),
                 const SizedBox(width: 6),
-                Text(label,
-                    style: TextStyle(
-                        color: fg, fontWeight: FontWeight.w600, fontSize: 13)),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
                 if (onClear != null)
                   IconButton(
                     tooltip: 'Clear',

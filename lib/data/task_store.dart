@@ -10,7 +10,7 @@ import 'task_repository.dart';
 /// and written through to the repository. Widgets listen to it.
 class TaskStore extends ChangeNotifier {
   TaskStore(this._repo, {this.onChanged, DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? DateTime.now;
 
   final TaskRepository _repo;
   final DateTime Function() _clock;
@@ -59,8 +59,9 @@ class TaskStore extends ChangeNotifier {
     String note = '',
   }) async {
     final parent = parentId == null ? null : _index.task(parentId);
-    final siblings =
-        parentId == null ? _index.roots : _index.childrenOf(parentId);
+    final siblings = parentId == null
+        ? _index.roots
+        : _index.childrenOf(parentId);
     final draft = TaskItem(
       id: 0,
       title: title.trim(),
@@ -125,8 +126,10 @@ class TaskStore extends ChangeNotifier {
     final gone = [t, ..._index.descendantsOf(id)];
     final ids = gone.map((x) => x.id).toSet();
     await _repo.deleteTasks(ids);
-    _rebuild(_index.lists,
-        _index.tasks.where((x) => !ids.contains(x.id)).toList());
+    _rebuild(
+      _index.lists,
+      _index.tasks.where((x) => !ids.contains(x.id)).toList(),
+    );
     await _saved();
     return gone;
   }
@@ -147,8 +150,7 @@ class TaskStore extends ChangeNotifier {
       name: name.trim(),
       color: color ?? listColors[_index.lists.length % listColors.length],
       parentId: parentId,
-      sortOrder:
-          _nextSort(_index.subLists(parentId).map((l) => l.sortOrder)),
+      sortOrder: _nextSort(_index.subLists(parentId).map((l) => l.sortOrder)),
     );
     final saved = await _repo.insertList(draft);
     _rebuild([..._index.lists, saved], _index.tasks);
@@ -163,8 +165,9 @@ class TaskStore extends ChangeNotifier {
       return false;
     }
     await _repo.updateList(list);
-    _rebuild([for (final l in _index.lists) l.id == list.id ? list : l],
-        _index.tasks);
+    _rebuild([
+      for (final l in _index.lists) l.id == list.id ? list : l,
+    ], _index.tasks);
     await _saved();
     return true;
   }
@@ -191,13 +194,17 @@ class TaskStore extends ChangeNotifier {
   Future<void> _seed() async {
     final today = dayOf(now);
     final personal = await _repo.insertList(
-        const TaskList(id: 0, name: 'Personal', color: 0xFF7FA7CF));
-    final home = await _repo.insertList(TaskList(
-        id: 0, name: 'Home', color: 0xFF8FC1D4, parentId: personal.id));
-    final work = await _repo.insertList(const TaskList(
-        id: 0, name: 'Work', color: 0xFF2F5F8F, sortOrder: 1));
-    await _repo.insertList(const TaskList(
-        id: 0, name: 'Errands', color: 0xFF5FB3B3, sortOrder: 2));
+      const TaskList(id: 0, name: 'Personal', color: 0xFF7FA7CF),
+    );
+    final home = await _repo.insertList(
+      TaskList(id: 0, name: 'Home', color: 0xFF8FC1D4, parentId: personal.id),
+    );
+    final work = await _repo.insertList(
+      const TaskList(id: 0, name: 'Work', color: 0xFF2F5F8F, sortOrder: 1),
+    );
+    await _repo.insertList(
+      const TaskList(id: 0, name: 'Errands', color: 0xFF5FB3B3, sortOrder: 2),
+    );
 
     final welcome = (await _repo.insertTasks([
       TaskItem(
@@ -206,56 +213,61 @@ class TaskStore extends ChangeNotifier {
         listId: personal.id,
         due: today,
         createdAt: now,
-        note: 'Tap a task to open it. Every task can have notes like this '
+        note:
+            'Tap a task to open it. Every task can have notes like this '
             'one, and subtasks — which can have subtasks of their own.\n\n'
             'Lists can have sub-lists too: see Personal › Home.',
       ),
-    ]))
-        .single;
+    ])).single;
     final widget = (await _repo.insertTasks([
       TaskItem(
-          id: 0,
-          title: 'Add the widget to your home screen',
-          listId: personal.id,
-          parentId: welcome.id,
-          createdAt: now,
-          sortOrder: 2),
-    ]))
-        .single;
+        id: 0,
+        title: 'Add the widget to your home screen',
+        listId: personal.id,
+        parentId: welcome.id,
+        createdAt: now,
+        sortOrder: 2,
+      ),
+    ])).single;
     await _repo.insertTasks([
       TaskItem(
-          id: 0,
-          title: 'Tick off a task',
-          listId: personal.id,
-          parentId: welcome.id,
-          createdAt: now),
+        id: 0,
+        title: 'Tick off a task',
+        listId: personal.id,
+        parentId: welcome.id,
+        createdAt: now,
+      ),
       TaskItem(
-          id: 0,
-          title: 'Swipe a task left to delete it',
-          listId: personal.id,
-          parentId: welcome.id,
-          createdAt: now,
-          sortOrder: 1),
+        id: 0,
+        title: 'Swipe a task left to delete it',
+        listId: personal.id,
+        parentId: welcome.id,
+        createdAt: now,
+        sortOrder: 1,
+      ),
       TaskItem(
-          id: 0,
-          title: 'Long-press the home screen, then Widgets',
-          listId: personal.id,
-          parentId: widget.id,
-          createdAt: now),
+        id: 0,
+        title: 'Long-press the home screen, then Widgets',
+        listId: personal.id,
+        parentId: widget.id,
+        createdAt: now,
+      ),
       TaskItem(
-          id: 0,
-          title: 'Water the plants',
-          listId: home.id,
-          due: today,
-          dueMinutes: 18 * 60,
-          createdAt: now),
+        id: 0,
+        title: 'Water the plants',
+        listId: home.id,
+        due: today,
+        dueMinutes: 18 * 60,
+        createdAt: now,
+      ),
       TaskItem(
-          id: 0,
-          title: 'Plan next week',
-          listId: work.id,
-          due: today.add(const Duration(days: 1)),
-          priority: Priority.medium,
-          createdAt: now),
+        id: 0,
+        title: 'Plan next week',
+        listId: work.id,
+        due: today.add(const Duration(days: 1)),
+        priority: Priority.medium,
+        createdAt: now,
+      ),
     ]);
   }
 }

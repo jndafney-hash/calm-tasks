@@ -74,7 +74,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final note = _note.text;
     if ((title.isEmpty || title == t.title) && note == t.note) return;
     _store.updateTask(
-        t.copyWith(title: title.isEmpty ? t.title : title, note: note));
+      t.copyWith(title: title.isEmpty ? t.title : title, note: note),
+    );
   }
 
   Future<void> _addSubtask() async {
@@ -97,8 +98,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       return Scaffold(
         appBar: AppBar(),
         body: Center(
-            child: Text('This task was deleted.',
-                style: TextStyle(color: scheme.onSurfaceVariant))),
+          child: Text(
+            'This task was deleted.',
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
+        ),
       );
     }
 
@@ -120,21 +124,25 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       appBar: AppBar(
         centerTitle: true,
         title: Text.rich(
-          TextSpan(children: [
-            if (path.isEmpty)
-              const TextSpan(text: 'Inbox')
-            else
-              for (final (i, l) in path.indexed) ...[
-                if (i > 0) const TextSpan(text: '  ›  '),
-                TextSpan(
-                  text: l.name,
-                  style: i == path.length - 1
-                      ? TextStyle(
-                          color: scheme.onSurface, fontWeight: FontWeight.w600)
-                      : null,
-                ),
-              ],
-          ]),
+          TextSpan(
+            children: [
+              if (path.isEmpty)
+                const TextSpan(text: 'Inbox')
+              else
+                for (final (i, l) in path.indexed) ...[
+                  if (i > 0) const TextSpan(text: '  ›  '),
+                  TextSpan(
+                    text: l.name,
+                    style: i == path.length - 1
+                        ? TextStyle(
+                            color: scheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                          )
+                        : null,
+                  ),
+                ],
+            ],
+          ),
           style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           overflow: TextOverflow.ellipsis,
         ),
@@ -172,21 +180,29 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               child: Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text('Part of ',
-                      style: text.bodySmall
-                          ?.copyWith(color: scheme.onSurfaceVariant)),
+                  Text(
+                    'Part of ',
+                    style: text.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
                   for (final a in ancestors) ...[
                     TextButton(
                       style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 6)),
-                      onPressed: () => Navigator.of(context)
-                          .push(TaskDetailScreen.route(a.id)),
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                      onPressed: () =>
+                          Navigator.of(context)
+                              .push(TaskDetailScreen.route(a.id)),
                       child: Text(a.title, overflow: TextOverflow.ellipsis),
                     ),
                     if (a != ancestors.last)
-                      Icon(Icons.chevron_right_rounded,
-                          size: 16, color: scheme.onSurfaceVariant),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: scheme.onSurfaceVariant,
+                      ),
                   ],
                 ],
               ),
@@ -195,9 +211,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CheckCircle(
-                  done: task.isDone,
-                  size: 28,
-                  onTap: () => store.toggleDone(task.id)),
+                done: task.isDone,
+                size: 28,
+                onTap: () => store.toggleDone(task.id),
+              ),
               const SizedBox(width: 4),
               Expanded(
                 child: Padding(
@@ -210,8 +227,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     onEditingComplete: _flush,
                     style: text.headlineMedium?.copyWith(
                       height: 1.2,
-                      decoration:
-                          task.isDone ? TextDecoration.lineThrough : null,
+                      decoration: task.isDone
+                          ? TextDecoration.lineThrough
+                          : null,
                       color: task.isDone ? scheme.onSurfaceVariant : null,
                     ),
                     decoration: const InputDecoration(hintText: 'Task name'),
@@ -231,11 +249,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   icon: Icons.calendar_today_rounded,
                   label: dueLabel,
                   onTap: () async {
-                    final c = await pickDue(context,
-                        due: task.due, minutes: task.dueMinutes);
+                    final c = await pickDue(
+                      context,
+                      due: task.due,
+                      minutes: task.dueMinutes,
+                    );
                     if (c != null) {
                       await store.updateTask(
-                          task.copyWith(due: c.due, dueMinutes: c.minutes));
+                        task.copyWith(due: c.due, dueMinutes: c.minutes),
+                      );
                     }
                   },
                 ),
@@ -283,9 +305,12 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         Text('Subtasks', style: text.titleMedium),
                         const Spacer(),
                         if (total > 0)
-                          Text('$done of $total',
-                              style: text.bodySmall
-                                  ?.copyWith(color: scheme.onSurfaceVariant)),
+                          Text(
+                            '$done of $total',
+                            style: text.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -325,8 +350,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           decoration: InputDecoration(
                             hintText: 'Add subtask',
                             hintStyle: TextStyle(
-                                color: scheme.primary,
-                                fontWeight: FontWeight.w600),
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -356,8 +382,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     decoration: InputDecoration(
                       hintText: 'Add details, links, ideas…',
                       hintStyle: TextStyle(
-                          color:
-                              scheme.onSurfaceVariant.withValues(alpha: 0.7)),
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                      ),
                     ),
                   ),
                 ],
@@ -396,7 +422,9 @@ class _SubtaskRow extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 16),
         decoration: BoxDecoration(
-            color: Calm.overdue, borderRadius: BorderRadius.circular(12)),
+          color: Calm.overdue,
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
       ),
       onDismissed: (_) => deleteWithUndo(context, task.id),
@@ -422,8 +450,7 @@ class _SubtaskRow extends StatelessWidget {
                     color: task.isDone
                         ? scheme.onSurfaceVariant.withValues(alpha: 0.7)
                         : scheme.onSurface,
-                    decoration:
-                        task.isDone ? TextDecoration.lineThrough : null,
+                    decoration: task.isDone ? TextDecoration.lineThrough : null,
                     decorationColor: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -432,18 +459,28 @@ class _SubtaskRow extends StatelessWidget {
             if (hasNote)
               Padding(
                 padding: const EdgeInsets.only(left: 6),
-                child: Icon(Icons.sticky_note_2_outlined,
-                    size: 15, color: scheme.onSurfaceVariant),
+                child: Icon(
+                  Icons.sticky_note_2_outlined,
+                  size: 15,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             if (total > 0)
               Padding(
                 padding: const EdgeInsets.only(left: 8),
-                child: Text('$done/$total',
-                    style: TextStyle(
-                        fontSize: 12, color: scheme.onSurfaceVariant)),
+                child: Text(
+                  '$done/$total',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ),
-            Icon(Icons.chevron_right_rounded,
-                size: 20, color: scheme.onSurfaceVariant.withValues(alpha: 0.6)),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+            ),
             const SizedBox(width: 6),
           ],
         ),

@@ -26,7 +26,8 @@ lib/
   data/        TaskRepository (+ MemoryTaskRepository for tests),
                SqliteTaskRepository, TaskStore (ChangeNotifier, all data
                in memory, writes through)
-  platform/    home_widget_bridge.dart: MethodChannel `calm_tasks/widget`
+  platform/    home_widget_bridge.dart (channel `calm_tasks/widget`),
+               app_updater.dart (channel `calm_tasks/update`)
   ui/          theme.dart (Calm colours), screens, widgets/
 android/app/src/main/kotlin/.../
   MainActivity.kt          channel: refresh, takeLaunchAction (quick_add)
@@ -55,8 +56,15 @@ android/app/src/main/kotlin/.../
 - Signing: CI reads the `ANDROID_SIGNING` secret (`password:base64 PKCS12`,
   alias `calmtasks`). Never commit a keystore. Without the secret, builds use
   a throwaway key and can't update an existing install.
-- CI (`.github/workflows/build.yml`) analyzes, tests, builds the APK and
-  puts it on the `latest` release (main only).
+- CI (`.github/workflows/build.yml`) analyzes, tests, builds the APK with
+  `--dart-define=APP_BUILD=<run number>` and puts it plus `version.json`
+  (`build`, `commit`, `apk`) on the `latest` release (main only).
+- In-app updates (`platform/app_updater.dart`, `core/update_info.dart`):
+  checks `version.json` at start / resume (≤ every 4 h) and from
+  Settings; downloads the APK to `cache/updates/` and MainActivity
+  (channel `calm_tasks/update`) opens the installer through a
+  FileProvider. **The repo must stay public** (no login on downloads).
+  Local builds (APP_BUILD 0) never offer updates.
 
 ## Roadmap
 

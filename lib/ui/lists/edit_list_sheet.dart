@@ -6,17 +6,18 @@ import '../store_scope.dart';
 import '../widgets/check_circle.dart';
 
 /// Create or edit a list: name, colour, and which list it sits inside.
-Future<void> showEditList(BuildContext context,
-        {TaskList? list, int? parentId}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => Padding(
-        padding:
-            EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-        child: _EditList(list: list, parentId: parentId ?? list?.parentId),
-      ),
-    );
+Future<void> showEditList(
+  BuildContext context, {
+  TaskList? list,
+  int? parentId,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  builder: (_) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+    child: _EditList(list: list, parentId: parentId ?? list?.parentId),
+  ),
+);
 
 class _EditList extends StatefulWidget {
   const _EditList({this.list, this.parentId});
@@ -47,8 +48,9 @@ class _EditListState extends State<_EditList> {
     if (l == null) {
       await store.addList(name, color: _color, parentId: _parent);
     } else {
-      await store
-          .updateList(l.copyWith(name: name, color: _color, parentId: _parent));
+      await store.updateList(
+        l.copyWith(name: name, color: _color, parentId: _parent),
+      );
     }
     if (mounted) Navigator.pop(context);
   }
@@ -74,8 +76,10 @@ class _EditListState extends State<_EditList> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.list == null ? 'New list' : 'Edit list',
-                style: text.titleLarge),
+            Text(
+              widget.list == null ? 'New list' : 'Edit list',
+              style: text.titleLarge,
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: _name,
@@ -88,11 +92,14 @@ class _EditListState extends State<_EditList> {
                 hintText: 'List name',
                 filled: true,
                 fillColor: scheme.surfaceContainerLowest,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none),
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
             const SizedBox(height: 18),
@@ -121,15 +128,15 @@ class _EditListState extends State<_EditList> {
                               color: Color(c),
                               shape: BoxShape.circle,
                               border: c == _color
-                                  ? Border.all(
-                                      color: scheme.surface, width: 3)
+                                  ? Border.all(color: scheme.surface, width: 3)
                                   : null,
                               boxShadow: c == _color
                                   ? [
                                       BoxShadow(
-                                          color: Color(c),
-                                          spreadRadius: 2,
-                                          blurRadius: 0)
+                                        color: Color(c),
+                                        spreadRadius: 2,
+                                        blurRadius: 0,
+                                      ),
                                     ]
                                   : null,
                             ),
@@ -150,15 +157,20 @@ class _EditListState extends State<_EditList> {
               decoration: InputDecoration(
                 filled: true,
                 fillColor: scheme.surfaceContainerLowest,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none),
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
               ),
               items: [
                 const DropdownMenuItem<int?>(
-                    value: null, child: Text('Nothing (top level)')),
+                  value: null,
+                  child: Text('Nothing (top level)'),
+                ),
                 for (final (l, d) in parents)
                   DropdownMenuItem<int?>(
                     value: l.id,
@@ -168,8 +180,8 @@ class _EditListState extends State<_EditList> {
                         ListDot(Color(l.color), size: 10),
                         const SizedBox(width: 10),
                         Flexible(
-                            child: Text(l.name,
-                                overflow: TextOverflow.ellipsis)),
+                          child: Text(l.name, overflow: TextOverflow.ellipsis),
+                        ),
                       ],
                     ),
                   ),
@@ -179,13 +191,19 @@ class _EditListState extends State<_EditList> {
             const SizedBox(height: 20),
             FilledButton(
               style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16))),
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
               onPressed: _name.text.trim().isEmpty ? null : _save,
-              child: Text(widget.list == null ? 'Create list' : 'Save',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 15)),
+              child: Text(
+                widget.list == null ? 'Create list' : 'Save',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
             ),
           ],
         ),

@@ -73,12 +73,12 @@ ThemeData buildTheme(Brightness brightness) {
   );
   final t = base.textTheme;
   TextStyle? head(TextStyle? s, double size, FontWeight w) => s?.copyWith(
-        fontFamily: display,
-        fontSize: size,
-        fontWeight: w,
-        letterSpacing: -0.2,
-        color: scheme.onSurface,
-      );
+    fontFamily: display,
+    fontSize: size,
+    fontWeight: w,
+    letterSpacing: -0.2,
+    color: scheme.onSurface,
+  );
 
   return base.copyWith(
     textTheme: t.copyWith(
@@ -88,11 +88,12 @@ ThemeData buildTheme(Brightness brightness) {
       titleLarge: head(t.titleLarge, 20, FontWeight.w700),
       titleMedium: head(t.titleMedium, 16, FontWeight.w700),
       titleSmall: t.titleSmall?.copyWith(
-          fontFamily: display,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
-          fontSize: 13,
-          color: scheme.onSurfaceVariant),
+        fontFamily: display,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.8,
+        fontSize: 13,
+        color: scheme.onSurfaceVariant,
+      ),
       bodyLarge: t.bodyLarge?.copyWith(fontSize: 15, height: 1.35),
       bodyMedium: t.bodyMedium?.copyWith(fontSize: 14, height: 1.45),
     ),
@@ -120,7 +121,8 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: scheme.surfaceContainerLowest,
@@ -128,10 +130,11 @@ ThemeData buildTheme(Brightness brightness) {
       side: BorderSide(color: scheme.outlineVariant),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       labelStyle: TextStyle(
-          fontFamily: 'Inter',
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
-          color: scheme.onSurface),
+        fontFamily: 'Inter',
+        fontWeight: FontWeight.w600,
+        fontSize: 13,
+        color: scheme.onSurface,
+      ),
       showCheckmark: false,
     ),
     inputDecorationTheme: const InputDecorationTheme(
@@ -141,8 +144,10 @@ ThemeData buildTheme(Brightness brightness) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: dark ? const Color(0xFF283B51) : Calm.deep,
-      contentTextStyle:
-          const TextStyle(fontFamily: 'Inter', color: Colors.white),
+      contentTextStyle: const TextStyle(
+        fontFamily: 'Inter',
+        color: Colors.white,
+      ),
       actionTextColor: dark ? const Color(0xFF8FB8E0) : const Color(0xFFBFD6EC),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
@@ -153,8 +158,8 @@ ThemeData buildTheme(Brightness brightness) {
 
 /// Colour for a priority flag (null = no flag).
 Color? priorityColor(int index, ColorScheme scheme) => switch (index) {
-      3 => Calm.amber,
-      2 => scheme.primary,
-      1 => scheme.outline,
-      _ => null,
-    };
+  3 => Calm.amber,
+  2 => scheme.primary,
+  1 => scheme.outline,
+  _ => null,
+};

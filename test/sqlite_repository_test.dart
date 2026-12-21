@@ -8,12 +8,16 @@ void main() {
 
   test('round-trips lists and tasks through SQLite', () async {
     final repo = await SqliteTaskRepository.open(
-        factory: databaseFactoryFfi, path: inMemoryDatabasePath);
+      factory: databaseFactoryFfi,
+      path: inMemoryDatabasePath,
+    );
     expect(repo.isNew, isTrue);
     final l = await repo.insertList(
-        const TaskList(id: 0, name: 'Home', color: 0xFF2F5F8F));
-    final sub = await repo
-        .insertList(TaskList(id: 0, name: 'Garden', color: 1, parentId: l.id));
+      const TaskList(id: 0, name: 'Home', color: 0xFF2F5F8F),
+    );
+    final sub = await repo.insertList(
+      TaskList(id: 0, name: 'Garden', color: 1, parentId: l.id),
+    );
     final created = DateTime.fromMillisecondsSinceEpoch(1766300000000);
     final [task] = await repo.insertTasks([
       TaskItem(

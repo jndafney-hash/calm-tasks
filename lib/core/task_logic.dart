@@ -10,12 +10,12 @@ enum Bucket { overdue, today, tomorrow, upcoming, someday }
 
 extension BucketLabel on Bucket {
   String get label => switch (this) {
-        Bucket.overdue => 'Overdue',
-        Bucket.today => 'Today',
-        Bucket.tomorrow => 'Tomorrow',
-        Bucket.upcoming => 'Upcoming',
-        Bucket.someday => 'Someday',
-      };
+    Bucket.overdue => 'Overdue',
+    Bucket.today => 'Today',
+    Bucket.tomorrow => 'Tomorrow',
+    Bucket.upcoming => 'Upcoming',
+    Bucket.someday => 'Someday',
+  };
 }
 
 Bucket bucketFor(TaskItem t, DateTime now) {
@@ -204,18 +204,21 @@ class TaskIndex {
 
   /// Open tasks due today or earlier (top level).
   int leftToday(DateTime now) => roots
-      .where((t) =>
-          !t.isDone && t.due != null && daysBetween(now, t.due!) <= 0)
+      .where((t) => !t.isDone && t.due != null && daysBetween(now, t.due!) <= 0)
       .length;
 
   /// Top-level tasks directly in [listId] (not sub-lists), sorted.
-  List<TaskItem> tasksInList(int? listId, DateTime now,
-      {bool showDone = false}) {
-    final out = roots
-        .where((t) => t.listId == listId)
-        .where((t) => showDone || visibleDone(t, now))
-        .toList()
-      ..sort(compareTasks);
+  List<TaskItem> tasksInList(
+    int? listId,
+    DateTime now, {
+    bool showDone = false,
+  }) {
+    final out =
+        roots
+            .where((t) => t.listId == listId)
+            .where((t) => showDone || visibleDone(t, now))
+            .toList()
+          ..sort(compareTasks);
     return out;
   }
 
@@ -223,12 +226,15 @@ class TaskIndex {
   List<TaskItem> search(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return const [];
-    final out = tasks
-        .where((t) =>
-            t.title.toLowerCase().contains(q) ||
-            t.note.toLowerCase().contains(q))
-        .toList()
-      ..sort(compareTasks);
+    final out =
+        tasks
+            .where(
+              (t) =>
+                  t.title.toLowerCase().contains(q) ||
+                  t.note.toLowerCase().contains(q),
+            )
+            .toList()
+          ..sort(compareTasks);
     return out;
   }
 }

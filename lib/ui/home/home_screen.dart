@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/dates.dart';
 import '../../core/task_logic.dart';
 import '../search/search_screen.dart';
+import '../settings/settings_screen.dart';
 import '../store_scope.dart';
 import '../widgets/check_circle.dart';
 import '../widgets/task_tile.dart';
+import '../widgets/update_card.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Someday.
@@ -46,10 +48,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(headerDate(now),
-                            style: text.labelMedium?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                                letterSpacing: 0.6)),
+                        Text(
+                          headerDate(now),
+                          style: text.labelMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
                         const SizedBox(height: 4),
                         Text(greeting(now), style: text.displaySmall),
                         const SizedBox(height: 4),
@@ -57,18 +62,32 @@ class _HomeScreenState extends State<HomeScreen> {
                           left == 0
                               ? 'Nothing left for today · enjoy it'
                               : '$left task${left == 1 ? '' : 's'} left today · take it easy',
-                          style: text.bodyLarge
-                              ?.copyWith(color: scheme.onSurfaceVariant),
+                          style: text.bodyLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
                   ),
                   IconButton.filledTonal(
+                    tooltip: 'Settings',
+                    style: IconButton.styleFrom(
+                      backgroundColor: scheme.surfaceContainerLowest,
+                      foregroundColor: scheme.primary,
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () =>
+                        Navigator.of(context).push(SettingsScreen.route()),
+                    icon: const Icon(Icons.settings_outlined),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
                     tooltip: 'Search',
                     style: IconButton.styleFrom(
-                        backgroundColor: scheme.surfaceContainerLowest,
-                        foregroundColor: scheme.primary,
-                        minimumSize: const Size(48, 48)),
+                      backgroundColor: scheme.surfaceContainerLowest,
+                      foregroundColor: scheme.primary,
+                      minimumSize: const Size(48, 48),
+                    ),
                     onPressed: () =>
                         Navigator.of(context).push(SearchScreen.route()),
                     icon: const Icon(Icons.search_rounded),
@@ -78,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
+        const SliverToBoxAdapter(child: UpdateCard()),
         if (topLists.isNotEmpty)
           SliverToBoxAdapter(
             child: SizedBox(
@@ -99,7 +119,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: Color(l.color),
                       selected: _filter == l.id,
                       onTap: () => setState(
-                          () => _filter = _filter == l.id ? null : l.id),
+                        () => _filter = _filter == l.id ? null : l.id,
+                      ),
                     ),
                   ],
                 ],
@@ -115,9 +136,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 bucket: bucket,
                 count: tasks.where((t) => !t.isDone).length,
                 collapsed: _collapsed.contains(bucket),
-                onTap: () => setState(() => _collapsed.contains(bucket)
-                    ? _collapsed.remove(bucket)
-                    : _collapsed.add(bucket)),
+                onTap: () => setState(
+                  () => _collapsed.contains(bucket)
+                      ? _collapsed.remove(bucket)
+                      : _collapsed.add(bucket),
+                ),
               ),
             ),
             if (!_collapsed.contains(bucket))
@@ -166,16 +189,21 @@ class _SectionHeader extends StatelessWidget {
             Text(bucket.label.toUpperCase(), style: text.titleSmall),
             const SizedBox(width: 8),
             if (count > 0)
-              Text('$count',
-                  style: text.titleSmall?.copyWith(
-                      color: scheme.onSurfaceVariant.withValues(alpha: 0.7))),
+              Text(
+                '$count',
+                style: text.titleSmall?.copyWith(
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                ),
+              ),
             const Spacer(),
             AnimatedRotation(
               turns: collapsed ? -0.25 : 0,
               duration: const Duration(milliseconds: 200),
-              child: Icon(Icons.expand_more_rounded,
-                  color: scheme.onSurfaceVariant,
-                  semanticLabel: collapsed ? 'Expand' : 'Collapse'),
+              child: Icon(
+                Icons.expand_more_rounded,
+                color: scheme.onSurfaceVariant,
+                semanticLabel: collapsed ? 'Expand' : 'Collapse',
+              ),
             ),
           ],
         ),
@@ -206,7 +234,8 @@ class _FilterChip extends StatelessWidget {
         color: selected ? scheme.primary : scheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-            color: selected ? scheme.primary : scheme.outlineVariant),
+          color: selected ? scheme.primary : scheme.outlineVariant,
+        ),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -219,14 +248,17 @@ class _FilterChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ListDot(
-                    color ?? (selected ? scheme.onPrimary : scheme.primary)),
+                  color ?? (selected ? scheme.onPrimary : scheme.primary),
+                ),
                 const SizedBox(width: 7),
-                Text(label,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        color:
-                            selected ? scheme.onPrimary : scheme.onSurface)),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                    color: selected ? scheme.onPrimary : scheme.onSurface,
+                  ),
+                ),
               ],
             ),
           ),
@@ -252,15 +284,19 @@ class _Empty extends StatelessWidget {
             width: 96,
             height: 96,
             decoration: BoxDecoration(
-                color: scheme.primaryContainer, shape: BoxShape.circle),
+              color: scheme.primaryContainer,
+              shape: BoxShape.circle,
+            ),
             child: Icon(Icons.water_rounded, size: 44, color: scheme.primary),
           ),
           const SizedBox(height: 20),
           Text('All calm', style: text.headlineSmall),
           const SizedBox(height: 6),
-          Text('Nothing here. Tap + to add a task.',
-              textAlign: TextAlign.center,
-              style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
+          Text(
+            'Nothing here. Tap + to add a task.',
+            textAlign: TextAlign.center,
+            style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+          ),
         ],
       ),
     );

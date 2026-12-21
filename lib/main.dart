@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'data/sqlite_task_repository.dart';
 import 'data/task_store.dart';
+import 'platform/app_updater.dart';
 import 'platform/home_widget_bridge.dart';
 
 Future<void> main() async {
@@ -12,5 +13,7 @@ Future<void> main() async {
   final store = TaskStore(repo, onChanged: widgets.refresh);
   await store.load(seed: repo.isNew);
   if (repo.isNew) await widgets.refresh();
-  runApp(CalmTasksApp(store: store, widgets: widgets));
+  final updater = AppUpdater();
+  runApp(CalmTasksApp(store: store, widgets: widgets, updater: updater));
+  updater.check();
 }

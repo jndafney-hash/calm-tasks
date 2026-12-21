@@ -37,35 +37,44 @@ class _SearchScreenState extends State<SearchScreen> {
       body: _query.trim().isEmpty
           ? null
           : results.isEmpty
-              ? Center(
-                  child: Text('Nothing found',
-                      style: TextStyle(color: scheme.onSurfaceVariant)))
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: results.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) {
-                    final t = results[i];
-                    if (t.parentId == null) return TaskTile(task: t);
-                    final parent = store.index.task(t.parentId!);
-                    return Card(
-                      child: ListTile(
-                        leading: Icon(Icons.subdirectory_arrow_right_rounded,
-                            color: scheme.onSurfaceVariant),
-                        title: Text(t.title,
-                            style: TextStyle(
-                                decoration: t.isDone
-                                    ? TextDecoration.lineThrough
-                                    : null)),
-                        subtitle: parent == null
-                            ? null
-                            : Text('in ${parent.title}'),
-                        onTap: () => Navigator.of(context)
-                            .push(TaskDetailScreen.route(t.id)),
+          ? Center(
+              child: Text(
+                'Nothing found',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: results.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, i) {
+                final t = results[i];
+                if (t.parentId == null) return TaskTile(task: t);
+                final parent = store.index.task(t.parentId!);
+                return Card(
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.subdirectory_arrow_right_rounded,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    title: Text(
+                      t.title,
+                      style: TextStyle(
+                        decoration: t.isDone
+                            ? TextDecoration.lineThrough
+                            : null,
                       ),
-                    );
-                  },
-                ),
+                    ),
+                    subtitle: parent == null
+                        ? null
+                        : Text('in ${parent.title}'),
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(TaskDetailScreen.route(t.id)),
+                  ),
+                );
+              },
+            ),
     );
   }
 }

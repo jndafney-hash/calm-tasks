@@ -28,10 +28,11 @@ const _months = [
 DateTime dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
 
 /// Whole days from [from] to [to], by calendar date (DST-safe).
-int daysBetween(DateTime from, DateTime to) =>
-    DateTime.utc(to.year, to.month, to.day)
-        .difference(DateTime.utc(from.year, from.month, from.day))
-        .inDays;
+int daysBetween(DateTime from, DateTime to) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
 /// `yyyy-MM-dd`, the format stored in the database.
 String dateKey(DateTime d) =>

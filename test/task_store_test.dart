@@ -20,14 +20,20 @@ void main() {
     await store.load(seed: true);
     final names = store.index.listTree().map((e) => e.$1.name).toList();
     expect(names, ['Personal', 'Home', 'Work', 'Errands']);
-    final welcome = store.index.roots.firstWhere((t) => t.title.startsWith('Say'));
+    final welcome = store.index.roots.firstWhere(
+      (t) => t.title.startsWith('Say'),
+    );
     expect(store.index.childrenOf(welcome.id), hasLength(3));
     expect(store.index.home(now)[Bucket.today], isNotEmpty);
   });
 
   test('subtasks take their parent\'s list', () async {
     final l = await store.addList('Work');
-    final parent = await store.addTask(title: ' Report ', listId: l.id, due: now);
+    final parent = await store.addTask(
+      title: ' Report ',
+      listId: l.id,
+      due: now,
+    );
     final sub = await store.addTask(title: 'Charts', parentId: parent.id);
     expect(parent.title, 'Report');
     expect(parent.due, DateTime(2026, 12, 21));
@@ -35,18 +41,21 @@ void main() {
     expect(changes, 3);
   });
 
-  test('finishing a task finishes its subtasks; reopening leaves them', () async {
-    final p = await store.addTask(title: 'p');
-    final a = await store.addTask(title: 'a', parentId: p.id);
-    final b = await store.addTask(title: 'b', parentId: a.id);
-    await store.toggleDone(p.id);
-    expect(store.index.task(a.id)!.isDone, isTrue);
-    expect(store.index.task(b.id)!.isDone, isTrue);
-    expect(repo.tasks[b.id]!.isDone, isTrue);
-    await store.toggleDone(p.id);
-    expect(store.index.task(p.id)!.isDone, isFalse);
-    expect(store.index.task(a.id)!.isDone, isTrue);
-  });
+  test(
+    'finishing a task finishes its subtasks; reopening leaves them',
+    () async {
+      final p = await store.addTask(title: 'p');
+      final a = await store.addTask(title: 'a', parentId: p.id);
+      final b = await store.addTask(title: 'b', parentId: a.id);
+      await store.toggleDone(p.id);
+      expect(store.index.task(a.id)!.isDone, isTrue);
+      expect(store.index.task(b.id)!.isDone, isTrue);
+      expect(repo.tasks[b.id]!.isDone, isTrue);
+      await store.toggleDone(p.id);
+      expect(store.index.task(p.id)!.isDone, isFalse);
+      expect(store.index.task(a.id)!.isDone, isTrue);
+    },
+  );
 
   test('moving a task moves its subtasks', () async {
     final l1 = await store.addList('One');

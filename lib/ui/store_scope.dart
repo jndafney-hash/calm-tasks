@@ -6,7 +6,7 @@ import '../data/task_store.dart';
 /// changes.
 class StoreScope extends InheritedNotifier<TaskStore> {
   const StoreScope({super.key, required TaskStore store, required super.child})
-      : super(notifier: store);
+    : super(notifier: store);
 
   static TaskStore of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<StoreScope>()!.notifier!;

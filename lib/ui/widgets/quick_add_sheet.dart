@@ -7,14 +7,18 @@ import '../theme.dart';
 import 'pickers.dart';
 
 /// Opens the quick-add sheet. New tasks default to Today and to [listId].
-Future<void> showQuickAdd(BuildContext context,
-    {int? listId, bool someday = false}) {
+Future<void> showQuickAdd(
+  BuildContext context, {
+  int? listId,
+  bool someday = false,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (_) => Padding(
-      padding:
-          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: _QuickAdd(listId: listId, someday: someday),
     ),
   );
@@ -93,14 +97,13 @@ class _QuickAddState extends State<_QuickAdd> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _add(),
               onChanged: (_) => setState(() {}),
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
+              style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w700),
               decoration: InputDecoration(
                 hintText: 'What needs doing?',
                 hintStyle: TextStyle(
-                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7)),
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -115,8 +118,11 @@ class _QuickAddState extends State<_QuickAdd> {
                           icon: Icons.calendar_today_rounded,
                           label: dueLabel,
                           onTap: () async {
-                            final c = await pickDue(context,
-                                due: _due, minutes: _minutes);
+                            final c = await pickDue(
+                              context,
+                              due: _due,
+                              minutes: _minutes,
+                            );
                             if (c != null) {
                               setState(() {
                                 _due = c.due;
@@ -157,8 +163,7 @@ class _QuickAddState extends State<_QuickAdd> {
                 IconButton.filled(
                   tooltip: 'Add task',
                   iconSize: 26,
-                  style: IconButton.styleFrom(
-                      minimumSize: const Size(52, 52)),
+                  style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
                   onPressed: _title.text.trim().isEmpty ? null : _add,
                   icon: const Icon(Icons.arrow_upward_rounded),
                 ),

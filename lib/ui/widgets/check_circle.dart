@@ -64,10 +64,12 @@ class CheckCircle extends StatelessWidget {
                   transitionBuilder: (c, a) =>
                       ScaleTransition(scale: a, child: c),
                   child: done
-                      ? Icon(Icons.check_rounded,
+                      ? Icon(
+                          Icons.check_rounded,
                           key: const ValueKey(1),
                           size: size * 0.62,
-                          color: Colors.white)
+                          color: Colors.white,
+                        )
                       : const SizedBox.shrink(key: ValueKey(0)),
                 ),
               ),
@@ -88,8 +90,8 @@ class ListDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
 }

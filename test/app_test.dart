@@ -1,17 +1,25 @@
 import 'package:calm_tasks/app.dart';
 import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
+import 'package:calm_tasks/platform/app_updater.dart';
 import 'package:calm_tasks/platform/home_widget_bridge.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('shows seeded tasks, adds one, opens details', (tester) async {
-    final store = TaskStore(MemoryTaskRepository(),
-        clock: () => DateTime(2026, 12, 21, 9));
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 21, 9),
+    );
     await store.load(seed: true);
     await tester.pumpWidget(
-        CalmTasksApp(store: store, widgets: HomeWidgetBridge()));
+      CalmTasksApp(
+        store: store,
+        widgets: HomeWidgetBridge(),
+        updater: AppUpdater(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Good morning'), findsOneWidget);

@@ -30,9 +30,10 @@ class ListsScreen extends StatelessWidget {
                   IconButton.filledTonal(
                     tooltip: 'New list',
                     style: IconButton.styleFrom(
-                        backgroundColor: scheme.surfaceContainerLowest,
-                        foregroundColor: scheme.primary,
-                        minimumSize: const Size(48, 48)),
+                      backgroundColor: scheme.surfaceContainerLowest,
+                      foregroundColor: scheme.primary,
+                      minimumSize: const Size(48, 48),
+                    ),
                     onPressed: () => showEditList(context),
                     icon: const Icon(Icons.create_new_folder_outlined),
                   ),
@@ -54,8 +55,9 @@ class ListsScreen extends StatelessWidget {
                     color: scheme.outline,
                     depth: 0,
                     count: index.openCount(null),
-                    onTap: () => Navigator.of(context)
-                        .push(ListDetailScreen.route(null)),
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(ListDetailScreen.route(null)),
                   ),
                   for (final (l, depth) in tree) ...[
                     Divider(indent: 56.0 + depth * 20, endIndent: 16),
@@ -64,8 +66,9 @@ class ListsScreen extends StatelessWidget {
                       color: Color(l.color),
                       depth: depth,
                       count: index.openCount(l.id),
-                      onTap: () => Navigator.of(context)
-                          .push(ListDetailScreen.route(l.id)),
+                      onTap: () =>
+                          Navigator.of(context)
+                              .push(ListDetailScreen.route(l.id)),
                       onLongPress: () => showListActions(context, l),
                     ),
                   ],
@@ -120,8 +123,11 @@ class _ListRow extends StatelessWidget {
             if (depth > 0)
               Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: Icon(Icons.subdirectory_arrow_right_rounded,
-                    size: 16, color: scheme.outline),
+                child: Icon(
+                  Icons.subdirectory_arrow_right_rounded,
+                  size: 16,
+                  color: scheme.outline,
+                ),
               ),
             Container(
               width: 30,
@@ -130,24 +136,35 @@ class _ListRow extends StatelessWidget {
                 color: color.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon ?? Icons.circle, size: icon == null ? 12 : 18,
-                  color: color),
+              child: Icon(
+                icon ?? Icons.circle,
+                size: icon == null ? 12 : 18,
+                color: color,
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(name,
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: depth == 0 ? FontWeight.w600 : FontWeight.w500)),
+              child: Text(
+                name,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: depth == 0 ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
             ),
             if (count > 0)
-              Text('$count',
-                  style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600)),
+              Text(
+                '$count',
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             const SizedBox(width: 4),
-            Icon(Icons.chevron_right_rounded,
-                color: scheme.onSurfaceVariant.withValues(alpha: 0.6)),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+            ),
           ],
         ),
       ),
@@ -201,8 +218,7 @@ Future<void> showListActions(BuildContext context, TaskList list) =>
 Future<bool> confirmDeleteList(BuildContext context, TaskList list) async {
   final store = StoreScope.read(context);
   final ids = store.index.listAndDescendants(list.id);
-  final tasks =
-      store.index.tasks.where((t) => ids.contains(t.listId)).length;
+  final tasks = store.index.tasks.where((t) => ids.contains(t.listId)).length;
   final subs = ids.length - 1;
   final what = [
     if (subs > 0) '$subs sub-list${subs == 1 ? '' : 's'}',
@@ -212,16 +228,20 @@ Future<bool> confirmDeleteList(BuildContext context, TaskList list) async {
     context: context,
     builder: (d) => AlertDialog(
       title: Text('Delete “${list.name}”?'),
-      content: Text(what.isEmpty
-          ? 'The list is empty.'
-          : 'This also deletes its $what. This can’t be undone.'),
+      content: Text(
+        what.isEmpty
+            ? 'The list is empty.'
+            : 'This also deletes its $what. This can’t be undone.',
+      ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(d, false),
-            child: const Text('Cancel')),
+          onPressed: () => Navigator.pop(d, false),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
-            onPressed: () => Navigator.pop(d, true),
-            child: const Text('Delete')),
+          onPressed: () => Navigator.pop(d, true),
+          child: const Text('Delete'),
+        ),
       ],
     ),
   );

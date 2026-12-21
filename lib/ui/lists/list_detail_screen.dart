@@ -39,14 +39,20 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
 
     // This list, then every sub-list below it (depth first).
     final sections = <(TaskList?, int, List<TaskItem>)>[
-      (list, 0,
-          index.tasksInList(widget.listId, store.now, showDone: _showDone)),
+      (
+        list,
+        0,
+        index.tasksInList(widget.listId, store.now, showDone: _showDone),
+      ),
     ];
     if (list != null) {
       void walk(int parent, int depth) {
         for (final sub in index.subLists(parent)) {
-          sections.add((sub, depth,
-              index.tasksInList(sub.id, store.now, showDone: _showDone)));
+          sections.add((
+            sub,
+            depth,
+            index.tasksInList(sub.id, store.now, showDone: _showDone),
+          ));
           walk(sub.id, depth + 1);
         }
       }
@@ -69,9 +75,11 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
             actions: [
               IconButton(
                 tooltip: _showDone ? 'Hide finished' : 'Show finished',
-                icon: Icon(_showDone
-                    ? Icons.check_circle_rounded
-                    : Icons.check_circle_outline_rounded),
+                icon: Icon(
+                  _showDone
+                      ? Icons.check_circle_rounded
+                      : Icons.check_circle_outline_rounded,
+                ),
                 onPressed: () => setState(() => _showDone = !_showDone),
               ),
               if (list != null)
@@ -104,21 +112,32 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (path.length > 1)
-                    Text(path.take(path.length - 1).map((l) => l.name).join('  ›  '),
-                        style: text.bodyMedium
-                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                    Text(
+                      path
+                          .take(path.length - 1)
+                          .map((l) => l.name)
+                          .join('  ›  '),
+                      style: text.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   Row(
                     children: [
                       Container(
                         width: 14,
                         height: 14,
-                        decoration:
-                            BoxDecoration(color: color, shape: BoxShape.circle),
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                          child: Text(list?.name ?? 'Inbox',
-                              style: text.displaySmall)),
+                        child: Text(
+                          list?.name ?? 'Inbox',
+                          style: text.displaySmall,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -131,9 +150,12 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 120),
-                  child: Text('No tasks here yet.',
-                      style: text.bodyLarge
-                          ?.copyWith(color: scheme.onSurfaceVariant)),
+                  child: Text(
+                    'No tasks here yet.',
+                    style: text.bodyLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
               ),
             )
@@ -142,26 +164,34 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
               if (sub != null && sub.id != widget.listId)
                 SliverToBoxAdapter(
                   child: InkWell(
-                    onTap: () => Navigator.of(context)
-                        .push(ListDetailScreen.route(sub.id)),
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(ListDetailScreen.route(sub.id)),
                     onLongPress: () => showListActions(context, sub),
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
-                          24.0 + (depth - 1) * 16, 22, 20, 10),
+                        24.0 + (depth - 1) * 16,
+                        22,
+                        20,
+                        10,
+                      ),
                       child: Row(
                         children: [
                           Container(
                             width: 10,
                             height: 10,
                             decoration: BoxDecoration(
-                                color: Color(sub.color),
-                                shape: BoxShape.circle),
+                              color: Color(sub.color),
+                              shape: BoxShape.circle,
+                            ),
                           ),
                           const SizedBox(width: 10),
                           Text(sub.name.toUpperCase(), style: text.titleSmall),
                           const Spacer(),
-                          Icon(Icons.chevron_right_rounded,
-                              color: scheme.onSurfaceVariant),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ],
                       ),
                     ),

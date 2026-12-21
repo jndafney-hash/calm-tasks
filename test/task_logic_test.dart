@@ -5,27 +5,28 @@ import 'package:flutter_test/flutter_test.dart';
 final now = DateTime(2026, 12, 21, 9);
 DateTime day(int d) => DateTime(2026, 12, d);
 
-TaskItem t(int id,
-        {int? list,
-        int? parent,
-        DateTime? due,
-        int? minutes,
-        Priority p = Priority.none,
-        DateTime? done,
-        String title = 'task',
-        String note = ''}) =>
-    TaskItem(
-      id: id,
-      title: '$title $id',
-      note: note,
-      listId: list,
-      parentId: parent,
-      due: due,
-      dueMinutes: minutes,
-      priority: p,
-      completedAt: done,
-      createdAt: now,
-    );
+TaskItem t(
+  int id, {
+  int? list,
+  int? parent,
+  DateTime? due,
+  int? minutes,
+  Priority p = Priority.none,
+  DateTime? done,
+  String title = 'task',
+  String note = '',
+}) => TaskItem(
+  id: id,
+  title: '$title $id',
+  note: note,
+  listId: list,
+  parentId: parent,
+  due: due,
+  dueMinutes: minutes,
+  priority: p,
+  completedAt: done,
+  createdAt: now,
+);
 
 void main() {
   test('buckets', () {
@@ -58,8 +59,12 @@ void main() {
       t(6, due: day(22)),
     ]);
     final home = index.home(now);
-    expect(home.keys,
-        [Bucket.overdue, Bucket.today, Bucket.tomorrow, Bucket.someday]);
+    expect(home.keys, [
+      Bucket.overdue,
+      Bucket.today,
+      Bucket.tomorrow,
+      Bucket.someday,
+    ]);
     expect(home[Bucket.today]!.map((x) => x.id), [1]);
     expect(index.leftToday(now), 2);
   });
@@ -80,9 +85,17 @@ void main() {
     expect(index.home(now, listId: 1)[Bucket.today]!.map((x) => x.id), [1, 2]);
     expect(index.openCount(1), 2);
     expect(index.openCount(2), 1);
-    expect(index.listPath(3).map((l) => l.name), ['Personal', 'Home', 'Garden']);
-    expect(index.listTree().map((e) => (e.$1.id, e.$2)),
-        [(1, 0), (2, 1), (3, 2), (4, 0)]);
+    expect(index.listPath(3).map((l) => l.name), [
+      'Personal',
+      'Home',
+      'Garden',
+    ]);
+    expect(index.listTree().map((e) => (e.$1.id, e.$2)), [
+      (1, 0),
+      (2, 1),
+      (3, 2),
+      (4, 0),
+    ]);
   });
 
   test('subtask tree, progress and ancestors', () {
