@@ -1,0 +1,72 @@
+import '../core/models.dart';
+
+/// Persistence for lists and tasks. A draft with id 0 gets a new id;
+/// any other id is kept (used to restore after undo).
+abstract interface class TaskRepository {
+  Future<List<TaskList>> loadLists();
+  Future<List<TaskItem>> loadTasks();
+  Future<TaskList> insertList(TaskList list);
+  Future<void> updateList(TaskList list);
+  Future<void> deleteLists(Iterable<int> ids);
+  Future<List<TaskItem>> insertTasks(Iterable<TaskItem> tasks);
+  Future<void> updateTasks(Iterable<TaskItem> tasks);
+  Future<void> deleteTasks(Iterable<int> ids);
+}
+
+/// In-memory repository, for tests.
+class MemoryTaskRepository implements TaskRepository {
+  final lists = <int, TaskList>{};
+  final tasks = <int, TaskItem>{};
+  var _nextList = 1;
+  var _nextTask = 1;
+
+  @override
+  Future<List<TaskList>> loadLists() async => lists.values.toList();
+
+  @override
+  Future<List<TaskItem>> loadTasks() async => tasks.values.toList();
+
+  @override
+  Future<TaskList> insertList(TaskList list) async {
+    final saved = list.id == 0 ? list.copyWith(id: _nextList++) : list;
+    if (saved.id >= _nextList) _nextList = saved.id + 1;
+    lists[saved.id] = saved;
+    return saved;
+  }
+
+  @override
+  Future<void> updateList(TaskList list) async => lists[list.id] = list;
+
+  @override
+  Future<void> deleteLists(Iterable<int> ids) async {
+    for (final id in ids) {
+      lists.remove(id);
+    }
+  }
+
+  @override
+  Future<List<TaskItem>> insertTasks(Iterable<TaskItem> items) async {
+    final out = <TaskItem>[];
+    for (final t in items) {
+      final saved = t.id == 0 ? t.copyWith(id: _nextTask++) : t;
+      if (saved.id >= _nextTask) _nextTask = saved.id + 1;
+      tasks[saved.id] = saved;
+      out.add(saved);
+    }
+    return out;
+  }
+
+  @override
+  Future<void> updateTasks(Iterable<TaskItem> items) async {
+    for (final t in items) {
+      tasks[t.id] = t;
+    }
+  }
+
+  @override
+  Future<void> deleteTasks(Iterable<int> ids) async {
+    for (final id in ids) {
+      tasks.remove(id);
+    }
+  }
+}

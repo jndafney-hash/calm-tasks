@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calm Tasks</string>
+    <string name="widget_title">Today</string>
+    <string name="widget_description">Today\'s tasks. Tap one to tick it off.</string>
+    <string name="widget_nothing">Nothing due today</string>
+    <string name="widget_all_done">All done · enjoy your day</string>
+    <string name="widget_done">%d done</string>
+    <string name="widget_empty">All calm. Nothing due today.</string>
+    <string name="widget_overdue">Overdue</string>
+    <string name="widget_add">Add task</string>
+    <string name="widget_mark_done">Mark done</string>
+    <string name="widget_mark_not_done">Mark not done</string>
+    <plurals name="widget_left">
+        <item quantity="one">%d left</item>
+        <item quantity="other">%d left</item>
+    </plurals>
+</resources>

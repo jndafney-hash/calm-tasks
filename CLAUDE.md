@@ -1,0 +1,69 @@
+# Calm Tasks
+
+A calm, good-looking to-do app (Any.do is the starting point) whose point is
+what other apps lack: **nested lists (categories → sub-categories), subtasks
+to any depth, and notes on every task**, plus a **home screen widget**.
+Flutter, Android first; iOS / desktop / web later from the same code.
+
+## Commands
+
+```bash
+flutter pub get
+flutter analyze     # must be clean before committing
+flutter test        # no device needed; SQLite tests use sqflite_common_ffi
+flutter build apk --release   # CI does this (no Android SDK in cloud sessions)
+```
+
+Material is imported from `package:material_ui/material_ui.dart` (this
+Flutter version split it out of the SDK).
+
+## Layout
+
+```
+lib/
+  core/        pure Dart, unit-tested: models, dates, task_logic (buckets,
+               ordering, list/subtask trees, search), palette
+  data/        TaskRepository (+ MemoryTaskRepository for tests),
+               SqliteTaskRepository, TaskStore (ChangeNotifier, all data
+               in memory, writes through)
+  platform/    home_widget_bridge.dart: MethodChannel `calm_tasks/widget`
+  ui/          theme.dart (Calm colours), screens, widgets/
+android/app/src/main/kotlin/.../
+  MainActivity.kt          channel: refresh, takeLaunchAction (quick_add)
+  TodayWidgetProvider.kt   widget: header, + button, list, tap = toggle
+  TodayWidgetService.kt    list rows
+  WidgetDb.kt              reads/ticks tasks straight from calm_tasks.db
+```
+
+## Rules
+
+- `core/` has no Flutter imports. Logic goes there, with tests.
+- **The widget reads the app's SQLite file directly** (`WidgetDb.kt`). Any
+  change to the `tasks` / `lists` columns, the date format (`yyyy-MM-dd`
+  local) or the "finish a task finishes its subtasks" rule must be made in
+  both Dart and Kotlin. Schema changes bump `_schemaVersion` with a
+  migration; never drop user data.
+- The app reloads from the database on resume (the widget may have ticked
+  tasks off). After every saved change `TaskStore` calls `onChanged`, which
+  refreshes the widget.
+- Subtasks live in their parent's list; moving a task moves its subtasks.
+  Deleting a task deletes its subtasks (Undo restores them with the same ids).
+  Deleting a list deletes its sub-lists and their tasks (asks first).
+- Look: calm blues. Colours live in `ui/theme.dart` (`Calm`), list colours in
+  `core/palette.dart`, fonts Inter (body) + Manrope (headings), bundled.
+  Light and dark. Touch targets ≥ 44 px. No emoji in the UI.
+- Signing: CI reads the `ANDROID_SIGNING` secret (`password:base64 PKCS12`,
+  alias `calmtasks`). Never commit a keystore. Without the secret, builds use
+  a throwaway key and can't update an existing install.
+- CI (`.github/workflows/build.yml`) analyzes, tests, builds the APK and
+  puts it on the `latest` release (main only).
+
+## Roadmap
+
+1. ✅ Lists with sub-lists, tasks with nested subtasks + notes, Today view
+   (Overdue / Today / Tomorrow / Upcoming / Someday), search, widget.
+2. Reminders (notifications), repeating tasks, tags.
+3. Drag to reorder, quick-add that understands "pay rent every 1st",
+   rich-text notes / checklists in notes, attachments.
+4. Settings (theme, first day of week), backup/export.
+5. Sync and other platforms.

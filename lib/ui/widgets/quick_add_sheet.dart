@@ -1,0 +1,172 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/dates.dart';
+import '../../core/models.dart';
+import '../store_scope.dart';
+import '../theme.dart';
+import 'pickers.dart';
+
+/// Opens the quick-add sheet. New tasks default to Today and to [listId].
+Future<void> showQuickAdd(BuildContext context,
+    {int? listId, bool someday = false}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: _QuickAdd(listId: listId, someday: someday),
+    ),
+  );
+}
+
+class _QuickAdd extends StatefulWidget {
+  const _QuickAdd({this.listId, this.someday = false});
+
+  final int? listId;
+  final bool someday;
+
+  @override
+  State<_QuickAdd> createState() => _QuickAddState();
+}
+
+class _QuickAddState extends State<_QuickAdd> {
+  final _title = TextEditingController();
+  late int? _listId = widget.listId;
+  DateTime? _due;
+  int? _minutes;
+  var _priority = Priority.none;
+  var _ready = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_ready) {
+      _ready = true;
+      if (!widget.someday) _due = dayOf(StoreScope.read(context).now);
+    }
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final title = _title.text.trim();
+    if (title.isEmpty) return;
+    await StoreScope.read(context).addTask(
+      title: title,
+      listId: _listId,
+      due: _due,
+      dueMinutes: _minutes,
+      priority: _priority,
+    );
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final use24h = MediaQuery.of(context).alwaysUse24HourFormat;
+    final list = store.index.list(_listId);
+    final dueLabel = _due == null
+        ? 'Someday'
+        : [
+            relativeDay(_due!, store.now),
+            if (_minutes != null) formatMinutes(_minutes!, use24h: use24h),
+          ].join(' · ');
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _title,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _add(),
+              onChanged: (_) => setState(() {}),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
+              decoration: InputDecoration(
+                hintText: 'What needs doing?',
+                hintStyle: TextStyle(
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        PropertyPill(
+                          icon: Icons.calendar_today_rounded,
+                          label: dueLabel,
+                          onTap: () async {
+                            final c = await pickDue(context,
+                                due: _due, minutes: _minutes);
+                            if (c != null) {
+                              setState(() {
+                                _due = c.due;
+                                _minutes = c.minutes;
+                              });
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        PropertyPill(
+                          icon: Icons.circle,
+                          color: list == null ? null : Color(list.color),
+                          label: list?.name ?? 'Inbox',
+                          onTap: () async {
+                            final c = await pickList(context, current: _listId);
+                            if (c != null) setState(() => _listId = c.listId);
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        PropertyPill(
+                          icon: _priority == Priority.none
+                              ? Icons.outlined_flag_rounded
+                              : Icons.flag_rounded,
+                          color: priorityColor(_priority.index, scheme),
+                          label: _priority == Priority.none
+                              ? 'Priority'
+                              : '${_priority.name[0].toUpperCase()}${_priority.name.substring(1)}',
+                          onTap: () async {
+                            final p = await pickPriority(context, _priority);
+                            if (p != null) setState(() => _priority = p);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                IconButton.filled(
+                  tooltip: 'Add task',
+                  iconSize: 26,
+                  style: IconButton.styleFrom(
+                      minimumSize: const Size(52, 52)),
+                  onPressed: _title.text.trim().isEmpty ? null : _add,
+                  icon: const Icon(Icons.arrow_upward_rounded),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

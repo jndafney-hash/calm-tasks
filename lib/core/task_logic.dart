@@ -1,0 +1,234 @@
+/// Grouping, ordering and tree helpers over an in-memory task set.
+/// Pure Dart, fully unit-tested.
+library;
+
+import 'dates.dart';
+import 'models.dart';
+
+/// Home screen sections, in display order (like Any.do).
+enum Bucket { overdue, today, tomorrow, upcoming, someday }
+
+extension BucketLabel on Bucket {
+  String get label => switch (this) {
+        Bucket.overdue => 'Overdue',
+        Bucket.today => 'Today',
+        Bucket.tomorrow => 'Tomorrow',
+        Bucket.upcoming => 'Upcoming',
+        Bucket.someday => 'Someday',
+      };
+}
+
+Bucket bucketFor(TaskItem t, DateTime now) {
+  final due = t.due;
+  if (due == null) return Bucket.someday;
+  final diff = daysBetween(now, due);
+  if (diff < 0) {
+    // Finished late today: show it with today's, not as overdue.
+    return t.isDone ? Bucket.today : Bucket.overdue;
+  }
+  if (diff == 0) return Bucket.today;
+  if (diff == 1) return Bucket.tomorrow;
+  return Bucket.upcoming;
+}
+
+/// Open tasks first; then by date, time (untimed last), priority, order.
+int compareTasks(TaskItem a, TaskItem b) {
+  if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
+  final ad = a.due, bd = b.due;
+  if (ad != null && bd != null) {
+    final c = ad.compareTo(bd);
+    if (c != 0) return c;
+  } else if (ad != null || bd != null) {
+    return ad != null ? -1 : 1;
+  }
+  final am = a.dueMinutes, bm = b.dueMinutes;
+  if (am != bm) {
+    if (am == null) return 1;
+    if (bm == null) return -1;
+    return am.compareTo(bm);
+  }
+  final p = b.priority.index.compareTo(a.priority.index);
+  if (p != 0) return p;
+  final s = a.sortOrder.compareTo(b.sortOrder);
+  if (s != 0) return s;
+  return a.id.compareTo(b.id);
+}
+
+/// Whether a finished task should still be shown: only if finished today.
+bool visibleDone(TaskItem t, DateTime now) =>
+    !t.isDone || daysBetween(t.completedAt!, now) == 0;
+
+class TaskIndex {
+  TaskIndex(this.lists, this.tasks) {
+    for (final t in tasks) {
+      _byId[t.id] = t;
+      (_children[t.parentId] ??= []).add(t);
+    }
+    for (final l in lists) {
+      _listById[l.id] = l;
+      (_subLists[l.parentId] ??= []).add(l);
+    }
+    for (final c in _children.values) {
+      c.sort((a, b) {
+        final s = a.sortOrder.compareTo(b.sortOrder);
+        return s != 0 ? s : a.id.compareTo(b.id);
+      });
+    }
+    for (final c in _subLists.values) {
+      c.sort((a, b) {
+        final s = a.sortOrder.compareTo(b.sortOrder);
+        return s != 0 ? s : a.id.compareTo(b.id);
+      });
+    }
+  }
+
+  final List<TaskList> lists;
+  final List<TaskItem> tasks;
+  final _byId = <int, TaskItem>{};
+  final _children = <int?, List<TaskItem>>{};
+  final _listById = <int, TaskList>{};
+  final _subLists = <int?, List<TaskList>>{};
+
+  TaskItem? task(int id) => _byId[id];
+  TaskList? list(int? id) => id == null ? null : _listById[id];
+
+  /// Direct subtasks, in order.
+  List<TaskItem> childrenOf(int taskId) => _children[taskId] ?? const [];
+
+  /// Top-level tasks.
+  List<TaskItem> get roots => _children[null] ?? const [];
+
+  /// Every subtask below [taskId], depth first.
+  List<TaskItem> descendantsOf(int taskId) {
+    final out = <TaskItem>[];
+    void walk(int id) {
+      for (final c in childrenOf(id)) {
+        out.add(c);
+        walk(c.id);
+      }
+    }
+
+    walk(taskId);
+    return out;
+  }
+
+  /// Parents from the top down to (not including) [taskId].
+  List<TaskItem> ancestorsOf(int taskId) {
+    final out = <TaskItem>[];
+    var cur = task(taskId)?.parentId;
+    while (cur != null) {
+      final t = task(cur);
+      if (t == null || out.contains(t)) break;
+      out.insert(0, t);
+      cur = t.parentId;
+    }
+    return out;
+  }
+
+  /// (done, total) over direct subtasks.
+  (int, int) progress(int taskId) {
+    final c = childrenOf(taskId);
+    return (c.where((t) => t.isDone).length, c.length);
+  }
+
+  /// Sub-lists of [parentId] (null = top level), in order.
+  List<TaskList> subLists(int? parentId) => _subLists[parentId] ?? const [];
+
+  /// [listId] and every list nested inside it.
+  Set<int> listAndDescendants(int listId) {
+    final out = <int>{listId};
+    void walk(int id) {
+      for (final l in subLists(id)) {
+        if (out.add(l.id)) walk(l.id);
+      }
+    }
+
+    walk(listId);
+    return out;
+  }
+
+  /// "Personal › Home" style path.
+  List<TaskList> listPath(int? listId) {
+    final out = <TaskList>[];
+    var cur = list(listId);
+    while (cur != null && !out.contains(cur)) {
+      out.insert(0, cur);
+      cur = list(cur.parentId);
+    }
+    return out;
+  }
+
+  /// Depth-first list tree: (list, depth).
+  List<(TaskList, int)> listTree() {
+    final out = <(TaskList, int)>[];
+    final seen = <int>{};
+    void walk(int? parent, int depth) {
+      for (final l in subLists(parent)) {
+        if (!seen.add(l.id)) continue;
+        out.add((l, depth));
+        walk(l.id, depth + 1);
+      }
+    }
+
+    walk(null, 0);
+    return out;
+  }
+
+  /// Open top-level tasks in [listId] and its sub-lists.
+  int openCount(int? listId) {
+    final ids = listId == null ? null : listAndDescendants(listId);
+    return roots
+        .where((t) => !t.isDone)
+        .where((t) => ids == null ? t.listId == null : ids.contains(t.listId))
+        .length;
+  }
+
+  /// The home screen: top-level tasks grouped into buckets, empty buckets
+  /// left out. [listId] narrows to a list and its sub-lists.
+  Map<Bucket, List<TaskItem>> home(DateTime now, {int? listId}) {
+    final ids = listId == null ? null : listAndDescendants(listId);
+    final out = <Bucket, List<TaskItem>>{};
+    for (final t in roots) {
+      if (ids != null && !ids.contains(t.listId)) continue;
+      if (!visibleDone(t, now)) continue;
+      (out[bucketFor(t, now)] ??= []).add(t);
+    }
+    for (final l in out.values) {
+      l.sort(compareTasks);
+    }
+    return {
+      for (final b in Bucket.values)
+        if (out[b] != null) b: out[b]!,
+    };
+  }
+
+  /// Open tasks due today or earlier (top level).
+  int leftToday(DateTime now) => roots
+      .where((t) =>
+          !t.isDone && t.due != null && daysBetween(now, t.due!) <= 0)
+      .length;
+
+  /// Top-level tasks directly in [listId] (not sub-lists), sorted.
+  List<TaskItem> tasksInList(int? listId, DateTime now,
+      {bool showDone = false}) {
+    final out = roots
+        .where((t) => t.listId == listId)
+        .where((t) => showDone || visibleDone(t, now))
+        .toList()
+      ..sort(compareTasks);
+    return out;
+  }
+
+  /// Case-insensitive search over titles and notes, subtasks included.
+  List<TaskItem> search(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    final out = tasks
+        .where((t) =>
+            t.title.toLowerCase().contains(q) ||
+            t.note.toLowerCase().contains(q))
+        .toList()
+      ..sort(compareTasks);
+    return out;
+  }
+}

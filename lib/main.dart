@@ -1,0 +1,16 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'app.dart';
+import 'data/sqlite_task_repository.dart';
+import 'data/task_store.dart';
+import 'platform/home_widget_bridge.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final widgets = HomeWidgetBridge();
+  final repo = await SqliteTaskRepository.open();
+  final store = TaskStore(repo, onChanged: widgets.refresh);
+  await store.load(seed: repo.isNew);
+  if (repo.isNew) await widgets.refresh();
+  runApp(CalmTasksApp(store: store, widgets: widgets));
+}

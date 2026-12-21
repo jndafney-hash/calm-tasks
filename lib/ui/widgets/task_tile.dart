@@ -1,0 +1,202 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/dates.dart';
+import '../../core/models.dart';
+import '../../core/task_logic.dart';
+import '../store_scope.dart';
+import '../task/task_detail_screen.dart';
+import '../theme.dart';
+import 'check_circle.dart';
+
+/// A task card: tick box, title, and a quiet line of details (list,
+/// subtasks, note, date/time, priority). Swipe right = done,
+/// swipe left = delete (with undo).
+class TaskTile extends StatelessWidget {
+  const TaskTile({super.key, required this.task, this.showDate = true});
+
+  final TaskItem task;
+
+  /// Show the day as well as the time (off inside Today).
+  final bool showDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final index = store.index;
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final list = index.list(task.listId);
+    final (done, total) = index.progress(task.id);
+    final now = store.now;
+    final use24h = MediaQuery.of(context).alwaysUse24HourFormat;
+    final overdue = !task.isDone && bucketFor(task, now) == Bucket.overdue;
+
+    String? when;
+    if (task.due != null) {
+      final day = relativeDay(task.due!, now);
+      final time = task.dueMinutes == null
+          ? null
+          : formatMinutes(task.dueMinutes!, use24h: use24h);
+      final isToday = daysBetween(now, task.due!) == 0;
+      when = [
+        if (showDate && !isToday) day,
+        ?time,
+      ].join(' · ');
+      if (when.isEmpty) when = null;
+    }
+    final meta = <Widget>[
+      if (list != null)
+        _Meta(
+          leading: ListDot(Color(list.color), size: 7),
+          label: list.name,
+        ),
+      if (total > 0)
+        _Meta(
+          leading: Icon(Icons.subdirectory_arrow_right_rounded,
+              size: 14, color: scheme.onSurfaceVariant),
+          label: '$done/$total',
+        ),
+      if (task.note.trim().isNotEmpty)
+        Icon(Icons.sticky_note_2_outlined,
+            size: 14,
+            color: scheme.onSurfaceVariant,
+            semanticLabel: 'Has a note'),
+      if (when != null)
+        Text(when,
+            style: text.bodySmall?.copyWith(
+                color: overdue ? Calm.overdue : scheme.primary,
+                fontWeight: FontWeight.w600)),
+      if (priorityColor(task.priority.index, scheme) case final c?)
+        Icon(Icons.flag_rounded,
+            size: 14, color: c, semanticLabel: '${task.priority.name} priority'),
+    ];
+
+    final card = Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(TaskDetailScreen.route(task.id)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 14, 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CheckCircle(
+                done: task.isDone,
+                onTap: () => store.toggleDone(task.id),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 220),
+                        style: text.bodyLarge!.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: task.isDone
+                              ? scheme.onSurfaceVariant.withValues(alpha: 0.7)
+                              : scheme.onSurface,
+                          decoration: task.isDone
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                          decorationColor: scheme.onSurfaceVariant,
+                        ),
+                        child: Text(task.title),
+                      ),
+                      if (meta.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: meta,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return Dismissible(
+      key: ValueKey('task-${task.id}'),
+      background: _SwipeBg(
+        color: Calm.lagoon,
+        icon: task.isDone ? Icons.undo_rounded : Icons.check_rounded,
+        alignment: Alignment.centerLeft,
+      ),
+      secondaryBackground: const _SwipeBg(
+        color: Calm.overdue,
+        icon: Icons.delete_outline_rounded,
+        alignment: Alignment.centerRight,
+      ),
+      confirmDismiss: (dir) async {
+        if (dir == DismissDirection.startToEnd) {
+          await store.toggleDone(task.id);
+          return false;
+        }
+        return true;
+      },
+      onDismissed: (_) => deleteWithUndo(context, task.id),
+      child: card,
+    );
+  }
+}
+
+/// Deletes a task (and its subtasks) and offers Undo.
+Future<void> deleteWithUndo(BuildContext context, int taskId) async {
+  final store = StoreScope.read(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final gone = await store.deleteTask(taskId);
+  if (gone.isEmpty) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(gone.length > 1
+          ? 'Deleted “${gone.first.title}” and ${gone.length - 1} subtask${gone.length > 2 ? 's' : ''}'
+          : 'Deleted “${gone.first.title}”'),
+      action: SnackBarAction(label: 'Undo', onPressed: () => store.restore(gone)),
+    ));
+}
+
+class _Meta extends StatelessWidget {
+  const _Meta({required this.leading, required this.label});
+
+  final Widget leading;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          leading,
+          const SizedBox(width: 5),
+          Text(label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ],
+      );
+}
+
+class _SwipeBg extends StatelessWidget {
+  const _SwipeBg(
+      {required this.color, required this.icon, required this.alignment});
+
+  final Color color;
+  final IconData icon;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+            color: color, borderRadius: BorderRadius.circular(18)),
+        alignment: alignment,
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        child: Icon(icon, color: Colors.white),
+      );
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_ground">#EEF3F8</color>
+    <color name="widget_row">#FFFFFF</color>
+    <color name="widget_ink">#12263F</color>
+    <color name="widget_muted">#7C8DA1</color>
+    <color name="widget_subtle">#4A5E75</color>
+    <color name="widget_accent">#2F5F8F</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+    <color name="widget_ring">#9FB6CE</color>
+    <color name="widget_done">#5FB3B3</color>
+    <color name="widget_overdue">#B4534B</color>
+    <color name="launcher_background">#2F5F8F</color>
+</resources>
