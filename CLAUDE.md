@@ -485,3 +485,9 @@ the user).
 - Today's tool pills (`ToolsBar`) include Test Run; long-press + drag
   reorders them (`ReorderableListView`, ids in pref `tools_order`; new
   pills go last).
+- Appointment Where: as you type (4+ letters, 0.5 s pause) suggestions
+  come from Photon (photon.komoot.io, OpenStreetMap; free, no key; only the
+  typed text is sent). Google Places needs a paid key: not used.
+  `core/places.dart` parses them and builds Google Maps links (search,
+  directions); `platform/place_search.dart` (`placeSearch`, tests swap it).
+  Card: address opens Google Maps, "Directions" link opens directions.

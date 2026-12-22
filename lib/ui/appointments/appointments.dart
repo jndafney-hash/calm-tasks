@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
 import '../../core/models.dart';
+import '../../core/places.dart';
 import '../../core/task_fields.dart';
 import '../../data/task_store.dart';
 import '../../platform/links.dart';
+import '../../platform/place_search.dart';
 import '../store_scope.dart';
 import '../tags/tag_text.dart';
 import '../task/task_detail_screen.dart';
@@ -314,33 +318,57 @@ class _AppointmentCard extends StatelessWidget {
                             ),
                         ],
                         if (place != null)
-                          InkWell(
-                            borderRadius: BorderRadius.circular(6),
-                            onTap: () {
-                              final u = fieldUri(FieldKind.address, place);
-                              if (u != null) Links.open(u);
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.place_outlined,
-                                    size: 16,
-                                    color: scheme.primary,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Expanded(
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.place_outlined,
+                                  size: 16,
+                                  color: scheme.primary,
+                                ),
+                                const SizedBox(width: 4),
+                                // Only the words are the link.
+                                Flexible(
+                                  child: GestureDetector(
+                                    onTap: () =>
+                                        Links.open(mapsSearchUri(place)),
                                     child: Text(
                                       place,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        color: scheme.onSurfaceVariant,
+                                        color: scheme.primary,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor: scheme.primary,
                                       ),
                                     ),
                                   ),
-                                ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (place != null && !past)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () => Links.open(directionsUri(place)),
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.directions_rounded,
+                                size: 18,
+                              ),
+                              label: const Text(
+                                'Directions',
+                                style: TextStyle(
+                                  decoration: TextDecoration.underline,
+                                ),
                               ),
                             ),
                           ),
@@ -427,6 +455,30 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
   final Set<int> _reminders = {60};
   bool _saving = false;
 
+  /// Address suggestions for [_place] (typed text only, after a pause).
+  List<PlaceHit> _hits = const [];
+  bool _looking = false;
+  Timer? _wait;
+  String _picked = '';
+
+  void _onPlace(String text) {
+    _wait?.cancel();
+    if (text.trim() == _picked) return;
+    if (text.trim().length < 4) {
+      setState(() => _hits = const []);
+      return;
+    }
+    _wait = Timer(const Duration(milliseconds: 500), () async {
+      setState(() => _looking = true);
+      final hits = await placeSearch.find(text);
+      if (!mounted || _place.text != text) return;
+      setState(() {
+        _looking = false;
+        _hits = hits;
+      });
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -440,6 +492,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
   @override
   void dispose() {
     _title.dispose();
+    _wait?.cancel();
     _place.dispose();
     _link.dispose();
     _note.dispose();
@@ -558,14 +611,52 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
                 ),
               )
             else
-              TextField(
-                controller: _place,
-                keyboardType: TextInputType.streetAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Where (optional)',
-                  prefixIcon: Icon(Icons.place_outlined),
-                  border: OutlineInputBorder(),
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: _place,
+                    keyboardType: TextInputType.streetAddress,
+                    onChanged: _onPlace,
+                    decoration: InputDecoration(
+                      labelText: 'Where (optional)',
+                      hintText: 'Search a place or address',
+                      prefixIcon: const Icon(Icons.place_outlined),
+                      suffixIcon: _looking
+                          ? const Padding(
+                              padding: EdgeInsets.all(14),
+                              child: SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            )
+                          : null,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  for (final h in _hits)
+                    ListTile(
+                      dense: true,
+                      contentPadding: const EdgeInsets.only(left: 8),
+                      leading: const Icon(Icons.location_on_outlined),
+                      title: Text(h.title),
+                      subtitle: h.detail.isEmpty ? null : Text(h.detail),
+                      onTap: () => setState(() {
+                        _picked = h.full;
+                        _place.text = h.full;
+                        _hits = const [];
+                        FocusManager.instance.primaryFocus?.unfocus();
+                      }),
+                    ),
+                  if (_place.text.trim().isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () => Links.open(mapsSearchUri(_place.text)),
+                      icon: const Icon(Icons.map_outlined, size: 18),
+                      label: const Text('Check it on Google Maps'),
+                    ),
+                ],
               ),
             const SizedBox(height: 12),
             TextField(

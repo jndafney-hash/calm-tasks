@@ -1,6 +1,31 @@
 {
  "cases": [
   {
+   "id": "b67-m1",
+   "build": 67,
+   "area": "Appointments",
+   "title": "Search a place for an appointment",
+   "steps": [
+    "Today › Appointments › New appointment",
+    "In Where, type part of a place or address (4+ letters) and wait a moment",
+    "Tap one of the suggestions",
+    "Tap “Check it on Google Maps”, then come back",
+    "Add the appointment"
+   ],
+   "expect": "Suggestions appear under the field; tapping one fills in the full address; Google Maps opens on that place."
+  },
+  {
+   "id": "b67-m2",
+   "build": 67,
+   "area": "Appointments",
+   "title": "Directions from the card",
+   "steps": [
+    "On an appointment card with a place, tap “Directions”",
+    "Tap the address itself"
+   ],
+   "expect": "Directions opens Google Maps with directions there; the address opens it on the map."
+  },
+  {
    "id": "b67-p1",
    "build": 67,
    "area": "Today",

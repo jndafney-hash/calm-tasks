@@ -8,10 +8,87 @@ import 'package:calm_tasks/platform/app_updater.dart';
 import 'package:calm_tasks/platform/home_widget_bridge.dart';
 import 'package:calm_tasks/ui/appointments/appointments.dart';
 import 'package:calm_tasks/ui/widgets/when_picker.dart';
+import 'package:calm_tasks/core/places.dart';
+import 'package:calm_tasks/platform/place_search.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  setUp(() => placeSearch = PlaceSearch(get: (_) async => '{}'));
+
+  test('place search: Photon answers and Google Maps links', () {
+    const body = '''{"features":[
+      {"properties":{"name":"Smile Dental","housenumber":"12","street":"Main Street","city":"Portland","state":"Oregon","postcode":"97201"}},
+      {"properties":{"housenumber":"12","street":"Main Street","city":"Portland","state":"Oregon"}},
+      {"properties":{"housenumber":"12","street":"Main Street","city":"Portland","state":"Oregon"}},
+      {"properties":{}}
+    ]}''';
+    final hits = parsePhoton(body);
+    expect(hits.map((h) => h.full), [
+      'Smile Dental, 12 Main Street, Portland, Oregon 97201',
+      '12 Main Street, Portland, Oregon',
+    ]);
+    expect(parsePhoton('not json'), isEmpty);
+    expect(
+      directionsUri('12 Main St, Portland').toString(),
+      'https://www.google.com/maps/dir/?api=1&destination=12+Main+St%2C+Portland',
+    );
+    expect(
+      mapsSearchUri('Smile Dental').queryParameters['query'],
+      'Smile Dental',
+    );
+  });
+
+  testWidgets('Where suggests addresses; card has Directions', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final asked = <String>[];
+    placeSearch = PlaceSearch(
+      get: (u) async {
+        asked.add(u.queryParameters['q']!);
+        return '{"features":[{"properties":{"name":"Smile Dental","housenumber":"12","street":"Main Street","city":"Portland","state":"Oregon"}}]}';
+      },
+    );
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 22, 9),
+    );
+    await store.load(seed: false);
+    await store.setPref('today_mode', 'appointments');
+    await tester.pumpWidget(
+      CalmTasksApp(
+        store: store,
+        widgets: HomeWidgetBridge(),
+        updater: AppUpdater(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New appointment'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'What'), 'Dentist');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Where (optional)'),
+      'smile den',
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(asked, ['smile den']);
+    expect(find.text('Check it on Google Maps'), findsOneWidget);
+    await tester.tap(find.text('Smile Dental'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Smile Dental, 12 Main Street, Portland, Oregon'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Add appointment'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add appointment'));
+    await tester.pumpAndSettle();
+    expect(asked, hasLength(1));
+    expect(find.text('Directions'), findsOneWidget);
+  });
+
   testWidgets('Appointments tab: add one with a place', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;

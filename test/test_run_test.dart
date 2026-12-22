@@ -80,6 +80,8 @@ void main() {
 
     await tester.tap(find.textContaining('Testing'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Problem').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Problem').first);
     await tester.pumpAndSettle();
     await tester.enterText(
