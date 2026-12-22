@@ -6,8 +6,10 @@ import '../../core/habits.dart';
 import '../store_scope.dart';
 import 'edit_habit_screen.dart';
 import 'habit_progress.dart';
+import 'habit_stats.dart';
 import 'habit_style.dart';
 import 'habit_widgets.dart';
+import '../tags/tag_text.dart';
 
 /// One habit: streak, this month at a glance (tap a day to fix it), edit,
 /// delete; progress charts and the log for habits with fields or amounts.
@@ -124,7 +126,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(h.name, style: text.headlineMedium),
+                    TagText(h.name, style: text.headlineMedium),
                     Text(
                       [
                         repeatLabel(h),
@@ -254,6 +256,8 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
+          const SizedBox(height: 4),
+          HabitStats(habit: h),
           const SizedBox(height: 16),
           HabitLogList(habit: h),
         ],

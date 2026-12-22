@@ -109,9 +109,41 @@ android/app/src/main/kotlin/.../
 - Subtasks live in their parent's list; moving a task moves its subtasks.
   Deleting a task deletes its subtasks (Undo restores them with the same ids).
   Deleting a list deletes its sub-lists and their tasks (asks first).
-- Look: calm blues. Colours live in `ui/theme.dart` (`Calm`), list colours in
-  `core/palette.dart`, fonts Inter (body) + Manrope (headings), bundled.
-  Light and dark. Touch targets ≥ 44 px. No emoji in the UI.
+- Look: calm blues by default. Fonts Inter (body) + Manrope (headings),
+  bundled. Touch targets ≥ 44 px. No emoji in the UI. List colours in
+  `core/palette.dart`.
+- **Themes** (`core/theme_palette.dart`, pure Dart, tested): `Palette` holds
+  every colour; `ThemePreset` (hue + saturation) rotates the Ocean palette
+  (Ocean = the original colours, unchanged). Custom = `ThemePreset.fromColor`.
+  `buildTheme(brightness, preset:, black:)` in `ui/theme.dart`; use
+  `scheme.*`, `doneColor(context)`, `overdueColor(context)`, not `Calm.*`
+  colours, in widgets. Settings → Appearance (`ui/settings/appearance_screen.dart`).
+- **Settings table** (schema v5, `settings(key, value)`): `AppSettings`
+  keys theme, theme_color, theme_mode, theme_black, widget_theme,
+  widget_color, widget_mode, widget_opacity, `tag_color.<tag>`, plus
+  `widget_style` (written by Dart, read by Kotlin) and `habit_icon_codes`.
+- **Widget colours:** Dart computes them (`AppSettings.widgetStyleJson`:
+  mode, alpha, light + dark colour sets) into `widget_style`; Kotlin only
+  reads it (`WidgetStyle.load`, falls back to colors.xml). Backgrounds are
+  white `widget_shape_*` ImageViews tinted with `setColorFilter` +
+  `setImageAlpha` (works on API 24); checks, + buttons and rings are
+  bitmaps from `WidgetArt` (cached). Every widget uses `WidgetStyle`.
+- **Widgets:** Today, Calendar (month days carry a habit ring: share of
+  due habits done), Water (4×2, big glass; a tap plays a 14-frame fill
+  burst via `partiallyUpdateAppWidget`), Habits (4×2, 8 cells with their
+  own PendingIntents: tap = step / tick; habits with fields open the log
+  sheet through `MainActivity` action `LOG_HABIT` → `log_habit:<id>`).
+  Habit icons draw from Flutter's `MaterialIcons-Regular.otf` asset with
+  `habit_icon_codes`; first letter if that fails.
+- **Tags** (`core/tags.dart`): never stored, always read from text
+  (`#word`, needs a letter, lower-cased): task title + note, habit names,
+  log notes, project notes. `TaskStore.tags` / `tagged(tag)` /
+  `tagColor`. UI: `TagTextController` (colours tags while typing),
+  `TagSuggestions` (chips under a field), `TagText`, `TagChip` →
+  `TagScreen`. Search: empty shows tags, `#x` searches tags.
+- **Habit stats** (`HabitIndex.strength` / `bestStreak` / `weekdayRates` /
+  `weeklyCounts`, tested): shown by `ui/habits/habit_stats.dart` on the
+  habit page (strength ring, year heatmap, 12 weeks, best days).
 - Signing: CI reads the `ANDROID_SIGNING` secret (`password:base64 PKCS12`,
   alias `calmtasks`). Never commit a keystore. Without the secret, builds use
   a throwaway key and can't update an existing install.
@@ -136,7 +168,7 @@ Calendar is open, a habit on Habits. Agreed plan:
 - Update 2 ✅: habit categories (own ones, None, Education), fields +
   notes on every log, several logs a day, fitness progress (charts, bests),
   water glass card + Water widget, many colours and icons.
-- Update 2.5: themes in Settings (blue stays the default; other colour
+- Update 2.5 ✅: themes in Settings (blue stays the default; other colour
   themes, light / dark / system, widget colours and see-through level read
   by the Kotlin widgets), #hashtag tags everywhere (typed inline, become tags), habit
   stats page (year heatmap, strength, best weekdays), habits home screen

@@ -87,6 +87,37 @@ void main() {
     expect(formatAmount(8), '8');
   });
 
+  test('strength, best streak, weekdays, weekly counts', () {
+    final daily = h(1);
+    final logs = [
+      // Every day 1–14 Dec, then a gap, then 18–21.
+      for (var i = 1; i <= 14; i++) HabitLog(1, d(i), 1),
+      for (var i = 18; i <= 21; i++) HabitLog(1, d(i), 1),
+    ];
+    final ix = HabitIndex([daily], logs);
+    final s = ix.strength(daily, d(22));
+    expect(s, greaterThan(0.3));
+    expect(s, lessThan(1));
+    // Today undone doesn't pull it down; done today pushes it up.
+    final ix2 = HabitIndex([daily], [...logs, HabitLog(1, d(22), 1)]);
+    expect(ix2.strength(daily, d(22)), greaterThan(s));
+    // Missing a day dips it, but only a little.
+    final ix3 = HabitIndex([daily], logs);
+    expect(ix3.strength(daily, d(23)), greaterThan(s * 0.9));
+    expect(ix.bestStreak(daily, d(22)), 14);
+    expect(ix.streak(daily, d(22)), 4);
+    final rates = ix.weekdayRates(daily, d(22), weeks: 4);
+    expect(rates.length, 7);
+    expect(rates.every((r) => r == null || (r >= 0 && r <= 1)), isTrue);
+    final weeks = ix.weeklyCounts(daily, d(22), weeks: 4);
+    expect(weeks.length, 4);
+    expect(weeks.last, 1); // Mon 21 Dec (Tue 22 not done yet)
+    expect(weeks.reduce((a, b) => a + b), lessThanOrEqualTo(18));
+    // An empty habit is weak, a never-done weekly one too.
+    final weekly = h(2, repeat: HabitRepeat.perWeek, times: 2);
+    expect(HabitIndex([weekly], const []).strength(weekly, d(22)), 0);
+  });
+
   test('store: tap habits, details survive undo', () async {
     final store = TaskStore(MemoryTaskRepository(), clock: () => now);
     await store.load();

@@ -8,6 +8,7 @@ import '../widgets/reminder_permission.dart';
 import 'categories_screen.dart';
 import 'habit_pickers.dart';
 import 'habit_style.dart';
+import '../tags/tag_text.dart';
 
 /// Create or edit a habit: category, name, icon, colour, done-or-amount
 /// (tap size, glass look), fields to log, schedule, reminder.
@@ -33,7 +34,7 @@ class EditHabitScreen extends StatefulWidget {
 
 class _EditHabitScreenState extends State<EditHabitScreen> {
   late final Habit? _h = widget.habit;
-  late final _name = TextEditingController(
+  late final _name = TagTextController(
     text: _h?.name ?? widget.idea?.name ?? '',
   );
   late final _target = TextEditingController(
@@ -232,6 +233,10 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                 ),
               ),
             ],
+          ),
+          TagSuggestions(
+            controller: _name,
+            padding: const EdgeInsets.fromLTRB(70, 6, 0, 0),
           ),
           label('Icon'),
           IconPicker(

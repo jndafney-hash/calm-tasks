@@ -228,6 +228,7 @@ class _ThemeTile extends StatelessWidget {
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
+                width: width,
                 height: width * 1.05,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(

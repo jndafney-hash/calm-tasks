@@ -358,6 +358,149 @@ class HabitIndex {
     }
   }
 
+  /// How much of the goal [day] got, 0–1 (amounts count partly).
+  double share(Habit h, DateTime day) {
+    final v = valueOn(h.id, day);
+    if (v <= 0) return 0;
+    return (v / h.goal).clamp(0.0, 1.0);
+  }
+
+  /// Habit strength, 0–1: a slow average of recent due days (or weeks /
+  /// months), so one missed day dips it a little instead of resetting it.
+  /// Today (or this period) counts once done but never pulls it down.
+  double strength(
+    Habit h,
+    DateTime today, {
+    int firstWeekday = DateTime.monday,
+  }) {
+    final end = dayOf(today);
+    var d = dayOf(h.createdAt);
+    final earliest = DateTime(end.year - 2, end.month, end.day);
+    if (d.isBefore(earliest)) d = earliest;
+    var score = 0.0;
+    switch (h.repeat) {
+      case HabitRepeat.daily:
+      case HabitRepeat.weekdays:
+        const k = 0.93;
+        while (!d.isAfter(end)) {
+          final scheduled =
+              h.repeat == HabitRepeat.daily || h.onWeekday(d.weekday);
+          final got = share(h, d);
+          final isToday = daysBetween(d, end) == 0;
+          if ((scheduled && !isToday) || got > 0) {
+            final next = score * k + got * (1 - k);
+            // An extra (unscheduled) day only helps.
+            if (scheduled || next > score) score = next;
+          }
+          d = DateTime(d.year, d.month, d.day + 1);
+        }
+      case HabitRepeat.perWeek:
+      case HabitRepeat.perMonth:
+        final k = h.repeat == HabitRepeat.perWeek ? 0.82 : 0.6;
+        var (from, to) = _period(h, d, firstWeekday);
+        while (!from.isAfter(end)) {
+          final got = (doneBetween(h, from, to) / h.times).clamp(0.0, 1.0);
+          final current = !to.isBefore(end);
+          final next = score * k + got * (1 - k);
+          if (!current || next > score) score = next;
+          (from, to) = _period(
+            h,
+            to.add(const Duration(days: 1)),
+            firstWeekday,
+          );
+        }
+    }
+    return score.clamp(0.0, 1.0);
+  }
+
+  /// The longest streak ever (same units as [streak]).
+  int bestStreak(
+    Habit h,
+    DateTime today, {
+    int firstWeekday = DateTime.monday,
+  }) {
+    final end = dayOf(today);
+    var d = dayOf(h.createdAt);
+    var best = 0, run = 0;
+    switch (h.repeat) {
+      case HabitRepeat.daily:
+      case HabitRepeat.weekdays:
+        for (var guard = 0; guard < 3660 && !d.isAfter(end); guard++) {
+          final scheduled =
+              h.repeat == HabitRepeat.daily || h.onWeekday(d.weekday);
+          if (doneOn(h, d)) {
+            run++;
+          } else if (scheduled && daysBetween(d, end) != 0) {
+            run = 0;
+          }
+          if (run > best) best = run;
+          d = DateTime(d.year, d.month, d.day + 1);
+        }
+      case HabitRepeat.perWeek:
+      case HabitRepeat.perMonth:
+        var (from, to) = _period(h, d, firstWeekday);
+        for (var guard = 0; guard < 600 && !from.isAfter(end); guard++) {
+          if (doneBetween(h, from, to) >= h.times) {
+            run++;
+          } else if (to.isBefore(end)) {
+            run = 0;
+          }
+          if (run > best) best = run;
+          (from, to) = _period(
+            h,
+            to.add(const Duration(days: 1)),
+            firstWeekday,
+          );
+        }
+    }
+    return best;
+  }
+
+  /// Share done for each weekday (index 0 = Monday) over the last
+  /// [weeks] weeks: of the days it was scheduled (every day for weekly /
+  /// monthly habits). Null where it never came up.
+  List<double?> weekdayRates(Habit h, DateTime today, {int weeks = 26}) {
+    final end = dayOf(today);
+    var d = end.subtract(Duration(days: weeks * 7 - 1));
+    final created = dayOf(h.createdAt);
+    if (d.isBefore(created)) d = created;
+    final due = List.filled(7, 0.0);
+    final got = List.filled(7, 0.0);
+    while (!d.isAfter(end)) {
+      final w = d.weekday - 1;
+      final scheduled = switch (h.repeat) {
+        HabitRepeat.weekdays => h.onWeekday(d.weekday),
+        _ => true,
+      };
+      final isToday = daysBetween(d, end) == 0;
+      final s = share(h, d);
+      if ((scheduled && !isToday) || s > 0) {
+        due[w]++;
+        got[w] += s;
+      }
+      d = DateTime(d.year, d.month, d.day + 1);
+    }
+    return [for (var i = 0; i < 7; i++) due[i] == 0 ? null : got[i] / due[i]];
+  }
+
+  /// Done count per week for the last [weeks] weeks, oldest first.
+  List<int> weeklyCounts(
+    Habit h,
+    DateTime today, {
+    int weeks = 12,
+    int firstWeekday = DateTime.monday,
+  }) {
+    final start = weekStart(dayOf(today), firstWeekday);
+    return [
+      for (var i = weeks - 1; i >= 0; i--)
+        doneBetween(
+          h,
+          start.subtract(Duration(days: 7 * i)),
+          start.subtract(Duration(days: 7 * i - 6)),
+        ),
+    ];
+  }
+
   /// "day", "week" or "month": what a streak counts.
   String streakUnit(Habit h) => switch (h.repeat) {
     HabitRepeat.perWeek => 'week',

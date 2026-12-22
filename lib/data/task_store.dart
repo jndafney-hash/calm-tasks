@@ -6,6 +6,7 @@ import '../core/habits.dart';
 import '../core/models.dart';
 import '../core/palette.dart';
 import '../core/task_fields.dart';
+import '../core/tags.dart';
 import '../core/task_logic.dart';
 import '../core/theme_palette.dart';
 import 'task_repository.dart';
@@ -57,6 +58,66 @@ class TaskStore extends ChangeNotifier {
   }
 
   bool _loaded = false;
+
+  // ----------------------------------------------------------------- tags
+
+  /// Each thing that can hold #tags, as one text.
+  Iterable<String> get _taggable sync* {
+    for (final t in _index.tasks) {
+      yield '${t.title}\n${t.note}';
+    }
+    for (final h in _habits.habits) {
+      yield h.name;
+    }
+    for (final e in _entries) {
+      yield e.note;
+    }
+    for (final n in _notes) {
+      yield '${n.title}\n${n.body}';
+    }
+  }
+
+  /// Every tag in use, most used first, with how many things have it.
+  List<(String, int)> get tags => rankTags(_taggable);
+
+  /// Everything tagged #[tag].
+  TagHits tagged(String tag) {
+    final t = tag.toLowerCase();
+    bool has(String text) => tagsIn(text).contains(t);
+    return TagHits(
+      tasks: [
+        for (final x in _index.tasks)
+          if (has('${x.title}\n${x.note}')) x,
+      ],
+      habits: [
+        for (final h in _habits.habits)
+          if (!h.archived && has(h.name)) h,
+      ],
+      entries: [
+        for (final e in _entries)
+          if (has(e.note)) e,
+      ]..sort((a, b) => b.at.compareTo(a.at)),
+      notes: [
+        for (final n in _notes)
+          if (has('${n.title}\n${n.body}')) n,
+      ],
+    );
+  }
+
+  /// A tag's colour (chosen, else one picked from its name).
+  int tagColor(String tag) =>
+      _settings.tagColors[tag.toLowerCase()] ??
+      tagPalette[tag.toLowerCase().codeUnits.fold<int>(
+            0,
+            (a, b) => a * 31 + b,
+          ) %
+          tagPalette.length];
+
+  Future<void> setTagColor(String tag, int color) => updateSettings(
+    _settings.copyWith(
+      tagColors: {..._settings.tagColors, tag.toLowerCase(): color},
+    ),
+  );
 
   AppSettings _settings = const AppSettings();
 
@@ -703,3 +764,35 @@ class TaskStore extends ChangeNotifier {
     ]);
   }
 }
+
+/// What carries one tag.
+class TagHits {
+  const TagHits({
+    this.tasks = const [],
+    this.habits = const [],
+    this.entries = const [],
+    this.notes = const [],
+  });
+
+  final List<TaskItem> tasks;
+  final List<Habit> habits;
+  final List<HabitEntry> entries;
+  final List<ProjectNote> notes;
+
+  bool get isEmpty =>
+      tasks.isEmpty && habits.isEmpty && entries.isEmpty && notes.isEmpty;
+}
+
+/// Soft colours tags start with (each tag gets one from its name).
+const tagPalette = <int>[
+  0xFF5B8DB8,
+  0xFF5FB3B3,
+  0xFF8C7FC9,
+  0xFFC98FB5,
+  0xFFD9967A,
+  0xFFCCAA5E,
+  0xFF7DB38A,
+  0xFF6E8B9E,
+  0xFFB4766E,
+  0xFF4F8FA8,
+];

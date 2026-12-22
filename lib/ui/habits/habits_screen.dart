@@ -10,6 +10,7 @@ import 'edit_habit_screen.dart';
 import 'habit_detail_screen.dart';
 import 'habit_style.dart';
 import 'habit_widgets.dart';
+import '../tags/tag_text.dart';
 
 /// The Habits tab: today's progress, then a card per habit with its last
 /// seven days. Tap a day to tick it; tap the card for its page.
@@ -223,7 +224,7 @@ class _HabitCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        TagText(
                           habit.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

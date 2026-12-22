@@ -6,6 +6,8 @@ import '../store_scope.dart';
 import '../widgets/search_button.dart';
 import 'edit_list_sheet.dart';
 import 'list_detail_screen.dart';
+import '../tags/tag_text.dart';
+import '../tags/tags_screen.dart';
 
 /// Every list, nested under its parent, with open-task counts.
 class ListsScreen extends StatelessWidget {
@@ -52,6 +54,41 @@ class ListsScreen extends StatelessWidget {
             ),
           ),
         ),
+        if (StoreScope.of(context).tags case final tags when tags.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 4, 12, 16),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text('TAGS', style: text.titleSmall),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.of(context).push(TagsScreen.route()),
+                        child: const Text('All tags'),
+                      ),
+                    ],
+                  ),
+                  SizedBox(
+                    height: 38,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        for (final (t, n) in tags.take(20))
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: TagChip(tag: t, count: n),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (projects.isNotEmpty) ...[
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),

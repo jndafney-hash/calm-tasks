@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/task_store.dart';
 import '../store_scope.dart';
+import '../tags/tag_text.dart';
 
 /// Full-screen note: title and body, saved as you type. Pin or delete from
 /// the top bar. An untouched new note is removed when you leave.
@@ -23,8 +24,8 @@ class NoteEditorScreen extends StatefulWidget {
 }
 
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
-  final _title = TextEditingController();
-  final _body = TextEditingController();
+  final _title = TagTextController();
+  final _body = TagTextController();
   late TaskStore _store;
   Timer? _debounce;
   var _ready = false;
@@ -149,6 +150,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             style: text.headlineMedium,
             decoration: const InputDecoration(hintText: 'Title'),
           ),
+          TagSuggestions(controller: _title),
           const SizedBox(height: 12),
           TextField(
             controller: _body,
@@ -159,12 +161,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             onChanged: (_) => _changed(),
             style: text.bodyLarge?.copyWith(height: 1.6),
             decoration: InputDecoration(
-              hintText: 'Write anything…',
+              hintText: 'Write anything… #tags too',
               hintStyle: TextStyle(
                 color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
               ),
             ),
           ),
+          TagSuggestions(controller: _body),
         ],
       ),
     );

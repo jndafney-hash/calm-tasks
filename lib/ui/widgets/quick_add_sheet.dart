@@ -6,6 +6,7 @@ import '../store_scope.dart';
 import '../theme.dart';
 import 'pickers.dart';
 import 'reminder_permission.dart';
+import '../tags/tag_text.dart';
 
 /// Opens the quick-add sheet. New tasks default to [day] (else Today, or no
 /// date with [someday]) and to [listId].
@@ -39,7 +40,7 @@ class _QuickAdd extends StatefulWidget {
 }
 
 class _QuickAddState extends State<_QuickAdd> {
-  final _title = TextEditingController();
+  final _title = TagTextController();
   late int? _listId = widget.listId;
   DateTime? _due;
   int? _minutes;
@@ -113,11 +114,15 @@ class _QuickAddState extends State<_QuickAdd> {
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w700),
               decoration: InputDecoration(
-                hintText: 'What needs doing?',
+                hintText: 'What needs doing? #tags work too',
                 hintStyle: TextStyle(
                   color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
                 ),
               ),
+            ),
+            TagSuggestions(
+              controller: _title,
+              padding: const EdgeInsets.only(top: 6),
             ),
             const SizedBox(height: 16),
             Row(

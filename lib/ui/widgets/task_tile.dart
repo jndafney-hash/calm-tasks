@@ -7,6 +7,8 @@ import '../../core/task_logic.dart';
 import '../store_scope.dart';
 import '../task/task_detail_screen.dart';
 import '../task/task_fields_card.dart';
+import '../../core/tags.dart';
+import '../tags/tag_text.dart';
 import '../theme.dart';
 import 'check_circle.dart';
 
@@ -86,6 +88,18 @@ class TaskTile extends StatelessWidget {
           ),
           label: '$done/$total',
         ),
+      // Tags only in the note: show them here (the title colours its own).
+      for (final t in tagsIn(
+        task.note,
+      ).where((t) => !tagsIn(task.title).contains(t)))
+        Text(
+          '#$t',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Color(store.tagColor(t)),
+          ),
+        ),
       if (task.note.trim().isNotEmpty)
         Icon(
           Icons.sticky_note_2_outlined,
@@ -142,7 +156,7 @@ class TaskTile extends StatelessWidget {
                               : TextDecoration.none,
                           decorationColor: scheme.onSurfaceVariant,
                         ),
-                        child: Text(task.title),
+                        child: TagText(task.title),
                       ),
                       if (meta.isNotEmpty) ...[
                         const SizedBox(height: 5),

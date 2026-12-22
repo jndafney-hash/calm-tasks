@@ -12,6 +12,8 @@ import '../widgets/pickers.dart';
 import '../widgets/reminder_permission.dart';
 import '../widgets/task_tile.dart';
 import 'task_fields_card.dart';
+import '../../core/tags.dart';
+import '../tags/tag_text.dart';
 
 /// One task: title, when / list / priority, subtasks (each opens its own
 /// page, to any depth) and a note. Edits save as you type.
@@ -28,8 +30,8 @@ class TaskDetailScreen extends StatefulWidget {
 }
 
 class _TaskDetailScreenState extends State<TaskDetailScreen> {
-  final _title = TextEditingController();
-  final _note = TextEditingController();
+  final _title = TagTextController();
+  final _note = TagTextController();
   final _newSub = TextEditingController();
   final _newSubFocus = FocusNode();
   Timer? _debounce;
@@ -240,6 +242,20 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               ),
             ],
           ),
+          TagSuggestions(
+            controller: _title,
+            padding: const EdgeInsets.fromLTRB(52, 4, 8, 0),
+          ),
+          if (tagsIn('${task.title}\n${task.note}') case final tags
+              when tags.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [for (final t in tags) TagChip(tag: t)],
+              ),
+            ),
           const SizedBox(height: 14),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -428,12 +444,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     onChanged: (_) => _scheduleSave(),
                     style: text.bodyMedium?.copyWith(height: 1.55),
                     decoration: InputDecoration(
-                      hintText: 'Add details, links, ideas…',
+                      hintText: 'Add details, links, ideas… #tags too',
                       hintStyle: TextStyle(
                         color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
                       ),
                     ),
                   ),
+                  TagSuggestions(controller: _note),
                 ],
               ),
             ),

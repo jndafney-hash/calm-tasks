@@ -7,6 +7,7 @@ import '../store_scope.dart';
 import 'amount_dialog.dart';
 import 'habit_pickers.dart';
 import 'habit_style.dart';
+import '../tags/tag_text.dart';
 
 /// Log [habit] on [day] (or edit [entry]): its fields, an amount for amount
 /// habits, and a note. Pace shows as you type for distance + time.
@@ -40,7 +41,7 @@ class _LogSheetState extends State<_LogSheet> {
   late final _amount = TextEditingController(
     text: formatAmount(e?.amount ?? (h.isAmount ? h.step : 0)),
   );
-  late final _note = TextEditingController(text: e?.note ?? '');
+  late final _note = TagTextController(text: e?.note ?? '');
   late final Map<String, TextEditingController> _fields = {
     for (final m in h.measures) m.id: TextEditingController(text: _initial(m)),
   };
@@ -289,9 +290,13 @@ class _LogSheetState extends State<_LogSheet> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 labelText: 'Note',
-                hintText: 'How did it go?',
+                hintText: 'How did it go? #tags work here',
                 alignLabelWithHint: true,
               ),
+            ),
+            TagSuggestions(
+              controller: _note,
+              padding: const EdgeInsets.only(top: 4),
             ),
             const SizedBox(height: 18),
             FilledButton(

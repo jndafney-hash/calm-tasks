@@ -8,6 +8,7 @@ import '../../core/habits.dart';
 import '../store_scope.dart';
 import 'habit_widgets.dart';
 import 'log_sheet.dart';
+import '../tags/tag_text.dart';
 
 /// Progress for a habit with fields: pick a field (or pace), see it over
 /// the last logs, with best / average / total. Amount habits get daily
@@ -477,7 +478,7 @@ class _HabitLogListState extends State<HabitLogList> {
                       if (e.note.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
-                          child: Text(
+                          child: TagText(
                             e.note,
                             style: text.bodyMedium?.copyWith(
                               color: scheme.onSurfaceVariant,
