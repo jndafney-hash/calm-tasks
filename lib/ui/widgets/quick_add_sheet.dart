@@ -6,11 +6,13 @@ import '../store_scope.dart';
 import '../theme.dart';
 import 'pickers.dart';
 
-/// Opens the quick-add sheet. New tasks default to Today and to [listId].
+/// Opens the quick-add sheet. New tasks default to [day] (else Today, or no
+/// date with [someday]) and to [listId].
 Future<void> showQuickAdd(
   BuildContext context, {
   int? listId,
   bool someday = false,
+  DateTime? day,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -19,16 +21,17 @@ Future<void> showQuickAdd(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: _QuickAdd(listId: listId, someday: someday),
+      child: _QuickAdd(listId: listId, someday: someday, day: day),
     ),
   );
 }
 
 class _QuickAdd extends StatefulWidget {
-  const _QuickAdd({this.listId, this.someday = false});
+  const _QuickAdd({this.listId, this.someday = false, this.day});
 
   final int? listId;
   final bool someday;
+  final DateTime? day;
 
   @override
   State<_QuickAdd> createState() => _QuickAddState();
@@ -47,7 +50,11 @@ class _QuickAddState extends State<_QuickAdd> {
     super.didChangeDependencies();
     if (!_ready) {
       _ready = true;
-      if (!widget.someday) _due = dayOf(StoreScope.read(context).now);
+      if (widget.day != null) {
+        _due = dayOf(widget.day!);
+      } else if (!widget.someday) {
+        _due = dayOf(StoreScope.read(context).now);
+      }
     }
   }
 

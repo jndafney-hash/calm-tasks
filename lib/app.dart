@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/dates.dart';
 import 'data/task_store.dart';
 import 'platform/app_updater.dart';
 import 'platform/home_widget_bridge.dart';
+import 'ui/calendar/calendar_screen.dart';
 import 'ui/home/home_screen.dart';
 import 'ui/lists/lists_screen.dart';
+import 'ui/search/search_screen.dart';
 import 'ui/store_scope.dart';
 import 'ui/theme.dart';
 import 'ui/update_scope.dart';
@@ -43,7 +46,7 @@ class CalmTasksApp extends StatelessWidget {
   }
 }
 
-/// Bottom bar (Today, Lists) with the add button in the middle.
+/// Bottom bar (Today, Calendar, + , Lists, Search).
 class RootShell extends StatefulWidget {
   const RootShell({super.key, required this.widgets, required this.updater});
 
@@ -57,6 +60,9 @@ class RootShell extends StatefulWidget {
 class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   var _tab = 0;
   StreamSubscription<String>? _actions;
+
+  /// The calendar's chosen day: + adds there while the calendar is open.
+  final _calendarDay = ValueNotifier<DateTime>(dayOf(DateTime.now()));
 
   @override
   void initState() {
@@ -73,6 +79,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _actions?.cancel();
+    _calendarDay.dispose();
     super.dispose();
   }
 
@@ -108,7 +115,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
             ? const SizedBox.shrink()
             : IndexedStack(
                 index: _tab,
-                children: const [HomeScreen(), ListsScreen()],
+                children: [
+                  const HomeScreen(),
+                  CalendarScreen(selected: _calendarDay),
+                  const ListsScreen(),
+                ],
               ),
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
         floatingActionButton: SizedBox(
@@ -117,7 +128,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           child: FloatingActionButton(
             tooltip: 'Add task',
             elevation: 6,
-            onPressed: () => showQuickAdd(context),
+            onPressed: () => showQuickAdd(
+              context,
+              day: _tab == 1 ? _calendarDay.value : null,
+            ),
             child: const Icon(Icons.add_rounded, size: 30),
           ),
         ),
@@ -139,13 +153,27 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                 selected: _tab == 0,
                 onTap: () => setState(() => _tab = 0),
               ),
-              const SizedBox(width: 88),
+              _Tab(
+                icon: Icons.calendar_month_outlined,
+                activeIcon: Icons.calendar_month_rounded,
+                label: 'Calendar',
+                selected: _tab == 1,
+                onTap: () => setState(() => _tab = 1),
+              ),
+              const SizedBox(width: 80),
               _Tab(
                 icon: Icons.format_list_bulleted_rounded,
                 activeIcon: Icons.format_list_bulleted_rounded,
                 label: 'Lists',
-                selected: _tab == 1,
-                onTap: () => setState(() => _tab = 1),
+                selected: _tab == 2,
+                onTap: () => setState(() => _tab = 2),
+              ),
+              _Tab(
+                icon: Icons.search_rounded,
+                activeIcon: Icons.search_rounded,
+                label: 'Search',
+                selected: false,
+                onTap: () => Navigator.of(context).push(SearchScreen.route()),
               ),
             ],
           ),

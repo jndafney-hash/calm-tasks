@@ -50,4 +50,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Home'), findsOneWidget);
   });
+
+  testWidgets('calendar switches between month, week and day', (tester) async {
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 21, 9),
+    );
+    await store.load(seed: true);
+    await tester.pumpWidget(
+      CalmTasksApp(
+        store: store,
+        widgets: HomeWidgetBridge(),
+        updater: AppUpdater(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Calendar'));
+    await tester.pumpAndSettle();
+
+    final month =
+        '${const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][DateTime.now().month - 1]} ${DateTime.now().year}';
+    expect(find.text(month), findsOneWidget);
+    expect(find.text('Month'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Change view'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Week').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Week'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Change view'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Day').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Day'), findsOneWidget);
+    await tester.tap(find.byTooltip('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Today'), findsWidgets);
+  });
 }

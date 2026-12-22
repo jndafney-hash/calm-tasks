@@ -12,12 +12,20 @@ import 'check_circle.dart';
 /// subtasks, note, date/time, priority). Swipe right = done,
 /// swipe left = delete (with undo).
 class TaskTile extends StatelessWidget {
-  const TaskTile({super.key, required this.task, this.showDate = true});
+  const TaskTile({
+    super.key,
+    required this.task,
+    this.showDate = true,
+    this.showTime = true,
+  });
 
   final TaskItem task;
 
   /// Show the day as well as the time (off inside Today).
   final bool showDate;
+
+  /// Off where the time is already shown beside the card.
+  final bool showTime;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +46,7 @@ class TaskTile extends StatelessWidget {
           ? null
           : formatMinutes(task.dueMinutes!, use24h: use24h);
       final isToday = daysBetween(now, task.due!) == 0;
-      when = [if (showDate && !isToday) day, ?time].join(' · ');
+      when = [if (showDate && !isToday) day, if (showTime) ?time].join(' · ');
       if (when.isEmpty) when = null;
     }
     final meta = <Widget>[

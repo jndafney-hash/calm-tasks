@@ -28,7 +28,9 @@ lib/
                in memory, writes through)
   platform/    home_widget_bridge.dart (channel `calm_tasks/widget`),
                app_updater.dart (channel `calm_tasks/update`)
-  ui/          theme.dart (Calm colours), screens, widgets/
+  ui/          theme.dart (Calm colours), screens, widgets/;
+               calendar/ (Day / Week / Month, maths in core/calendar.dart;
+               shows every dated task, subtasks too; week starts per locale)
 android/app/src/main/kotlin/.../
   MainActivity.kt          channel: refresh, takeLaunchAction (quick_add)
   TodayWidgetProvider.kt   widget: header, + button, list, tap = toggle
@@ -68,6 +70,10 @@ android/app/src/main/kotlin/.../
 
 ## Roadmap
 
+Bottom bar: Today, Calendar, (+), Lists, Search (Search pushes a page).
+The + adds on the calendar's chosen day while Calendar is open.
+
+1. ✅ Calendar (day / week / month). ✅ In-app updates.
 1. ✅ Lists with sub-lists, tasks with nested subtasks + notes, Today view
    (Overdue / Today / Tomorrow / Upcoming / Someday), search, widget.
 2. Reminders (notifications), repeating tasks, tags.

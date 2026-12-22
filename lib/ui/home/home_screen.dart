@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
 import '../../core/task_logic.dart';
-import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
 import '../store_scope.dart';
 import '../widgets/check_circle.dart';
@@ -79,18 +78,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     onPressed: () =>
                         Navigator.of(context).push(SettingsScreen.route()),
                     icon: const Icon(Icons.settings_outlined),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    tooltip: 'Search',
-                    style: IconButton.styleFrom(
-                      backgroundColor: scheme.surfaceContainerLowest,
-                      foregroundColor: scheme.primary,
-                      minimumSize: const Size(48, 48),
-                    ),
-                    onPressed: () =>
-                        Navigator.of(context).push(SearchScreen.route()),
-                    icon: const Icon(Icons.search_rounded),
                   ),
                 ],
               ),
