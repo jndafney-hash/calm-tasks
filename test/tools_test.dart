@@ -68,9 +68,9 @@ void main() {
     var status = 200;
     final t = ParcelTracker(
       store,
-      post: (uri, body, key) async {
+      http: (method, uri, {headers = const {}, body}) async {
         calls++;
-        expect(key, 'k');
+        expect(headers['Authorization'], 'Bearer k');
         if (status != 200) throw HttpException('$status');
         return {
           'data': {
@@ -118,5 +118,113 @@ void main() {
     status = 401;
     await t.refresh();
     expect(t.error, contains('key'));
+  });
+
+  test('UPS and FedEx directly: sign in once, read answers', () async {
+    final now = DateTime(2026, 12, 22, 9);
+    final store = TaskStore(MemoryTaskRepository(), clock: () => now);
+    await store.load();
+    final seen = <String>[];
+    final t = ParcelTracker(
+      store,
+      http: (method, uri, {headers = const {}, body}) async {
+        seen.add('$method ${uri.host}${uri.path}');
+        if (uri.path.endsWith('/oauth/token')) {
+          if (uri.host.contains('ups')) {
+            expect(headers['Authorization'], startsWith('Basic '));
+            expect(body, 'grant_type=client_credentials');
+          } else {
+            expect(body, contains('client_id=fid'));
+          }
+          return {'access_token': 'tok', 'expires_in': '3599'};
+        }
+        expect(headers['Authorization'], 'Bearer tok');
+        if (uri.host.contains('ups')) {
+          return {
+            'trackResponse': {
+              'shipment': [
+                {
+                  'package': [
+                    {
+                      'currentStatus': {
+                        'description': 'Out For Delivery Today',
+                      },
+                      'deliveryDate': [
+                        {'type': 'SDD', 'date': '20261222'},
+                      ],
+                      'activity': [
+                        {
+                          'location': {
+                            'address': {
+                              'city': 'AUSTIN',
+                              'stateProvince': 'TX',
+                            },
+                          },
+                          'status': {
+                            'type': 'I',
+                            'description': 'Out For Delivery Today',
+                          },
+                          'date': '20261222',
+                          'time': '071000',
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          };
+        }
+        return {
+          'output': {
+            'completeTrackResults': [
+              {
+                'trackResults': [
+                  {
+                    'latestStatusDetail': {'code': 'DL'},
+                    'scanEvents': [
+                      {
+                        'date': '2026-12-21T15:02:00-06:00',
+                        'eventDescription': 'Delivered',
+                        'scanLocation': {
+                          'city': 'DALLAS',
+                          'stateOrProvinceCode': 'TX',
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        };
+      },
+    );
+    await t.add('1Z999AA10123456784', 'Headphones');
+    await t.add('123456789012', 'Shoes');
+    await t.add('9400100000000000000000', 'Letter');
+    expect(t.serviceFor(t.parcels.first), isNull);
+    await t.setKeys(Tracking.ups, 'uid', 'usecret');
+    await t.setKeys(Tracking.fedex, 'fid', 'fsecret');
+    await Future<void>.delayed(Duration.zero);
+    await t.refresh(force: true);
+    final ups = t.parcels.firstWhere((p) => p.carrier == Carrier.ups);
+    final fedex = t.parcels.firstWhere((p) => p.carrier == Carrier.fedex);
+    final usps = t.parcels.firstWhere((p) => p.carrier == Carrier.usps);
+    expect(ups.stage, ParcelStage.outForDelivery);
+    expect(ups.events.first.where, 'Austin, TX');
+    expect(ups.eta, DateTime(2026, 12, 22));
+    expect(fedex.stage, ParcelStage.delivered);
+    expect(fedex.events.single.text, 'Delivered');
+    expect(usps.stage, ParcelStage.unknown);
+    expect(t.serviceFor(usps), isNull);
+    // One sign-in per carrier, reused.
+    expect(seen.where((s) => s.endsWith('/oauth/token')).length, 2);
+
+    await t.setStage(usps.id, ParcelStage.outForDelivery);
+    expect(
+      t.parcels.firstWhere((p) => p.id == usps.id).stage,
+      ParcelStage.outForDelivery,
+    );
   });
 }

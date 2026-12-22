@@ -70,8 +70,8 @@ class _PackagesScreenState extends State<PackagesScreen> {
                 ),
               ),
             IconButton(
-              tooltip: 'Tracking service',
-              onPressed: () => showShip24Key(context),
+              tooltip: 'Live status',
+              onPressed: () => showLiveStatus(context),
               icon: const Icon(Icons.key_rounded),
             ),
           ],
@@ -82,7 +82,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
             children: [
               if (!_t.hasKey)
-                _KeyBanner(onTap: () => showShip24Key(context))
+                _KeyBanner(onTap: () => showLiveStatus(context))
               else if (_t.error != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -166,8 +166,9 @@ class _KeyBanner extends StatelessWidget {
               SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'For live status, add your free Ship24 key. Without it, '
-                  'tap a package to open the carrier’s page.',
+                  'For live status, connect your free UPS and FedEx '
+                  'developer keys. Without them, set the status yourself '
+                  'and open the carrier’s page.',
                 ),
               ),
               Icon(Icons.chevron_right_rounded),
@@ -377,7 +378,7 @@ class _ParcelSheet extends StatelessWidget {
                   icon: const Icon(Icons.open_in_new_rounded),
                   label: Text('Open on ${carrierLabel(p.carrier)}'),
                 ),
-                if (tracker.hasKey && !p.delivered)
+                if (tracker.serviceFor(p) != null && !p.delivered)
                   OutlinedButton.icon(
                     onPressed: () => tracker.refresh(force: true),
                     icon: const Icon(Icons.refresh_rounded),
@@ -397,14 +398,43 @@ class _ParcelSheet extends StatelessWidget {
                   ),
                 ),
               ),
+            if (tracker.serviceFor(p) == null) ...[
+              const SizedBox(height: 16),
+              Text('Status', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final st in const [
+                    ParcelStage.infoReceived,
+                    ParcelStage.inTransit,
+                    ParcelStage.outForDelivery,
+                    ParcelStage.pickup,
+                    ParcelStage.delivered,
+                  ])
+                    ChoiceChip(
+                      label: Text(stageLabel(st)),
+                      selected: p.stage == st,
+                      onSelected: (_) {
+                        tracker.setStage(p.id, st);
+                        Navigator.of(context).pop();
+                      },
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 16),
             if (p.events.isEmpty)
               Text(
-                tracker.hasKey
+                tracker.serviceFor(p) != null
                     ? 'No updates yet. Carriers often take a day to post '
                           'the first one.'
-                    : 'Add a Ship24 key (key button, top right) to see '
-                          'updates here.',
+                    : p.carrier == Carrier.ups || p.carrier == Carrier.fedex
+                    ? 'Connect your ${carrierLabel(p.carrier)} keys (key '
+                          'button, top right) to see updates here.'
+                    : 'No live updates for ${carrierLabel(p.carrier)}: set '
+                          'the status above, and open their page for details.',
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
             for (final (i, e) in p.events.indexed)
@@ -613,77 +643,220 @@ class _AddParcelState extends State<_AddParcel> {
   }
 }
 
-/// The Ship24 key (free account at ship24.com).
-Future<void> showShip24Key(BuildContext context) =>
-    showDialog<void>(context: context, builder: (_) => const _KeyDialog());
+/// Live status: UPS and FedEx developer keys (free), or Ship24 (paid).
+Future<void> showLiveStatus(BuildContext context) => Navigator.of(context)
+    .push(MaterialPageRoute<void>(builder: (_) => const LiveStatusScreen()));
 
-class _KeyDialog extends StatefulWidget {
-  const _KeyDialog();
+/// Kept for older callers.
+Future<void> showShip24Key(BuildContext context) => showLiveStatus(context);
+
+class LiveStatusScreen extends StatelessWidget {
+  const LiveStatusScreen({super.key});
 
   @override
-  State<_KeyDialog> createState() => _KeyDialogState();
+  Widget build(BuildContext context) {
+    final t = ParcelTracker.of(StoreScope.of(context));
+    return ListenableBuilder(
+      listenable: t,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(title: const Text('Live status')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
+              child: Text(
+                'UPS and FedEx give free developer keys, so Calm Tasks can '
+                'ask them directly. Only your tracking numbers are sent, '
+                'when you open the app (at most every 3 hours). USPS, Amazon '
+                'and others: set the status by hand and open their page.',
+              ),
+            ),
+            if (t.error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                child: Text(
+                  t.error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            _ServiceCard(
+              service: Tracking.ups,
+              title: 'UPS',
+              color: const Color(0xFF7B4B2A),
+              connected: t.hasUps,
+              site: 'https://developer.ups.com/',
+              steps:
+                  '1. Open developer.ups.com and log in with a ups.com '
+                  'account (free).\n'
+                  '2. Apps › Add Apps. When asked, link a UPS account number '
+                  '(you can open one free in a minute).\n'
+                  '3. Add the Tracking API to the app.\n'
+                  '4. Copy the Client ID and Client Secret here.',
+              idLabel: 'Client ID',
+              secretLabel: 'Client Secret',
+            ),
+            _ServiceCard(
+              service: Tracking.fedex,
+              title: 'FedEx',
+              color: const Color(0xFF4D148C),
+              connected: t.hasFedex,
+              site: 'https://developer.fedex.com/',
+              steps:
+                  '1. Open developer.fedex.com and sign up (free).\n'
+                  '2. My Projects › Create API project, pick Track API.\n'
+                  '3. Use Production keys (FedEx may ask for a FedEx account '
+                  'number, free to open).\n'
+                  '4. Copy the API Key and Secret Key here.',
+              idLabel: 'API Key',
+              secretLabel: 'Secret Key',
+            ),
+            _ServiceCard(
+              service: Tracking.ship24,
+              title: 'Ship24 (paid plans)',
+              color: const Color(0xFFE08A1E),
+              connected: t.hasShip24,
+              site: 'https://www.ship24.com/',
+              steps:
+                  'Ship24 covers every carrier, but its API needs a paid plan '
+                  '(about \$4 a month for 50 packages). Used for packages '
+                  'UPS or FedEx keys don’t cover.',
+              idLabel: 'API key',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _KeyDialogState extends State<_KeyDialog> {
-  final _c = TextEditingController();
+class _ServiceCard extends StatefulWidget {
+  const _ServiceCard({
+    required this.service,
+    required this.title,
+    required this.color,
+    required this.connected,
+    required this.site,
+    required this.steps,
+    required this.idLabel,
+    this.secretLabel,
+  });
+
+  final Tracking service;
+  final String title;
+  final Color color;
+  final bool connected;
+  final String site;
+  final String steps;
+  final String idLabel;
+  final String? secretLabel;
+
+  @override
+  State<_ServiceCard> createState() => _ServiceCardState();
+}
+
+class _ServiceCardState extends State<_ServiceCard> {
+  final _id = TextEditingController();
+  final _secret = TextEditingController();
+  late bool _open = !widget.connected && widget.service != Tracking.ship24;
 
   @override
   void dispose() {
-    _c.dispose();
+    _id.dispose();
+    _secret.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = ParcelTracker.of(StoreScope.read(context));
-    return AlertDialog(
-      icon: const Icon(Icons.key_rounded),
-      title: const Text('Live package status'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Calm Tasks asks Ship24 (UPS, USPS, FedEx, Amazon, DHL and '
-            'more) for updates. Make a free account at ship24.com, open '
-            'Developers › API keys, and paste the key here. Only your '
-            'tracking numbers are sent; packages are checked when you open '
-            'the app, at most every 3 hours.',
+    final scheme = Theme.of(context).colorScheme;
+    final ready =
+        _id.text.trim().isNotEmpty &&
+        (widget.secretLabel == null || _secret.text.trim().isNotEmpty);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: BubbleCard(
+        tint: widget.color,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 8, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  widget.title,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  widget.connected ? 'Connected' : 'Not connected',
+                  style: TextStyle(
+                    color: widget.connected
+                        ? const Color(0xFF2F8F5B)
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+                trailing: Icon(
+                  _open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                ),
+                onTap: () => setState(() => _open = !_open),
+              ),
+              if (_open) ...[
+                Text(widget.steps),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => Links.open(Uri.parse(widget.site)),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                    label: Text('Open ${Uri.parse(widget.site).host}'),
+                  ),
+                ),
+                TextField(
+                  controller: _id,
+                  obscureText: true,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: widget.connected
+                        ? '${widget.idLabel} (one is saved)'
+                        : widget.idLabel,
+                  ),
+                ),
+                if (widget.secretLabel != null)
+                  TextField(
+                    controller: _secret,
+                    obscureText: true,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(labelText: widget.secretLabel),
+                  ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (widget.connected)
+                      TextButton(
+                        onPressed: () => t.setKeys(widget.service, ''),
+                        child: const Text('Disconnect'),
+                      ),
+                    const Spacer(),
+                    FilledButton(
+                      onPressed: ready
+                          ? () {
+                              t.setKeys(widget.service, _id.text, _secret.text);
+                              _id.clear();
+                              _secret.clear();
+                              FocusScope.of(context).unfocus();
+                              setState(() => _open = false);
+                            }
+                          : null,
+                      child: const Text('Save'),
+                    ),
+                  ],
+                ),
+              ],
+            ],
           ),
-          TextButton(
-            onPressed: () => Links.open(Uri.parse('https://www.ship24.com/')),
-            child: const Text('Open ship24.com'),
-          ),
-          TextField(
-            controller: _c,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: t.hasKey ? 'New key (one is saved)' : 'API key',
-            ),
-          ),
-        ],
+        ),
       ),
-      actions: [
-        if (t.hasKey)
-          TextButton(
-            onPressed: () {
-              t.setKey(null);
-              Navigator.pop(context);
-            },
-            child: const Text('Remove key'),
-          ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (_c.text.trim().isNotEmpty) t.setKey(_c.text);
-            Navigator.pop(context);
-          },
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
 }

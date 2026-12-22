@@ -180,9 +180,9 @@
    "id": "b40-d1",
    "build": 40,
    "area": "Packages",
-   "title": "Add your Ship24 key",
-   "do": "Make a free account at ship24.com › Developers › API keys. In Packages, tap the key button and paste it.",
-   "expect": "Saved without errors."
+   "title": "Connect UPS and FedEx",
+   "do": "Packages › key button › UPS: follow the steps, paste Client ID and Secret, Save. Same for FedEx with its API Key and Secret Key.",
+   "expect": "Each shows Connected. A wrong key shows “UPS didn’t accept the keys”."
   },
   {
    "id": "b40-d2",
@@ -220,9 +220,9 @@
    "id": "b40-d6",
    "build": 40,
    "area": "Packages",
-   "title": "Without a key",
-   "do": "Remove the key (key button › Remove key) and open a package.",
-   "expect": "Orange banner asks for a key; packages still open the carrier page."
+   "title": "Status by hand",
+   "do": "Add a USPS or Amazon number and open it.",
+   "expect": "Status chips (Label created … Delivered) set its status; Open on USPS still works."
   },
   {
    "id": "b40-e1",

@@ -279,3 +279,172 @@ Parcel applyShip24(Parcel p, Map<String, Object?> json, DateTime now) {
     clearError: true,
   );
 }
+
+// ------------------------------------------------- carriers' own APIs
+
+/// UPS Track API v1 (`GET /api/track/v1/details/<n>`) into [p].
+/// Status types: M = label created, P = picked up, I = in transit,
+/// X = exception, D = delivered; "out for delivery" is in the text.
+Parcel applyUps(Parcel p, Map<String, Object?> json, DateTime now) {
+  Map at(Object? o, String k) =>
+      o is Map && o[k] is Map ? o[k] as Map : const {};
+  Object? first(Object? o, String k) =>
+      o is Map && o[k] is List && (o[k] as List).isNotEmpty
+      ? (o[k] as List).first
+      : null;
+  final shipment = first(at(json, 'trackResponse'), 'shipment');
+  final pkg = first(shipment, 'package');
+  if (pkg is! Map) {
+    final w = first(shipment, 'warnings');
+    final msg = w is Map ? w['message'] as String? : null;
+    return p.copyWith(
+      checkedAt: now,
+      error: msg ?? 'UPS doesn’t know this number yet',
+    );
+  }
+  DateTime? when(Object? d, Object? t) {
+    if (d is! String || d.length != 8) return null;
+    final ts = t is String && t.length >= 4 ? t.padRight(6, '0') : '000000';
+    return DateTime.tryParse(
+      '${d.substring(0, 4)}-${d.substring(4, 6)}-${d.substring(6, 8)}'
+      'T${ts.substring(0, 2)}:${ts.substring(2, 4)}:${ts.substring(4, 6)}',
+    );
+  }
+
+  final raw = pkg['activity'] is List ? pkg['activity'] as List : const [];
+  final events = <ParcelEvent>[
+    for (final a in raw)
+      if (a is Map && at(a, 'status')['description'] is String)
+        ParcelEvent(
+          when(a['date'], a['time']),
+          (at(a, 'status')['description'] as String).trim(),
+          _place([
+            at(at(a, 'location'), 'address')['city'],
+            at(at(a, 'location'), 'address')['stateProvince'],
+          ]),
+        ),
+  ];
+  final current = at(pkg, 'currentStatus');
+  final latest = raw.isNotEmpty && raw.first is Map
+      ? at(raw.first, 'status')
+      : const {};
+  final text = '${current['description'] ?? latest['description'] ?? ''}'
+      .toLowerCase();
+  final type = '${latest['type'] ?? ''}';
+  var stage = switch (type) {
+    'D' => ParcelStage.delivered,
+    'X' => ParcelStage.exception,
+    'M' => ParcelStage.infoReceived,
+    'I' || 'P' => ParcelStage.inTransit,
+    _ => ParcelStage.unknown,
+  };
+  if (text.contains('out for delivery')) stage = ParcelStage.outForDelivery;
+  if (text.contains('delivered')) stage = ParcelStage.delivered;
+  if (text.contains('ready for') && text.contains('pickup')) {
+    stage = ParcelStage.pickup;
+  }
+  DateTime? eta;
+  for (final d
+      in pkg['deliveryDate'] is List ? pkg['deliveryDate'] as List : const []) {
+    if (d is Map &&
+        (d['type'] == 'SDD' || d['type'] == 'RDD' || d['type'] == 'DEL')) {
+      eta = when(d['date'], null) ?? eta;
+    }
+  }
+  return p.copyWith(
+    carrier: Carrier.ups,
+    stage: stage == ParcelStage.unknown ? p.stage : stage,
+    events: events.isEmpty ? p.events : events.take(30).toList(),
+    eta: eta,
+    checkedAt: now,
+    clearError: true,
+  );
+}
+
+/// FedEx Track API v1 (`POST /track/v1/trackingnumbers`) into [p].
+/// latestStatusDetail.code: OC label created, PU picked up, IT/AR/DP in
+/// transit, OD out for delivery, DL delivered, DE/SE exception,
+/// HL/HP ready for pickup.
+Parcel applyFedex(Parcel p, Map<String, Object?> json, DateTime now) {
+  Object? first(Object? o, String k) =>
+      o is Map && o[k] is List && (o[k] as List).isNotEmpty
+      ? (o[k] as List).first
+      : null;
+  final out = json['output'];
+  final r = first(first(out, 'completeTrackResults'), 'trackResults');
+  if (r is! Map) {
+    return p.copyWith(checkedAt: now, error: 'FedEx had no answer');
+  }
+  final err = r['error'];
+  if (err is Map) {
+    return p.copyWith(
+      checkedAt: now,
+      error: err['message'] as String? ?? 'FedEx doesn’t know this number yet',
+    );
+  }
+  final latest = r['latestStatusDetail'] is Map
+      ? r['latestStatusDetail'] as Map
+      : const {};
+  final stage = switch ('${latest['code'] ?? ''}') {
+    'OC' => ParcelStage.infoReceived,
+    'PU' ||
+    'IT' ||
+    'AR' ||
+    'DP' ||
+    'AF' ||
+    'IX' ||
+    'CC' => ParcelStage.inTransit,
+    'OD' => ParcelStage.outForDelivery,
+    'DL' => ParcelStage.delivered,
+    'HL' || 'HP' => ParcelStage.pickup,
+    'DE' || 'SE' || 'CA' || 'RS' => ParcelStage.exception,
+    _ => ParcelStage.unknown,
+  };
+  final raw = r['scanEvents'] is List ? r['scanEvents'] as List : const [];
+  final events = <ParcelEvent>[
+    for (final e in raw)
+      if (e is Map && e['eventDescription'] is String)
+        ParcelEvent(
+          DateTime.tryParse('${e['date'] ?? ''}'),
+          (e['eventDescription'] as String).trim(),
+          e['scanLocation'] is Map
+              ? _place([
+                  (e['scanLocation'] as Map)['city'],
+                  (e['scanLocation'] as Map)['stateOrProvinceCode'],
+                ])
+              : null,
+        ),
+  ]..sort((a, b) => (b.at ?? DateTime(0)).compareTo(a.at ?? DateTime(0)));
+  DateTime? eta;
+  for (final d
+      in r['dateAndTimes'] is List ? r['dateAndTimes'] as List : const []) {
+    if (d is Map && d['type'] == 'ESTIMATED_DELIVERY') {
+      eta = DateTime.tryParse('${d['dateTime'] ?? ''}') ?? eta;
+    }
+  }
+  return p.copyWith(
+    carrier: Carrier.fedex,
+    stage: stage == ParcelStage.unknown ? p.stage : stage,
+    events: events.isEmpty ? p.events : events.take(30).toList(),
+    eta: eta,
+    checkedAt: now,
+    clearError: true,
+  );
+}
+
+String? _place(List<Object?> parts) {
+  final s = [
+    for (final x in parts)
+      if (x is String && x.trim().isNotEmpty) _title(x.trim()),
+  ].join(', ');
+  return s.isEmpty ? null : s;
+}
+
+/// "LOUISVILLE" → "Louisville"; state codes stay as they are.
+String _title(String s) => s.length <= 3
+    ? s
+    : s
+          .toLowerCase()
+          .split(' ')
+          .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
+          .join(' ');

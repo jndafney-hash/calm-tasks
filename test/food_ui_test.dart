@@ -108,7 +108,7 @@ void main() {
   testWidgets('packages: add one without a key', (tester) async {
     await _app(tester);
     await _pill(tester, 'Packages');
-    expect(find.textContaining('free Ship24 key'), findsOneWidget);
+    expect(find.textContaining('free UPS and FedEx'), findsOneWidget);
     await tester.tap(find.text('Add a package'));
     await tester.pumpAndSettle();
     await tester.enterText(

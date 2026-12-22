@@ -8,18 +8,27 @@ import 'package:flutter/foundation.dart';
 import '../core/parcels.dart';
 import '../data/task_store.dart';
 
-typedef PostJson = Future<Map<String, Object?>> Function(
-  Uri uri,
-  Map<String, Object?> body,
-  String key,
-);
+/// One HTTP call: JSON (or nothing) back; `HttpException('<status>')` on
+/// an error status.
+typedef HttpCall = Future<Map<String, Object?>> Function(
+  String method,
+  Uri uri, {
+  Map<String, String> headers,
+  String? body,
+});
 
-/// Packages, kept in pref `parcels`; live status from Ship24 with the
-/// user's own free key (pref `ship24_key`). Checked when the app opens or
-/// comes back, at most every 3 hours (pull to refresh for now); delivered
-/// ones aren't checked again. Nothing runs in the background.
+/// Which service checks a package.
+enum Tracking { ups, fedex, ship24 }
+
+/// Packages, kept in pref `parcels`. Live status straight from UPS and
+/// FedEx with the user's own free developer keys (prefs `ups_id` /
+/// `ups_secret`, `fedex_id` / `fedex_secret`), or Ship24 (pref
+/// `ship24_key`, a paid plan) for any carrier. Others: status set by hand
+/// plus the carrier's page. Checked when the app opens or comes back, at
+/// most every 3 hours; delivered ones aren't checked again. Nothing runs
+/// in the background.
 class ParcelTracker extends ChangeNotifier {
-  ParcelTracker(this._store, {PostJson? post}) : _post = post ?? _httpPost {
+  ParcelTracker(this._store, {HttpCall? http}) : _http = http ?? _httpCall {
     _store.addListener(_reload);
     _reload();
   }
@@ -29,12 +38,24 @@ class ParcelTracker extends ChangeNotifier {
       _forStore[store] ??= ParcelTracker(store);
 
   static const _every = Duration(hours: 3);
-  static final _track = Uri.parse(
+  static final _ship24 = Uri.parse(
     'https://api.ship24.com/public/v1/trackers/track',
+  );
+  static final _upsToken = Uri.parse(
+    'https://onlinetools.ups.com/security/v1/oauth/token',
+  );
+  static Uri _upsTrack(String n) => Uri.parse(
+    'https://onlinetools.ups.com/api/track/v1/details/'
+    '${Uri.encodeComponent(n)}?locale=en_US&returnSignature=false',
+  );
+  static final _fedexToken = Uri.parse('https://apis.fedex.com/oauth/token');
+  static final _fedexTrack = Uri.parse(
+    'https://apis.fedex.com/track/v1/trackingnumbers',
   );
 
   final TaskStore _store;
-  final PostJson _post;
+  final HttpCall _http;
+  final _tokens = <Tracking, (String, DateTime)>{};
   String? _raw;
   List<Parcel> parcels = const [];
   bool loading = false;
@@ -42,19 +63,57 @@ class ParcelTracker extends ChangeNotifier {
   /// Last problem with the key or service ("Key not accepted").
   String? error;
 
-  String? get _key {
-    final k = _store.pref('ship24_key');
-    return k == null || k.isEmpty ? null : k;
+  String? _pref(String k) {
+    final v = _store.pref(k)?.trim();
+    return v == null || v.isEmpty ? null : v;
   }
 
-  bool get hasKey => _key != null;
+  String? get _key => _pref('ship24_key');
+  bool get hasUps => _pref('ups_id') != null && _pref('ups_secret') != null;
+  bool get hasFedex =>
+      _pref('fedex_id') != null && _pref('fedex_secret') != null;
+  bool get hasShip24 => _key != null;
 
-  Future<void> setKey(String? key) async {
-    await _store.setPref('ship24_key', key?.trim() ?? '');
+  /// Any live status at all.
+  bool get hasKey => hasUps || hasFedex || hasShip24;
+
+  /// Who checks [p], or null (status by hand).
+  Tracking? serviceFor(Parcel p) => switch (p.carrier) {
+    Carrier.ups when hasUps => Tracking.ups,
+    Carrier.fedex when hasFedex => Tracking.fedex,
+    _ when hasShip24 => Tracking.ship24,
+    _ => null,
+  };
+
+  /// Saves one service's keys (empty = remove) and checks again.
+  Future<void> setKeys(Tracking t, String id, [String secret = '']) async {
+    switch (t) {
+      case Tracking.ups:
+        await _store.setPref('ups_id', id.trim());
+        await _store.setPref('ups_secret', secret.trim());
+      case Tracking.fedex:
+        await _store.setPref('fedex_id', id.trim());
+        await _store.setPref('fedex_secret', secret.trim());
+      case Tracking.ship24:
+        await _store.setPref('ship24_key', id.trim());
+    }
+    _tokens.remove(t);
     error = null;
     notifyListeners();
-    if (key != null) unawaited(refresh(force: true));
+    if (id.trim().isNotEmpty) unawaited(refresh(force: true));
   }
+
+  /// Kept for the old Ship24-only screens.
+  Future<void> setKey(String? key) => setKeys(Tracking.ship24, key ?? '');
+
+  /// Status set by hand (carriers without live status).
+  Future<void> setStage(String id, ParcelStage stage) => _save([
+    for (final p in parcels)
+      if (p.id == id)
+        p.copyWith(stage: stage, checkedAt: _store.now, clearError: true)
+      else
+        p,
+  ]);
 
   void _reload() {
     final raw = _store.pref('parcels');
@@ -122,11 +181,12 @@ class ParcelTracker extends ChangeNotifier {
     // Callers may be building (initState, didChangeDependencies): start
     // after this frame's build, not inside it.
     await Future<void>.value();
-    if (loading || _key == null) return;
+    if (loading || !hasKey) return;
     final now = _store.now;
     final due = [
       for (final p in parcels)
         if (!p.delivered &&
+            serviceFor(p) != null &&
             (force ||
                 p.checkedAt == null ||
                 now.difference(p.checkedAt!) >= _every))
@@ -146,32 +206,138 @@ class ParcelTracker extends ChangeNotifier {
     }
   }
 
-  /// False when the key is refused (stop checking the rest).
+  static String _name(Tracking t) => switch (t) {
+    Tracking.ups => 'UPS',
+    Tracking.fedex => 'FedEx',
+    Tracking.ship24 => 'Ship24',
+  };
+
+  /// A sign-in token for UPS or FedEx (client credentials), reused until
+  /// a minute before it runs out.
+  Future<String> _token(Tracking t) async {
+    final have = _tokens[t];
+    if (have != null && _store.now.isBefore(have.$2)) return have.$1;
+    final Map<String, Object?> j;
+    if (t == Tracking.ups) {
+      final basic = base64Encode(
+        utf8.encode('${_pref('ups_id')}:${_pref('ups_secret')}'),
+      );
+      j = await _http(
+        'POST',
+        _upsToken,
+        headers: {
+          'Authorization': 'Basic $basic',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'grant_type=client_credentials',
+      );
+    } else {
+      j = await _http(
+        'POST',
+        _fedexToken,
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: Uri(
+          queryParameters: {
+            'grant_type': 'client_credentials',
+            'client_id': _pref('fedex_id') ?? '',
+            'client_secret': _pref('fedex_secret') ?? '',
+          },
+        ).query,
+      );
+    }
+    final token = j['access_token'];
+    if (token is! String || token.isEmpty) throw const HttpException('401');
+    final secs = int.tryParse('${j['expires_in'] ?? ''}') ?? 3600;
+    _tokens[t] = (
+      token,
+      _store.now.add(Duration(seconds: (secs - 60).clamp(60, 86400))),
+    );
+    return token;
+  }
+
+  Future<Parcel> _ask(Tracking t, Parcel p) async {
+    final now = _store.now;
+    switch (t) {
+      case Tracking.ship24:
+        final j = await _http(
+          'POST',
+          _ship24,
+          headers: {
+            'Authorization': 'Bearer $_key',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({'trackingNumber': p.number}),
+        );
+        return applyShip24(p, j, now);
+      case Tracking.ups:
+        final token = await _token(t);
+        final j = await _http(
+          'GET',
+          _upsTrack(p.number),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'transId': '${now.microsecondsSinceEpoch}',
+            'transactionSrc': 'CalmTasks',
+          },
+        );
+        return applyUps(p, j, now);
+      case Tracking.fedex:
+        final token = await _token(t);
+        final j = await _http(
+          'POST',
+          _fedexTrack,
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+            'X-locale': 'en_US',
+          },
+          body: jsonEncode({
+            'includeDetailedScans': true,
+            'trackingInfo': [
+              {
+                'trackingNumberInfo': {'trackingNumber': p.number},
+              },
+            ],
+          }),
+        );
+        return applyFedex(p, j, now);
+    }
+  }
+
+  /// False when the keys are refused or the limit is hit (stop checking).
   Future<bool> _check(String id) async {
-    final key = _key;
     final p = parcels.where((x) => x.id == id).firstOrNull;
-    if (key == null || p == null) return true;
+    final t = p == null ? null : serviceFor(p);
+    if (p == null || t == null) return true;
     try {
-      final json = await _post(_track, {'trackingNumber': p.number}, key);
-      final next = applyShip24(p, json, _store.now);
+      final next = await _ask(t, p);
       error = null;
       await _save([for (final x in parcels) x.id == id ? next : x]);
       return true;
     } on HttpException catch (e) {
       final m = e.message;
       if (m == '401' || m == '403') {
-        error = 'Ship24 didn’t accept the key. Check it in Settings.';
+        _tokens.remove(t);
+        error =
+            '${_name(t)} didn’t accept the keys. Check them under Live status.';
         notifyListeners();
         return false;
       }
       if (m == '429') {
-        error = 'Ship24’s free limit is used up for now.';
+        error = '${_name(t)}’s limit is used up for now.';
         notifyListeners();
         return false;
       }
       await _save([
         for (final x in parcels)
-          x.id == id ? x.copyWith(error: 'Couldn’t check ($m)') : x,
+          x.id == id
+              ? x.copyWith(
+                  error: m == '404'
+                      ? '${_name(t)} doesn’t know this number yet'
+                      : 'Couldn’t check ($m)',
+                  checkedAt: _store.now,
+                )
+              : x,
       ]);
       return true;
     } catch (_) {
@@ -187,18 +353,18 @@ class ParcelTracker extends ChangeNotifier {
   }
 }
 
-Future<Map<String, Object?>> _httpPost(
-  Uri uri,
-  Map<String, Object?> body,
-  String key,
-) async {
+Future<Map<String, Object?>> _httpCall(
+  String method,
+  Uri uri, {
+  Map<String, String> headers = const {},
+  String? body,
+}) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
-    final req = await client.postUrl(uri);
-    req.headers
-      ..set(HttpHeaders.authorizationHeader, 'Bearer $key')
-      ..contentType = ContentType.json;
-    req.add(utf8.encode(jsonEncode(body)));
+    final req = await client.openUrl(method, uri);
+    headers.forEach(req.headers.set);
+    req.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    if (body != null) req.add(utf8.encode(body));
     final res = await req.close().timeout(const Duration(seconds: 20));
     final bytes = <int>[];
     await for (final chunk in res.timeout(const Duration(seconds: 20))) {
@@ -206,6 +372,7 @@ Future<Map<String, Object?>> _httpPost(
       if (bytes.length > 1024 * 1024) throw const HttpException('too big');
     }
     if (res.statusCode >= 400) throw HttpException('${res.statusCode}');
+    if (bytes.isEmpty) return const {};
     final j = jsonDecode(utf8.decode(bytes));
     return j is Map<String, Object?> ? j : const {};
   } finally {

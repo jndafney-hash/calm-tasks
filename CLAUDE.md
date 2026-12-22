@@ -63,7 +63,7 @@ android/app/src/main/kotlin/.../
 ### Security and battery (user's request: "no hackers", battery considerate)
 
 - Everything stays on the phone. Network calls: the update check,
-  weather (when on), food search, and Ship24 (only with the user's key). Updates: `version.json` must point into this repo's release
+  weather (when on), food search, and package status from UPS / FedEx / Ship24 (only with the user's own keys). Updates: `version.json` must point into this repo's release
   (`releaseBase`) and carry `sha256` (CI writes it); the download must
   match it before the installer opens. Android also refuses an APK
   signed with another key.
@@ -312,9 +312,13 @@ note on Notes (in the open folder), a habit on Habits. Agreed plan:
     linked to a product (pasted walmart.com/ip/… link, remembered by name)
     go to the cart via `affil.walmart.com/cart/addToCart?items=id|qty`.
   - **Packages** (`core/parcels.dart`, `platform/parcel_tracker.dart`,
-    pref `parcels`): carrier guessed from the number; live status from
-    Ship24 (`POST api.ship24.com/public/v1/trackers/track`, user's own
-    free key in pref `ship24_key`), checked on open/resume at most every
+    pref `parcels`): carrier guessed from the number; live status
+    straight from UPS (OAuth client credentials at onlinetools.ups.com,
+    `GET /api/track/v1/details/<n>`, prefs `ups_id`/`ups_secret`) and
+    FedEx (apis.fedex.com OAuth + `POST /track/v1/trackingnumbers`, prefs
+    `fedex_id`/`fedex_secret`), both free developer keys the user makes;
+    Ship24 (pref `ship24_key`) only on a paid plan (its free tier has no
+    API, user found). Others: status set by hand (`setStage`). Checked on open/resume at most every
     3 h, never in the background; delivered ones tidied after 14 days.
   - **Food journal** (schema 10: `foods`, `food_log`, `recipe_items`;
     `core/nutrition.dart`, `data/nutrition_store.dart`, `ui/food/`):
