@@ -79,8 +79,44 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     });
   }
 
+  TaskStore? _store;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = StoreScope.read(context);
+    if (store != _store) {
+      _store?.rolls.removeListener(_rolled);
+      _store = store..rolls.addListener(_rolled);
+    }
+  }
+
+  static String _when(DateTime d, DateTime now) {
+    final w = relativeDay(d, now);
+    return w == 'Today' || w == 'Tomorrow' ? w.toLowerCase() : 'on $w';
+  }
+
+  /// A repeating task was ticked: say when it's back, with Undo.
+  void _rolled() {
+    final roll = _store?.rolls.value;
+    if (roll == null || !mounted) return;
+    final store = _store!;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Done · back ${_when(roll.next, store.now)}'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => store.undoRoll(roll),
+          ),
+        ),
+      );
+  }
+
   @override
   void dispose() {
+    _store?.rolls.removeListener(_rolled);
     WidgetsBinding.instance.removeObserver(this);
     _actions?.cancel();
     _calendarDay.dispose();

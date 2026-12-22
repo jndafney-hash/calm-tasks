@@ -7,6 +7,7 @@ import '../theme.dart';
 import 'pickers.dart';
 import 'reminder_permission.dart';
 import '../tags/tag_text.dart';
+import 'repeat_picker.dart';
 
 /// Opens the quick-add sheet. New tasks default to [day] (else Today, or no
 /// date with [someday]) and to [listId].
@@ -45,6 +46,7 @@ class _QuickAddState extends State<_QuickAdd> {
   DateTime? _due;
   int? _minutes;
   var _priority = Priority.none;
+  Repeat? _repeat;
   var _ready = false;
 
   @override
@@ -79,6 +81,7 @@ class _QuickAddState extends State<_QuickAdd> {
       dueMinutes: _minutes,
       priority: _priority,
       reminder: remind ? 0 : null,
+      repeat: _repeat,
     );
     if (remind && mounted) await ensureReminderPermission(context);
     if (mounted) nav.pop();
@@ -147,6 +150,29 @@ class _QuickAddState extends State<_QuickAdd> {
                                 _minutes = c.minutes;
                               });
                             }
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        PropertyPill(
+                          icon: Icons.repeat_rounded,
+                          color: _repeat == null ? null : scheme.primary,
+                          label: _repeat?.label(due: _due) ?? 'Repeat',
+                          onTap: () async {
+                            final c = await pickRepeat(
+                              context,
+                              current: _repeat,
+                              due: _due,
+                              today: store.now,
+                            );
+                            if (c == null) return;
+                            setState(() {
+                              _repeat = c.repeat;
+                              if (_repeat != null) {
+                                _due = _repeat!.firstOnOrAfter(
+                                  _due ?? store.now,
+                                );
+                              }
+                            });
                           },
                         ),
                         const SizedBox(width: 8),

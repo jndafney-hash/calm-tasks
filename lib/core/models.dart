@@ -2,6 +2,9 @@
 library;
 
 import 'dates.dart';
+import 'repeat.dart';
+
+export 'repeat.dart';
 
 const Object _keep = Object();
 
@@ -261,9 +264,13 @@ class TaskItem {
     this.completedAt,
     this.sortOrder = 0,
     this.reminder,
+    this.repeat,
   });
 
   final int id;
+
+  /// How the task comes back once done (null = once).
+  final Repeat? repeat;
 
   /// Null = Inbox.
   final int? listId;
@@ -309,6 +316,7 @@ class TaskItem {
     DateTime? createdAt,
     int? sortOrder,
     Object? reminder = _keep,
+    Object? repeat = _keep,
   }) => TaskItem(
     id: id ?? this.id,
     listId: identical(listId, _keep) ? this.listId : listId as int?,
@@ -326,6 +334,7 @@ class TaskItem {
     createdAt: createdAt ?? this.createdAt,
     sortOrder: sortOrder ?? this.sortOrder,
     reminder: identical(reminder, _keep) ? this.reminder : reminder as int?,
+    repeat: identical(repeat, _keep) ? this.repeat : repeat as Repeat?,
   );
 
   /// Row for the `tasks` table. The Android widget reads the same columns
@@ -343,6 +352,7 @@ class TaskItem {
     'created_at': createdAt.millisecondsSinceEpoch,
     'sort_order': sortOrder,
     'reminder': due == null ? null : reminder,
+    'repeat': repeat?.encode(),
   };
 
   static TaskItem fromRow(Map<String, Object?> r) {
@@ -364,6 +374,7 @@ class TaskItem {
       createdAt: DateTime.fromMillisecondsSinceEpoch(r['created_at']! as int),
       sortOrder: (r['sort_order'] as int?) ?? 0,
       reminder: r['reminder'] as int?,
+      repeat: Repeat.decode(r['repeat'] as String?),
     );
   }
 }

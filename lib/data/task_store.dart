@@ -157,6 +157,10 @@ class TaskStore extends ChangeNotifier {
   Future<void> load({bool seed = false}) async {
     if (seed) await _seed();
     _rebuild(await _repo.loadLists(), await _repo.loadTasks());
+    // Repeating tasks ticked by the home screen widget come back now.
+    for (final t in _index.tasks.toList()) {
+      if (t.repeat != null && t.isDone) await _roll(t, t.completedAt!);
+    }
     _notes = await _repo.loadNotes();
     _folders = FolderTree(await _repo.loadFolders());
     _files = await _repo.loadAttachments();
@@ -206,7 +210,10 @@ class TaskStore extends ChangeNotifier {
     Priority priority = Priority.none,
     String note = '',
     int? reminder,
+    Repeat? repeat,
   }) async {
+    // A repeating task always has a date: its first occurrence.
+    if (repeat != null) due = repeat.firstOnOrAfter(due ?? now);
     final parent = parentId == null ? null : _index.task(parentId);
     final siblings = parentId == null
         ? _index.roots
@@ -224,6 +231,7 @@ class TaskStore extends ChangeNotifier {
       createdAt: now,
       sortOrder: _nextSort(siblings.map((t) => t.sortOrder)),
       reminder: due == null ? null : reminder,
+      repeat: repeat,
     );
     final saved = (await _repo.insertTasks([draft])).single;
     _rebuild(_index.lists, [..._index.tasks, saved]);
@@ -281,9 +289,62 @@ class TaskStore extends ChangeNotifier {
 
   /// Finishing a task finishes its open subtasks too; reopening it leaves
   /// them as they are.
+  /// The latest repeating task that came back (for "Next: …" + Undo).
+  final rolls = ValueNotifier<RepeatRoll?>(null);
+
+  /// Ticking a repeating task: a done copy stays as the record (same day,
+  /// no repeat), and the task itself moves to its next date with its
+  /// subtasks unticked.
+  Future<RepeatRoll> _roll(TaskItem t, DateTime at) async {
+    final record = (await _repo.insertTasks([
+      t.copyWith(id: 0, completedAt: at, repeat: null),
+    ])).single;
+    final kids = _index.descendantsOf(t.id);
+    final next = t.copyWith(
+      completedAt: null,
+      due: t.repeat!.nextFrom(t.due, now),
+    );
+    final changed = [
+      next,
+      for (final k in kids)
+        if (k.isDone) k.copyWith(completedAt: null),
+    ];
+    await _repo.updateTasks(changed);
+    final byId = {for (final c in changed) c.id: c};
+    _rebuild(_index.lists, [
+      for (final x in _index.tasks) byId[x.id] ?? x,
+      record,
+    ]);
+    return RepeatRoll(
+      before: [t.copyWith(completedAt: null), ...kids],
+      record: record.id,
+      next: next.due!,
+      title: t.title,
+    );
+  }
+
+  /// Puts a repeating task back as it was before [roll].
+  Future<void> undoRoll(RepeatRoll roll) async {
+    await _repo.deleteTasks({roll.record});
+    await _repo.updateTasks(roll.before);
+    final byId = {for (final c in roll.before) c.id: c};
+    _rebuild(_index.lists, [
+      for (final x in _index.tasks)
+        if (x.id != roll.record) byId[x.id] ?? x,
+    ]);
+    if (rolls.value == roll) rolls.value = null;
+    await _saved();
+  }
+
   Future<void> toggleDone(int id) async {
     final t = _index.task(id);
     if (t == null) return;
+    if (!t.isDone && t.repeat != null) {
+      final roll = await _roll(t, now);
+      rolls.value = roll;
+      await _saved();
+      return;
+    }
     final changed = <TaskItem>[];
     if (t.isDone) {
       changed.add(t.copyWith(completedAt: null));
@@ -982,3 +1043,21 @@ const tagPalette = <int>[
   0xFFB4766E,
   0xFF4F8FA8,
 ];
+
+/// A repeating task that was ticked and came back.
+class RepeatRoll {
+  const RepeatRoll({
+    required this.before,
+    required this.record,
+    required this.next,
+    required this.title,
+  });
+
+  /// The task and its subtasks as they were (open).
+  final List<TaskItem> before;
+
+  /// Id of the done copy kept as the record.
+  final int record;
+  final DateTime next;
+  final String title;
+}

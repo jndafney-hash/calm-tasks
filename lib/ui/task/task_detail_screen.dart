@@ -15,6 +15,7 @@ import 'subtask_list.dart';
 import 'task_fields_card.dart';
 import '../../core/tags.dart';
 import '../tags/tag_text.dart';
+import '../widgets/repeat_picker.dart';
 
 /// One task: title, when / list / priority, subtasks (renamed in place,
 /// dragged to reorder, each opens its own page, to any depth) and a note. Edits save as you type.
@@ -257,6 +258,31 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   label: dueLabel,
                   onTap: () => changeDue(context, task),
                 ),
+                if (!task.isDone || task.repeat != null)
+                  PropertyPill(
+                    icon: Icons.repeat_rounded,
+                    color: task.repeat == null ? null : scheme.primary,
+                    label: task.repeat?.label(due: task.due) ?? 'Repeat',
+                    onTap: () async {
+                      final c = await pickRepeat(
+                        context,
+                        current: task.repeat,
+                        due: task.due,
+                        today: store.now,
+                      );
+                      if (c == null) return;
+                      final fresh = store.index.task(task.id) ?? task;
+                      final r = c.repeat;
+                      await store.updateTask(
+                        fresh.copyWith(
+                          repeat: r,
+                          due: r == null
+                              ? fresh.due
+                              : r.firstOnOrAfter(fresh.due ?? store.now),
+                        ),
+                      );
+                    },
+                  ),
                 if (task.due != null && !task.isDone)
                   PropertyPill(
                     icon: task.reminder == null

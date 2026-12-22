@@ -76,6 +76,13 @@ class TaskTile extends StatelessWidget {
           color: scheme.onSurfaceVariant,
           semanticLabel: 'Has ${k.label.toLowerCase()}',
         ),
+      if (task.repeat != null)
+        Icon(
+          Icons.repeat_rounded,
+          size: 14,
+          color: scheme.onSurfaceVariant,
+          semanticLabel: task.repeat!.label(due: task.due),
+        ),
       if (task.reminder != null && !task.isDone)
         Icon(
           Icons.notifications_none_rounded,
