@@ -478,3 +478,7 @@ the user).
 - **Goals** are folders like hobbies with pref `goal.<id>` = '1'
   (`isGoal`); Projects view: New hobby | New goal, GOALS then HOBBIES;
   ⋯ › Make it a goal / hobby.
+- The view color is a layer between WeatherBackdrop and the list: a
+  gradient clear at the top (weather shows) that fills in as you scroll
+  (`_scrolled`, 0→1 over 240 px, from ScrollUpdateNotification; no
+  animation loop).

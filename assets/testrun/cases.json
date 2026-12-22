@@ -1,6 +1,19 @@
 {
  "cases": [
   {
+   "id": "b67-w1",
+   "build": 67,
+   "area": "Today",
+   "title": "Weather stays clear at the top",
+   "steps": [
+    "Turn on Weather in Settings",
+    "Go to Today at the top, tap the weather pill",
+    "Scroll down slowly",
+    "Switch between Tasks, Projects, Appointments"
+   ],
+   "expect": "At the top the weather animation shows clearly; as you scroll, the view's color (blue / purple / coral) fades in over the whole page."
+  },
+  {
    "id": "b66-b1",
    "build": 66,
    "area": "Today",
