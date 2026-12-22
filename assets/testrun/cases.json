@@ -1,6 +1,65 @@
 {
  "cases": [
   {
+   "id": "b76-t1",
+   "build": 76,
+   "area": "Test Run",
+   "title": "Trash can",
+   "steps": [
+    "Testing: mark a case ✓ Works",
+    "Mark another ✗ Problem and write a note, then leave and come back",
+    "Tap the trash can at the top",
+    "Open Finished, tap Restore on one"
+   ],
+   "expect": "✓ leaves Testing right away; ✗ stays until you leave, then it's gone too. Both are in Trash can › Finished. Restore puts one back on Testing, unchecked. Nothing else brings them back."
+  },
+  {
+   "id": "b76-t2",
+   "build": 76,
+   "area": "Test Run",
+   "title": "Delete and restore",
+   "steps": [
+    "Testing: ⋯ on any case › Delete case",
+    "Ideas: tap ✕ on an idea",
+    "Trash can › Deleted: Restore one; delete a typed idea forever"
+   ],
+   "expect": "Deleted things leave the lists (Undo on the snackbar) and sit in Deleted until restored. Delete forever asks first."
+  },
+  {
+   "id": "b76-q1",
+   "build": 76,
+   "area": "Test Run",
+   "title": "Queue order",
+   "steps": [
+    "Tap “Set order” on a case or idea, pick #1",
+    "Sort button (top) › Queue order"
+   ],
+   "expect": "Numbered ones come first in number order (#1 on top), then the rest. Clear removes the number."
+  },
+  {
+   "id": "b76-o1",
+   "build": 76,
+   "area": "Test Run",
+   "title": "Sort menu",
+   "steps": [
+    "Sort › A–Z",
+    "Sort › Source",
+    "Leave and come back"
+   ],
+   "expect": "A–Z orders by name; Source groups ideas by where they came from (Task, Appointment, Project · …, Note…) and cases by area. The choice is remembered."
+  },
+  {
+   "id": "b76-l1",
+   "build": 76,
+   "area": "Test Run",
+   "title": "Open the source",
+   "steps": [
+    "Add #testrun to an appointment and to a task in a project",
+    "Test Run › Ideas: tap the underlined “From: …”"
+   ],
+   "expect": "It says Appointment / Project · <name> / Task and opens that item."
+  },
+  {
    "id": "b75-s1",
    "build": 75,
    "area": "Projects",

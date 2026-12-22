@@ -298,3 +298,13 @@ String caseReport(
   }
   return b.toString().trim();
 }
+
+/// Test Run's sort menu.
+enum TestRunSort {
+  queue('Queue order'),
+  az('A–Z'),
+  source('Source');
+
+  const TestRunSort(this.label);
+  final String label;
+}

@@ -520,3 +520,11 @@ the user).
   no delete) + your own, each with an icon key (`placeIcons`) and color.
   Settings › Saved places edits them; the appointment sheet shows them
   as pills under Where ("Set Home" opens the editor first).
+- Test Run trash can (`TrashScreen`, replaces Sent): Finished (any ✓/✗,
+  sent or not; Restore = `testAgain`), Deleted (pref `testrun_trash`,
+  cases and ideas; Restore / Delete forever), Sent ideas. Testing shows
+  only `toTest`; a ✓ leaves at once, a ✗ stays until the page closes.
+  Queue numbers (pref `testrun_queue`) + sort menu (pref `testrun_sort`:
+  queue / A–Z / source) via `TestRun.ordered`; `test_run_bits.dart` has
+  `QueueChip`, `SortButton`, `SourceLink` (`sourceRoute` opens an idea's
+  task, appointment, note, habit…).

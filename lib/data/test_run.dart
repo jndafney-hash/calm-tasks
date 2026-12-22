@@ -25,6 +25,10 @@ class TestRun extends ChangeNotifier {
   static final _forStore = Expando<TestRun>();
   static TestRun of(TaskStore store) => _forStore[store] ??= TestRun(store);
 
+  /// Tests: the TestRun [of] gives for [store].
+  @visibleForTesting
+  static void use(TaskStore store, TestRun run) => _forStore[store] = run;
+
   final TaskStore _store;
   List<TestCase> _bundled = const [];
 
@@ -92,6 +96,81 @@ class TestRun extends ChangeNotifier {
     } on FormatException {
       return {};
     }
+  }
+
+  /// Queue numbers you gave ideas and cases (key or case id → 1, 2…;
+  /// 1 = first). Pref `testrun_queue`.
+  Map<String, int> get queue => {
+    for (final e in _map('testrun_queue').entries)
+      if (e.value is int) e.key: e.value! as int,
+  };
+
+  Future<void> setQueue(String key, int? n) async {
+    final m = _map('testrun_queue');
+    if (n == null || n < 1) {
+      m.remove(key);
+    } else {
+      m[key] = n;
+    }
+    await _store.setPref('testrun_queue', jsonEncode(m));
+  }
+
+  /// How both tabs are ordered (pref `testrun_sort`).
+  TestRunSort get sort => TestRunSort.values.firstWhere(
+    (v) => v.name == _store.pref('testrun_sort'),
+    orElse: () => TestRunSort.queue,
+  );
+
+  Future<void> setSort(TestRunSort v) => _store.setPref('testrun_sort', v.name);
+
+  /// [items] in the chosen order. Queue: numbered first (1, 2…), then the
+  /// rest as they were. A–Z by [text]. Source: grouped by [source]
+  /// (A–Z), queue order inside.
+  List<T> ordered<T>(
+    List<T> items, {
+    required String Function(T) key,
+    required String Function(T) text,
+    required String Function(T) source,
+  }) {
+    final q = queue;
+    final pos = {for (var i = 0; i < items.length; i++) key(items[i]): i};
+    int byQueue(T a, T b) {
+      final qa = q[key(a)], qb = q[key(b)];
+      if (qa != null && qb != null && qa != qb) return qa.compareTo(qb);
+      if ((qa == null) != (qb == null)) return qa != null ? -1 : 1;
+      return pos[key(a)]!.compareTo(pos[key(b)]!);
+    }
+
+    int byText(T a, T b) =>
+        text(a).toLowerCase().compareTo(text(b).toLowerCase());
+    final out = [...items];
+    switch (sort) {
+      case TestRunSort.queue:
+        out.sort(byQueue);
+      case TestRunSort.az:
+        out.sort((a, b) {
+          final c = byText(a, b);
+          return c != 0 ? c : byQueue(a, b);
+        });
+      case TestRunSort.source:
+        out.sort((a, b) {
+          final c = source(a).toLowerCase().compareTo(source(b).toLowerCase());
+          return c != 0 ? c : byQueue(a, b);
+        });
+    }
+    return out;
+  }
+
+  /// Where an idea came from, by key (`task:12` → "Appointment",
+  /// "Project · Garden", "Task"; others as their [Suggestion.from]).
+  String sourceOf(String key, String fallback) {
+    if (!key.startsWith('task:')) return fallback;
+    final t = _store.index.task(int.tryParse(key.substring(5)) ?? -1);
+    if (t == null) return fallback;
+    if ('${t.listId}' == _store.pref('appt_list')) return 'Appointment';
+    final l = _store.index.list(t.listId);
+    if (l != null && l.isProject) return 'Project · ${l.name}';
+    return 'Task';
   }
 
   Map<String, CaseResult> get results => {
@@ -163,10 +242,84 @@ class TestRun extends ChangeNotifier {
     return r != null && r.verdict != null && r.sentAt != null;
   }
 
-  /// The Testing list: everything not yet sent.
+  // ------------------------------------------------------- trash can
+
+  /// Deleted cases and ideas (case id or idea key → when), pref
+  /// `testrun_trash`. They stay hidden until restored.
+  Map<String, DateTime> get trashed => {
+    for (final e in _map('testrun_trash').entries)
+      if (e.value is int)
+        e.key: DateTime.fromMillisecondsSinceEpoch(e.value! as int),
+  };
+
+  bool isTrashed(String key) => _map('testrun_trash').containsKey(key);
+
+  Future<void> trash(String key) async {
+    final m = _map('testrun_trash')..[key] = _store.now.millisecondsSinceEpoch;
+    await _store.setPref('testrun_trash', jsonEncode(m));
+  }
+
+  Future<void> restore(String key) async {
+    final m = _map('testrun_trash')..remove(key);
+    await _store.setPref('testrun_trash', jsonEncode(m));
+  }
+
+  /// Gone for good: your own case or a typed idea is removed; a case
+  /// that shipped with a build, or a #testrun idea, just stays hidden.
+  Future<void> deleteForever(String key) async {
+    if (key.startsWith('idea:')) {
+      await removeIdea(key);
+      await restore(key);
+    } else if (mine.any((c) => c.id == key)) {
+      await deleteCase(key);
+      await restore(key);
+    }
+  }
+
+  /// Deleted cases, newest first.
+  List<TestCase> get deletedCases {
+    final t = trashed;
+    return [
+      for (final c in cases)
+        if (t.containsKey(c.id)) c,
+    ]..sort((a, b) => t[b.id]!.compareTo(t[a.id]!));
+  }
+
+  /// Deleted ideas, newest first.
+  List<Suggestion> get deletedIdeas {
+    final t = trashed;
+    return [
+      for (final s in _withBriefs)
+        if (t.containsKey(s.key)) s,
+    ]..sort((a, b) => t[b.key]!.compareTo(t[a.key]!));
+  }
+
+  /// Checked off (✓ or ✗), sent or not: Trash can › Finished, newest
+  /// first. Restoring one ([testAgain]) puts it back on Testing.
+  List<TestCase> get finished {
+    final r = results;
+    final t = trashed;
+    return [
+      for (final c in cases)
+        if (r[c.id]?.verdict != null && !t.containsKey(c.id)) c,
+    ]..sort((a, b) {
+      final x = r[b.id]!, y = r[a.id]!;
+      return (x.sentAt ?? x.at ?? DateTime(0)).compareTo(
+        y.sentAt ?? y.at ?? DateTime(0),
+      );
+    });
+  }
+
+  /// Not sent and not deleted: what the report covers.
   List<TestCase> get active => [
     for (final c in cases)
-      if (!isSent(c)) c,
+      if (!isSent(c) && !isTrashed(c.id)) c,
+  ];
+
+  /// Still to test.
+  List<TestCase> get toTest => [
+    for (final c in active)
+      if (results[c.id]?.verdict == null) c,
   ];
 
   /// Sent results, newest report first.
@@ -253,12 +406,18 @@ class TestRun extends ChangeNotifier {
     );
   }
 
+  /// Ideas, without deleted ones.
   List<Suggestion> get suggestions => [
+    for (final s in _withBriefs)
+      if (!isTrashed(s.key)) s,
+  ];
+
+  List<Suggestion> get _withBriefs => [
     for (final s in _rawSuggestions)
       Suggestion(
         key: s.key,
         text: s.text,
-        from: s.from,
+        from: sourceOf(s.key, s.from),
         sentAt: s.sentAt,
         brief: brief(s.key),
         caseId: _caseFor[s.key],

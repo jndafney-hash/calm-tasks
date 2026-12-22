@@ -112,7 +112,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(t.active.length, before - 1);
     expect(t.problems, 0);
-    expect(find.textContaining('Moved 1 tested to Sent'), findsOneWidget);
+    expect(find.textContaining('Moved 1 tested to'), findsOneWidget);
     expect(find.text('Send report to Claude'), findsNothing);
     // A second report can't repeat it.
     expect(
@@ -120,14 +120,14 @@ void main() {
       isNot(contains('Save screen never opened')),
     );
 
-    await tester.tap(find.byTooltip('Sent'));
+    await tester.tap(find.byTooltip('Trash can'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Report ·'), findsOneWidget);
+    expect(find.textContaining('Sent ·'), findsOneWidget);
     expect(find.text('Save screen never opened'), findsOneWidget);
-    await tester.tap(find.text('Test again'));
+    await tester.tap(find.text('Restore'));
     await tester.pumpAndSettle();
     expect(t.active.map((c) => c.id), contains(id));
-    expect(find.textContaining('Nothing sent yet'), findsOneWidget);
+    expect(find.textContaining('Nothing finished yet'), findsOneWidget);
   });
 
   test('your own cases and drafts', () async {
