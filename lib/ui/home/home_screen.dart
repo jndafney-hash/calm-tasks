@@ -631,7 +631,8 @@ class _KindHeading extends StatelessWidget {
 /// Goals are folders like hobbies, marked with pref `goal.<id>`.
 bool isGoal(TaskStore store, int id) => store.pref('goal.$id') == '1';
 
-const goalColor = Color(0xFF2E8B6E);
+/// Goals: a deep violet, hobbies the lighter purple (one family).
+const goalColor = Color(0xFF5B3E9E);
 
 /// First time: what areas are, with a few to start from.
 class _AreasIntro extends StatelessWidget {
@@ -679,7 +680,7 @@ class _AreasIntro extends StatelessWidget {
                           .addList(name, color: color, kind: ListKind.folder),
                     ),
                   for (final (name, color) in const [
-                    ('Start a business', 0xFF2E8B6E),
+                    ('Start a business', 0xFF5B3E9E),
                     ('Lose weight', 0xFFD9667A),
                   ])
                     ActionChip(

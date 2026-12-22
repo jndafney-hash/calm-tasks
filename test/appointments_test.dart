@@ -1,5 +1,6 @@
 import 'package:calm_tasks/app.dart';
 import 'package:calm_tasks/core/calendar.dart';
+import 'package:calm_tasks/core/models.dart';
 import 'package:calm_tasks/core/smart_add.dart';
 import 'package:calm_tasks/core/task_fields.dart';
 import 'package:calm_tasks/data/task_repository.dart';
@@ -262,22 +263,25 @@ void main() {
     expect(t.due, DateTime(2026, 12, 28));
     expect(t.dueMinutes, 7 * 60 + 30);
 
-    // Typed date.
+    // Picked day in the calendar + Repeat (replaces typing a date).
     await tester.tap(find.text('New appointment'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, 'What'), 'Dentist');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Type a date'),
-      '1/5',
-    );
+    await tester.enterText(find.widgetWithText(TextField, 'What'), 'Therapy');
+    await tester.pumpAndSettle();
+    expect(find.text('Type a date'), findsNothing);
+    await tester.tap(find.text('30'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Every Wednesday'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Every Wednesday'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Add appointment'));
     await tester.tap(find.text('Add appointment'));
     await tester.pumpAndSettle();
-    expect(
-      store.index.tasks.singleWhere((x) => x.title == 'Dentist').due,
-      DateTime(2027, 1, 5),
-    );
+    final th = store.index.tasks.singleWhere((x) => x.title == 'Therapy');
+    expect(th.due, DateTime(2026, 12, 30));
+    expect(th.repeat, Repeat(RepeatUnit.week, weekdays: const {3}));
+    expect(find.textContaining('Every week'), findsWidgets);
   });
 
   test('typed dates', () {

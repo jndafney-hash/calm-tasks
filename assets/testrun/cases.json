@@ -1,6 +1,20 @@
 {
  "cases": [
   {
+   "id": "b73-r1",
+   "build": 73,
+   "area": "Appointments",
+   "title": "Repeating appointment",
+   "steps": [
+    "Today › Appointments › New appointment",
+    "Tap a day in the calendar (no Type a date field anymore)",
+    "Under Repeat, tap e.g. “Every Wednesday” (or Custom…)",
+    "Add appointment",
+    "Tick it done on the card"
+   ],
+   "expect": "The card shows ↻ Every week on Wed; ticking it moves it to the next one instead of finishing it."
+  },
+  {
    "id": "b72-a1",
    "build": 72,
    "area": "Today",

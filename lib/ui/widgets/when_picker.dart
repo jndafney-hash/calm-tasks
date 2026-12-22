@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
-import '../../core/smart_add.dart';
+import '../../core/models.dart';
 import '../../data/task_store.dart';
 import '../store_scope.dart';
+import 'repeat_picker.dart';
 
 /// Morning / Afternoon / Night: what each means is set in Settings
 /// (prefs `time_morning`, `time_afternoon`, `time_night`, in minutes).
@@ -42,7 +43,14 @@ class WhenPicker extends StatefulWidget {
     required this.onMinutes,
     this.allowNoDate = false,
     this.noTimeLabel = 'No time',
+    this.repeat,
+    this.onRepeat,
   });
+
+  /// With [onRepeat]: a Repeat row (Doesn't repeat, Every day, Weekdays,
+  /// Weekly, Monthly, Yearly, Custom…).
+  final Repeat? repeat;
+  final ValueChanged<Repeat?>? onRepeat;
 
   final DateTime? day;
   final int? minutes;
@@ -58,27 +66,6 @@ class WhenPicker extends StatefulWidget {
 }
 
 class _WhenPickerState extends State<WhenPicker> {
-  final _typed = TextEditingController();
-  String? _typedHint;
-  bool _typedBad = false;
-
-  @override
-  void dispose() {
-    _typed.dispose();
-    super.dispose();
-  }
-
-  void _onTyped(String v, DateTime now) {
-    final d = parseTypedDate(v, now);
-    setState(() {
-      _typedBad = v.trim().isNotEmpty && d == null;
-      _typedHint = d == null
-          ? null
-          : '${weekdayName(d)}, ${monthName(d)} ${d.day}, ${d.year}';
-    });
-    if (d != null) widget.onDay(d);
-  }
-
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
@@ -154,28 +141,8 @@ class _WhenPickerState extends State<WhenPicker> {
           runSpacing: 8,
           children: [
             for (final (label, icon, d) in days)
-              pill(label, icon, same(day, d), () {
-                _typed.clear();
-                setState(() => _typedHint = null);
-                widget.onDay(d);
-              }),
+              pill(label, icon, same(day, d), () => widget.onDay(d)),
           ],
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _typed,
-          textInputAction: TextInputAction.done,
-          onChanged: (v) => _onTyped(v, now),
-          onSubmitted: (v) => _onTyped(v, now),
-          decoration: InputDecoration(
-            isDense: true,
-            prefixIcon: const Icon(Icons.edit_calendar_outlined),
-            labelText: 'Type a date',
-            hintText: '12/28, Dec 28, Friday…',
-            helperText: _typedHint,
-            errorText: _typedBad ? 'Try 12/28 or Dec 28' : null,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-          ),
         ),
         const SizedBox(height: 4),
         CalendarDatePicker(
@@ -184,11 +151,7 @@ class _WhenPickerState extends State<WhenPicker> {
           currentDate: today,
           firstDate: first,
           lastDate: last,
-          onDateChanged: (d) {
-            _typed.clear();
-            setState(() => _typedHint = null);
-            widget.onDay(d);
-          },
+          onDateChanged: widget.onDay,
         ),
         Text(
           'Time',
@@ -247,9 +210,77 @@ class _WhenPickerState extends State<WhenPicker> {
             ),
           ],
         ),
+        if (widget.onRepeat != null) ...[
+          const SizedBox(height: 18),
+          Text(
+            'Repeat',
+            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          Builder(
+            builder: (context) {
+              final d = day ?? today;
+              final presets = <(String, Repeat?)>[
+                ("Doesn't repeat", null),
+                ('Every day', const Repeat.daily()),
+                ('Weekdays', const Repeat.weekdaysOnly()),
+                (
+                  'Every ${weekdayName(d)}',
+                  Repeat(RepeatUnit.week, weekdays: {d.weekday}),
+                ),
+                (
+                  'Monthly on the ${ordinal(d.day)}',
+                  Repeat(RepeatUnit.month, day: d.day),
+                ),
+                ('Every year', const Repeat(RepeatUnit.year)),
+              ];
+              final r = widget.repeat;
+              final custom = r != null && !presets.any((p) => p.$2 == r);
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (label, rule) in presets)
+                    pill(
+                      label,
+                      rule == null ? Icons.block_rounded : Icons.repeat_rounded,
+                      r == rule,
+                      () => widget.onRepeat!(rule),
+                    ),
+                  pill(
+                    custom ? r.label(due: d) : 'Custom…',
+                    Icons.tune_rounded,
+                    custom,
+                    () async {
+                      final c = await pickRepeat(
+                        context,
+                        current: r,
+                        due: d,
+                        today: today,
+                      );
+                      if (c != null) widget.onRepeat!(c.repeat);
+                    },
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
       ],
     );
   }
+}
+
+/// 1st, 2nd, 3rd, 4th … 21st, 22nd.
+String ordinal(int n) {
+  final t = n % 100;
+  if (t >= 11 && t <= 13) return '${n}th';
+  return switch (n % 10) {
+    1 => '${n}st',
+    2 => '${n}nd',
+    3 => '${n}rd',
+    _ => '${n}th',
+  };
 }
 
 /// Settings: what Morning, Afternoon and Night mean.

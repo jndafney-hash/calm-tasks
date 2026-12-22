@@ -384,6 +384,28 @@ class _AppointmentCard extends StatelessWidget {
                               ),
                             ),
                           ),
+                        if (task.repeat != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.repeat_rounded,
+                                  size: 14,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    task.repeat!.label(due: task.due),
+                                    style: text.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         if (task.reminder != null && !past)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
@@ -455,6 +477,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
   final _note = TagTextController();
   DateTime? _day;
   TimeOfDay? _time = const TimeOfDay(hour: 9, minute: 0);
+  Repeat? _repeat;
   final Set<int> _reminders = {60};
   bool _saving = false;
 
@@ -513,6 +536,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
       listId: list,
       due: _day!,
       dueMinutes: _time == null ? null : _time!.hour * 60 + _time!.minute,
+      repeat: _repeat,
       note: _note.text.trim(),
       reminder: normalizeReminders(_reminders).firstOrNull,
       moreReminders: normalizeReminders(_reminders).skip(1).toList(),
@@ -567,6 +591,8 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
               day: _day,
               minutes: _time == null ? null : _time!.hour * 60 + _time!.minute,
               noTimeLabel: 'All day',
+              repeat: _repeat,
+              onRepeat: (r) => setState(() => _repeat = r),
               onDay: (d) => setState(() => _day = d ?? _day),
               onMinutes: (m) => setState(
                 () => _time = m == null

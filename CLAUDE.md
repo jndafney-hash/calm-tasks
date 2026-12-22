@@ -496,3 +496,8 @@ the user).
   Task or Appointment on the picked day; Notes: note; Habits: habit).
   Hold = `showAddAnything` bubbles. Under the view switch, "All tasks /
   projects / appointments" (`ui/home/all_screens.dart`, `allRoute(mode)`).
+- WhenPicker: no "Type a date" field anymore (user: the calendar is
+  enough). With `onRepeat` it shows Repeat pills (Doesn't repeat, Every
+  day, Weekdays, Every <weekday>, Monthly on the Nth, Every year,
+  Custom… via `pickRepeat`); the appointment sheet uses it and the card
+  shows the rule.
