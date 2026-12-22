@@ -11,35 +11,57 @@ class TagTextController extends TextEditingController {
   /// Color of a tag; set by the field's owner (StoreScope.tagColor).
   int Function(String tag)? colorOf;
 
+  /// Parts of the text to mark (smart add: dates, times, repeats found).
+  List<(int, int)> highlights = const [];
+
   @override
   TextSpan buildTextSpan({
     required BuildContext context,
     TextStyle? style,
     required bool withComposing,
   }) {
-    if (!text.contains('#')) {
+    if (!text.contains('#') && highlights.isEmpty) {
       return super.buildTextSpan(
         context: context,
         style: style,
         withComposing: withComposing,
       );
     }
-    final primary = Theme.of(context).colorScheme.primary;
-    return TextSpan(
-      style: style,
-      children: [
-        for (final (piece, tag) in splitTags(text))
-          TextSpan(
-            text: piece,
-            style: tag == null
-                ? null
-                : TextStyle(
-                    color: colorOf == null ? primary : Color(colorOf!(tag)),
-                    fontWeight: FontWeight.w600,
-                  ),
-          ),
-      ],
+    final scheme = Theme.of(context).colorScheme;
+    final mark = TextStyle(
+      color: scheme.primary,
+      backgroundColor: scheme.primary.withValues(alpha: 0.12),
     );
+    final children = <TextSpan>[];
+    var at = 0;
+    for (final (piece, tag) in splitTags(text)) {
+      final tagStyle = tag == null
+          ? null
+          : TextStyle(
+              color: colorOf == null ? scheme.primary : Color(colorOf!(tag)),
+              fontWeight: FontWeight.w600,
+            );
+      // Cut the piece where highlights start and end.
+      final cuts = <int>{0, piece.length};
+      for (final (a, b) in highlights) {
+        for (final c in [a - at, b - at]) {
+          if (c > 0 && c < piece.length) cuts.add(c);
+        }
+      }
+      final sorted = cuts.toList()..sort();
+      for (var i = 0; i + 1 < sorted.length; i++) {
+        final from = at + sorted[i];
+        final marked = highlights.any((h) => from >= h.$1 && from < h.$2);
+        children.add(
+          TextSpan(
+            text: piece.substring(sorted[i], sorted[i + 1]),
+            style: marked ? mark.merge(tagStyle) : tagStyle,
+          ),
+        );
+      }
+      at += piece.length;
+    }
+    return TextSpan(style: style, children: children);
   }
 }
 

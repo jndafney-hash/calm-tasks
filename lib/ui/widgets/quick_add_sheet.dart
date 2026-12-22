@@ -8,6 +8,7 @@ import 'pickers.dart';
 import 'reminder_permission.dart';
 import '../tags/tag_text.dart';
 import 'repeat_picker.dart';
+import '../../core/smart_add.dart';
 
 /// Opens the quick-add sheet. New tasks default to [day] (else Today, or no
 /// date with [someday]) and to [listId].
@@ -49,6 +50,27 @@ class _QuickAddState extends State<_QuickAdd> {
   Repeat? _repeat;
   var _ready = false;
 
+  /// Dates / times / repeats typed into the title (smart add). Off once
+  /// the user taps ✕ on the hint, or picks a date or repeat by hand.
+  SmartParse? _smart;
+  var _smartOff = false;
+
+  void _parse() {
+    final store = StoreScope.read(context);
+    final p = _smartOff ? null : smartParse(_title.text, store.now);
+    _smart = p != null && p.found ? p : null;
+    _title.highlights = _smart?.spans ?? const [];
+  }
+
+  /// Takes what smart add found into the pills, leaving the text alone.
+  void _settle() {
+    final p = _smart;
+    if (p == null) return;
+    if (p.due != null) _due = p.due;
+    if (p.minutes != null) _minutes = p.minutes;
+    if (p.repeat != null) _repeat = p.repeat;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -69,9 +91,12 @@ class _QuickAddState extends State<_QuickAdd> {
   }
 
   Future<void> _add() async {
-    final title = _title.text.trim();
+    final smart = _smart;
+    _settle();
+    final title = (smart?.title ?? _title.text).trim();
     if (title.isEmpty) return;
     final nav = Navigator.of(context);
+    final parent = nav.context;
     // A task with a time reminds you at that time.
     final remind = _due != null && _minutes != null;
     await StoreScope.read(context).addTask(
@@ -83,8 +108,9 @@ class _QuickAddState extends State<_QuickAdd> {
       reminder: remind ? 0 : null,
       repeat: _repeat,
     );
-    if (remind && mounted) await ensureReminderPermission(context);
-    if (mounted) nav.pop();
+    // Close first: the permission question comes from the screen below.
+    nav.pop();
+    if (remind && parent.mounted) await ensureReminderPermission(parent);
   }
 
   @override
@@ -93,11 +119,15 @@ class _QuickAddState extends State<_QuickAdd> {
     final scheme = Theme.of(context).colorScheme;
     final use24h = MediaQuery.of(context).alwaysUse24HourFormat;
     final list = store.index.list(_listId);
-    final dueLabel = _due == null
+    final p = _smart;
+    final due = p?.due ?? _due;
+    final minutes = p?.minutes ?? _minutes;
+    final repeat = p?.repeat ?? _repeat;
+    final dueLabel = due == null
         ? 'Anytime'
         : [
-            relativeDay(_due!, store.now),
-            if (_minutes != null) formatMinutes(_minutes!, use24h: use24h),
+            relativeDay(due, store.now),
+            if (minutes != null) formatMinutes(minutes, use24h: use24h),
           ].join(' · ');
 
     return SafeArea(
@@ -113,15 +143,59 @@ class _QuickAddState extends State<_QuickAdd> {
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _add(),
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => setState(_parse),
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w700),
               decoration: InputDecoration(
-                hintText: 'What needs doing? #tags work too',
+                hintText: 'What needs doing? Try "pay rent every 1st 9am"',
                 hintStyle: TextStyle(
                   color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
                 ),
               ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              child: p == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 16,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              [
+                                if (p.title.isNotEmpty) '"${p.title}"',
+                                ?(due == null
+                                    ? null
+                                    : relativeDay(due, store.now)),
+                                ?(minutes == null
+                                    ? null
+                                    : formatMinutes(minutes, use24h: use24h)),
+                                ?repeat?.label(due: due),
+                              ].join(' · '),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: scheme.primary),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Keep the words as typed',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => setState(() {
+                              _smartOff = true;
+                              _parse();
+                            }),
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                          ),
+                        ],
+                      ),
+                    ),
             ),
             TagSuggestions(
               controller: _title,
@@ -139,6 +213,7 @@ class _QuickAddState extends State<_QuickAdd> {
                           icon: Icons.calendar_today_rounded,
                           label: dueLabel,
                           onTap: () async {
+                            setState(_settle);
                             final c = await pickDue(
                               context,
                               due: _due,
@@ -146,6 +221,8 @@ class _QuickAddState extends State<_QuickAdd> {
                             );
                             if (c != null) {
                               setState(() {
+                                _smartOff = true;
+                                _parse();
                                 _due = c.due;
                                 _minutes = c.minutes;
                               });
@@ -155,9 +232,10 @@ class _QuickAddState extends State<_QuickAdd> {
                         const SizedBox(width: 8),
                         PropertyPill(
                           icon: Icons.repeat_rounded,
-                          color: _repeat == null ? null : scheme.primary,
-                          label: _repeat?.label(due: _due) ?? 'Repeat',
+                          color: repeat == null ? null : scheme.primary,
+                          label: repeat?.label(due: due) ?? 'Repeat',
                           onTap: () async {
+                            setState(_settle);
                             final c = await pickRepeat(
                               context,
                               current: _repeat,
@@ -166,6 +244,8 @@ class _QuickAddState extends State<_QuickAdd> {
                             );
                             if (c == null) return;
                             setState(() {
+                              _smartOff = true;
+                              _parse();
                               _repeat = c.repeat;
                               if (_repeat != null) {
                                 _due = _repeat!.firstOnOrAfter(
