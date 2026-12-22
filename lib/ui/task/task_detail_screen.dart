@@ -16,6 +16,7 @@ import 'task_fields_card.dart';
 import '../../core/tags.dart';
 import '../tags/tag_text.dart';
 import '../widgets/repeat_picker.dart';
+import '../widgets/file_tile.dart';
 
 /// One task: title, when / list / priority, subtasks (renamed in place,
 /// dragged to reorder, each opens its own page, to any depth) and a note. Edits save as you type.
@@ -399,6 +400,23 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           ),
           const SizedBox(height: 14),
           TaskFieldsCard(taskId: task.id),
+          const SizedBox(height: 14),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Text('Files and photos', style: text.titleMedium),
+                  ),
+                  const SizedBox(height: 4),
+                  TaskFiles(task: task),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 14),
           Card(
             child: Padding(

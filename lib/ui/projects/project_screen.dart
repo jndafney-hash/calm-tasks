@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
@@ -10,6 +9,8 @@ import '../lists/lists_screen.dart';
 import '../store_scope.dart';
 import '../widgets/task_tile.dart';
 import '../notes/note_editor_screen.dart';
+import '../lists/archive.dart';
+import '../widgets/file_tile.dart';
 
 /// A project: Tasks (in sections you name), Notes and Files.
 class ProjectScreen extends StatefulWidget {
@@ -155,14 +156,30 @@ class _ProjectScreenState extends State<ProjectScreen>
                   switch (v) {
                     case 'edit':
                       await showEditList(context, list: project);
+                    case 'archive':
+                      await toggleArchive(context, project);
                     case 'delete':
                       final nav = Navigator.of(context);
                       if (await confirmDeleteList(context, project)) nav.pop();
                   }
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Edit project')),
-                  PopupMenuItem(value: 'delete', child: Text('Delete project')),
+                itemBuilder: (_) => [
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Text('Edit project'),
+                  ),
+                  PopupMenuItem(
+                    value: 'archive',
+                    child: Text(
+                      project.archived
+                          ? 'Bring back from archive'
+                          : 'Archive project',
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Text('Delete project'),
+                  ),
                 ],
               ),
             ],
@@ -383,26 +400,33 @@ class _TasksTabState extends State<_TasksTab> {
       key: const PageStorageKey('tasks'),
       slivers: [
         if (loose.isNotEmpty || sections.isEmpty) ...[
-          _TaskSliver(tasks: loose),
+          _TaskSliver(tasks: loose, listId: p.id),
           SliverToBoxAdapter(
-            child: _InlineAdd(listId: p.id, hint: 'Add a task'),
+            child: DropToSection(
+              listId: p.id,
+              child: _InlineAdd(listId: p.id, hint: 'Add a task'),
+            ),
           ),
         ],
         for (final s in sections) ...[
           SliverToBoxAdapter(
-            child: _SectionHeader(
-              section: s,
-              open: index.openCount(s.id),
-              collapsed: _collapsed.contains(s.id),
-              onToggle: () => setState(
-                () => _collapsed.contains(s.id)
-                    ? _collapsed.remove(s.id)
-                    : _collapsed.add(s.id),
+            child: DropToSection(
+              listId: s.id,
+              child: _SectionHeader(
+                section: s,
+                open: index.openCount(s.id),
+                collapsed: _collapsed.contains(s.id),
+                onToggle: () => setState(
+                  () => _collapsed.contains(s.id)
+                      ? _collapsed.remove(s.id)
+                      : _collapsed.add(s.id),
+                ),
               ),
             ),
           ),
           if (!_collapsed.contains(s.id)) ...[
             _TaskSliver(
+              listId: s.id,
               tasks: index.tasksInList(
                 s.id,
                 store.now,
@@ -410,7 +434,10 @@ class _TasksTabState extends State<_TasksTab> {
               ),
             ),
             SliverToBoxAdapter(
-              child: _InlineAdd(listId: s.id, hint: 'Add to ${s.name}'),
+              child: DropToSection(
+                listId: s.id,
+                child: _InlineAdd(listId: s.id, hint: 'Add to ${s.name}'),
+              ),
             ),
           ],
         ],
@@ -420,7 +447,7 @@ class _TasksTabState extends State<_TasksTab> {
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
               child: Text(
                 'Tip: tap Section to group tasks, like “Tests to run” or '
-                '“Ideas to add”.',
+                '“Ideas to add”. Hold a task and drag it to move it.',
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
               ),
             ),
@@ -432,8 +459,11 @@ class _TasksTabState extends State<_TasksTab> {
 }
 
 class _TaskSliver extends StatelessWidget {
-  const _TaskSliver({required this.tasks});
+  const _TaskSliver({required this.tasks, required this.listId});
   final List<TaskItem> tasks;
+
+  /// The section (or the project, for tasks outside sections).
+  final int listId;
 
   @override
   Widget build(BuildContext context) => SliverPadding(
@@ -441,10 +471,56 @@ class _TaskSliver extends StatelessWidget {
     sliver: SliverList.separated(
       itemCount: tasks.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (_, i) =>
-          TaskTile(key: ValueKey(tasks[i].id), task: tasks[i], showList: false),
+      itemBuilder: (_, i) => DropToSection(
+        listId: listId,
+        child: TaskTile(
+          key: ValueKey(tasks[i].id),
+          task: tasks[i],
+          showList: false,
+          draggable: true,
+        ),
+      ),
     ),
   );
+}
+
+/// Somewhere a dragged task can land: it moves into [listId] (with its
+/// subtasks). Glows while a task from elsewhere hovers over it.
+class DropToSection extends StatelessWidget {
+  const DropToSection({super.key, required this.listId, required this.child});
+
+  final int listId;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return DragTarget<int>(
+      onWillAcceptWithDetails: (d) =>
+          store.index.task(d.data)?.listId != listId,
+      onAcceptWithDetails: (d) async {
+        final t = store.index.task(d.data);
+        if (t == null) return;
+        HapticFeedback.mediumImpact();
+        await store.updateTask(t.copyWith(listId: listId));
+      },
+      builder: (context, hovering, _) => AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            width: 2,
+            color: hovering.isEmpty ? Colors.transparent : scheme.primary,
+          ),
+          color: hovering.isEmpty
+              ? Colors.transparent
+              : scheme.primary.withValues(alpha: 0.08),
+        ),
+        child: child,
+      ),
+    );
+  }
 }
 
 class _SectionHeader extends StatelessWidget {
@@ -694,7 +770,6 @@ class _FilesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final store = StoreScope.of(context);
     if (files.isEmpty) {
       return _EmptyTab(
@@ -712,96 +787,9 @@ class _FilesTab extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, i) {
         final f = files[i];
-        return Card(
-          clipBehavior: Clip.antiAlias,
-          child: ListTile(
-            contentPadding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
-            leading: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: f.isImage
-                    ? Image.file(
-                        File(f.path),
-                        fit: BoxFit.cover,
-                        cacheWidth: 144,
-                        errorBuilder: (_, _, _) => _FileIcon(f),
-                      )
-                    : _FileIcon(f),
-              ),
-            ),
-            title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(
-              '${formatBytes(f.size)} · ${relativeDay(f.addedAt, store.now)}',
-            ),
-            onTap: () async {
-              final messenger = ScaffoldMessenger.of(context);
-              if (!await vault.open(f.path)) {
-                messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('No app on this phone can open that file.'),
-                  ),
-                );
-              }
-            },
-            trailing: IconButton(
-              tooltip: 'Remove file',
-              icon: Icon(
-                Icons.delete_outline_rounded,
-                color: scheme.onSurfaceVariant,
-              ),
-              onPressed: () async {
-                final ok = await showDialog<bool>(
-                  context: context,
-                  builder: (d) => AlertDialog(
-                    title: Text('Remove “${f.name}”?'),
-                    content: const Text(
-                      'The app’s copy is deleted. The original (if you still '
-                      'have it) isn’t touched.',
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(d, false),
-                        child: const Text('Cancel'),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(d, true),
-                        child: const Text('Remove'),
-                      ),
-                    ],
-                  ),
-                );
-                if (ok == true) await store.deleteAttachment(f.id);
-              },
-            ),
-          ),
-        );
+        final task = f.taskId == null ? null : store.index.task(f.taskId!);
+        return FileTile(file: f, vault: vault, onTask: task?.title);
       },
-    );
-  }
-}
-
-class _FileIcon extends StatelessWidget {
-  const _FileIcon(this.file);
-  final Attachment file;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final icon = switch (file.extension) {
-      'pdf' => Icons.picture_as_pdf_outlined,
-      'txt' || 'log' || 'md' => Icons.description_outlined,
-      'zip' || '7z' || 'rar' => Icons.folder_zip_outlined,
-      'mp4' || 'mov' || 'mkv' || 'webm' => Icons.movie_outlined,
-      'mp3' || 'wav' || 'm4a' => Icons.audiotrack_outlined,
-      'json' || 'dart' || 'kt' || 'xml' || 'yaml' => Icons.code_rounded,
-      _ when file.isImage => Icons.image_outlined,
-      _ => Icons.insert_drive_file_outlined,
-    };
-    return Container(
-      color: scheme.primaryContainer,
-      child: Icon(icon, color: scheme.onPrimaryContainer),
     );
   }
 }

@@ -31,6 +31,7 @@ class TaskStore extends ChangeNotifier {
   List<ProjectNote> _notes = const [];
   FolderTree _folders = FolderTree(const []);
   List<Attachment> _files = const [];
+  final _trashFiles = <int, List<Attachment>>{};
   List<TaskField> _fields = const [];
 
   /// Details of deleted tasks, kept so Undo can put them back.
@@ -373,6 +374,13 @@ class TaskStore extends ChangeNotifier {
     }
     await _repo.deleteFields(fields.map((f) => f.id));
     _fields = _fields.where((f) => !ids.contains(f.taskId)).toList();
+    // Their files: rows go (back on Undo); the files stay until next start.
+    final files = _files.where((f) => ids.contains(f.taskId)).toList();
+    for (final f in files) {
+      (_trashFiles[f.taskId!] ??= []).add(f);
+    }
+    await _repo.deleteAttachments(files.map((f) => f.id));
+    _files = _files.where((f) => !ids.contains(f.taskId)).toList();
     await _repo.deleteTasks(ids);
     _rebuild(
       _index.lists,
@@ -393,6 +401,11 @@ class TaskStore extends ChangeNotifier {
       }
     }
     _fields = [..._fields, ...back];
+    for (final t in tasks) {
+      for (final f in _trashFiles.remove(t.id) ?? const <Attachment>[]) {
+        _files = [..._files, await _repo.insertAttachment(f.copyWith(id: 0))];
+      }
+    }
     _rebuild(_index.lists, [..._index.tasks, ...saved]);
     await _saved();
   }
@@ -443,6 +456,22 @@ class TaskStore extends ChangeNotifier {
   }
 
   /// Saves a list. A parent that would make a loop is refused.
+  /// Archives (or brings back) a project or list with its sections.
+  Future<void> setArchived(int listId, bool archived) async {
+    final ids = _index.listAndDescendants(listId);
+    final changed = [
+      for (final l in _index.lists)
+        if (ids.contains(l.id) && l.archived != archived)
+          l.copyWith(archived: archived),
+    ];
+    for (final l in changed) {
+      await _repo.updateList(l);
+    }
+    final byId = {for (final l in changed) l.id: l};
+    _rebuild([for (final l in _index.lists) byId[l.id] ?? l], _index.tasks);
+    await _saved();
+  }
+
   Future<bool> updateList(TaskList list) async {
     if (list.parentId != null &&
         _index.listAndDescendants(list.id).contains(list.parentId)) {
@@ -892,14 +921,32 @@ class TaskStore extends ChangeNotifier {
 
   // ---------------------------------------------------------------- files
 
-  /// A project's files, newest first.
-  List<Attachment> filesFor(int listId) =>
-      _files.where((f) => f.listId == listId).toList()
-        ..sort((a, b) => b.addedAt.compareTo(a.addedAt));
+  /// A project's files, newest first: its own, and those on its tasks
+  /// (wherever the task is now: a section, or moved in later).
+  List<Attachment> filesFor(int listId) {
+    final ids = _index.listAndDescendants(listId);
+    return _files.where((f) {
+      if (f.taskId == null) return f.listId == listId;
+      return ids.contains(_index.task(f.taskId!)?.listId);
+    }).toList()..sort((a, b) => b.addedAt.compareTo(a.addedAt));
+  }
+
+  /// Files on one task, oldest first (as added).
+  List<Attachment> filesForTask(int taskId) =>
+      _files.where((f) => f.taskId == taskId).toList()
+        ..sort((a, b) => a.addedAt.compareTo(b.addedAt));
+
+  /// Every attachment file still in use (the rest are tidied at start).
+  Set<String> get attachmentFiles => {
+    for (final f in _files) f.path,
+    for (final fs in _trashFiles.values)
+      for (final f in fs) f.path,
+  };
 
   /// Records a file already copied into the app's storage.
   Future<Attachment> addAttachment({
     required int listId,
+    int? taskId,
     required String name,
     required String path,
     required int size,
@@ -908,6 +955,7 @@ class TaskStore extends ChangeNotifier {
       Attachment(
         id: 0,
         listId: listId,
+        taskId: taskId,
         name: name,
         path: path,
         size: size,

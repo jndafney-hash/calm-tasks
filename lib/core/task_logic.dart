@@ -148,6 +148,13 @@ class TaskIndex {
   /// Top-level tasks.
   List<TaskItem> get roots => _children[null] ?? const [];
 
+  /// In an archived project (or list): kept, but out of Today, the
+  /// calendar and the widgets. Archiving marks the sections too.
+  bool isArchived(TaskItem t) => list(t.listId)?.archived ?? false;
+
+  /// Top-level tasks not put away in an archived project.
+  Iterable<TaskItem> get _activeRoots => roots.where((t) => !isArchived(t));
+
   /// Every subtask below [taskId], depth first.
   List<TaskItem> descendantsOf(int taskId) {
     final out = <TaskItem>[];
@@ -210,12 +217,16 @@ class TaskIndex {
 
   /// Depth-first list tree: (list, depth). Project sections only with
   /// [sections].
-  List<(TaskList, int)> listTree({bool sections = false}) {
+  List<(TaskList, int)> listTree({
+    bool sections = false,
+    bool archived = false,
+  }) {
     final out = <(TaskList, int)>[];
     final seen = <int>{};
     void walk(int? parent, int depth) {
       for (final l in subLists(parent)) {
         if (!sections && l.isSection) continue;
+        if (!archived && l.archived) continue;
         if (!seen.add(l.id)) continue;
         out.add((l, depth));
         walk(l.id, depth + 1);
@@ -225,6 +236,12 @@ class TaskIndex {
     walk(null, 0);
     return out;
   }
+
+  /// Archived projects and lists (the top of each archived branch).
+  List<TaskList> get archivedLists => [
+    for (final l in lists)
+      if (l.archived && !(list(l.parentId)?.archived ?? false)) l,
+  ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   /// A project's sections, in order.
   List<TaskList> sectionsOf(int projectId) =>
@@ -289,7 +306,8 @@ class TaskIndex {
 
     final inbox = sum(null);
     return [
-      for (final l in subLists(null)) sum(l),
+      for (final l in subLists(null))
+        if (!l.archived) sum(l),
       if (inbox.open + inbox.done > 0) inbox,
     ];
   }
@@ -299,7 +317,7 @@ class TaskIndex {
   Map<Bucket, List<TaskItem>> home(DateTime now, {int? listId}) {
     final ids = listId == null ? null : listAndDescendants(listId);
     final out = <Bucket, List<TaskItem>>{};
-    for (final t in roots) {
+    for (final t in _activeRoots) {
       if (ids != null && !ids.contains(t.listId)) continue;
       if (!visibleDone(t, now)) continue;
       (out[bucketFor(t, now)] ??= []).add(t);
@@ -314,7 +332,7 @@ class TaskIndex {
   }
 
   /// Open tasks due today or earlier (top level).
-  int leftToday(DateTime now) => roots
+  int leftToday(DateTime now) => _activeRoots
       .where((t) => !t.isDone && t.due != null && daysBetween(now, t.due!) <= 0)
       .length;
 

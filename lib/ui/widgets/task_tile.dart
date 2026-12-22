@@ -26,6 +26,7 @@ class TaskTile extends StatelessWidget {
     this.showDate = true,
     this.showTime = true,
     this.showList = true,
+    this.draggable = false,
   });
 
   final TaskItem task;
@@ -38,6 +39,10 @@ class TaskTile extends StatelessWidget {
 
   /// Off inside a project, where the list is obvious.
   final bool showList;
+
+  /// Hold and move to drag it into another section (project view). Hold
+  /// without moving still opens the menu.
+  final bool draggable;
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +80,13 @@ class TaskTile extends StatelessWidget {
           size: 14,
           color: scheme.onSurfaceVariant,
           semanticLabel: 'Has ${k.label.toLowerCase()}',
+        ),
+      if (store.filesForTask(task.id).isNotEmpty)
+        Icon(
+          Icons.attach_file_rounded,
+          size: 14,
+          color: scheme.onSurfaceVariant,
+          semanticLabel: 'Has files',
         ),
       if (task.repeat != null)
         Icon(
@@ -132,7 +144,7 @@ class TaskTile extends StatelessWidget {
       child: InkWell(
         onTap: () =>
             Navigator.of(context).push(TaskDetailScreen.route(task.id)),
-        onLongPress: () => taskCopyMenu(context, task),
+        onLongPress: draggable ? null : () => taskCopyMenu(context, task),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 14, 4),
           child: Row(
@@ -234,9 +246,74 @@ class TaskTile extends StatelessWidget {
         return true;
       },
       onDismissed: (_) => deleteWithUndo(context, task.id),
-      child: _popIfNew(task, StoreScope.of(context).now, Bouncy(child: card)),
+      child: _popIfNew(
+        task,
+        StoreScope.of(context).now,
+        Bouncy(
+          child: draggable ? _DragTask(task: task, child: card) : card,
+        ),
+      ),
     );
   }
+}
+
+/// Long-press to lift [child] and drag it (data: the task id) onto a
+/// section. Released without moving: the task menu instead.
+class _DragTask extends StatefulWidget {
+  const _DragTask({required this.task, required this.child});
+
+  final TaskItem task;
+  final Widget child;
+
+  @override
+  State<_DragTask> createState() => _DragTaskState();
+}
+
+class _DragTaskState extends State<_DragTask> {
+  Offset? _down;
+  var _moved = 0.0;
+
+  void _ended() {
+    if (_moved < 12 && mounted) taskCopyMenu(context, widget.task);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Listener(
+      onPointerDown: (e) {
+        _down = e.position;
+        _moved = 0;
+      },
+      onPointerMove: (e) {
+        final d = (e.position - (_down ?? e.position)).distance;
+        if (d > _moved) _moved = d;
+      },
+      child: LongPressDraggable<int>(
+        data: widget.task.id,
+        hapticFeedbackOnStart: true,
+        feedback: Transform.rotate(
+          angle: -0.02,
+          child: Transform.scale(
+            scale: 1.04,
+            child: Material(
+              color: Colors.transparent,
+              elevation: 10,
+              shadowColor: Colors.black38,
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(width: box.maxWidth, child: widget.child),
+            ),
+          ),
+        ),
+        childWhenDragging: Opacity(opacity: 0.3, child: widget.child),
+        onDraggableCanceled: (_, _) => _ended(),
+        onDragEnd: (d) {
+          if (!d.wasAccepted) return;
+          _moved = 99;
+        },
+        child: widget.child,
+      ),
+    ),
+  );
 }
 
 /// Hold a task: copy its name, or all of it (notes and subtasks too).

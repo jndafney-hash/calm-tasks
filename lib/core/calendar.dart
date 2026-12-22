@@ -86,7 +86,7 @@ Map<String, List<TaskItem>> tasksByDay(TaskIndex index) {
   final out = <String, List<TaskItem>>{};
   for (final t in index.tasks) {
     final due = t.due;
-    if (due == null) continue;
+    if (due == null || index.isArchived(t)) continue;
     (out[dateKey(due)] ??= []).add(t);
   }
   for (final l in out.values) {

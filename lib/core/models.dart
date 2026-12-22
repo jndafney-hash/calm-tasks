@@ -32,10 +32,15 @@ class TaskList {
     this.parentId,
     this.sortOrder = 0,
     this.kind = ListKind.list,
+    this.archived = false,
   });
 
   final int id;
   final String name;
+
+  /// Put away (finished project): hidden from Today, the calendar and the
+  /// Lists screen, kept under Archived.
+  final bool archived;
 
   /// ARGB color value.
   final int color;
@@ -54,6 +59,7 @@ class TaskList {
     Object? parentId = _keep,
     int? sortOrder,
     ListKind? kind,
+    bool? archived,
   }) => TaskList(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -61,10 +67,12 @@ class TaskList {
     parentId: identical(parentId, _keep) ? this.parentId : parentId as int?,
     sortOrder: sortOrder ?? this.sortOrder,
     kind: kind ?? this.kind,
+    archived: archived ?? this.archived,
   );
 
   Map<String, Object?> toRow() => {
     if (id != 0) 'id': id,
+    'archived': archived ? 1 : 0,
     'name': name,
     'color': color,
     'parent_id': parentId,
@@ -81,6 +89,7 @@ class TaskList {
       parentId: r['parent_id'] as int?,
       sortOrder: (r['sort_order'] as int?) ?? 0,
       kind: ListKind.values[k.clamp(0, ListKind.values.length - 1)],
+      archived: (r['archived'] as int?) == 1,
     );
   }
 }
@@ -181,10 +190,17 @@ class Attachment {
     required this.path,
     required this.size,
     required this.addedAt,
+    this.taskId,
   });
 
   final int id;
+
+  /// The project / list (0 = Inbox, for a file on an Inbox task).
   final int listId;
+
+  /// Set for a file on one task (shown on the task, and in its project's
+  /// Files with the task's name).
+  final int? taskId;
   final String name;
   final String path;
   final int size;
@@ -205,9 +221,10 @@ class Attachment {
     'bmp',
   }.contains(extension);
 
-  Attachment copyWith({int? id}) => Attachment(
+  Attachment copyWith({int? id, int? listId}) => Attachment(
     id: id ?? this.id,
-    listId: listId,
+    listId: listId ?? this.listId,
+    taskId: taskId,
     name: name,
     path: path,
     size: size,
@@ -217,6 +234,7 @@ class Attachment {
   Map<String, Object?> toRow() => {
     if (id != 0) 'id': id,
     'list_id': listId,
+    'task_id': taskId,
     'name': name,
     'path': path,
     'size': size,
@@ -226,6 +244,7 @@ class Attachment {
   static Attachment fromRow(Map<String, Object?> r) => Attachment(
     id: r['id']! as int,
     listId: r['list_id']! as int,
+    taskId: r['task_id'] as int?,
     name: r['name']! as String,
     path: r['path']! as String,
     size: (r['size'] as int?) ?? 0,

@@ -57,6 +57,20 @@ object WidgetDb {
         set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
     }.timeInMillis
 
+    /**
+     * Leaves out tasks in archived projects. Only once the app has added
+     * the column (schema 9): before that, nothing is archived.
+     */
+    private fun active(db: SQLiteDatabase): String = try {
+        db.rawQuery("PRAGMA table_info(lists)", null).use { c ->
+            var has = false
+            while (c.moveToNext()) if (c.getString(1) == "archived") has = true
+            if (has) "AND COALESCE(l.archived, 0) = 0" else ""
+        }
+    } catch (_: Exception) {
+        ""
+    }
+
     /** Top-level tasks due today or earlier, plus those finished today. */
     fun today(context: Context): List<WidgetTask> {
         val db = open(context, false) ?: return emptyList()
@@ -67,7 +81,7 @@ object WidgetDb {
                 """
                 SELECT t.id, t.title, t.completed_at, t.due_date, t.due_minutes, l.color
                 FROM tasks t LEFT JOIN lists l ON l.id = t.list_id
-                WHERE t.parent_id IS NULL AND t.due_date IS NOT NULL AND t.due_date <= ?
+                WHERE t.parent_id IS NULL AND t.due_date IS NOT NULL AND t.due_date <= ? ${active(db)}
                   AND (t.completed_at IS NULL OR t.completed_at >= ?)
                 ORDER BY t.completed_at IS NOT NULL, t.due_date,
                   t.due_minutes IS NULL, t.due_minutes, t.priority DESC, t.sort_order, t.id
@@ -104,7 +118,7 @@ object WidgetDb {
                 """
                 SELECT t.id, t.title, t.completed_at, t.due_date, t.due_minutes, l.color
                 FROM tasks t LEFT JOIN lists l ON l.id = t.list_id
-                WHERE t.due_date IS NOT NULL AND t.due_date >= ? AND t.due_date <= ?
+                WHERE t.due_date IS NOT NULL AND t.due_date >= ? AND t.due_date <= ? ${active(db)}
                 ORDER BY t.due_date, t.completed_at IS NOT NULL,
                   t.due_minutes IS NULL, t.due_minutes, t.priority DESC, t.sort_order, t.id
                 LIMIT 400
@@ -142,7 +156,7 @@ object WidgetDb {
                 """
                 SELECT t.id, t.title, t.due_date, t.due_minutes, t.reminder, l.name
                 FROM tasks t LEFT JOIN lists l ON l.id = t.list_id
-                WHERE t.completed_at IS NULL AND t.reminder IS NOT NULL
+                WHERE t.completed_at IS NULL AND t.reminder IS NOT NULL ${active(db)}
                   AND t.due_date IS NOT NULL AND t.due_date >= ?
                 """.trimIndent(),
                 arrayOf(todayKey()),

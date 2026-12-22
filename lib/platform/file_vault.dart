@@ -120,6 +120,27 @@ class FileVault {
       f.path,
   ];
 
+  /// Files (or photos) for one task, kept under `attachments/task_<id>`.
+  Future<List<StoredFile>> pickForTask(int taskId, {bool photos = false}) =>
+      _pickInto(
+        'attachments/task_$taskId',
+        title: photos ? 'Add photos' : 'Attach files',
+        type: photos ? FileType.image : FileType.any,
+      );
+
+  /// Deletes files in attachments/ that nothing uses any more (a deleted
+  /// task keeps its files until now, so Undo works).
+  Future<void> tidyAttachments(Set<String> keep) async {
+    try {
+      final dir = await _root();
+      await for (final e in dir.list(recursive: true)) {
+        if (e is File && !keep.contains(e.path)) await e.delete();
+      }
+    } catch (e) {
+      debugPrint('tidy attachments failed: $e');
+    }
+  }
+
   /// Lets the user choose a PDF and keeps a copy; null if canceled.
   Future<StoredFile?> pickNotePdf() async {
     final files = await _pickInto(

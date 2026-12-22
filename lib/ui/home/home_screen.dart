@@ -46,7 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_filter != null && index.list(_filter) == null) _filter = null;
     final groups = index.home(now, listId: _filter);
     final left = index.leftToday(now);
-    final topLists = index.subLists(null);
+    final topLists = index.subLists(null).where((l) => !l.archived).toList();
     final today = dayOf(now);
     final (habitsDone, habitsDue) = store.habits.dayProgress(
       today,

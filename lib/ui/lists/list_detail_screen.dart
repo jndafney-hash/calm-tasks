@@ -7,6 +7,7 @@ import '../widgets/task_tile.dart';
 import '../projects/project_screen.dart';
 import 'edit_list_sheet.dart';
 import 'lists_screen.dart';
+import 'archive.dart';
 
 /// One list: its own tasks, then each sub-list's tasks under a header.
 /// `listId` null = Inbox.
@@ -93,15 +94,34 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                         await showEditList(context, list: list);
                       case 'sub':
                         await showEditList(context, parentId: list.id);
+                      case 'archive':
+                        await toggleArchive(context, list);
                       case 'delete':
                         final nav = Navigator.of(context);
                         if (await confirmDeleteList(context, list)) nav.pop();
                     }
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'edit', child: Text('Edit list')),
-                    PopupMenuItem(value: 'sub', child: Text('Add a sub-list')),
-                    PopupMenuItem(value: 'delete', child: Text('Delete list')),
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: 'edit',
+                      child: Text('Edit list'),
+                    ),
+                    const PopupMenuItem(
+                      value: 'sub',
+                      child: Text('Add a sub-list'),
+                    ),
+                    PopupMenuItem(
+                      value: 'archive',
+                      child: Text(
+                        list.archived
+                            ? 'Bring back from archive'
+                            : 'Archive list',
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete list'),
+                    ),
                   ],
                 ),
             ],

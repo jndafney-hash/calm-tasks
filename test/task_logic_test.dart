@@ -185,4 +185,37 @@ void main() {
     expect(e.open, 0);
     expect(e.next, isNull);
   });
+
+  test('archived projects leave Today, the calendar and Lists', () async {
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 21, 9),
+    );
+    await store.load(seed: false);
+    final p = await store.addList('Old', kind: ListKind.project);
+    final sec = await store.addList(
+      'Part',
+      parentId: p.id,
+      kind: ListKind.section,
+    );
+    await store.addTask(
+      title: 'Due',
+      listId: sec.id,
+      due: DateTime(2026, 12, 21),
+    );
+    await store.addTask(title: 'Mine', due: DateTime(2026, 12, 21));
+    expect(store.index.leftToday(store.now), 2);
+    await store.setArchived(p.id, true);
+    final i = store.index;
+    expect(i.leftToday(store.now), 1);
+    expect(i.home(store.now).values.expand((x) => x).map((t) => t.title), [
+      'Mine',
+    ]);
+    expect(i.summaries(store.now).map((s) => s.list?.name), [null]);
+    expect(i.listTree(sections: true), isEmpty);
+    expect(i.archivedLists.map((l) => l.name), ['Old']);
+    await store.setArchived(p.id, false);
+    expect(store.index.leftToday(store.now), 2);
+    expect(store.index.archivedLists, isEmpty);
+  });
 }

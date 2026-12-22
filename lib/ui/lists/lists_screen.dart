@@ -9,6 +9,7 @@ import 'list_detail_screen.dart';
 import 'reorder_lists_screen.dart';
 import '../tags/tag_text.dart';
 import '../tags/tags_screen.dart';
+import 'archive.dart';
 
 /// Every list, nested under its parent, with open-task counts.
 class ListsScreen extends StatelessWidget {
@@ -178,6 +179,29 @@ class ListsScreen extends StatelessWidget {
             ),
           ),
         ),
+        if (index.archivedLists.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            sliver: SliverToBoxAdapter(
+              child: Card(
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: Icon(
+                    Icons.inventory_2_outlined,
+                    color: scheme.outline,
+                  ),
+                  title: const Text('Archived'),
+                  subtitle: Text(
+                    '${index.archivedLists.length} put away · out of Today '
+                    'and the calendar',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () =>
+                      Navigator.of(context).push(ArchivedScreen.route()),
+                ),
+              ),
+            ),
+          ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
           sliver: SliverToBoxAdapter(

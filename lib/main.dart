@@ -38,4 +38,5 @@ Future<void> main() async {
   Backups.instance = Backups(repo, store);
   unawaited(Backups.instance!.autoBackup());
   FileVault().tidyNoteFiles(store.noteFiles);
+  FileVault().tidyAttachments(store.attachmentFiles);
 }
