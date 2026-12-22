@@ -1,6 +1,22 @@
 {
  "cases": [
   {
+   "id": "b46-w1",
+   "build": 46,
+   "area": "Water",
+   "title": "Quick amounts on the widget",
+   "do": "Water widget: tap +16.9, +32 and +64. Then tap the pencil, change one amount, save, and look at the widget again.",
+   "expect": "Each adds that many oz with the fill animation; undo takes the last one off. The pencil opens the app's Quick amounts box, and the widget shows the new amount. (Only shows when your water habit counts oz/ml, not glasses.)"
+  },
+  {
+   "id": "b46-w2",
+   "build": 46,
+   "area": "Water",
+   "title": "Quick amounts on Today",
+   "do": "On the Today water card, tap a +16.9 chip, then the small pencil.",
+   "expect": "Adds 16.9; the pencil opens the same editor, and Reset brings back 16.9 / 32 / 64."
+  },
+  {
    "id": "b41-t1",
    "build": 41,
    "area": "Test run",

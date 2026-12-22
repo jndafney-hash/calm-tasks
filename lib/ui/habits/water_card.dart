@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/habits.dart';
 import '../../core/dates.dart';
 import '../../core/habit_log.dart';
+import '../../core/water.dart';
 import '../../data/task_store.dart';
 import '../store_scope.dart';
 import 'habit_widgets.dart';
@@ -151,6 +152,8 @@ class WaterCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (usesQuickAmounts(habit.unit))
+                      _QuickAmounts(habit: habit, day: day, color: color),
                   ],
                 ),
               ),
@@ -715,4 +718,133 @@ class _GlassPainter extends CustomPainter {
       o.splash != splash ||
       o.color != color ||
       o.marks != marks;
+}
+
+/// The quick amount buttons (16.9, 32, 64 by default) and ✎ to edit them.
+class _QuickAmounts extends StatelessWidget {
+  const _QuickAmounts({
+    required this.habit,
+    required this.day,
+    required this.color,
+  });
+
+  final Habit habit;
+  final DateTime day;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final amounts = parseQuickAmounts(store.pref('water_quick'));
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final a in amounts)
+            ActionChip(
+              visualDensity: VisualDensity.compact,
+              shape: const StadiumBorder(),
+              side: BorderSide(color: color.withValues(alpha: 0.4)),
+              backgroundColor: color.withValues(alpha: 0.08),
+              label: Text('+${formatAmount(a)}'),
+              tooltip: 'Add ${formatAmount(a)} ${habit.unit}',
+              onPressed: () => store.addEntry(habit, day, amount: a),
+            ),
+          IconButton(
+            tooltip: 'Edit quick amounts',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => editQuickAmounts(context),
+            icon: const Icon(Icons.edit_rounded, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The quick amounts (up to 4), shared by the Today card and the widget.
+Future<void> editQuickAmounts(BuildContext context) async {
+  final store = StoreScope.read(context);
+  final habit = store.habits.active
+      .where((h) => h.glass && usesQuickAmounts(h.unit))
+      .firstOrNull;
+  final unit = habit?.unit ?? 'oz';
+  final now = parseQuickAmounts(store.pref('water_quick'));
+  final fields = [
+    for (var i = 0; i < maxQuickAmounts; i++)
+      TextEditingController(text: i < now.length ? formatAmount(now[i]) : ''),
+  ];
+  final saved = await showDialog<List<double>>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Quick amounts'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              habit == null
+                  ? 'These show when your water habit counts oz or ml '
+                        '(not glasses). Change it in Habits.'
+                  : 'Extra buttons on the water card and widget. '
+                        'Leave a box empty to drop it.',
+            ),
+            const SizedBox(height: 12),
+            for (final (i, f) in fields.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: TextField(
+                  controller: f,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Button ${i + 1}',
+                    suffixText: unit,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, defaultQuickAmounts),
+          child: const Text('Reset'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            parseQuickAmounts(
+              fields
+                  .map((f) => f.text)
+                  .where((t) => t.trim().isNotEmpty)
+                  .join(',')
+                  .ifEmpty('none'),
+            ),
+          ),
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  );
+  for (final f in fields) {
+    f.dispose();
+  }
+  if (saved != null) {
+    await store.setPref('water_quick', encodeQuickAmounts(saved));
+  }
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
 }

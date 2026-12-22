@@ -384,3 +384,8 @@ the user).
   cases.json (ids `b<build>-...`, plain American English, one action and
   one expected result each). When building from #testrun ideas the user
   sent, add a case for each one. Drop cases for removed features.
+- **Water quick amounts** (pref `water_quick`, `lib/core/water.dart`;
+  default 16.9 / 32 / 64, up to 4, `none` = off): extra add buttons on
+  the Today water card and the Water widget, only when the water habit's
+  unit isn't glasses. The widget's pencil opens the app's editor
+  (`MainActivity.ACTION_WATER_AMOUNTS` → action `water_amounts`).

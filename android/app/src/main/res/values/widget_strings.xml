@@ -54,4 +54,5 @@
     <string name="habits_all_done">All done today</string>
     <string name="habits_more">+%d more</string>
     <string name="habits_log">Log</string>
+    <string name="water_edit">Edit quick amounts</string>
 </resources>

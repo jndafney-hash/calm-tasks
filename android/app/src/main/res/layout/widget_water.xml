@@ -69,7 +69,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/widget_ink"
-                        android:textSize="40sp" />
+                        android:textSize="36sp" />
 
                     <TextView
                         android:id="@+id/water_goal"
@@ -149,6 +149,148 @@
                         android:importantForAccessibility="no"
                         android:scaleType="center"
                         android:src="@drawable/widget_undo" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/water_quick"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:id="@+id/water_q0"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        android:id="@+id/water_q0_bg"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/widget_shape_22"
+                        android:tint="@color/widget_row" />
+
+                    <TextView
+                        android:id="@+id/water_q0_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:textColor="@color/widget_ink"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/water_q1"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        android:id="@+id/water_q1_bg"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/widget_shape_22"
+                        android:tint="@color/widget_row" />
+
+                    <TextView
+                        android:id="@+id/water_q1_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:textColor="@color/widget_ink"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/water_q2"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        android:id="@+id/water_q2_bg"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/widget_shape_22"
+                        android:tint="@color/widget_row" />
+
+                    <TextView
+                        android:id="@+id/water_q2_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:textColor="@color/widget_ink"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/water_q3"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        android:id="@+id/water_q3_bg"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/widget_shape_22"
+                        android:tint="@color/widget_row" />
+
+                    <TextView
+                        android:id="@+id/water_q3_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:textColor="@color/widget_ink"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/water_edit"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:contentDescription="@string/water_edit">
+
+                    <ImageView
+                        android:id="@+id/water_edit_bg"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/widget_shape_22"
+                        android:tint="@color/widget_row" />
+
+                    <ImageView
+                        android:id="@+id/water_edit_icon"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="center"
+                        android:src="@drawable/widget_edit" />
                 </FrameLayout>
             </LinearLayout>
         </LinearLayout>

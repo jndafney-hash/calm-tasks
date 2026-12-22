@@ -26,6 +26,7 @@ import 'ui/focus/focus_screen.dart';
 import 'platform/parcel_tracker.dart';
 import 'platform/weather_service.dart';
 import 'ui/food/food_journal_screen.dart';
+import 'ui/habits/water_card.dart';
 
 class CalmTasksApp extends StatelessWidget {
   const CalmTasksApp({
@@ -152,6 +153,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     if (action == 'focus') {
       nav.popUntil((r) => r.isFirst);
       nav.push(FocusScreen.route());
+    } else if (action == 'water_amounts') {
+      nav.popUntil((r) => r.isFirst);
+      setState(() => _tab = 0);
+      editQuickAmounts(nav.context);
     } else if (action == 'food') {
       nav.popUntil((r) => r.isFirst);
       nav.push(FoodJournalScreen.route());

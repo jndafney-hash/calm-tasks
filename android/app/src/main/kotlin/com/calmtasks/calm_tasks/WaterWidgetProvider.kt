@@ -13,6 +13,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import android.view.View
 import android.widget.RemoteViews
 
 /**
@@ -20,7 +21,9 @@ import android.widget.RemoteViews
  * + (one step, logged like the app's + Glass) and undo. On + or undo the
  * water rises or falls with a wave and bubbles for about a second (Android
  * lets widgets move only as a short burst of frames). Tapping the glass
- * opens the app on Today.
+ * opens the app on Today. Quick amounts (pref `water_quick`, 16.9 / 32 / 64
+ * by default, up to 4) show under + when the habit counts oz or ml; the
+ * pencil opens the app's editor for them.
  */
 class WaterWidgetProvider : AppWidgetProvider() {
 
@@ -30,7 +33,7 @@ class WaterWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_ADD || intent.action == ACTION_UNDO) {
+        if (intent.action == ACTION_ADD || intent.action == ACTION_UNDO || intent.action == ACTION_ADD_AMOUNT) {
             val pending = goAsync()
             Thread {
                 try {
@@ -38,8 +41,10 @@ class WaterWidgetProvider : AppWidgetProvider() {
                     if (h != null) {
                         val day = WidgetDb.todayKey()
                         val before = h.valueOn(day)
-                        val adding = intent.action == ACTION_ADD
-                        if (adding) {
+                        val amount = intent.getDoubleExtra(EXTRA_AMOUNT, 0.0)
+                        if (intent.action == ACTION_ADD_AMOUNT) {
+                            if (amount > 0 && amount < 100000) HabitDb.addAmount(context, h, day, amount)
+                        } else if (intent.action == ACTION_ADD) {
                             HabitDb.addAmount(context, h, day, h.step)
                         } else {
                             HabitDb.undoAmount(context, h, day)
@@ -62,6 +67,27 @@ class WaterWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_ADD = "com.calmtasks.calm_tasks.WATER_ADD"
         const val ACTION_UNDO = "com.calmtasks.calm_tasks.WATER_UNDO"
+        const val ACTION_ADD_AMOUNT = "com.calmtasks.calm_tasks.WATER_ADD_AMOUNT"
+        const val EXTRA_AMOUNT = "amount"
+        private val QUICK = intArrayOf(R.id.water_q0, R.id.water_q1, R.id.water_q2, R.id.water_q3)
+        private val QUICK_BG = intArrayOf(R.id.water_q0_bg, R.id.water_q1_bg, R.id.water_q2_bg, R.id.water_q3_bg)
+        private val QUICK_LABEL = intArrayOf(
+            R.id.water_q0_label, R.id.water_q1_label, R.id.water_q2_label, R.id.water_q3_label,
+        )
+
+        /** Same rules as lib/core/water.dart. */
+        private fun quickAmounts(context: Context): List<Double> {
+            val raw = WidgetStyle.readSetting(context, "pref.water_quick")?.trim()
+            if (raw.isNullOrEmpty()) return listOf(16.9, 32.0, 64.0)
+            if (raw == "none") return emptyList()
+            val out = mutableListOf<Double>()
+            for (p in raw.split(Regex("[,\\s]+"))) {
+                val v = p.trim().toDoubleOrNull() ?: continue
+                if (v > 0 && v < 100000 && v !in out) out.add(v)
+                if (out.size == 4) break
+            }
+            return out
+        }
 
         private const val FRAMES = 14
         private const val FRAME_MS = 55L
@@ -203,6 +229,39 @@ class WaterWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.water_add, broadcast(context, ACTION_ADD, 31))
             views.setOnClickPendingIntent(R.id.water_undo, broadcast(context, ACTION_UNDO, 32))
+
+            val quick = if (h.unit.isNotEmpty() && !h.unit.startsWith("glass")) quickAmounts(context) else emptyList()
+            views.setViewVisibility(R.id.water_quick, if (quick.isEmpty()) View.GONE else View.VISIBLE)
+            for (i in QUICK.indices) {
+                val a = quick.getOrNull(i)
+                views.setViewVisibility(QUICK[i], if (a == null) View.GONE else View.VISIBLE)
+                if (a == null) continue
+                style.paint(views, QUICK_BG[i], style.row, style.rowAlpha)
+                views.setTextViewText(QUICK_LABEL[i], "+${formatAmount(a)}")
+                views.setTextColor(QUICK_LABEL[i], h.color)
+                views.setContentDescription(QUICK[i], "Add ${formatAmount(a)} ${h.unit}")
+                val add = Intent(context, WaterWidgetProvider::class.java)
+                    .setAction(ACTION_ADD_AMOUNT)
+                    .putExtra(EXTRA_AMOUNT, a)
+                views.setOnClickPendingIntent(
+                    QUICK[i],
+                    PendingIntent.getBroadcast(
+                        context, 33 + i, add,
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    ),
+                )
+            }
+            style.paint(views, R.id.water_edit_bg, style.row, style.rowAlpha)
+            views.setInt(R.id.water_edit_icon, "setColorFilter", style.subtle)
+            val edit = LaunchKey.open(context)
+                .setAction(MainActivity.ACTION_WATER_AMOUNTS)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            views.setOnClickPendingIntent(
+                R.id.water_edit,
+                PendingIntent.getActivity(
+                    context, 37, edit, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
             return views
         }
 
