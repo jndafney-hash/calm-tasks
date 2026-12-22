@@ -84,16 +84,23 @@ class _HomeScreenState extends State<HomeScreen> {
     final index = store.index;
     final now = store.now;
     if (_filter != null && index.list(_filter) == null) _filter = null;
-    final groups = index.home(now, listId: _filter);
-    final left = index.leftToday(now);
-    final topLists = index.subLists(null).where((l) => !l.archived).toList();
+    // Appointments live in their own tab (and on the calendar), not here.
+    final appts = appointmentListId(store);
+    if (_filter != null && _filter == appts) _filter = null;
+    final groups = index.home(now, listId: _filter, without: appts);
+    final left = index.leftToday(now, without: appts);
+    final topLists = index
+        .subLists(null)
+        .where((l) => !l.archived && l.id != appts)
+        .toList();
     final today = dayOf(now);
     final (habitsDone, habitsDue) = store.habits.dayProgress(
       today,
       firstWeekday: firstWeekdayOf(context),
     );
     // Today's ring: tasks due today (done or not) plus today's habits.
-    final todayTasks = index.home(now)[Bucket.today] ?? const [];
+    final todayTasks =
+        index.home(now, without: appts)[Bucket.today] ?? const [];
     final tasksDone = todayTasks.where((t) => t.isDone).length;
     final ringTotal = todayTasks.length + habitsDue;
     final ringDone = tasksDone + habitsDone;

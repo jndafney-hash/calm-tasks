@@ -446,3 +446,5 @@ the user).
 - **Hobbies** = what the code calls areas (user renamed them; only the
   visible words changed). "New hobby" / "New task" use `BigAddButton`
   (same look as New appointment).
+- Appointments are kept out of the Tasks view (`home(..., without:)`,
+  `leftToday(without:)`, no filter chip); the calendar shows everything.

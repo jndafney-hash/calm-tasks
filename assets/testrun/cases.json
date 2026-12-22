@@ -1,6 +1,14 @@
 {
  "cases": [
   {
+   "id": "b59-a2",
+   "build": 59,
+   "area": "Appointments",
+   "title": "Appointments separate from tasks",
+   "do": "Add an appointment for today. Look at Today › Tasks, then Today › Appointments, then the Calendar.",
+   "expect": "It's not in Tasks (and doesn't count toward tasks left), it is in Appointments, and the Calendar shows it alongside your tasks and project tasks."
+  },
+  {
    "id": "b59-h1",
    "build": 59,
    "area": "Projects",

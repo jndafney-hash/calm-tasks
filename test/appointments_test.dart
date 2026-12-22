@@ -1,4 +1,5 @@
 import 'package:calm_tasks/app.dart';
+import 'package:calm_tasks/core/calendar.dart';
 import 'package:calm_tasks/core/task_fields.dart';
 import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
@@ -102,5 +103,31 @@ void main() {
     expect(placeOf(store, t.id), isNull);
     expect(find.text('Remote · Zoom'), findsOneWidget);
     expect(find.text('Join Zoom'), findsOneWidget);
+  });
+
+  test('appointments stay out of Tasks but show on the calendar', () async {
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 22, 9),
+    );
+    await store.load(seed: false);
+    final appts = await ensureAppointmentList(store);
+    final a = await store.addTask(
+      title: 'Dentist',
+      listId: appts,
+      due: DateTime(2026, 12, 22),
+      dueMinutes: 14 * 60,
+    );
+    final t = await store.addTask(
+      title: 'Laundry',
+      due: DateTime(2026, 12, 22),
+    );
+    final home = store.index.home(store.now, without: appts);
+    final shown = home.values.expand((l) => l).map((x) => x.id).toSet();
+    expect(shown, contains(t.id));
+    expect(shown, isNot(contains(a.id)));
+    expect(store.index.leftToday(store.now, without: appts), 1);
+    final day = tasksByDay(store.index)['2026-12-22']!.map((x) => x.id);
+    expect(day, containsAll([a.id, t.id]));
   });
 }

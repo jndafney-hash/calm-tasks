@@ -318,11 +318,14 @@ class TaskIndex {
 
   /// The home screen: top-level tasks grouped into buckets, empty buckets
   /// left out. [listId] narrows to a list and its sub-lists.
-  Map<Bucket, List<TaskItem>> home(DateTime now, {int? listId}) {
+  /// [without]: a list (and its sub-lists) kept out, e.g. appointments.
+  Map<Bucket, List<TaskItem>> home(DateTime now, {int? listId, int? without}) {
     final ids = listId == null ? null : listAndDescendants(listId);
+    final skip = without == null ? null : listAndDescendants(without);
     final out = <Bucket, List<TaskItem>>{};
     for (final t in _activeRoots) {
       if (ids != null && !ids.contains(t.listId)) continue;
+      if (skip != null && skip.contains(t.listId)) continue;
       if (!visibleDone(t, now)) continue;
       (out[bucketFor(t, now)] ??= []).add(t);
     }
@@ -336,9 +339,18 @@ class TaskIndex {
   }
 
   /// Open tasks due today or earlier (top level).
-  int leftToday(DateTime now) => _activeRoots
-      .where((t) => !t.isDone && t.due != null && daysBetween(now, t.due!) <= 0)
-      .length;
+  int leftToday(DateTime now, {int? without}) {
+    final skip = without == null ? null : listAndDescendants(without);
+    return _activeRoots
+        .where(
+          (t) =>
+              !t.isDone &&
+              t.due != null &&
+              daysBetween(now, t.due!) <= 0 &&
+              !(skip?.contains(t.listId) ?? false),
+        )
+        .length;
+  }
 
   /// Top-level tasks directly in [listId] (not sub-lists), sorted.
   List<TaskItem> tasksInList(
