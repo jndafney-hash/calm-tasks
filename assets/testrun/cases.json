@@ -1,6 +1,30 @@
 {
  "cases": [
   {
+   "id": "b41-t1",
+   "build": 41,
+   "area": "Test run",
+   "title": "Ideas from #testrun",
+   "do": "Add a task: Bigger checkboxes #testrun. Open Settings › Test run › Ideas.",
+   "expect": "It's listed (without the tag), From: Task. Typing an idea at the top adds it too."
+  },
+  {
+   "id": "b41-t2",
+   "build": 41,
+   "area": "Test run",
+   "title": "Send a batch",
+   "do": "Tick two ideas › Send 2 to Claude › pick Claude (or Copy).",
+   "expect": "Claude gets a numbered list. Back in the app, Mark sent moves them to Sent; Send again brings one back."
+  },
+  {
+   "id": "b41-t3",
+   "build": 41,
+   "area": "Test run",
+   "title": "Send the report",
+   "do": "In Testing, mark one ✓ and one ✗ with a note › Send report to Claude.",
+   "expect": "Claude gets the counts, each problem with your note, and notes on working cases."
+  },
+  {
    "id": "b40-a1",
    "build": 40,
    "area": "Start here",
