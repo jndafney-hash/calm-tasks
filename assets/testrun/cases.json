@@ -1,6 +1,30 @@
 {
  "cases": [
   {
+   "id": "b67-p1",
+   "build": 67,
+   "area": "Today",
+   "title": "Test Run pill",
+   "steps": [
+    "Look at the pill row on Today (Focus timer, Shopping…)",
+    "Find Test Run (it shows new ideas or how many you've tested)",
+    "Tap it"
+   ],
+   "expect": "Opens Test Run."
+  },
+  {
+   "id": "b67-p2",
+   "build": 67,
+   "area": "Today",
+   "title": "Rearrange the pills",
+   "steps": [
+    "Long-press a pill until it lifts",
+    "Drag it left or right and let go",
+    "Close and reopen the app"
+   ],
+   "expect": "The pill grows a little while held, drops where you let go, and the order is kept. A quick tap still opens it."
+  },
+  {
    "id": "b67-w1",
    "build": 67,
    "area": "Today",

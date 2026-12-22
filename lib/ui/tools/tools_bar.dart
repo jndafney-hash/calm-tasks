@@ -16,10 +16,15 @@ import '../../core/nutrition.dart';
 import '../../data/nutrition_store.dart';
 import '../food/food_journal_screen.dart';
 import '../food/food_style.dart';
+import '../../data/test_run.dart';
+import '../settings/test_run_screen.dart';
 
 /// One productivity tool on the Today bar.
 class ToolPill {
-  const ToolPill(this.icon, this.label, this.color, this.open);
+  const ToolPill(this.icon, this.label, this.color, this.open, {this.id = ''});
+
+  /// Stable name for the saved order (pref `tools_order`).
+  final String id;
   final IconData icon;
   final String label;
   final Color color;
@@ -27,7 +32,8 @@ class ToolPill {
 }
 
 /// On Today: the running focus timer (when it runs) and a sideways row
-/// of tool pills: Focus timer, Shopping, Packages, Food journal.
+/// of tool pills: Focus timer, Shopping, Packages, Food journal, Plants,
+/// Test Run. Long-press a pill and drag to reorder (pref `tools_order`).
 class ToolsBar extends StatelessWidget {
   const ToolsBar({super.key, this.extra = const []});
 
@@ -42,8 +48,9 @@ class ToolsBar extends StatelessWidget {
     final focus = focusTimer;
     final food = NutritionStore.of(store);
     final plants = PlantStore.of(store);
+    final run = TestRun.of(store);
     return ListenableBuilder(
-      listenable: Listenable.merge([shop, parcels, food, plants, ?focus]),
+      listenable: Listenable.merge([shop, parcels, food, plants, run, ?focus]),
       builder: (context, _) {
         final scheme = Theme.of(context).colorScheme;
         final active = parcels.active;
@@ -64,12 +71,14 @@ class ToolsBar extends StatelessWidget {
                   : 'Focus · ${formatFocusMinutes(minutes)}',
               scheme.primary,
               (c) => Navigator.of(c).push(FocusScreen.route()),
+              id: 'focus',
             ),
           ToolPill(
             Icons.shopping_basket_outlined,
             shop.left == 0 ? 'Shopping' : 'Shopping · ${shop.left}',
             walmartBlue,
             (c) => Navigator.of(c).push(ShoppingScreen.route()),
+            id: 'shopping',
           ),
           ToolPill(
             Icons.local_shipping_outlined,
@@ -80,6 +89,7 @@ class ToolsBar extends StatelessWidget {
                 : 'Packages · ${active.length}',
             soon > 0 ? const Color(0xFFE08A1E) : const Color(0xFF8A6BBE),
             (c) => Navigator.of(c).push(PackagesScreen.route()),
+            id: 'packages',
           ),
           ToolPill(
             Icons.restaurant_rounded,
@@ -93,6 +103,7 @@ class ToolsBar extends StatelessWidget {
             }(),
             foodColor,
             (c) => Navigator.of(c).push(FoodJournalScreen.route()),
+            id: 'food',
           ),
           ToolPill(
             Icons.local_florist_outlined,
@@ -103,32 +114,75 @@ class ToolsBar extends StatelessWidget {
                 : '${plants.thirsty} thirsty',
             plants.thirsty > 0 ? waterBlue : plantGreen,
             (c) => Navigator.of(c).push(PlantsScreen.route()),
+            id: 'plants',
+          ),
+          ToolPill(
+            Icons.fact_check_outlined,
+            run.unsent > 0
+                ? 'Test Run · ${run.unsent} new'
+                : 'Test Run · ${run.checked}/${run.cases.length}',
+            const Color(0xFFCC8A2E),
+            (c) => Navigator.of(c).push(TestRunScreen.route()),
+            id: 'testrun',
           ),
           for (final e in extra) e(context),
         ];
+        // Your order first (long-press and drag), new pills at the end.
+        final order = (store.pref('tools_order') ?? '')
+            .split(',')
+            .where((x) => x.isNotEmpty)
+            .toList();
+        int rank(ToolPill p) {
+          final i = order.indexOf(p.id);
+          return i < 0 ? order.length + pills.indexOf(p) : i;
+        }
+
+        final sorted = [...pills]..sort((a, b) => rank(a).compareTo(rank(b)));
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const FocusBar(chip: false),
             SizedBox(
               height: 52,
-              child: ListView.separated(
+              child: ReorderableListView.builder(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                itemCount: pills.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                buildDefaultDragHandles: false,
+                padding: const EdgeInsets.fromLTRB(20, 10, 12, 0),
+                itemCount: sorted.length,
+                proxyDecorator: (child, i, anim) => AnimatedBuilder(
+                  animation: anim,
+                  builder: (context, child) => Transform.scale(
+                    scale: 1 + 0.08 * Curves.easeOut.transform(anim.value),
+                    child: Material(color: Colors.transparent, child: child),
+                  ),
+                  child: child,
+                ),
+                onReorderItem: (from, to) {
+                  final l = [...sorted];
+                  l.insert(to, l.removeAt(from));
+                  store.setPref('tools_order', l.map((p) => p.id).join(','));
+                },
                 itemBuilder: (context, i) {
-                  final p = pills[i];
-                  return Bouncy(
-                    child: ActionChip(
-                      avatar: Icon(p.icon, size: 18, color: p.color),
-                      label: Text(p.label),
-                      side: BorderSide(color: p.color.withValues(alpha: 0.3)),
-                      backgroundColor: Color.alphaBlend(
-                        p.color.withValues(alpha: 0.07),
-                        scheme.surface,
+                  final p = sorted[i];
+                  return ReorderableDelayedDragStartListener(
+                    key: ValueKey('tool-${p.id.isEmpty ? p.label : p.id}'),
+                    index: i,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Bouncy(
+                        child: ActionChip(
+                          avatar: Icon(p.icon, size: 18, color: p.color),
+                          label: Text(p.label),
+                          side: BorderSide(
+                            color: p.color.withValues(alpha: 0.3),
+                          ),
+                          backgroundColor: Color.alphaBlend(
+                            p.color.withValues(alpha: 0.07),
+                            scheme.surface,
+                          ),
+                          onPressed: () => p.open(context),
+                        ),
                       ),
-                      onPressed: () => p.open(context),
                     ),
                   );
                 },

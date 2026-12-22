@@ -482,3 +482,6 @@ the user).
   gradient clear at the top (weather shows) that fills in as you scroll
   (`_scrolled`, 0→1 over 240 px, from ScrollUpdateNotification; no
   animation loop).
+- Today's tool pills (`ToolsBar`) include Test Run; long-press + drag
+  reorders them (`ReorderableListView`, ids in pref `tools_order`; new
+  pills go last).
