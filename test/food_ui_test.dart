@@ -1,4 +1,5 @@
 import 'package:calm_tasks/app.dart';
+import 'package:calm_tasks/core/shop_options.dart';
 import 'package:calm_tasks/data/nutrition_store.dart';
 import 'package:calm_tasks/data/shopping_list.dart';
 import 'package:calm_tasks/data/task_repository.dart';
@@ -125,5 +126,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Headphones'), findsOneWidget);
     expect(find.text('Waiting for news'), findsOneWidget);
+  });
+
+  testWidgets('shopping: options with H-E-B and Walmart prices and aisles', (
+    tester,
+  ) async {
+    final store = await _app(tester);
+    await _pill(tester, 'Shopping');
+    await tester.enterText(find.byType(TextField), 'milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('milk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add an option'));
+    await tester.pumpAndSettle();
+    Future<void> type(String label, String v, [int i = 0]) =>
+        tester.enterText(find.widgetWithText(TextField, label).at(i), v);
+    await type('Brand', 'Great Value 2%');
+    await type('Size', 'Gallon');
+    await type('Price', '3.48');
+    await type('Aisle', '12');
+    await type('Price', '3.12', 1);
+    await type('Aisle', 'A7', 1);
+    await type(
+      'Walmart product link (for the cart)',
+      'https://www.walmart.com/ip/Great-Value-2-Milk/10450114',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final list = ShoppingList.of(store);
+    final item = list.items.single;
+    final o = list.optionOf(item)!;
+    expect(o.label, 'Great Value 2% · Gallon');
+    expect(o.cheaper, ShopStore.walmart);
+    expect(item.walmartId, '10450114');
+    Navigator.of(tester.element(find.text('How many'))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Great Value 2% · Gallon'), findsOneWidget);
+    expect(find.text('cheaper', findRichText: true), findsNothing);
+    expect(find.textContaining('aisle A7', findRichText: true), findsOneWidget);
+    expect(find.text('Send 1 to Walmart cart'), findsOneWidget);
+    // Next time milk comes with the same option.
+    await list.remove(item.id);
+    await list.add('milk');
+    expect(list.optionOf(list.items.single)?.label, 'Great Value 2% · Gallon');
+    // At H-E-B: only its price and aisle.
+    await tester.tap(find.text('At H-E-B'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('aisle 12', findRichText: true), findsOneWidget);
+    expect(find.textContaining('aisle A7', findRichText: true), findsNothing);
+  });
+
+  test('aisles sort the way you walk them', () {
+    final l = ['A12', '', '10', 'A3', '2', 'Dairy'];
+    l.sort(compareAisles);
+    expect(l, ['2', '10', 'A3', 'A12', 'Dairy', '']);
+    expect(parsePrice(r'$3.48'), 3.48);
+    expect(parsePrice('x'), isNull);
   });
 }

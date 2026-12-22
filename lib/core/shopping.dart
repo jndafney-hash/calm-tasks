@@ -10,7 +10,11 @@ class ShopItem {
     this.done = false,
     this.walmartId,
     this.sentAt,
+    this.optionId,
   });
+
+  /// Which of the product's options (brand / size) is wanted.
+  final String? optionId;
 
   final String id;
   final String name;
@@ -31,6 +35,8 @@ class ShopItem {
     bool clearWalmart = false,
     DateTime? sentAt,
     bool clearSent = false,
+    String? optionId,
+    bool clearOption = false,
   }) => ShopItem(
     id: id,
     name: name ?? this.name,
@@ -38,6 +44,7 @@ class ShopItem {
     done: done ?? this.done,
     walmartId: clearWalmart ? null : walmartId ?? this.walmartId,
     sentAt: clearSent ? null : sentAt ?? this.sentAt,
+    optionId: clearOption ? null : optionId ?? this.optionId,
   );
 
   Map<String, Object?> toJson() => {
@@ -47,6 +54,7 @@ class ShopItem {
     if (done) 'done': true,
     'walmart': ?walmartId,
     if (sentAt != null) 'sent': sentAt!.millisecondsSinceEpoch,
+    'opt': ?optionId,
   };
 
   static ShopItem? fromJson(Object? j) {
@@ -62,6 +70,7 @@ class ShopItem {
       done: j['done'] == true,
       walmartId: w is String && isWalmartId(w) ? w : null,
       sentAt: sent is int ? DateTime.fromMillisecondsSinceEpoch(sent) : null,
+      optionId: j['opt'] is String ? j['opt'] as String : null,
     );
   }
 }
@@ -108,6 +117,8 @@ Uri walmartCartUri(Iterable<ShopItem> items) {
 
 Uri walmartSearchUri(String q) =>
     Uri.https('www.walmart.com', '/search', {'q': q});
+
+Uri hebSearchUri(String q) => Uri.https('www.heb.com', '/search/', {'q': q});
 
 Uri walmartProductUri(String id) => Uri.https('www.walmart.com', '/ip/$id');
 

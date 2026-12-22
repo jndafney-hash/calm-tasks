@@ -1,6 +1,38 @@
 {
  "cases": [
   {
+   "id": "b57-s1",
+   "build": 57,
+   "area": "Shopping",
+   "title": "Options for an item",
+   "do": "Shopping › add milk › tap it › Add an option: brand, size (Gallon), H-E-B price + aisle, Walmart price + aisle, Walmart link › Save. Add a second one (Half gallon).",
+   "expect": "Both show under Which one with each store's price and aisle; tap one to pick it. The cheaper store's price is green."
+  },
+  {
+   "id": "b57-s2",
+   "build": 57,
+   "area": "Shopping",
+   "title": "Compare and totals",
+   "do": "Pick options on a few items, change How many.",
+   "expect": "Each row shows the option and both prices × quantity; the top shows each store's total and which is cheaper."
+  },
+  {
+   "id": "b57-s3",
+   "build": 57,
+   "area": "Shopping",
+   "title": "Shopping in the store",
+   "do": "Tap At H-E-B (or At Walmart).",
+   "expect": "Only that store's prices and aisles show, and the list is in aisle order."
+  },
+  {
+   "id": "b57-s4",
+   "build": 57,
+   "area": "Shopping",
+   "title": "Remembered next time + cart",
+   "do": "Remove milk, add milk again. Then Send to Walmart cart.",
+   "expect": "Milk comes back with the option you picked last time; the cart gets the linked Walmart product."
+  },
+  {
    "id": "b55-l1",
    "build": 55,
    "area": "Projects",

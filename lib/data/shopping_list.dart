@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/shop_options.dart';
 import '../core/shopping.dart';
 import 'task_store.dart';
 
@@ -22,7 +23,17 @@ class ShoppingList extends ChangeNotifier {
   List<ShopItem> items = const [];
   Map<String, String> known = const {};
 
+  /// Options (brand, size, prices, aisles) remembered by product name.
+  Map<String, ShopProduct> products = const {};
+  String? _rawProducts;
+
   void _reload() {
+    final rp = _store.pref('shop_options');
+    if (rp != _rawProducts) {
+      _rawProducts = rp;
+      products = parseProducts(rp);
+      notifyListeners();
+    }
     final raw = _store.pref('shopping');
     if (raw == _raw) return;
     _raw = raw;
@@ -67,16 +78,96 @@ class ShoppingList extends ChangeNotifier {
             : i.copyWith(qty: (i.qty + qty).clamp(1, 99));
       return _save(next);
     }
+    final product = products[knownKey(name)];
+    final opt = product?.option(product.last);
     await _save([
       ShopItem(
         id: _id(),
         name: name,
         qty: qty,
-        walmartId: known[knownKey(name)],
+        walmartId: opt?.walmartId ?? known[knownKey(name)],
+        optionId: opt?.id,
       ),
       ...items,
     ]);
   }
+
+  ShopProduct productOf(ShopItem i) =>
+      products[knownKey(i.name)] ?? const ShopProduct();
+
+  /// The option picked for [i], if any.
+  ShopOption? optionOf(ShopItem i) => productOf(i).option(i.optionId);
+
+  Future<void> _saveProducts(Map<String, ShopProduct> p) async {
+    products = p;
+    _rawProducts = encodeProducts(p);
+    notifyListeners();
+    await _store.setPref('shop_options', _rawProducts!);
+  }
+
+  /// Adds or replaces (same id) an option of [name]'s product.
+  Future<ShopOption> saveOption(String name, ShopOption o) async {
+    final k = knownKey(name);
+    final p = products[k] ?? const ShopProduct();
+    final opts = [...p.options];
+    final i = opts.indexWhere((x) => x.id == o.id);
+    if (i >= 0) {
+      opts[i] = o;
+    } else {
+      opts.add(o);
+    }
+    await _saveProducts({
+      ...products,
+      k: ShopProduct(options: opts, last: p.last),
+    });
+    return o;
+  }
+
+  Future<void> deleteOption(String name, String optionId) async {
+    final k = knownKey(name);
+    final p = products[k] ?? const ShopProduct();
+    await _saveProducts({
+      ...products,
+      k: ShopProduct(
+        options: [
+          for (final o in p.options)
+            if (o.id != optionId) o,
+        ],
+        last: p.last == optionId ? null : p.last,
+      ),
+    });
+    await _save([
+      for (final i in items)
+        if (i.optionId == optionId) i.copyWith(clearOption: true) else i,
+    ]);
+  }
+
+  /// Picks [optionId] for the item (null = none); remembered for next
+  /// time. An option with a Walmart product links the item to it.
+  Future<void> choose(String itemId, String? optionId) async {
+    final item = items.where((i) => i.id == itemId).firstOrNull;
+    if (item == null) return;
+    final k = knownKey(item.name);
+    final p = products[k] ?? const ShopProduct();
+    final o = p.option(optionId);
+    await _saveProducts({
+      ...products,
+      k: ShopProduct(options: p.options, last: optionId),
+    });
+    await _save([
+      for (final i in items)
+        if (i.id == itemId)
+          i.copyWith(
+            optionId: optionId,
+            clearOption: optionId == null,
+            walmartId: o?.walmartId,
+          )
+        else
+          i,
+    ]);
+  }
+
+  static String newOptionId() => _id();
 
   Future<void> toggle(String id) => _save([
     for (final i in items)

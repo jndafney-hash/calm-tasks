@@ -423,3 +423,9 @@ the user).
 - **Project logos** (`ui/projects/project_logo.dart`): ⋯ › Add a logo picks
   a picture into `<files>/logos/` (backed up), pref `logo.<listId>`; shown
   inside the progress ring on the project page and Today card.
+- **Shopping options** (`core/shop_options.dart`, pref `shop_options`):
+  per product name, options (brand, size, H-E-B/Walmart price + aisle,
+  Walmart id) typed in by the user (no store API gives aisles; H-E-B has
+  no price API). `ShopItem.optionId`; last pick remembered. List: Compare /
+  At H-E-B / At Walmart (pref `shop_store`, store modes sort by aisle),
+  totals per store. Picking an option with a Walmart id links the item.

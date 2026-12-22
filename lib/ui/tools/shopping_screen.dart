@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/shop_options.dart';
 import '../../core/shopping.dart';
 import '../../data/shopping_list.dart';
 import '../../platform/links.dart';
@@ -72,10 +73,24 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
       listenable: list,
       builder: (context, _) {
         final scheme = Theme.of(context).colorScheme;
+        final store = StoreScope.of(context);
+        final mode = switch (store.pref('shop_store')) {
+          'heb' => ShopStore.heb,
+          'walmart' => ShopStore.walmart,
+          _ => null,
+        };
         final open = [
           for (final i in list.items)
             if (!i.done) i,
         ];
+        // At a store: in aisle order, so you can walk it.
+        if (mode != null) {
+          String aisleOf(ShopItem i) => list.optionOf(i)?.aisle(mode) ?? '';
+          open.sort((a, b) => compareAisles(aisleOf(a), aisleOf(b)));
+        }
+        final priced = [for (final i in open) (list.optionOf(i), i.qty)];
+        final heb = storeTotal(priced, ShopStore.heb);
+        final wal = storeTotal(priced, ShopStore.walmart);
         final got = [
           for (final i in list.items)
             if (i.done) i,
@@ -121,6 +136,32 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: 'both', label: Text('Compare')),
+                        ButtonSegment(value: 'heb', label: Text('At H-E-B')),
+                        ButtonSegment(
+                          value: 'walmart',
+                          label: Text('At Walmart'),
+                        ),
+                      ],
+                      selected: {mode?.name ?? 'both'},
+                      onSelectionChanged: (v) =>
+                          store.setPref('shop_store', v.first),
+                    ),
+                  ),
+                ],
+              ),
+              if (heb.priced > 0 || wal.priced > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+                  child: _Totals(heb: heb, walmart: wal, mode: mode),
+                ),
               const SizedBox(height: 14),
               if (list.items.isEmpty)
                 Padding(
@@ -147,7 +188,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                     ],
                   ),
                 ),
-              for (final i in open) _Row(item: i, list: list),
+              for (final i in open) _Row(item: i, list: list, mode: mode),
               if (unlinked > 0 && open.length > unlinked)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
@@ -168,7 +209,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                         ?.copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ),
-                for (final i in got) _Row(item: i, list: list),
+                for (final i in got) _Row(item: i, list: list, mode: mode),
               ],
             ],
           ),
@@ -190,16 +231,120 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
   }
 }
 
+const hebRed = Color(0xFFDC2F2F);
+
+class _Totals extends StatelessWidget {
+  const _Totals({required this.heb, required this.walmart, this.mode});
+  final ({double total, int priced}) heb;
+  final ({double total, int priced}) walmart;
+  final ShopStore? mode;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget one(ShopStore s, ({double total, int priced}) t, bool best) =>
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                storeName(s),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: s == ShopStore.heb ? hebRed : walmartBlue,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                t.priced == 0 ? '—' : money(t.total),
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: best ? FontWeight.w800 : FontWeight.w500,
+                ),
+              ),
+              Text(
+                '${t.priced} priced${best ? ' · cheaper' : ''}',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: best ? Colors.green.shade600 : scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        );
+    final both = heb.priced == walmart.priced && heb.priced > 0;
+    final hebBest = both && heb.total < walmart.total;
+    final walBest = both && walmart.total < heb.total;
+    return Row(
+      children: [
+        if (mode != ShopStore.walmart) one(ShopStore.heb, heb, hebBest),
+        if (mode != ShopStore.heb) one(ShopStore.walmart, walmart, walBest),
+      ],
+    );
+  }
+}
+
+/// "H-E-B $3.48 · aisle 12" for one store, cheaper one in bold green.
+class _StorePrice extends StatelessWidget {
+  const _StorePrice({
+    required this.option,
+    required this.store,
+    required this.qty,
+  });
+  final ShopOption option;
+  final ShopStore store;
+  final int qty;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final p = option.price(store);
+    final a = option.aisle(store);
+    if (p == null && a.isEmpty) return const SizedBox.shrink();
+    final best = option.cheaper == store;
+    final total = p == null ? '' : money(p * qty);
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '${store == ShopStore.heb ? 'H-E-B' : 'Walmart'} ',
+            style: TextStyle(
+              color: store == ShopStore.heb ? hebRed : walmartBlue,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (total.isNotEmpty)
+            TextSpan(
+              text: total,
+              style: TextStyle(
+                fontWeight: best ? FontWeight.w800 : FontWeight.w500,
+                color: best ? Colors.green.shade600 : null,
+              ),
+            ),
+          if (a.isNotEmpty)
+            TextSpan(
+              text: '${total.isEmpty ? '' : ' · '}aisle $a',
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+        ],
+      ),
+      style: const TextStyle(fontSize: 12.5),
+    );
+  }
+}
+
 class _Row extends StatelessWidget {
-  const _Row({required this.item, required this.list});
+  const _Row({required this.item, required this.list, this.mode});
 
   final ShopItem item;
   final ShoppingList list;
+  final ShopStore? mode;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final linked = item.walmartId != null;
+    final option = list.optionOf(item);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Dismissible(
@@ -244,16 +389,40 @@ class _Row extends StatelessWidget {
                     onTap: () => list.toggle(item.id),
                   ),
                   Expanded(
-                    child: Text(
-                      item.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        decoration: item.done
-                            ? TextDecoration.lineThrough
-                            : null,
-                        color: item.done ? scheme.onSurfaceVariant : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              decoration: item.done
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                              color: item.done ? scheme.onSurfaceVariant : null,
+                            ),
+                          ),
+                          if (option != null && !item.done) ...[
+                            Text(
+                              option.label,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            for (final st in ShopStore.values)
+                              if (mode == null || mode == st)
+                                _StorePrice(
+                                  option: option,
+                                  store: st,
+                                  qty: item.qty,
+                                ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
@@ -363,7 +532,7 @@ class _ItemSheetState extends State<_ItemSheet> {
       builder: (context, _) {
         final item = _item;
         if (item == null) return const SizedBox(height: 80);
-        return Padding(
+        return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             20,
             0,
@@ -408,6 +577,8 @@ class _ItemSheetState extends State<_ItemSheet> {
                   ),
                 ],
               ),
+              const Divider(height: 28),
+              _Options(list: _list, item: item),
               const Divider(height: 28),
               Row(
                 children: [
@@ -486,6 +657,280 @@ class _ItemSheetState extends State<_ItemSheet> {
           ),
         );
       },
+    );
+  }
+}
+
+/// The ways to buy this item (brand / size), each with H-E-B and Walmart
+/// prices and aisles. Tap one to pick it; it's remembered for next time.
+class _Options extends StatelessWidget {
+  const _Options({required this.list, required this.item});
+  final ShoppingList list;
+  final ShopItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final options = list.productOf(item).options;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Which one', style: Theme.of(context).textTheme.titleSmall),
+        Wrap(
+          spacing: 4,
+          children: [
+            TextButton.icon(
+              onPressed: () => Links.open(hebSearchUri(item.name)),
+              icon: const Icon(Icons.search_rounded, size: 18),
+              label: const Text('Look up on H-E-B'),
+            ),
+            TextButton.icon(
+              onPressed: () => Links.open(walmartSearchUri(item.name)),
+              icon: const Icon(Icons.search_rounded, size: 18),
+              label: const Text('Look up on Walmart'),
+            ),
+          ],
+        ),
+        if (options.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Add the brands and sizes you buy (say, a gallon and a half '
+              'gallon) with each store’s price and aisle. The list then '
+              'shows which store is cheaper and where to find it.',
+              style: TextStyle(color: scheme.onSurfaceVariant, height: 1.35),
+            ),
+          ),
+        for (final o in options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: o.id == item.optionId
+                  ? scheme.primaryContainer
+                  : scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () =>
+                    list.choose(item.id, o.id == item.optionId ? null : o.id),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+                  child: Row(
+                    children: [
+                      Icon(
+                        o.id == item.optionId
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              o.label,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            _StorePrice(
+                              option: o,
+                              store: ShopStore.heb,
+                              qty: item.qty,
+                            ),
+                            _StorePrice(
+                              option: o,
+                              store: ShopStore.walmart,
+                              qty: item.qty,
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Edit option',
+                        icon: const Icon(Icons.edit_outlined, size: 20),
+                        onPressed: () => editShopOption(
+                          context,
+                          list: list,
+                          item: item,
+                          existing: o,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        OutlinedButton.icon(
+          onPressed: () => editShopOption(context, list: list, item: item),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Add an option'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Add or edit one option: brand, size, and each store's price and aisle.
+Future<void> editShopOption(
+  BuildContext context, {
+  required ShoppingList list,
+  required ShopItem item,
+  ShopOption? existing,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => _OptionEditor(list: list, item: item, existing: existing),
+  ),
+);
+
+class _OptionEditor extends StatefulWidget {
+  const _OptionEditor({required this.list, required this.item, this.existing});
+  final ShoppingList list;
+  final ShopItem item;
+  final ShopOption? existing;
+
+  @override
+  State<_OptionEditor> createState() => _OptionEditorState();
+}
+
+class _OptionEditorState extends State<_OptionEditor> {
+  late final ShopOption? _o = widget.existing;
+  late final _brand = TextEditingController(text: _o?.brand ?? '');
+  late final _size = TextEditingController(text: _o?.size ?? '');
+  late final _hp = TextEditingController(
+    text: _o?.hebPrice?.toStringAsFixed(2) ?? '',
+  );
+  late final _ha = TextEditingController(text: _o?.hebAisle ?? '');
+  late final _wp = TextEditingController(
+    text: _o?.walmartPrice?.toStringAsFixed(2) ?? '',
+  );
+  late final _wa = TextEditingController(text: _o?.walmartAisle ?? '');
+  late final _wl = TextEditingController(text: _o?.walmartId ?? '');
+
+  @override
+  void dispose() {
+    for (final c in [_brand, _size, _hp, _ha, _wp, _wa, _wl]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final nav = Navigator.of(context);
+    final o = await widget.list.saveOption(
+      widget.item.name,
+      ShopOption(
+        id: _o?.id ?? ShoppingList.newOptionId(),
+        brand: _brand.text.trim(),
+        size: _size.text.trim(),
+        hebPrice: parsePrice(_hp.text),
+        hebAisle: _ha.text.trim(),
+        walmartPrice: parsePrice(_wp.text),
+        walmartAisle: _wa.text.trim(),
+        walmartId: walmartIdFrom(_wl.text),
+      ),
+    );
+    // A new option, or the picked one changed: use it.
+    if (_o == null || widget.item.optionId == o.id) {
+      await widget.list.choose(widget.item.id, o.id);
+    }
+    nav.pop();
+  }
+
+  Widget _field(
+    TextEditingController c,
+    String label, {
+    String? hint,
+    bool price = false,
+    TextInputAction action = TextInputAction.next,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextField(
+      controller: c,
+      textInputAction: action,
+      keyboardType: price
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : TextInputType.text,
+      textCapitalization: TextCapitalization.words,
+      onSubmitted: action == TextInputAction.done ? (_) => _save() : null,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixText: price ? '\$ ' : null,
+        border: const OutlineInputBorder(),
+      ),
+    ),
+  );
+
+  Widget _store(String name, Color color) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 8, 0, 8),
+    child: Text(
+      name,
+      style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 15),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          '${widget.item.name}: ${_o == null ? 'new option' : 'edit'}',
+        ),
+        actions: [
+          if (_o != null)
+            IconButton(
+              tooltip: 'Delete option',
+              icon: const Icon(Icons.delete_outline_rounded),
+              onPressed: () async {
+                final nav = Navigator.of(context);
+                await widget.list.deleteOption(widget.item.name, _o.id);
+                nav.pop();
+              },
+            ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton(onPressed: _save, child: const Text('Save')),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+        children: [
+          _field(_brand, 'Brand', hint: 'Great Value, H-E-B Organics…'),
+          _field(_size, 'Size', hint: 'Gallon, half gallon, 12 ct…'),
+          _store('H-E-B', hebRed),
+          Row(
+            children: [
+              Expanded(child: _field(_hp, 'Price', price: true)),
+              const SizedBox(width: 10),
+              Expanded(child: _field(_ha, 'Aisle', hint: '12, Dairy…')),
+            ],
+          ),
+          _store('Walmart', walmartBlue),
+          Row(
+            children: [
+              Expanded(child: _field(_wp, 'Price', price: true)),
+              const SizedBox(width: 10),
+              Expanded(child: _field(_wa, 'Aisle', hint: 'A12, F3…')),
+            ],
+          ),
+          _field(
+            _wl,
+            'Walmart product link (for the cart)',
+            hint: 'Paste from Share › Copy link',
+            action: TextInputAction.done,
+          ),
+          Text(
+            'Find the aisle in each store’s app (H-E-B and Walmart show it '
+            'on the product page once you pick your store).',
+            style: TextStyle(color: scheme.onSurfaceVariant, height: 1.35),
+          ),
+        ],
+      ),
     );
   }
 }
