@@ -35,7 +35,10 @@ void main() {
 
     expect(find.byType(RoutineCard), findsOneWidget);
     expect(find.text('A fresh start'), findsOneWidget);
-    expect(find.textContaining('/ 6 steps', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('/ 6 steps', findRichText: true),
+      findsOneWidget,
+    );
     // Weekly ones not picked: not there.
     expect(find.text('Trim nails'), findsNothing);
 

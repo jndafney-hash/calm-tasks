@@ -35,6 +35,8 @@ void main() {
     expect(find.text('Buy flowers'), findsOneWidget);
 
     // Details with subtasks and the note.
+    await tester.ensureVisible(find.text('Say hello to Calm Tasks'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Say hello to Calm Tasks'));
     await tester.pumpAndSettle();
     expect(find.text('Subtasks'), findsOneWidget);
@@ -46,6 +48,11 @@ void main() {
 
     // Today's Lists button shows the sub-list.
     await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, 2000),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Lists and projects'));
     await tester.pumpAndSettle();
