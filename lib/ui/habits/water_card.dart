@@ -4,6 +4,9 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/habits.dart';
+import '../../core/dates.dart';
+import '../../core/habit_log.dart';
+import '../../data/task_store.dart';
 import '../store_scope.dart';
 import 'habit_widgets.dart';
 import 'log_sheet.dart';
@@ -78,25 +81,29 @@ class WaterCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: formatAmount(value),
-                            style: const TextStyle(
-                              fontFamily: 'Manrope',
-                              fontSize: 34,
-                              fontWeight: FontWeight.w800,
-                              height: 1.1,
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => showWaterDay(context, habit, day),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: formatAmount(value),
+                              style: const TextStyle(
+                                fontFamily: 'Manrope',
+                                fontSize: 34,
+                                fontWeight: FontWeight.w800,
+                                height: 1.1,
+                              ),
                             ),
-                          ),
-                          TextSpan(
-                            text: ' / ${formatAmount(goal)} $unit',
-                            style: text.titleMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
+                            TextSpan(
+                              text: ' / ${formatAmount(goal)} $unit',
+                              style: text.titleMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     AnimatedSwitcher(
@@ -130,12 +137,17 @@ class WaterCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        IconButton(
+                        IconButton.outlined(
                           tooltip: 'Take one off',
                           onPressed: value > 0
-                              ? () => store.undoLastAmount(habit, day)
+                              ? () => takeOneOff(context, habit, day)
                               : null,
-                          icon: const Icon(Icons.undo_rounded),
+                          icon: const Icon(Icons.remove_rounded),
+                        ),
+                        IconButton(
+                          tooltip: "Today's glasses",
+                          onPressed: () => showWaterDay(context, habit, day),
+                          icon: const Icon(Icons.edit_note_rounded),
                         ),
                       ],
                     ),
@@ -150,11 +162,290 @@ class WaterCard extends StatelessWidget {
   }
 }
 
+/// Takes the last glass off, with Undo.
+Future<void> takeOneOff(BuildContext context, Habit habit, DateTime day) async {
+  final store = StoreScope.read(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final last = store
+      .entriesFor(habit.id, day: day)
+      .where((e) => e.amount > 0)
+      .firstOrNull;
+  await store.undoLastAmount(habit, day);
+  final total = store.habits.valueOn(habit.id, day);
+  messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 3),
+        content: Text(
+          '${habit.name}: ${formatAmount(total)} of ${formatAmount(habit.goal)}',
+        ),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => last != null
+              ? store.restoreEntry(last)
+              : store.setHabitValue(habit.id, day, total + habit.step),
+        ),
+      ),
+    );
+}
+
+/// Today's water, to fix mistakes: the total with − and +, and every
+/// glass logged that day with its time, each with a delete button.
+Future<void> showWaterDay(BuildContext context, Habit habit, DateTime day) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _WaterDaySheet(habit: habit, day: day),
+    );
+
+class _WaterDaySheet extends StatefulWidget {
+  const _WaterDaySheet({required this.habit, required this.day});
+
+  final Habit habit;
+  final DateTime day;
+
+  @override
+  State<_WaterDaySheet> createState() => _WaterDaySheetState();
+}
+
+class _WaterDaySheetState extends State<_WaterDaySheet> {
+  // What the last delete took away, for the Undo bar in the sheet (a
+  // snackbar would sit behind the sheet).
+  List<HabitEntry>? _removed;
+  var _removedRest = 0.0;
+  var _removedLabel = '';
+
+  Habit get habit => widget.habit;
+  DateTime get day => widget.day;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final color = Color(habit.color);
+    final h = store.habits.habit(habit.id) ?? habit;
+    final value = store.habits.valueOn(h.id, day);
+    final entries = store
+        .entriesFor(h.id, day: day)
+        .where((e) => e.amount != 0)
+        .toList();
+    final logged = entries.fold<double>(0, (a, e) => a + e.amount);
+    final unit = h.unit.isEmpty ? 'glasses' : h.unit;
+    final use24h = MediaQuery.of(context).alwaysUse24HourFormat;
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.75,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          children: [
+            Text(
+              dayOf(day) == dayOf(store.now) ? '${h.name} · today' : h.name,
+              style: text.titleLarge,
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              child: _removed == null
+                  ? const SizedBox(width: double.infinity)
+                  : Container(
+                      margin: const EdgeInsets.only(top: 12),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+                      decoration: BoxDecoration(
+                        color: scheme.inverseSurface,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _removedLabel,
+                              style: text.bodyMedium?.copyWith(
+                                color: scheme.onInverseSurface,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => _undo(store),
+                            child: Text(
+                              'Undo',
+                              style: TextStyle(color: scheme.inversePrimary),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton.filledTonal(
+                  tooltip: 'Take one off',
+                  iconSize: 28,
+                  onPressed: value > 0
+                      ? () => store.undoLastAmount(h, day)
+                      : null,
+                  icon: const Icon(Icons.remove_rounded),
+                ),
+                SizedBox(
+                  width: 140,
+                  child: Column(
+                    children: [
+                      Text(
+                        formatAmount(value),
+                        style: const TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 44,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        'of ${formatAmount(h.goal)} $unit',
+                        style: text.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton.filled(
+                  tooltip: 'Add one',
+                  iconSize: 28,
+                  style: IconButton.styleFrom(backgroundColor: color),
+                  onPressed: () => store.tapHabit(h, day),
+                  icon: const Icon(Icons.add_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'LOGGED',
+                    style: text.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+                if (value > 0)
+                  TextButton(
+                    onPressed: () => _clear(context, store, h, entries, value),
+                    child: const Text('Clear all'),
+                  ),
+              ],
+            ),
+            if (entries.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  value > 0
+                      ? 'The total was typed in, not logged one by one. Use − to lower it.'
+                      : 'Nothing logged yet.',
+                  style: text.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            for (final e in entries)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.water_drop_rounded, color: color),
+                title: Text(entrySummary(h, e)),
+                subtitle: e.note.isEmpty ? null : Text(e.note),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formatMinutes(
+                        e.at.hour * 60 + e.at.minute,
+                        use24h: use24h,
+                      ),
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete',
+                      onPressed: () => _delete(context, store, e),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+              ),
+            if (entries.isNotEmpty && (value - logged).abs() > 0.001)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '${formatAmount(value - logged)} more typed in by hand.',
+                  style: text.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    TaskStore store,
+    HabitEntry e,
+  ) async {
+    await store.deleteEntry(e);
+    setState(() {
+      _removed = [e];
+      _removedRest = 0;
+      _removedLabel = 'Removed ${entrySummary(habit, e).replaceFirst('+', '')}';
+    });
+  }
+
+  Future<void> _clear(
+    BuildContext context,
+    TaskStore store,
+    Habit h,
+    List<HabitEntry> entries,
+    double value,
+  ) async {
+    for (final e in entries) {
+      await store.deleteEntry(e);
+    }
+    final rest = store.habits.valueOn(h.id, day);
+    if (rest > 0) await store.setHabitValue(h.id, day, 0);
+    setState(() {
+      _removed = entries;
+      _removedRest = rest;
+      _removedLabel = 'Cleared ${h.name.toLowerCase()} for the day';
+    });
+  }
+
+  Future<void> _undo(TaskStore store) async {
+    final back = _removed ?? const [];
+    final rest = _removedRest;
+    setState(() => _removed = null);
+    for (final e in back.reversed) {
+      await store.restoreEntry(e);
+    }
+    if (rest > 0) {
+      final now = store.habits.valueOn(habit.id, day);
+      await store.setHabitValue(habit.id, day, now + rest);
+    }
+  }
+}
+
 /// A glass with water at [fraction] (0..1, more is full). The surface
 /// sways gently all the time; adding water makes it rise with a small
 /// overshoot, a splash of droplets, a choppy surface and bubbles; taking
-/// it away lets it fall back with a ripple. Still when the phone asks for
-/// less motion.
+/// it away lets it fall back with a ripple.
 class WaterGlass extends StatefulWidget {
   const WaterGlass({
     super.key,
@@ -183,12 +474,16 @@ class _WaterGlassState extends State<WaterGlass> with TickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: 1600),
     value: 1,
+    // Phones in battery saver report "reduce motion", which would cut
+    // this to a blink; it is short and the user wants to see it.
+    animationBehavior: AnimationBehavior.preserve,
   );
 
   // The slow sway, forever (not under tests: pumpAndSettle would wait).
   late final _sway = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 4),
+    animationBehavior: AnimationBehavior.preserve,
   );
   static final _testing = Platform.environment.containsKey('FLUTTER_TEST');
 
@@ -198,7 +493,7 @@ class _WaterGlassState extends State<WaterGlass> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = MediaQuery.of(context).disableAnimations || _testing;
+    final still = _testing;
     if (still && _sway.isAnimating) _sway.stop();
     if (!still && !_sway.isAnimating) _sway.repeat();
   }
@@ -303,7 +598,7 @@ class _GlassPainter extends CustomPainter {
     if (level > 0.001) {
       canvas.save();
       canvas.clipPath(inside);
-      final amp = 1.3 + 4.2 * chop;
+      final amp = 2.6 + 3.4 * chop;
       Path wave(double shift, double scale, double speed) {
         final p = Path()..moveTo(0, surface);
         for (var x = 0.0; x <= w; x += 2) {

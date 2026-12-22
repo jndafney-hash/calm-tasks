@@ -96,8 +96,11 @@ android/app/src/main/kotlin/.../
   entry sets 1, deleting the last fields entry of a day sets 0. Pace/speed
   come from a distance + duration pair. `habits.step` = what one tap adds,
   `glass` = show as the Today water card (`WaterGlass`: slow sway always,
-  rise with overshoot + droplets + bubbles on add; no sway under tests or
-  with reduced motion, so pumpAndSettle still settles) and the home screen Water widget
+  rise with overshoot + droplets + bubbles on add; no sway under tests, so
+  pumpAndSettle settles; `AnimationBehavior.preserve` because battery saver
+  sets reduce-motion and hid it on the user's phone). Water card: − button
+  (Undo), tap the count or ✎ = `showWaterDay` sheet (−/+, each glass with
+  time + delete, Clear all; `TaskStore.restoreEntry` for Undo) and the home screen Water widget
   (`WaterWidgetProvider.kt`, first glass habit; +1 / undo write entries too).
 - Icons: `habitIcons` index is stored, **append only**; `habitIconGroups`
   must cover all (tested). Colours: `colorFamilies` grid + custom HSL in the

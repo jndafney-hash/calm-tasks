@@ -1,4 +1,5 @@
 import 'package:calm_tasks/app.dart';
+import 'package:calm_tasks/core/habits.dart';
 import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
 import 'package:calm_tasks/platform/app_updater.dart';
@@ -102,5 +103,57 @@ void main() {
     await tester.tap(find.byTooltip('Next'));
     await tester.pumpAndSettle();
     expect(find.text('Today'), findsWidgets);
+  });
+
+  testWidgets('water: take one off and fix mistakes', (tester) async {
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 21, 9),
+    );
+    await store.load(seed: true);
+    final water = await store.addHabit(
+      Habit(
+        id: 0,
+        name: 'Water',
+        color: 0xFF5B8DB8,
+        createdAt: DateTime(2026, 12, 1),
+        kind: HabitKind.amount,
+        target: 8,
+        step: 1,
+        glass: true,
+      ),
+    );
+    final day = DateTime(2026, 12, 21);
+    await tester.pumpWidget(
+      CalmTasksApp(
+        store: store,
+        widgets: HomeWidgetBridge(),
+        updater: AppUpdater(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final start = store.habits.valueOn(water.id, day);
+    for (var i = 0; i < 3; i++) {
+      await store.tapHabit(water, day);
+    }
+    await tester.pumpAndSettle();
+    expect(store.habits.valueOn(water.id, day), start + 3 * water.step);
+
+    await tester.tap(find.byTooltip('Take one off').first);
+    await tester.pumpAndSettle();
+    expect(store.habits.valueOn(water.id, day), start + 2 * water.step);
+
+    await tester.tap(find.byTooltip("Today's glasses"));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Delete'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Delete').first);
+    await tester.pumpAndSettle();
+    expect(store.habits.valueOn(water.id, day), start + water.step);
+    await tester.tap(find.text('Undo').last);
+    await tester.pumpAndSettle();
+    expect(store.habits.valueOn(water.id, day), start + 2 * water.step);
+    await tester.tap(find.text('Clear all'));
+    await tester.pumpAndSettle();
+    expect(store.habits.valueOn(water.id, day), 0);
   });
 }

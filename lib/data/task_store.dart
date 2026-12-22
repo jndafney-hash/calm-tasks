@@ -570,6 +570,23 @@ class TaskStore extends ChangeNotifier {
     return saved;
   }
 
+  /// Puts back an entry [deleteEntry] removed (Undo), at its old time.
+  Future<void> restoreEntry(HabitEntry e) async {
+    final saved = await _repo.insertEntry(e.copyWith(id: 0));
+    _entries = [..._entries, saved];
+    final h = _habits.habit(e.habitId);
+    if (h != null && h.isAmount && e.amount != 0) {
+      final v = _habits.valueOn(h.id, e.day);
+      await setHabitValue(h.id, e.day, v + e.amount);
+      return;
+    }
+    if (h != null && !h.isAmount && _habits.valueOn(h.id, e.day) < 1) {
+      await setHabitValue(h.id, e.day, 1);
+      return;
+    }
+    await _saved();
+  }
+
   Future<void> updateEntry(HabitEntry old, HabitEntry next) async {
     await _repo.updateEntry(next);
     _entries = [for (final e in _entries) e.id == next.id ? next : e];

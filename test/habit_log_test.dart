@@ -70,6 +70,13 @@ void main() {
     expect(store.entriesFor(water.id, day: now), hasLength(2));
     await store.undoLastAmount(water, now);
     expect(store.habits.valueOn(water.id, now), 8);
+    // Deleting a mistaken glass, then Undo, puts it back at its time.
+    final mistake = store.entriesFor(water.id, day: now).single;
+    await store.deleteEntry(mistake);
+    expect(store.habits.valueOn(water.id, now), 0);
+    await store.restoreEntry(mistake);
+    expect(store.habits.valueOn(water.id, now), 8);
+    expect(store.entriesFor(water.id, day: now).single.at, mistake.at);
 
     final fitness = store.categories[1];
     final run = await store.addHabit(
