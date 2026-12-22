@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
+import '../../core/palette.dart';
 import '../../core/models.dart';
 import '../../core/task_logic.dart';
 import '../habits/habit_widgets.dart';
@@ -14,6 +15,7 @@ import '../widgets/task_tile.dart';
 import '../widgets/update_card.dart';
 import '../lists/list_detail_screen.dart';
 import '../lists/lists_screen.dart';
+import '../lists/edit_list_sheet.dart';
 import '../projects/project_screen.dart';
 import '../widgets/bouncy.dart';
 import '../tools/tools_bar.dart';
@@ -373,26 +375,408 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// One card per project and list: progress, what's next, what's due.
+  /// Projects: your areas (Video games, Clay…), each with its projects.
   List<Widget> _projectMode(
     BuildContext context,
     Map<Bucket, List<TaskItem>> groups,
   ) {
     final store = StoreScope.of(context);
-    final cards = store.index.summaries(store.now);
-    if (cards.isEmpty) {
-      return const [SliverFillRemaining(hasScrollBody: false, child: _Empty())];
-    }
+    final index = store.index;
+    final areas = [
+      for (final l in index.subLists(null))
+        if (l.isFolder && !l.archived) l,
+    ];
+    final loose = [
+      for (final l in index.subLists(null))
+        if (l.isProject && !l.archived) l,
+    ];
     return [
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-        sliver: SliverList.separated(
-          itemCount: cards.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (_, i) => _ProjectCard(summary: cards[i]),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  areas.isEmpty
+                      ? 'Areas group your projects'
+                      : '${areas.length} area${areas.length == 1 ? '' : 's'}',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () => newArea(context),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Area'),
+              ),
+            ],
+          ),
         ),
       ),
+      if (areas.isEmpty && loose.isEmpty)
+        const SliverToBoxAdapter(child: _AreasIntro()),
+      for (final a in areas)
+        SliverToBoxAdapter(
+          child: _AreaSection(
+            area: a,
+            first: a == areas.first,
+            last: a == areas.last,
+            all: areas,
+          ),
+        ),
+      if (loose.isNotEmpty)
+        const SliverToBoxAdapter(child: _AreaSection(area: null)),
+      const SliverToBoxAdapter(child: SizedBox(height: 120)),
     ];
   }
+}
+
+/// First time: what areas are, with a few to start from.
+class _AreasIntro extends StatelessWidget {
+  const _AreasIntro();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: BubbleCard(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Areas → projects',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Make an area for each part of life (Video games, Clay, '
+                'Vibe coding…). Inside, add the projects you’re working on; '
+                'each project holds the task lists, shopping lists, notes '
+                'and files you add to it.',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (name, color) in const [
+                    ('Video games', 0xFF7B61C9),
+                    ('Clay', 0xFFC9825B),
+                    ('Vibe coding', 0xFF2F8FBF),
+                    ('Home', 0xFF4F9A6B),
+                  ])
+                    ActionChip(
+                      avatar: Icon(Icons.add_rounded, color: Color(color)),
+                      label: Text(name),
+                      onPressed: () => StoreScope.read(context)
+                          .addList(name, color: color, kind: ListKind.folder),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One area: a heading (name, ⋯) and its projects; null = projects with
+/// no area.
+class _AreaSection extends StatelessWidget {
+  const _AreaSection({
+    required this.area,
+    this.first = false,
+    this.last = false,
+    this.all = const [],
+  });
+
+  final TaskList? area;
+  final bool first;
+  final bool last;
+  final List<TaskList> all;
+
+  Future<void> _move(BuildContext context, int by) async {
+    final store = StoreScope.read(context);
+    final list = [...all];
+    final i = list.indexOf(area!);
+    list.insert(i + by, list.removeAt(i));
+    for (final (n, l) in list.indexed) {
+      if (l.sortOrder != n) await store.updateList(l.copyWith(sortOrder: n));
+    }
+  }
+
+  Future<void> _delete(BuildContext context) async {
+    final store = StoreScope.read(context);
+    final a = area!;
+    final inside = store.index.childLists(a.id);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('Delete “${a.name}”?'),
+        content: Text(
+          inside.isEmpty
+              ? 'The area is empty.'
+              : 'Its ${inside.length} project${inside.length == 1 ? '' : 's'} '
+                    'stay, under No area.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Delete area'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    for (final l in inside) {
+      await store.updateList(l.copyWith(parentId: null));
+    }
+    await store.deleteList(a.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final index = store.index;
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final a = area;
+    final color = a == null ? scheme.outline : Color(a.color);
+    final projects = a == null
+        ? [
+            for (final l in index.subLists(null))
+              if (l.isProject && !l.archived) l,
+          ]
+        : [
+            for (final l in index.childLists(a.id))
+              if (!l.archived) l,
+          ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  a?.name ?? 'No area',
+                  style: text.titleLarge?.copyWith(
+                    fontFamily: 'Manrope',
+                    fontWeight: FontWeight.w800,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              IconButton(
+                tooltip: 'New project in ${a?.name ?? 'No area'}',
+                onPressed: () => newProject(context, area: a),
+                icon: Icon(Icons.add_rounded, color: color),
+              ),
+              if (a != null)
+                PopupMenuButton<String>(
+                  tooltip: '${a.name} options',
+                  icon: Icon(
+                    Icons.more_horiz_rounded,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  onSelected: (v) {
+                    switch (v) {
+                      case 'edit':
+                        showEditList(context, list: a);
+                      case 'up':
+                        _move(context, -1);
+                      case 'down':
+                        _move(context, 1);
+                      case 'delete':
+                        _delete(context);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: 'edit',
+                      child: Text('Name and color'),
+                    ),
+                    if (!first)
+                      const PopupMenuItem(value: 'up', child: Text('Move up')),
+                    if (!last)
+                      const PopupMenuItem(
+                        value: 'down',
+                        child: Text('Move down'),
+                      ),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete area'),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final l in projects)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _ProjectCard(summary: index.summaryOf(l, store.now)),
+            ),
+          if (projects.isEmpty && a != null)
+            OutlinedButton.icon(
+              onPressed: () => newProject(context, area: a),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 52),
+                side: BorderSide(color: color.withValues(alpha: 0.5)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+              icon: Icon(Icons.add_rounded, color: color),
+              label: Text('First project in ${a.name}'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A new area: name and color.
+Future<void> newArea(BuildContext context) async {
+  final store = StoreScope.read(context);
+  final r = await _askNameAndColor(
+    context,
+    title: 'New area',
+    hint: 'e.g. Video games',
+  );
+  if (r == null) return;
+  await store.addList(r.$1, color: r.$2, kind: ListKind.folder);
+}
+
+/// A new project in [area] (its color), then open it.
+Future<void> newProject(BuildContext context, {TaskList? area}) async {
+  final store = StoreScope.read(context);
+  final nav = Navigator.of(context);
+  final r = await _askNameAndColor(
+    context,
+    title: area == null ? 'New project' : 'New project in ${area.name}',
+    hint: 'e.g. Emulation setup',
+    color: area?.color,
+  );
+  if (r == null) return;
+  final p = await store.addList(
+    r.$1,
+    color: r.$2,
+    parentId: area?.id,
+    kind: ListKind.project,
+  );
+  nav.push(ProjectScreen.route(p.id));
+}
+
+Future<(String, int)?> _askNameAndColor(
+  BuildContext context, {
+  required String title,
+  required String hint,
+  int? color,
+}) => showDialog<(String, int)>(
+  context: context,
+  builder: (_) => _NameColorDialog(
+    title: title,
+    hint: hint,
+    color: color ?? listColors.first,
+  ),
+);
+
+class _NameColorDialog extends StatefulWidget {
+  const _NameColorDialog({
+    required this.title,
+    required this.hint,
+    required this.color,
+  });
+
+  final String title;
+  final String hint;
+  final int color;
+
+  @override
+  State<_NameColorDialog> createState() => _NameColorDialogState();
+}
+
+class _NameColorDialogState extends State<_NameColorDialog> {
+  final _c = TextEditingController();
+  late int _picked = widget.color;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    if (_c.text.trim().isNotEmpty) {
+      Navigator.pop(context, (_c.text.trim(), _picked));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          controller: _c,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(hintText: widget.hint),
+          onSubmitted: (_) => _done(),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final col in listColors.take(12))
+              GestureDetector(
+                onTap: () => setState(() => _picked = col),
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: Color(col),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      width: 3,
+                      color: _picked == col
+                          ? Theme.of(context).colorScheme.onSurface
+                          : Colors.transparent,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _done, child: const Text('Create')),
+    ],
+  );
 }
 
 class _ProjectCard extends StatelessWidget {

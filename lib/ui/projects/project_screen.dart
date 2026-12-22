@@ -12,9 +12,13 @@ import '../notes/note_editor_screen.dart';
 import '../lists/archive.dart';
 import '../widgets/file_tile.dart';
 import '../../core/focus.dart';
+import '../../core/blocks.dart';
+import '../../data/shopping_list.dart';
+import '../../data/task_store.dart';
 import '../widgets/bubble_card.dart';
 
-/// A project: Tasks (in sections you name), Notes and Files.
+/// A project: a stack of blocks you choose and order (task lists,
+/// shopping lists, notes, files), under its area.
 class ProjectScreen extends StatefulWidget {
   const ProjectScreen({super.key, required this.listId, this.vault});
 
@@ -28,19 +32,26 @@ class ProjectScreen extends StatefulWidget {
   State<ProjectScreen> createState() => _ProjectScreenState();
 }
 
-class _ProjectScreenState extends State<ProjectScreen>
-    with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 3, vsync: this)
-    ..addListener(() => setState(() {}));
+class _ProjectScreenState extends State<ProjectScreen> {
   late final FileVault _vault = widget.vault ?? FileVault();
   var _showDone = false;
   var _busy = false;
 
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
+  String get _prefKey => 'blocks.${widget.listId}';
+
+  List<ProjectBlock> _blocks(TaskStore store) {
+    final index = store.index;
+    return resolveBlocks(
+      parseBlocks(store.pref(_prefKey)),
+      sectionIds: [for (final s in index.sectionsOf(widget.listId)) s.id],
+      hasLooseTasks: index
+          .tasksInList(widget.listId, store.now, showDone: true)
+          .isNotEmpty,
+    );
   }
+
+  Future<void> _saveBlocks(List<ProjectBlock> b) =>
+      StoreScope.read(context).setPref(_prefKey, encodeBlocks(b));
 
   Future<void> _newNote() async {
     final store = StoreScope.read(context);
@@ -83,16 +94,147 @@ class _ProjectScreenState extends State<ProjectScreen>
     }
   }
 
-  Future<void> _addSection() async {
+  /// "+ Add": pick a block kind (task lists and shopping lists get a
+  /// name and a section of their own).
+  Future<void> _addBlock() async {
     final store = StoreScope.read(context);
-    final name = await _askName(context, title: 'New section');
-    if (name != null && name.trim().isNotEmpty) {
-      await store.addList(
+    final blocks = _blocks(store);
+    final kind = await showModalBottomSheet<BlockKind>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(
+                'Add to this project',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+            ),
+            for (final k in BlockKind.values)
+              ListTile(
+                leading: Icon(blockIcon(k)),
+                title: Text(blockKindLabel(k)),
+                subtitle: Text(switch (k) {
+                  BlockKind.tasks => 'Steps, ideas, bugs to fix… name it.',
+                  BlockKind.shopping =>
+                    'Things to buy; send them to your '
+                        'Shopping list (and Walmart cart).',
+                  BlockKind.notes => 'Plans, write-ups, photos, drawings.',
+                  BlockKind.files => 'PDFs, screenshots, anything.',
+                }),
+                enabled:
+                    k == BlockKind.tasks ||
+                    k == BlockKind.shopping ||
+                    !blocks.any((b) => b.kind == k),
+                onTap: () => Navigator.pop(context, k),
+              ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+    if (kind == null || !mounted) return;
+    ProjectBlock block;
+    if (kind == BlockKind.tasks || kind == BlockKind.shopping) {
+      final name = await _askName(
+        context,
+        title: kind == BlockKind.tasks ? 'New task list' : 'New shopping list',
+        hint: kind == BlockKind.tasks ? 'e.g. To set up' : 'e.g. Parts to buy',
+      );
+      if (name == null || name.trim().isEmpty) return;
+      final section = await store.addList(
         name,
         parentId: widget.listId,
         kind: ListKind.section,
       );
+      block = ProjectBlock(kind, sectionId: section.id);
+    } else {
+      block = ProjectBlock(kind);
     }
+    // The list from before the new section existed: otherwise it would
+    // already show up as a plain task list.
+    await _saveBlocks([...blocks, block]);
+  }
+
+  Future<void> _blockMenu(ProjectBlock b, String action) async {
+    final store = StoreScope.read(context);
+    final blocks = [..._blocks(store)];
+    final i = blocks.indexWhere((x) => x.key == b.key);
+    if (i < 0) return;
+    switch (action) {
+      case 'up' when i > 0:
+        blocks.insert(i - 1, blocks.removeAt(i));
+      case 'down' when i < blocks.length - 1:
+        blocks.insert(i + 1, blocks.removeAt(i));
+      case 'rename':
+        final section = store.index.list(b.sectionId);
+        if (section == null) return;
+        final name = await _askName(
+          context,
+          title: 'Rename',
+          initial: section.name,
+        );
+        if (name != null && name.trim().isNotEmpty) {
+          await store.updateList(section.copyWith(name: name.trim()));
+        }
+        return;
+      case 'remove':
+        final section = store.index.list(b.sectionId);
+        if (section != null) {
+          // Its items go with it (asks first).
+          if (!mounted || !await confirmDeleteList(context, section)) return;
+          blocks.removeAt(i);
+        } else {
+          if (b.kind == BlockKind.tasks) {
+            final loose = store.index.tasksInList(
+              widget.listId,
+              store.now,
+              showDone: true,
+            );
+            if (loose.isNotEmpty) {
+              final yes = await showDialog<bool>(
+                context: context,
+                builder: (d) => AlertDialog(
+                  title: const Text('Delete these tasks?'),
+                  content: Text(
+                    '${loose.length} task${loose.length == 1 ? '' : 's'} '
+                    'will be deleted.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(d, false),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(d, true),
+                      child: const Text('Delete'),
+                    ),
+                  ],
+                ),
+              );
+              if (yes != true) return;
+              for (final t in loose) {
+                await store.deleteTask(t.id);
+              }
+            }
+          }
+          blocks.removeAt(i);
+        }
+      default:
+        return;
+    }
+    await _saveBlocks(blocks);
+  }
+
+  Future<void> _toggle(ProjectBlock b) async {
+    final store = StoreScope.read(context);
+    await _saveBlocks([
+      for (final x in _blocks(store))
+        x.key == b.key ? x.copyWith(collapsed: !x.collapsed) : x,
+    ]);
   }
 
   @override
@@ -106,51 +248,29 @@ class _ProjectScreenState extends State<ProjectScreen>
     final color = Color(project.color);
     final (done, total) = index.listProgress(project.id);
     final path = index.listPath(project.id);
-    final notes = store.notesFor(project.id);
-    final files = store.filesFor(project.id);
+    final blocks = _blocks(store);
 
     return Scaffold(
-      floatingActionButton: switch (_tabs.index) {
-        0 => FloatingActionButton.extended(
-          shape: const StadiumBorder(),
-          onPressed: _addSection,
-          icon: const Icon(Icons.playlist_add_rounded),
-          label: const Text('Section'),
-        ),
-        1 => FloatingActionButton.extended(
-          shape: const StadiumBorder(),
-          onPressed: _newNote,
-          icon: const Icon(Icons.edit_note_rounded),
-          label: const Text('Note'),
-        ),
-        _ => FloatingActionButton.extended(
-          shape: const StadiumBorder(),
-          onPressed: _busy ? null : _attach,
-          icon: _busy
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
-                )
-              : const Icon(Icons.attach_file_rounded),
-          label: const Text('Attach'),
-        ),
-      },
-      body: NestedScrollView(
-        headerSliverBuilder: (context, _) => [
+      floatingActionButton: FloatingActionButton.extended(
+        shape: const StadiumBorder(),
+        onPressed: _addBlock,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add'),
+      ),
+      body: CustomScrollView(
+        slivers: [
           SliverAppBar(
             pinned: true,
             actions: [
-              if (_tabs.index == 0)
-                IconButton(
-                  tooltip: _showDone ? 'Hide finished' : 'Show finished',
-                  icon: Icon(
-                    _showDone
-                        ? Icons.check_circle_rounded
-                        : Icons.check_circle_outline_rounded,
-                  ),
-                  onPressed: () => setState(() => _showDone = !_showDone),
+              IconButton(
+                tooltip: _showDone ? 'Hide finished' : 'Show finished',
+                icon: Icon(
+                  _showDone
+                      ? Icons.check_circle_rounded
+                      : Icons.check_circle_outline_rounded,
                 ),
+                onPressed: () => setState(() => _showDone = !_showDone),
+              ),
               PopupMenuButton<String>(
                 tooltip: 'More',
                 icon: const Icon(Icons.more_horiz_rounded),
@@ -158,6 +278,8 @@ class _ProjectScreenState extends State<ProjectScreen>
                   switch (v) {
                     case 'edit':
                       await showEditList(context, list: project);
+                    case 'area':
+                      await moveToArea(context, project);
                     case 'archive':
                       await toggleArchive(context, project);
                     case 'delete':
@@ -168,7 +290,11 @@ class _ProjectScreenState extends State<ProjectScreen>
                 itemBuilder: (_) => [
                   const PopupMenuItem(
                     value: 'edit',
-                    child: Text('Edit project'),
+                    child: Text('Name and color'),
+                  ),
+                  const PopupMenuItem(
+                    value: 'area',
+                    child: Text('Move to another area'),
                   ),
                   PopupMenuItem(
                     value: 'archive',
@@ -213,8 +339,8 @@ class _ProjectScreenState extends State<ProjectScreen>
                             total == 0
                                 ? 'Project'
                                 : '${total - done} open · $done done',
-                            if (StoreScope.of(context).focusOnList(project.id)
-                                case final m when m > 0)
+                            if (store.focusOnList(project.id) case final m
+                                when m > 0)
                               '${formatFocusMinutes(m)} focused',
                           ].join(' · '),
                           style: text.bodySmall?.copyWith(
@@ -228,76 +354,263 @@ class _ProjectScreenState extends State<ProjectScreen>
               ),
             ),
           ),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _TabsHeader(
-              TabBar(
-                controller: _tabs,
-                dividerColor: Colors.transparent,
-                indicatorSize: TabBarIndicatorSize.tab,
-                indicator: BoxDecoration(
-                  color: scheme.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(14),
+          if (blocks.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(32, 40, 32, 0),
+                child: Text(
+                  'Empty project. Tap Add for task lists, shopping lists, '
+                  'notes or files.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
-                labelStyle: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-                labelColor: scheme.primary,
-                unselectedLabelColor: scheme.onSurfaceVariant,
-                tabs: [
-                  const Tab(text: 'Tasks'),
-                  Tab(text: notes.isEmpty ? 'Notes' : 'Notes ${notes.length}'),
-                  Tab(text: files.isEmpty ? 'Files' : 'Files ${files.length}'),
-                ],
               ),
-              scheme.surface,
-              scheme.surfaceContainerHighest,
+            ),
+          for (final (i, b) in blocks.indexed) ...[
+            SliverToBoxAdapter(
+              child: _BlockHeader(
+                block: b,
+                project: project,
+                first: i == 0,
+                last: i == blocks.length - 1,
+                onToggle: () => _toggle(b),
+                onMenu: (a) => _blockMenu(b, a),
+              ),
+            ),
+            if (!b.collapsed)
+              ...switch (b.kind) {
+                BlockKind.tasks || BlockKind.shopping => _taskBlock(b, project),
+                BlockKind.notes => [
+                  _NotesSliver(
+                    notes: store.notesFor(project.id),
+                    onNew: _newNote,
+                  ),
+                ],
+                BlockKind.files => [
+                  _FilesSliver(
+                    files: store.filesFor(project.id),
+                    vault: _vault,
+                    busy: _busy,
+                    onAttach: _attach,
+                  ),
+                ],
+              },
+          ],
+          const SliverToBoxAdapter(child: SizedBox(height: 120)),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _taskBlock(ProjectBlock b, TaskList project) {
+    final store = StoreScope.of(context);
+    final id = b.sectionId ?? project.id;
+    final tasks = store.index.tasksInList(id, store.now, showDone: _showDone);
+    final shopping = b.kind == BlockKind.shopping;
+    final open = store.index
+        .tasksInList(id, store.now, showDone: false)
+        .where((t) => !t.isDone)
+        .toList();
+    return [
+      _TaskSliver(tasks: tasks, listId: id),
+      SliverToBoxAdapter(
+        child: DropToSection(
+          listId: id,
+          child: _InlineAdd(
+            listId: id,
+            hint: shopping ? 'Add an item' : 'Add a task',
+          ),
+        ),
+      ),
+      if (shopping && open.isNotEmpty)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonalIcon(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final list = ShoppingList.of(store);
+                  for (final t in open) {
+                    await list.add(t.title);
+                  }
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Added ${open.length} to your Shopping list',
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.shopping_basket_outlined),
+                label: Text('Add ${open.length} to Shopping list'),
+              ),
             ),
           ),
-        ],
-        body: TabBarView(
-          controller: _tabs,
-          children: [
-            _TasksTab(project: project, showDone: _showDone),
-            _NotesTab(notes: notes, onNew: _newNote),
-            _FilesTab(files: files, vault: _vault, onAttach: _attach),
-          ],
+        ),
+    ];
+  }
+}
+
+IconData blockIcon(BlockKind k) => switch (k) {
+  BlockKind.tasks => Icons.checklist_rounded,
+  BlockKind.shopping => Icons.shopping_basket_outlined,
+  BlockKind.notes => Icons.sticky_note_2_outlined,
+  BlockKind.files => Icons.folder_open_rounded,
+};
+
+class _BlockHeader extends StatelessWidget {
+  const _BlockHeader({
+    required this.block,
+    required this.project,
+    required this.first,
+    required this.last,
+    required this.onToggle,
+    required this.onMenu,
+  });
+
+  final ProjectBlock block;
+  final TaskList project;
+  final bool first;
+  final bool last;
+  final VoidCallback onToggle;
+  final ValueChanged<String> onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final color = Color(project.color);
+    final section = store.index.list(block.sectionId);
+    final title =
+        section?.name ??
+        switch (block.kind) {
+          BlockKind.tasks => 'Tasks',
+          BlockKind.shopping => 'Shopping',
+          BlockKind.notes => 'Notes',
+          BlockKind.files => 'Files',
+        };
+    final count = switch (block.kind) {
+      BlockKind.tasks || BlockKind.shopping => store.index.openCount(
+        block.sectionId ?? project.id,
+      ),
+      BlockKind.notes => store.notesFor(project.id).length,
+      BlockKind.files => store.filesFor(project.id).length,
+    };
+    final block_ = block;
+    return DropToSection(
+      listId: block_.backedBySection ? block_.sectionId! : project.id,
+      child: InkWell(
+        onTap: onToggle,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 18, 4, 2),
+          child: Row(
+            children: [
+              BubbleIcon(icon: blockIcon(block.kind), color: color, size: 32),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  title,
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (count > 0)
+                Text(
+                  '$count',
+                  style: text.titleSmall?.copyWith(
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  ),
+                ),
+              AnimatedRotation(
+                turns: block.collapsed ? -0.25 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: Icon(
+                  Icons.expand_more_rounded,
+                  size: 20,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const Spacer(),
+              PopupMenuButton<String>(
+                tooltip: '$title options',
+                icon: Icon(
+                  Icons.more_horiz_rounded,
+                  color: scheme.onSurfaceVariant,
+                ),
+                onSelected: onMenu,
+                itemBuilder: (_) => [
+                  if (section != null)
+                    const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                  if (!first)
+                    const PopupMenuItem(value: 'up', child: Text('Move up')),
+                  if (!last)
+                    const PopupMenuItem(
+                      value: 'down',
+                      child: Text('Move down'),
+                    ),
+                  PopupMenuItem(
+                    value: 'remove',
+                    child: Text(switch (block.kind) {
+                      BlockKind.notes => 'Hide notes',
+                      BlockKind.files => 'Hide files',
+                      _ when section != null => 'Delete list',
+                      _ => 'Delete these tasks',
+                    }),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _TabsHeader extends SliverPersistentHeaderDelegate {
-  _TabsHeader(this.bar, this.background, this.track);
-  final TabBar bar;
-  final Color background;
-  final Color track;
-
-  @override
-  double get minExtent => 60;
-  @override
-  double get maxExtent => 60;
-
-  @override
-  Widget build(BuildContext context, double shrink, bool overlaps) => Container(
-    color: background,
-    padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-    child: Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: track,
-        borderRadius: BorderRadius.circular(18),
+/// "Move to another area": the areas (top-level folders), or none.
+Future<void> moveToArea(BuildContext context, TaskList project) async {
+  final store = StoreScope.read(context);
+  final areas = [
+    for (final l in store.index.subLists(null))
+      if (l.isFolder && !l.archived) l,
+  ];
+  final picked = await showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          for (final a in areas)
+            ListTile(
+              leading: Icon(Icons.circle, color: Color(a.color), size: 16),
+              title: Text(a.name),
+              trailing: a.id == project.parentId
+                  ? const Icon(Icons.check_rounded)
+                  : null,
+              onTap: () => Navigator.pop(context, a.id),
+            ),
+          ListTile(
+            leading: const Icon(Icons.remove_circle_outline_rounded),
+            title: const Text('No area'),
+            onTap: () => Navigator.pop(context, -1),
+          ),
+        ],
       ),
-      child: bar,
     ),
   );
-
-  @override
-  bool shouldRebuild(_TabsHeader old) =>
-      old.bar != bar || old.background != background;
+  if (picked == null) return;
+  await store.updateList(
+    picked == -1
+        ? project.copyWith(parentId: null)
+        : project.copyWith(parentId: picked),
+  );
 }
 
 class _ProgressRing extends StatelessWidget {
@@ -381,90 +694,6 @@ class MiniProgressRing extends StatelessWidget {
 
 // ------------------------------------------------------------------ tasks
 
-class _TasksTab extends StatefulWidget {
-  const _TasksTab({required this.project, required this.showDone});
-
-  final TaskList project;
-  final bool showDone;
-
-  @override
-  State<_TasksTab> createState() => _TasksTabState();
-}
-
-class _TasksTabState extends State<_TasksTab> {
-  final _collapsed = <int>{};
-
-  @override
-  Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
-    final index = store.index;
-    final scheme = Theme.of(context).colorScheme;
-    final p = widget.project;
-    final loose = index.tasksInList(p.id, store.now, showDone: widget.showDone);
-    final sections = index.sectionsOf(p.id);
-
-    return CustomScrollView(
-      key: const PageStorageKey('tasks'),
-      slivers: [
-        if (loose.isNotEmpty || sections.isEmpty) ...[
-          _TaskSliver(tasks: loose, listId: p.id),
-          SliverToBoxAdapter(
-            child: DropToSection(
-              listId: p.id,
-              child: _InlineAdd(listId: p.id, hint: 'Add a task'),
-            ),
-          ),
-        ],
-        for (final s in sections) ...[
-          SliverToBoxAdapter(
-            child: DropToSection(
-              listId: s.id,
-              child: _SectionHeader(
-                section: s,
-                open: index.openCount(s.id),
-                collapsed: _collapsed.contains(s.id),
-                onToggle: () => setState(
-                  () => _collapsed.contains(s.id)
-                      ? _collapsed.remove(s.id)
-                      : _collapsed.add(s.id),
-                ),
-              ),
-            ),
-          ),
-          if (!_collapsed.contains(s.id)) ...[
-            _TaskSliver(
-              listId: s.id,
-              tasks: index.tasksInList(
-                s.id,
-                store.now,
-                showDone: widget.showDone,
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: DropToSection(
-                listId: s.id,
-                child: _InlineAdd(listId: s.id, hint: 'Add to ${s.name}'),
-              ),
-            ),
-          ],
-        ],
-        if (sections.isEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-              child: Text(
-                'Tip: tap Section to group tasks, like “Tests to run” or '
-                '“Ideas to add”. Hold a task and drag it to move it.',
-                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-              ),
-            ),
-          ),
-        const SliverToBoxAdapter(child: SizedBox(height: 120)),
-      ],
-    );
-  }
-}
-
 class _TaskSliver extends StatelessWidget {
   const _TaskSliver({required this.tasks, required this.listId});
   final List<TaskItem> tasks;
@@ -525,88 +754,6 @@ class DropToSection extends StatelessWidget {
               : scheme.primary.withValues(alpha: 0.08),
         ),
         child: child,
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.section,
-    required this.open,
-    required this.collapsed,
-    required this.onToggle,
-  });
-
-  final TaskList section;
-  final int open;
-  final bool collapsed;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    final store = StoreScope.read(context);
-    return InkWell(
-      onTap: onToggle,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 18, 8, 2),
-        child: Row(
-          children: [
-            AnimatedRotation(
-              turns: collapsed ? -0.25 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: Icon(
-                Icons.expand_more_rounded,
-                size: 20,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                section.name.toUpperCase(),
-                style: text.titleSmall,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 8),
-            if (open > 0)
-              Text(
-                '$open',
-                style: text.titleSmall?.copyWith(
-                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-                ),
-              ),
-            const Spacer(),
-            PopupMenuButton<String>(
-              tooltip: 'Section options',
-              icon: Icon(
-                Icons.more_horiz_rounded,
-                color: scheme.onSurfaceVariant,
-              ),
-              onSelected: (v) async {
-                if (v == 'rename') {
-                  final name = await _askName(
-                    context,
-                    title: 'Rename section',
-                    initial: section.name,
-                  );
-                  if (name != null && name.trim().isNotEmpty) {
-                    await store.updateList(section.copyWith(name: name.trim()));
-                  }
-                } else if (v == 'delete' && context.mounted) {
-                  await confirmDeleteList(context, section);
-                }
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'rename', child: Text('Rename')),
-                PopupMenuItem(value: 'delete', child: Text('Delete section')),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -677,8 +824,8 @@ class _InlineAddState extends State<_InlineAdd> {
 
 // ------------------------------------------------------------------ notes
 
-class _NotesTab extends StatelessWidget {
-  const _NotesTab({required this.notes, required this.onNew});
+class _NotesSliver extends StatelessWidget {
+  const _NotesSliver({required this.notes, required this.onNew});
 
   final List<ProjectNote> notes;
   final VoidCallback onNew;
@@ -688,165 +835,131 @@ class _NotesTab extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final now = StoreScope.of(context).now;
-    if (notes.isEmpty) {
-      return _EmptyTab(
-        icon: Icons.sticky_note_2_outlined,
-        title: 'No notes yet',
-        body: 'Keep plans, decisions and ideas here.',
-        action: 'New note',
-        onAction: onNew,
-      );
-    }
-    return ListView.separated(
-      key: const PageStorageKey('notes'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-      itemCount: notes.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, i) {
-        final n = notes[i];
-        final preview = n.locked ? '🔒 Locked' : n.body.trim();
-        return BubbleCard(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () =>
-                Navigator.of(context).push(NoteEditorScreen.route(n.id)),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 14, 14, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          n.title.trim().isEmpty ? 'Untitled' : n.title,
-                          style: text.titleMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      sliver: SliverList.list(
+        children: [
+          for (final n in notes)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: BubbleCard(
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () =>
+                      Navigator.of(context).push(NoteEditorScreen.route(n.id)),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 14, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                n.title.trim().isEmpty ? 'Untitled' : n.title,
+                                style: text.titleMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (n.pinned)
+                              Icon(
+                                Icons.push_pin_rounded,
+                                size: 16,
+                                color: scheme.primary,
+                                semanticLabel: 'Pinned',
+                              ),
+                          ],
                         ),
-                      ),
-                      if (n.pinned)
-                        Icon(
-                          Icons.push_pin_rounded,
-                          size: 16,
-                          color: scheme.primary,
-                          semanticLabel: 'Pinned',
+                        if ((n.locked ? '🔒 Locked' : n.body.trim())
+                            case final preview when preview.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            preview,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Text(
+                          'Edited ${relativeDay(n.updatedAt, now).toLowerCase()}',
+                          style: text.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant.withValues(
+                              alpha: 0.8,
+                            ),
+                          ),
                         ),
-                    ],
-                  ),
-                  if (preview.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      preview,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Text(
-                    'Edited ${relativeDay(n.updatedAt, now).toLowerCase()}',
-                    style: text.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: onNew,
+              icon: const Icon(Icons.edit_note_rounded),
+              label: const Text('New note'),
+            ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }
 
 // ------------------------------------------------------------------ files
 
-class _FilesTab extends StatelessWidget {
-  const _FilesTab({
+class _FilesSliver extends StatelessWidget {
+  const _FilesSliver({
     required this.files,
     required this.vault,
+    required this.busy,
     required this.onAttach,
   });
 
   final List<Attachment> files;
   final FileVault vault;
+  final bool busy;
   final VoidCallback onAttach;
 
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
-    if (files.isEmpty) {
-      return _EmptyTab(
-        icon: Icons.folder_open_rounded,
-        title: 'No files yet',
-        body: 'Attach screenshots, logs, PDFs — anything.',
-        action: 'Attach files',
-        onAction: onAttach,
-      );
-    }
-    return ListView.separated(
-      key: const PageStorageKey('files'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-      itemCount: files.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, i) {
-        final f = files[i];
-        final task = f.taskId == null ? null : store.index.task(f.taskId!);
-        return FileTile(file: f, vault: vault, onTask: task?.title);
-      },
-    );
-  }
-}
-
-class _EmptyTab extends StatelessWidget {
-  const _EmptyTab({
-    required this.icon,
-    required this.title,
-    required this.body,
-    required this.action,
-    required this.onAction,
-  });
-
-  final IconData icon;
-  final String title;
-  final String body;
-  final String action;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(40, 48, 40, 120),
-      children: [
-        Center(
-          child: Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              shape: BoxShape.circle,
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      sliver: SliverList.list(
+        children: [
+          for (final f in files)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FileTile(
+                file: f,
+                vault: vault,
+                onTask: f.taskId == null
+                    ? null
+                    : store.index.task(f.taskId!)?.title,
+              ),
             ),
-            child: Icon(icon, size: 36, color: scheme.primary),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: busy ? null : onAttach,
+              icon: busy
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
+                  : const Icon(Icons.attach_file_rounded),
+              label: const Text('Attach files'),
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Text(title, textAlign: TextAlign.center, style: text.headlineSmall),
-        const SizedBox(height: 6),
-        Text(
-          body,
-          textAlign: TextAlign.center,
-          style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 16),
-        Center(
-          child: OutlinedButton(onPressed: onAction, child: Text(action)),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -856,29 +969,55 @@ Future<String?> _askName(
   BuildContext context, {
   required String title,
   String initial = '',
-}) {
-  final c = TextEditingController(text: initial);
-  return showDialog<String>(
-    context: context,
-    builder: (d) => AlertDialog(
-      title: Text(title),
-      content: TextField(
-        controller: c,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(hintText: 'e.g. Tests to run'),
-        onSubmitted: (v) => Navigator.pop(d, v),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(d),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(d, c.text),
-          child: const Text('Save'),
-        ),
-      ],
+  String hint = 'e.g. Tests to run',
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _NameDialog(title: title, initial: initial, hint: hint),
+);
+
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({
+    required this.title,
+    required this.initial,
+    required this.hint,
+  });
+
+  final String title;
+  final String initial;
+  final String hint;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _c = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: TextField(
+      controller: _c,
+      autofocus: true,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: InputDecoration(hintText: widget.hint),
+      onSubmitted: (v) => Navigator.pop(context, v),
     ),
-  ).whenComplete(c.dispose);
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _c.text),
+        child: const Text('Save'),
+      ),
+    ],
+  );
 }

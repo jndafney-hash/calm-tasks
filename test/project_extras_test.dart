@@ -47,7 +47,7 @@ void main() {
 
     // Hold and drag onto the section header.
     final from = tester.getCenter(find.text('Boxes'));
-    final to = tester.getCenter(find.text('PACKING'));
+    final to = tester.getCenter(find.text('Packing'));
     final d = await tester.startGesture(from);
     await tester.pump(const Duration(milliseconds: 700));
     for (var i = 1; i <= 10; i++) {

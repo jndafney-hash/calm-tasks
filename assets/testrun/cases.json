@@ -1,6 +1,62 @@
 {
  "cases": [
   {
+   "id": "b51-p1",
+   "build": 51,
+   "area": "Projects",
+   "title": "Make areas",
+   "do": "Today › Projects › + Area (or tap a suggestion). Make Video games, Clay and Vibe coding with your own colors.",
+   "expect": "Each shows as a colored heading. ⋯ lets you rename, recolor, move up/down and delete."
+  },
+  {
+   "id": "b51-p2",
+   "build": 51,
+   "area": "Projects",
+   "title": "Projects in an area",
+   "do": "Tap + next to Video games › Emulation setup › Create.",
+   "expect": "It opens the new project. Back on Projects it's a card under Video games with progress and next task."
+  },
+  {
+   "id": "b51-p3",
+   "build": 51,
+   "area": "Projects",
+   "title": "Build a project page",
+   "do": "In the project tap Add › Task list (name it), Add › Shopping list (name it), then add a few items to each.",
+   "expect": "Each is its own block with a name and count; Notes and Files blocks are there too."
+  },
+  {
+   "id": "b51-p4",
+   "build": 51,
+   "area": "Projects",
+   "title": "Arrange blocks",
+   "do": "Use a block's ⋯: Move up / Move down, Rename, collapse it by tapping its heading, Hide notes.",
+   "expect": "The order and collapsed state stay after leaving and coming back. Hidden notes come back with Add › Notes."
+  },
+  {
+   "id": "b51-p5",
+   "build": 51,
+   "area": "Projects",
+   "title": "Shopping block to Walmart",
+   "do": "In a shopping block tap Add N to Shopping list, then open the Shopping pill.",
+   "expect": "The items are on your Shopping list, ready to link and send to the Walmart cart."
+  },
+  {
+   "id": "b51-p6",
+   "build": 51,
+   "area": "Projects",
+   "title": "Old projects and moving",
+   "do": "Open a project you had before. Then ⋯ › Move to another area.",
+   "expect": "Old tasks, sections, notes and files all still there. Moving puts its card under the other area."
+  },
+  {
+   "id": "b51-p7",
+   "build": 51,
+   "area": "Projects",
+   "title": "Delete an area safely",
+   "do": "Delete an area that has a project in it.",
+   "expect": "It warns that the projects stay; they show under No area."
+  },
+  {
    "id": "b48-a1",
    "build": 48,
    "area": "Appointments",

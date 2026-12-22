@@ -277,32 +277,36 @@ class TaskIndex {
 
   /// Projects mode on Today: one summary per top-level list or project
   /// (Lists order), plus the Inbox if it has tasks.
-  List<ListSummary> summaries(DateTime now) {
-    ListSummary sum(TaskList? l) {
-      final ids = l == null ? null : listAndDescendants(l.id);
-      final mine = roots
-          .where((t) => ids == null ? t.listId == null : ids.contains(t.listId))
-          .toList();
-      final open = mine.where((t) => !t.isDone).toList()..sort(compareTasks);
-      var overdue = 0, soon = 0;
-      for (final t in open) {
-        if (t.due == null) continue;
-        final d = daysBetween(now, t.due!);
-        if (d < 0) {
-          overdue++;
-        } else if (d <= 7) {
-          soon++;
-        }
+  /// Open / done counts and the next task for [l] (null = Inbox) and
+  /// everything inside it.
+  ListSummary summaryOf(TaskList? l, DateTime now) {
+    final ids = l == null ? null : listAndDescendants(l.id);
+    final mine = roots
+        .where((t) => ids == null ? t.listId == null : ids.contains(t.listId))
+        .toList();
+    final open = mine.where((t) => !t.isDone).toList()..sort(compareTasks);
+    var overdue = 0, soon = 0;
+    for (final t in open) {
+      if (t.due == null) continue;
+      final d = daysBetween(now, t.due!);
+      if (d < 0) {
+        overdue++;
+      } else if (d <= 7) {
+        soon++;
       }
-      return ListSummary(
-        list: l,
-        open: open.length,
-        done: mine.length - open.length,
-        overdue: overdue,
-        dueSoon: soon,
-        next: open.firstOrNull,
-      );
     }
+    return ListSummary(
+      list: l,
+      open: open.length,
+      done: mine.length - open.length,
+      overdue: overdue,
+      dueSoon: soon,
+      next: open.firstOrNull,
+    );
+  }
+
+  List<ListSummary> summaries(DateTime now) {
+    ListSummary sum(TaskList? l) => summaryOf(l, now);
 
     final inbox = sum(null);
     return [

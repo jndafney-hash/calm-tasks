@@ -400,3 +400,12 @@ the user).
   the place is an Address task field. The tab is teal (`appointmentShade`):
   New appointment sheet (what, date, time / all day, where, notes,
   reminder default 1 h), upcoming by day, Past collapsed.
+- **Areas → Projects** (user's design, build 51): Today's Projects tab
+  shows areas (top-level `ListKind.folder` lists: name, color, order via
+  sortOrder, ⋯ edit / move / delete — deleting keeps its projects, moved to
+  No area) with their projects as cards; "+ Area", "+" per area,
+  suggestions on first use. A project page is a stack of **blocks** the
+  user adds and orders (`core/blocks.dart`, pref `blocks.<projectId>`):
+  task lists and shopping lists (each a project section; shopping has
+  "Add N to Shopping list"), Notes, Files. Old projects get loose tasks +
+  each section + notes + files. Move a project between areas from its ⋯.
