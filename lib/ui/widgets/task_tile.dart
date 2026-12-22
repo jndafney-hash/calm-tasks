@@ -13,6 +13,7 @@ import '../task/subtask_list.dart';
 import '../theme.dart';
 import 'check_circle.dart';
 import 'copy_text.dart';
+import 'bouncy.dart';
 
 /// A task card: tick box, title, and a quiet line of details (list,
 /// subtasks, note, date/time, priority). Swipe right = done,
@@ -213,7 +214,7 @@ class TaskTile extends StatelessWidget {
         return true;
       },
       onDismissed: (_) => deleteWithUndo(context, task.id),
-      child: card,
+      child: _popIfNew(task, StoreScope.of(context).now, Bouncy(child: card)),
     );
   }
 }
@@ -276,6 +277,12 @@ Future<void> taskCopyMenu(BuildContext context, TaskItem task) async {
       await deleteWithUndo(context, task.id);
   }
 }
+
+/// A task made a moment ago pops into its list.
+Widget _popIfNew(TaskItem task, DateTime now, Widget child) =>
+    now.difference(task.createdAt).inMilliseconds.abs() < 2000
+    ? PopIn(child: child)
+    : child;
 
 /// Deletes a task (and its subtasks) and offers Undo.
 Future<void> deleteWithUndo(BuildContext context, int taskId) async {

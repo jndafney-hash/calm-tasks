@@ -9,6 +9,7 @@ import '../store_scope.dart';
 import 'log_sheet.dart';
 import 'water_card.dart';
 import 'habit_style.dart';
+import '../widgets/bouncy.dart';
 
 /// A ring that fills with [value] (0..1).
 class ProgressRing extends StatelessWidget {
@@ -156,79 +157,81 @@ class HabitButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? () => habitTap(context, habit, day) : null,
         onLongPress: enabled ? () => habitLongPress(context, habit, day) : null,
-        child: SizedBox(
-          width: size + 30,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  ProgressRing(
-                    value: fraction,
-                    color: color,
-                    size: size,
-                    stroke: 4,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      width: size - 14,
-                      height: size - 14,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: done ? color : color.withValues(alpha: 0.14),
-                      ),
-                      child: Icon(
-                        done ? Icons.check_rounded : habitIcon(habit),
-                        color: done ? Colors.white : color,
-                        size: size * 0.4,
-                      ),
-                    ),
-                  ),
-                  // Habits with fields open a log form: say so.
-                  if (habit.hasMeasures)
-                    Positioned(
-                      right: -2,
-                      bottom: -2,
-                      child: Container(
-                        width: 22,
-                        height: 22,
+        child: Bouncy(
+          child: SizedBox(
+            width: size + 30,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    ProgressRing(
+                      value: fraction,
+                      color: color,
+                      size: size,
+                      stroke: 4,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        width: size - 14,
+                        height: size - 14,
                         decoration: BoxDecoration(
-                          color: color,
                           shape: BoxShape.circle,
-                          border: Border.all(color: scheme.surface, width: 2),
+                          color: done ? color : color.withValues(alpha: 0.14),
                         ),
-                        child: const Icon(
-                          Icons.add_rounded,
-                          size: 14,
-                          color: Colors.white,
+                        child: Icon(
+                          done ? Icons.check_rounded : habitIcon(habit),
+                          color: done ? Colors.white : color,
+                          size: size * 0.4,
                         ),
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              // Two lines, so names like "Morning stretch" read in full.
-              Text(
-                habit.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.2,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurface,
+                    // Habits with fields open a log form: say so.
+                    if (habit.hasMeasures)
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: color,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: scheme.surface, width: 2),
+                          ),
+                          child: const Icon(
+                            Icons.add_rounded,
+                            size: 14,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-              if (habit.isAmount)
+                const SizedBox(height: 6),
+                // Two lines, so names like "Morning stretch" read in full.
                 Text(
-                  '${formatAmount(value)}/${formatAmount(habit.goal)}',
+                  habit.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 11,
-                    color: scheme.onSurfaceVariant,
+                    fontSize: 12,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
                   ),
                 ),
-            ],
+                if (habit.isAmount)
+                  Text(
+                    '${formatAmount(value)}/${formatAmount(habit.goal)}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

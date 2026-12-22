@@ -15,6 +15,7 @@ import '../widgets/update_card.dart';
 import '../lists/list_detail_screen.dart';
 import '../lists/lists_screen.dart';
 import '../projects/project_screen.dart';
+import '../widgets/bouncy.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Anytime (grouped by project / list).
@@ -355,158 +356,163 @@ class _ProjectCard extends StatelessWidget {
         (Icons.celebration_outlined, 'All done', scheme.primary),
     ];
 
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: open,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  ProgressRing(
-                    value: summary.progress,
-                    color: color,
-                    size: 44,
-                    stroke: 4,
-                    child: Icon(
-                      l == null
-                          ? Icons.inbox_rounded
-                          : l.isProject
-                          ? Icons.work_outline_rounded
-                          : l.isFolder
-                          ? Icons.folder_rounded
-                          : Icons.checklist_rounded,
-                      size: 20,
+    return Bouncy(
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: open,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    ProgressRing(
+                      value: summary.progress,
                       color: color,
+                      size: 44,
+                      stroke: 4,
+                      child: Icon(
+                        l == null
+                            ? Icons.inbox_rounded
+                            : l.isProject
+                            ? Icons.work_outline_rounded
+                            : l.isFolder
+                            ? Icons.folder_rounded
+                            : Icons.checklist_rounded,
+                        size: 20,
+                        color: color,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l?.name ?? 'Inbox',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          summary.open + summary.done == 0
-                              ? 'Nothing here yet'
-                              : '${summary.open} open · ${summary.done} done',
-                          style: text.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Add a task to ${l?.name ?? 'Inbox'}',
-                    onPressed: () =>
-                        showQuickAdd(context, listId: l?.id, someday: true),
-                    icon: Icon(Icons.add_rounded, color: scheme.primary),
-                  ),
-                ],
-              ),
-              if (next != null) ...[
-                const SizedBox(height: 10),
-                InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () =>
-                      Navigator.of(context)
-                          .push(TaskDetailScreen.route(next.id)),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(4, 6, 8, 6),
-                    margin: const EdgeInsets.only(right: 8),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 40,
-                          height: 32,
-                          child: CheckCircle(
-                            done: false,
-                            color: color,
-                            onTap: () => store.toggleDone(next.id),
-                          ),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'NEXT UP',
-                                style: text.labelSmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                  letterSpacing: 1,
-                                ),
-                              ),
-                              Text(
-                                next.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.bodyMedium,
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (next.due != null)
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            [
-                              relativeDay(next.due!, store.now),
-                              if (next.dueMinutes != null)
-                                formatMinutes(next.dueMinutes!, use24h: use24h),
-                            ].join(' · '),
-                            style: text.labelMedium?.copyWith(
-                              color: daysBetween(store.now, next.due!) < 0
-                                  ? scheme.error
-                                  : scheme.primary,
+                            l?.name ?? 'Inbox',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-              if (facts.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 4,
-                  children: [
-                    for (final (icon, label, c) in facts)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            icon,
-                            size: 15,
-                            color: c ?? scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 4),
                           Text(
-                            label,
-                            style: text.labelMedium?.copyWith(
-                              color: c ?? scheme.onSurfaceVariant,
+                            summary.open + summary.done == 0
+                                ? 'Nothing here yet'
+                                : '${summary.open} open · ${summary.done} done',
+                            style: text.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
                             ),
                           ),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'Add a task to ${l?.name ?? 'Inbox'}',
+                      onPressed: () =>
+                          showQuickAdd(context, listId: l?.id, someday: true),
+                      icon: Icon(Icons.add_rounded, color: scheme.primary),
+                    ),
                   ],
                 ),
+                if (next != null) ...[
+                  const SizedBox(height: 10),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(TaskDetailScreen.route(next.id)),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(4, 6, 8, 6),
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 40,
+                            height: 32,
+                            child: CheckCircle(
+                              done: false,
+                              color: color,
+                              onTap: () => store.toggleDone(next.id),
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'NEXT UP',
+                                  style: text.labelSmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                                Text(
+                                  next.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.bodyMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (next.due != null)
+                            Text(
+                              [
+                                relativeDay(next.due!, store.now),
+                                if (next.dueMinutes != null)
+                                  formatMinutes(
+                                    next.dueMinutes!,
+                                    use24h: use24h,
+                                  ),
+                              ].join(' · '),
+                              style: text.labelMedium?.copyWith(
+                                color: daysBetween(store.now, next.due!) < 0
+                                    ? scheme.error
+                                    : scheme.primary,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                if (facts.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 4,
+                    children: [
+                      for (final (icon, label, c) in facts)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              icon,
+                              size: 15,
+                              color: c ?? scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              label,
+                              style: text.labelMedium?.copyWith(
+                                color: c ?? scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -701,38 +707,40 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      decoration: BoxDecoration(
-        color: selected ? scheme.primary : scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: selected ? scheme.primary : scheme.outlineVariant,
-        ),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
+    return Bouncy(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          color: selected ? scheme.primary : scheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListDot(
-                  color ?? (selected ? scheme.onPrimary : scheme.primary),
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                    color: selected ? scheme.onPrimary : scheme.onSurface,
+          border: Border.all(
+            color: selected ? scheme.primary : scheme.outlineVariant,
+          ),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListDot(
+                    color ?? (selected ? scheme.onPrimary : scheme.primary),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 7),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: selected ? scheme.onPrimary : scheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

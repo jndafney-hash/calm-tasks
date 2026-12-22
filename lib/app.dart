@@ -20,6 +20,7 @@ import 'ui/task/task_detail_screen.dart';
 import 'ui/theme.dart';
 import 'ui/update_scope.dart';
 import 'ui/widgets/quick_add_sheet.dart';
+import 'ui/widgets/bouncy.dart';
 
 class CalmTasksApp extends StatelessWidget {
   const CalmTasksApp({
@@ -162,22 +163,24 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         floatingActionButton: SizedBox(
           width: 64,
           height: 64,
-          child: FloatingActionButton(
-            tooltip: switch (_tab) {
-              2 => 'New note',
-              3 => 'New habit',
-              _ => 'Add task',
-            },
-            elevation: 6,
-            onPressed: () => switch (_tab) {
-              2 => newNote(context),
-              3 => Navigator.of(context).push(EditHabitScreen.route()),
-              _ => showQuickAdd(
-                context,
-                day: _tab == 1 ? _calendarDay.value : null,
-              ),
-            },
-            child: const Icon(Icons.add_rounded, size: 30),
+          child: Bouncy(
+            child: FloatingActionButton(
+              tooltip: switch (_tab) {
+                2 => 'New note',
+                3 => 'New habit',
+                _ => 'Add task',
+              },
+              elevation: 6,
+              onPressed: () => switch (_tab) {
+                2 => newNote(context),
+                3 => Navigator.of(context).push(EditHabitScreen.route()),
+                _ => showQuickAdd(
+                  context,
+                  day: _tab == 1 ? _calendarDay.value : null,
+                ),
+              },
+              child: const Icon(Icons.add_rounded, size: 30),
+            ),
           ),
         ),
         bottomNavigationBar: BottomAppBar(

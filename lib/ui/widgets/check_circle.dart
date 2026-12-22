@@ -1,11 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'bouncy.dart';
 
-/// The round (task) or rounded-square (subtask) tick box, with a soft
-/// fill-and-pop animation. 44 px touch target.
-class CheckCircle extends StatelessWidget {
+/// The round (task) or rounded-square (subtask) tick box. Ticking it
+/// pops the box and sends out a little burst of dots, with a light buzz.
+/// 44 px touch target.
+class CheckCircle extends StatefulWidget {
   const CheckCircle({
     super.key,
     required this.done,
@@ -24,24 +28,72 @@ class CheckCircle extends StatelessWidget {
   final String? semanticLabel;
 
   @override
+  State<CheckCircle> createState() => _CheckCircleState();
+}
+
+class _CheckCircleState extends State<CheckCircle>
+    with SingleTickerProviderStateMixin {
+  late final _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 560),
+    value: 1,
+    animationBehavior: AnimationBehavior.preserve,
+  );
+
+  @override
+  void didUpdateWidget(CheckCircle old) {
+    super.didUpdateWidget(old);
+    // Ticked (here or elsewhere, e.g. a swipe): celebrate.
+    if (widget.done && !old.done) _pop.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fill = color ?? doneColor(context);
-    final radius = square ? size * 0.3 : size / 2;
+    final fill = widget.color ?? doneColor(context);
+    final size = widget.size;
+    final done = widget.done;
+    final radius = widget.square ? size * 0.3 : size / 2;
     return Semantics(
       checked: done,
       button: true,
-      label: semanticLabel ?? (done ? 'Mark not done' : 'Mark done'),
+      label: widget.semanticLabel ?? (done ? 'Mark not done' : 'Mark done'),
       child: InkResponse(
         onTap: () {
-          HapticFeedback.lightImpact();
-          onTap();
+          if (done) {
+            HapticFeedback.selectionClick();
+          } else {
+            HapticFeedback.lightImpact();
+          }
+          widget.onTap();
         },
         radius: 24,
         child: SizedBox(
           width: 44,
           height: 44,
-          child: Center(
+          child: AnimatedBuilder(
+            animation: _pop,
+            builder: (context, child) {
+              final t = _pop.value;
+              // 1 → 1.28 → a little under → 1.
+              final pop = t >= 1
+                  ? 1.0
+                  : 1 + math.sin(t * math.pi * 2) * math.exp(-3.5 * t) * 0.28;
+              return CustomPaint(
+                foregroundPainter: t < 1
+                    ? BurstPainter(t: t, color: fill)
+                    : null,
+                child: Center(
+                  child: Transform.scale(scale: pop, child: child),
+                ),
+              );
+            },
             child: AnimatedScale(
               scale: done ? 1.0 : 0.94,
               duration: const Duration(milliseconds: 260),
@@ -60,7 +112,8 @@ class CheckCircle extends StatelessWidget {
                   ),
                 ),
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutBack,
                   transitionBuilder: (c, a) =>
                       ScaleTransition(scale: a, child: c),
                   child: done

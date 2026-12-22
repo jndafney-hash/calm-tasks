@@ -175,6 +175,13 @@ android/app/src/main/kotlin/.../
   project + Inbox (`TaskIndex.summaries`: progress ring, next up with a
   tick, overdue / due this week, notes, + to add), on `projectShade` (a
   deeper version of the theme). User picked both.
+- **Bubbly feel** (`ui/widgets/bouncy.dart`, user loves the design and
+  asked for light, bubbly interactions): `Bouncy` squishes on press and
+  springs back with a wobble (task rows, note cards, project cards, filter
+  chips, habit buttons, the + button; lets go when a finger starts
+  scrolling); `PopIn` for tasks made < 2 s ago; `CheckCircle` pops and
+  sends out a dot burst (`BurstPainter`) when ticked. All small, with
+  `AnimationBehavior.preserve`.
 - **American English** in everything shown (color, canceled, kilometers…).
 - **Copy** (`ui/widgets/copy_text.dart`): hold a task row = Copy name /
   Copy with notes and subtasks (`taskAsText`: "[x]"/"[ ]" checklist,

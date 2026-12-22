@@ -13,6 +13,7 @@ import '../widgets/search_button.dart';
 import 'folder_widgets.dart';
 import 'note_editor_screen.dart';
 import 'note_style.dart';
+import '../widgets/bouncy.dart';
 
 /// Which notes the Notes tab shows: all, one folder (and its subfolders),
 /// or the projects' notes. Shared so the + button adds to the open folder.
@@ -532,26 +533,59 @@ class NoteCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: note.displayTitle,
-      child: Material(
-        color: noteTint(context, note.color),
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () =>
-              Navigator.of(context).push(NoteEditorScreen.route(note.id)),
-          onLongPress: () => noteActions(context, note),
-          child: compact
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                  child: Row(
+      child: Bouncy(
+        child: Material(
+          color: noteTint(context, note.color),
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () =>
+                Navigator.of(context).push(NoteEditorScreen.route(note.id)),
+            onLongPress: () => noteActions(context, note),
+            child: compact
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _TitleRow(note: note),
+                              ...preview,
+                              const SizedBox(height: 6),
+                              _Footer(
+                                where: where,
+                                whereColor: whereColor,
+                                note: note,
+                                checklist: all > 0 ? '$done/$all' : null,
+                                extras: extras,
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (photo != null) ...[
+                          const SizedBox(width: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: _Visual(item: photo, width: 64, height: 64),
+                          ),
+                        ],
+                      ],
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
+                      if (photo != null) _Visual(item: photo, height: 116),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _TitleRow(note: note),
                             ...preview,
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 8),
                             _Footer(
                               where: where,
                               whereColor: whereColor,
@@ -562,40 +596,9 @@ class NoteCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (photo != null) ...[
-                        const SizedBox(width: 10),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: _Visual(item: photo, width: 64, height: 64),
-                        ),
-                      ],
                     ],
                   ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (photo != null) _Visual(item: photo, height: 116),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _TitleRow(note: note),
-                          ...preview,
-                          const SizedBox(height: 8),
-                          _Footer(
-                            where: where,
-                            whereColor: whereColor,
-                            note: note,
-                            checklist: all > 0 ? '$done/$all' : null,
-                            extras: extras,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+          ),
         ),
       ),
     );
