@@ -1,6 +1,14 @@
 {
  "cases": [
   {
+   "id": "b59-f1",
+   "build": 59,
+   "area": "Focus",
+   "title": "New clock dial",
+   "do": "Open the Focus timer pill and Start focus. Watch a minute, then Pause and Resume.",
+   "expect": "The colored wedge winds up when it starts and slowly shrinks; a small dot glides around the edge each minute. Paused stops all movement. Big time under the dial."
+  },
+  {
    "id": "b57-p1",
    "build": 57,
    "area": "Plants",

@@ -439,3 +439,7 @@ the user).
   one-off animation. `TaskStore.refreshWidgets()` redraws after pref edits.
 - **Project icons**: ⋯ › Change icon or picture: `projectIcons` (const
   list, pref `icon.<id>`) or own picture (logo). ⋯ › Add files.
+- **Focus dial** (`_DialPainter` in focus_screen.dart): clock face with
+  minute ticks, a wedge for the time left (winds up with easeOutBack per
+  phase/round), a second-hand dot that moves only while running. Stats as
+  BubbleCards.

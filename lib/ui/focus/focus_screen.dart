@@ -6,12 +6,13 @@ import '../../core/focus.dart';
 import '../../core/models.dart';
 import '../store_scope.dart';
 import '../widgets/bouncy.dart';
+import '../widgets/bubble_card.dart';
 import 'focus_controller.dart';
 
 /// The app's one focus timer (made in RootShell).
 FocusController? focusTimer;
 
-/// Full-screen focus timer: a big breathing ring, Start / Pause / Stop,
+/// Full-screen focus timer: a visual clock dial, Start / Pause / Stop,
 /// focus and break lengths, and how long you've focused.
 class FocusScreen extends StatefulWidget {
   const FocusScreen({super.key, this.taskId});
@@ -29,19 +30,36 @@ class FocusScreen extends StatefulWidget {
 }
 
 class _FocusScreenState extends State<FocusScreen>
-    with SingleTickerProviderStateMixin {
-  late final _breath = AnimationController(
+    with TickerProviderStateMixin {
+  /// Drives the gliding second hand; runs only while the timer runs.
+  late final _tick = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 4),
-    animationBehavior: AnimationBehavior.preserve,
+    duration: const Duration(seconds: 1),
   );
 
-  /// Breathes only while the timer runs.
-  void _breathe(bool on) {
-    if (on && !_breath.isAnimating) {
-      _breath.repeat(reverse: true);
-    } else if (!on && _breath.isAnimating) {
-      _breath.stop();
+  /// The wedge winding up when a round starts.
+  late final _wind = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+    value: 1,
+  );
+  String? _windFor;
+
+  void _animate(FocusRun? run) {
+    final on = run != null && !run.paused;
+    if (on && !_tick.isAnimating) {
+      _tick.repeat();
+    } else if (!on && _tick.isAnimating) {
+      _tick.stop();
+    }
+    // A new round (or phase): wind the wedge up from nothing.
+    final key = run == null ? null : '${run.phase.name}-${run.round}';
+    if (run != null && !run.paused && key != _windFor) {
+      final first = _windFor == null && run.progress(DateTime.now()) > 0.02;
+      _windFor = key;
+      if (!first) _wind.forward(from: 0);
+    } else if (run == null) {
+      _windFor = null;
     }
   }
 
@@ -56,7 +74,8 @@ class _FocusScreenState extends State<FocusScreen>
 
   @override
   void dispose() {
-    _breath.dispose();
+    _tick.dispose();
+    _wind.dispose();
     super.dispose();
   }
 
@@ -78,7 +97,7 @@ class _FocusScreenState extends State<FocusScreen>
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final run = c.run;
-    _breathe(run != null && !run.paused);
+    _animate(run);
     final rest = run?.phase == FocusPhase.rest;
     final taskId = run?.taskId ?? c.nextTaskId;
     final task = taskId == null ? null : store.index.task(taskId);
@@ -86,10 +105,6 @@ class _FocusScreenState extends State<FocusScreen>
     final today = store.focusOnDay(store.now);
 
     return Scaffold(
-      backgroundColor: Color.alphaBlend(
-        ring.withValues(alpha: 0.07),
-        scheme.surface,
-      ),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         leading: IconButton(
@@ -103,62 +118,60 @@ class _FocusScreenState extends State<FocusScreen>
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) {
-            final size = math.min(box.maxWidth * 0.78, box.maxHeight * 0.46);
+            final size = math.min(box.maxWidth * 0.74, box.maxHeight * 0.4);
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
               child: Column(
                 children: [
                   _TaskChip(task: task, enabled: run == null),
                   const SizedBox(height: 28),
-                  AnimatedBuilder(
-                    animation: _breath,
-                    builder: (context, child) {
-                      // Breathes gently while running.
-                      final b = run == null || run.paused
-                          ? 0.0
-                          : Curves.easeInOut.transform(_breath.value);
-                      return Transform.scale(
-                        scale: 1 + 0.025 * b,
-                        child: child,
-                      );
-                    },
-                    child: SizedBox.square(
-                      dimension: size,
-                      child: CustomPaint(
-                        painter: _RingPainter(
-                          progress: c.progress,
+                  SizedBox.square(
+                    dimension: size,
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([_tick, _wind]),
+                      builder: (context, _) => CustomPaint(
+                        painter: _DialPainter(
+                          left: 1 - c.progress,
+                          wind: Curves.easeOutBack.transform(_wind.value),
+                          secondsLeft: c.left.inMilliseconds / 1000,
+                          running: run != null && !run.paused,
                           color: ring,
-                          track: ring.withValues(alpha: 0.14),
-                        ),
-                        child: Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                formatTimer(c.left),
-                                style: text.displayLarge?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                              Text(
-                                run == null
-                                    ? '${c.plan.focus} min focus · ${c.plan.rest} min break'
-                                    : run.paused
-                                    ? 'Paused'
-                                    : rest
-                                    ? 'Breathe. Stretch. Water?'
-                                    : 'Round ${run.round}',
-                                style: text.titleSmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
+                          face: Color.alphaBlend(
+                            ring.withValues(alpha: 0.05),
+                            scheme.surfaceContainerLowest,
                           ),
+                          ink: scheme.onSurface,
+                          shadow: ring.withValues(alpha: 0.22),
                         ),
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: Text(
+                      formatTimer(c.left),
+                      key: ValueKey(run == null),
+                      style: text.displayMedium?.copyWith(
+                        fontFamily: 'Manrope',
+                        fontWeight: FontWeight.w800,
+                        color: run?.paused ?? false
+                            ? scheme.onSurfaceVariant
+                            : scheme.onSurface,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                  Text(
+                    run == null
+                        ? '${c.plan.focus} min focus · ${c.plan.rest} min break'
+                        : run.paused
+                        ? 'Paused'
+                        : rest
+                        ? 'Breathe. Stretch. Water?'
+                        : 'Round ${run.round}',
+                    style: text.titleSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 28),
@@ -174,6 +187,7 @@ class _FocusScreenState extends State<FocusScreen>
                   if (run == null) ...[
                     Wrap(
                       spacing: 8,
+                      alignment: WrapAlignment.center,
                       children: [
                         for (final p in FocusPlan.presets)
                           ChoiceChip(
@@ -261,22 +275,29 @@ class _FocusScreenState extends State<FocusScreen>
                       ],
                     ),
                   const SizedBox(height: 32),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 18,
-                    runSpacing: 8,
+                  Row(
                     children: [
-                      _Stat(
-                        icon: Icons.wb_sunny_outlined,
-                        label: 'Today',
-                        value: formatFocusMinutes(today),
-                      ),
-                      if (task != null)
-                        _Stat(
-                          icon: Icons.check_circle_outline_rounded,
-                          label: 'This task',
-                          value: formatFocusMinutes(store.focusOnTask(task.id)),
+                      Expanded(
+                        child: _Stat(
+                          icon: Icons.wb_sunny_outlined,
+                          label: 'Today',
+                          value: formatFocusMinutes(today),
+                          color: scheme.primary,
                         ),
+                      ),
+                      if (task != null) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _Stat(
+                            icon: Icons.check_circle_outline_rounded,
+                            label: 'This task',
+                            value: formatFocusMinutes(
+                              store.focusOnTask(task.id),
+                            ),
+                            color: scheme.tertiary,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -355,66 +376,175 @@ class _TaskChip extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.icon, required this.label, required this.value});
+  const _Stat({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   final IconData icon;
   final String label;
   final String value;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 18, color: scheme.onSurfaceVariant),
-        const SizedBox(width: 6),
-        Text('$label: ', style: TextStyle(color: scheme.onSurfaceVariant)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
-      ],
+    return BubbleCard(
+      tint: color,
+      radius: 20,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Row(
+          children: [
+            BubbleIcon(icon: icon, color: color, size: 34),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-class _RingPainter extends CustomPainter {
-  _RingPainter({
-    required this.progress,
+/// A visual timer: a round clock face with minute ticks, and a colored
+/// wedge for the time left that shrinks as it runs. A small second hand
+/// glides round the edge while running; the wedge winds up with a little
+/// spring when a round starts.
+class _DialPainter extends CustomPainter {
+  _DialPainter({
+    required this.left,
+    required this.wind,
+    required this.secondsLeft,
+    required this.running,
     required this.color,
-    required this.track,
+    required this.face,
+    required this.ink,
+    required this.shadow,
   });
 
-  final double progress;
+  /// Fraction of the round left (1 = full).
+  final double left;
+  final double wind;
+  final double secondsLeft;
+  final bool running;
   final Color color;
-  final Color track;
+  final Color face;
+  final Color ink;
+  final Color shadow;
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    final r = size.shortestSide / 2 - 12;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 16
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(c, r, stroke..color = track);
-    if (progress > 0) {
+    final r = size.shortestSide / 2 - 6;
+
+    // Soft, bubbly face.
+    canvas.drawCircle(
+      c + const Offset(0, 6),
+      r,
+      Paint()
+        ..color = shadow
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
+    );
+    canvas.drawCircle(c, r, Paint()..color = face);
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = color.withValues(alpha: 0.18),
+    );
+
+    // Minute ticks (every 5th longer).
+    final tick = Paint()..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 60; i++) {
+      final a = -math.pi / 2 + i * math.pi / 30;
+      final major = i % 5 == 0;
+      final dir = Offset(math.cos(a), math.sin(a));
+      tick
+        ..strokeWidth = major ? 3 : 1.4
+        ..color = ink.withValues(alpha: major ? 0.45 : 0.18);
+      canvas.drawLine(
+        c + dir * (r - 10),
+        c + dir * (r - (major ? 22 : 16)),
+        tick,
+      );
+    }
+
+    // The wedge of time left, from 12 o'clock clockwise.
+    final frac = (left * wind).clamp(0.0, 1.0);
+    final wr = r - 28;
+    if (frac > 0.0005) {
+      final sweep = 2 * math.pi * frac;
+      final rect = Rect.fromCircle(center: c, radius: wr);
       canvas.drawArc(
-        Rect.fromCircle(center: c, radius: r),
+        rect,
         -math.pi / 2,
-        2 * math.pi * progress,
-        false,
-        stroke..color = color,
+        sweep,
+        true,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              color.withValues(alpha: 0.95),
+              color.withValues(alpha: 0.7),
+            ],
+          ).createShader(rect),
       );
-      // A soft dot at the tip.
-      final a = -math.pi / 2 + 2 * math.pi * progress;
-      canvas.drawCircle(
-        c + Offset(math.cos(a), math.sin(a)) * r,
-        11,
-        Paint()..color = color,
+      // The hand at the wedge's edge.
+      final a = -math.pi / 2 + sweep;
+      final tip = c + Offset(math.cos(a), math.sin(a)) * wr;
+      canvas.drawLine(
+        c,
+        tip,
+        Paint()
+          ..color = color
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round,
       );
+    }
+
+    // Hub.
+    canvas.drawCircle(c, 11, Paint()..color = face);
+    canvas.drawCircle(c, 7, Paint()..color = color);
+
+    // Second hand: a dot gliding round the ticks while running.
+    if (running) {
+      final s = secondsLeft % 60;
+      final a = -math.pi / 2 + 2 * math.pi * (s / 60);
+      final p = c + Offset(math.cos(a), math.sin(a)) * (r - 4);
+      canvas.drawCircle(p, 6, Paint()..color = face);
+      canvas.drawCircle(p, 4.5, Paint()..color = color);
     }
   }
 
   @override
-  bool shouldRepaint(_RingPainter o) =>
-      o.progress != progress || o.color != color || o.track != track;
+  bool shouldRepaint(_DialPainter o) =>
+      o.left != left ||
+      o.wind != wind ||
+      o.secondsLeft != secondsLeft ||
+      o.running != running ||
+      o.color != color ||
+      o.face != face;
 }
