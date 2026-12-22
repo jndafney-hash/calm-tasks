@@ -306,6 +306,22 @@ note on Notes (in the open folder), a habit on Habits. Agreed plan:
     (caught up on resume); screens tick it (`FocusTicker`). Ongoing
     countdown notification + "done" alarm. Totals on task, project, Today.
 
+- Hygiene card (`ui/habits/routine_card.dart`): categories listed in pref
+  `today_cards` get their own Today card (their habits leave the habit
+  row). Setup sheet picks steps from `hygieneItems` (habits in the
+  Hygiene category; unpicked = archived). Bubbles pop + burst on done,
+  orb fills with foam, bubbles float up at "Squeaky clean"; tap a done
+  step to undo. Animations run only on change.
+- Weather (`core/weather.dart`, `platform/weather_service.dart`,
+  `ui/weather/`, `WeatherLocation.kt`): Open-Meteo, off until turned on
+  in Settings. Location: phone's approximate location if allowed
+  (one-shot, ACCESS_COARSE_LOCATION, no tracking), else a typed city
+  (geocoding search). Coordinates rounded to ~1 km. Fetched on open /
+  resume at most hourly, cached in pref `weather_cache` (stale kept on
+  failure). Today: `WeatherBackdrop` sky behind the header (plays ~14 s,
+  then holds still; replays on pill tap), pill + forecast sheet.
+  Calendar: icon per day (month, week), line in the day header.
+
 Left: sync and other platforms (needs an online service: decide with
 the user).
 

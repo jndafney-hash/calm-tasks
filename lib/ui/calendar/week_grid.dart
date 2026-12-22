@@ -7,6 +7,7 @@ import '../../core/models.dart';
 import '../habits/habit_widgets.dart';
 import '../store_scope.dart';
 import '../task/task_detail_screen.dart';
+import '../weather/weather_widgets.dart';
 
 /// Week view: day headers with each day's habit dots, an "all day" row of
 /// untimed tasks, then a time grid with timed tasks as colored blocks
@@ -237,7 +238,9 @@ class _DayHead extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
+            DayWeatherIcon(day: day, size: 13),
+            const SizedBox(height: 2),
             // This day's habits: filled when done.
             SizedBox(
               height: 14,

@@ -23,6 +23,7 @@ import 'ui/widgets/quick_add_sheet.dart';
 import 'ui/widgets/bouncy.dart';
 import 'ui/focus/focus_controller.dart';
 import 'ui/focus/focus_screen.dart';
+import 'platform/weather_service.dart';
 
 class CalmTasksApp extends StatelessWidget {
   const CalmTasksApp({
@@ -131,6 +132,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     // The widget may have ticked tasks off while we were away.
     if (state == AppLifecycleState.resumed) {
       StoreScope.read(context).load().then((_) => focusTimer?.catchUp());
+      WeatherService.of(StoreScope.read(context)).refresh();
       widget.updater.check();
     } else if (state == AppLifecycleState.hidden) {
       // Leaving: draw the widgets now, not after the app is asleep.

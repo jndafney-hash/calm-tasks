@@ -6,6 +6,8 @@
     <!-- Voice notes; fingerprint / face unlock for locked notes. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Weather: approximate location only, asked for in Settings. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Reminders ring on time: USE_EXACT_ALARM (Android 13+, granted to
          reminder apps), SCHEDULE_EXACT_ALARM before that. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />

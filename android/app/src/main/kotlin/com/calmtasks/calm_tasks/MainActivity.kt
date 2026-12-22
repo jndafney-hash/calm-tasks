@@ -22,6 +22,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var pendingAction: String? = null
     private var permissionResult: MethodChannel.Result? = null
     private val backups by lazy { Backups(this) }
+    private val location by lazy { WeatherLocation(this) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -79,6 +80,10 @@ class MainActivity : FlutterFragmentActivity() {
             @Suppress("UNCHECKED_CAST")
             val args = (call.arguments as? Map<String, Any?>) ?: emptyMap()
             backups.handle(call.method, args, result)
+        }
+
+        MethodChannel(messenger, WeatherLocation.CHANNEL).setMethodCallHandler { call, result ->
+            location.handle(call.method, result)
         }
 
         MethodChannel(messenger, Focus.CHANNEL).setMethodCallHandler { call, result ->
@@ -163,6 +168,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (location.onPermission(requestCode)) return
         if (requestCode != PERMISSION_REQUEST) return
         getSharedPreferences("reminders", MODE_PRIVATE).edit().putBoolean("asked", true).apply()
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {

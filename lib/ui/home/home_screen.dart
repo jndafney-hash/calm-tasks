@@ -17,6 +17,9 @@ import '../lists/lists_screen.dart';
 import '../projects/project_screen.dart';
 import '../widgets/bouncy.dart';
 import '../focus/focus_bar.dart';
+import '../../platform/weather_service.dart';
+import '../weather/weather_effects.dart';
+import '../weather/weather_widgets.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Anytime (grouped by project / list).
@@ -31,6 +34,30 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final _sky = GlobalKey<WeatherBackdropState>();
+  WeatherService? _weather;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final w = WeatherService.of(StoreScope.read(context));
+    if (w != _weather) {
+      _weather?.removeListener(_weatherChanged);
+      _weather = w..addListener(_weatherChanged);
+      w.refresh();
+    }
+  }
+
+  void _weatherChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _weather?.removeListener(_weatherChanged);
+    super.dispose();
+  }
+
   int? _filter;
   final _collapsed = <Bucket>{};
 
@@ -102,194 +129,223 @@ class _HomeScreenState extends State<HomeScreen> {
     final store = StoreScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return CustomScrollView(
-      slivers: [
-        SliverSafeArea(
-          bottom: false,
-          sliver: SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+    final weather = WeatherService.of(store);
+    final now0 = weather.shown?.current;
+    return Stack(
+      children: [
+        if (now0 != null)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: WeatherBackdrop(key: _sky, weather: now0),
+          ),
+        CustomScrollView(
+          slivers: [
+            SliverSafeArea(
+              bottom: false,
+              sliver: SliverPadding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          headerDate(now),
-                          style: text.labelMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            letterSpacing: 0.6,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              headerDate(now),
+                              style: text.labelMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                          IconButton.filledTonal(
+                            tooltip: 'Lists and projects',
+                            style: IconButton.styleFrom(
+                              backgroundColor: scheme.surfaceContainerLowest,
+                              foregroundColor: scheme.primary,
+                              minimumSize: const Size(48, 48),
+                            ),
+                            onPressed: () =>
+                                Navigator.of(context).push(ListsScreen.route()),
+                            icon: const Icon(
+                              Icons.format_list_bulleted_rounded,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const SearchButton(),
+                          const SizedBox(width: 8),
+                          IconButton.filledTonal(
+                            tooltip: 'Settings',
+                            style: IconButton.styleFrom(
+                              backgroundColor: scheme.surfaceContainerLowest,
+                              foregroundColor: scheme.primary,
+                              minimumSize: const Size(48, 48),
+                            ),
+                            onPressed: () =>
+                                Navigator.of(context)
+                                    .push(SettingsScreen.route()),
+                            icon: const Icon(Icons.settings_outlined),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(greeting(now), style: text.displaySmall),
+                      if (weather.shown != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6, bottom: 2),
+                          child: WeatherPill(
+                            service: weather,
+                            onTap: () {
+                              _sky.currentState?.play();
+                              showForecast(context, weather);
+                            },
                           ),
                         ),
-                      ),
-                      IconButton.filledTonal(
-                        tooltip: 'Lists and projects',
-                        style: IconButton.styleFrom(
-                          backgroundColor: scheme.surfaceContainerLowest,
-                          foregroundColor: scheme.primary,
-                          minimumSize: const Size(48, 48),
-                        ),
-                        onPressed: () =>
-                            Navigator.of(context).push(ListsScreen.route()),
-                        icon: const Icon(Icons.format_list_bulleted_rounded),
-                      ),
-                      const SizedBox(width: 8),
-                      const SearchButton(),
-                      const SizedBox(width: 8),
-                      IconButton.filledTonal(
-                        tooltip: 'Settings',
-                        style: IconButton.styleFrom(
-                          backgroundColor: scheme.surfaceContainerLowest,
-                          foregroundColor: scheme.primary,
-                          minimumSize: const Size(48, 48),
-                        ),
-                        onPressed: () =>
-                            Navigator.of(context).push(SettingsScreen.route()),
-                        icon: const Icon(Icons.settings_outlined),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          if (ringTotal > 0) ...[
+                            ProgressRing(
+                              value: ringDone / ringTotal,
+                              color: scheme.secondary,
+                              size: 22,
+                              stroke: 3.5,
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Flexible(
+                            child: Text(
+                              ringTotal > 0
+                                  ? '$ringDone of $ringTotal done'
+                                        '${left > 0 ? ' · $left task${left == 1 ? '' : 's'} left' : ' · enjoy it'}'
+                                  : left == 0
+                                  ? 'Nothing left for today · enjoy it'
+                                  : '$left task${left == 1 ? '' : 's'} left today · take it easy',
+                              style: text.bodyLarge?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(greeting(now), style: text.displaySmall),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      if (ringTotal > 0) ...[
-                        ProgressRing(
-                          value: ringDone / ringTotal,
-                          color: scheme.secondary,
-                          size: 22,
-                          stroke: 3.5,
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Flexible(
-                        child: Text(
-                          ringTotal > 0
-                              ? '$ringDone of $ringTotal done'
-                                    '${left > 0 ? ' · $left task${left == 1 ? '' : 's'} left' : ' · enjoy it'}'
-                              : left == 0
-                              ? 'Nothing left for today · enjoy it'
-                              : '$left task${left == 1 ? '' : 's'} left today · take it easy',
-                          style: text.bodyLarge?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-        const SliverToBoxAdapter(child: UpdateCard()),
-        const SliverToBoxAdapter(child: FocusBar()),
-        SliverToBoxAdapter(
-          child: HabitStrip(
-            day: today,
-            onSeeAll: widget.onHabits,
-            waterCards: true,
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
-            child: SegmentedButton<bool>(
-              showSelectedIcon: false,
-              style: SegmentedButton.styleFrom(
-                selectedBackgroundColor: scheme.primary,
-                selectedForegroundColor: scheme.onPrimary,
-                foregroundColor: scheme.onSurfaceVariant,
-                backgroundColor: scheme.surfaceContainerLowest,
-                side: BorderSide(color: scheme.outlineVariant),
-              ),
-              segments: const [
-                ButtonSegment(
-                  value: false,
-                  icon: Icon(Icons.check_circle_outline_rounded),
-                  label: Text('Tasks'),
-                ),
-                ButtonSegment(
-                  value: true,
-                  icon: Icon(Icons.work_outline_rounded),
-                  label: Text('Projects'),
-                ),
-              ],
-              selected: {projects},
-              onSelectionChanged: (v) =>
-                  store.setPref('today_mode', v.first ? 'projects' : 'tasks'),
-            ),
-          ),
-        ),
-        if (projects)
-          ..._projectMode(context, groups)
-        else ...[
-          if (topLists.isNotEmpty)
+            const SliverToBoxAdapter(child: UpdateCard()),
+            const SliverToBoxAdapter(child: FocusBar()),
             SliverToBoxAdapter(
-              child: SizedBox(
-                height: 64,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
-                  children: [
-                    _FilterChip(
-                      label: 'All',
-                      color: null,
-                      selected: _filter == null,
-                      onTap: () => setState(() => _filter = null),
+              child: HabitStrip(
+                day: today,
+                onSeeAll: widget.onHabits,
+                waterCards: true,
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(
+                    selectedBackgroundColor: scheme.primary,
+                    selectedForegroundColor: scheme.onPrimary,
+                    foregroundColor: scheme.onSurfaceVariant,
+                    backgroundColor: scheme.surfaceContainerLowest,
+                    side: BorderSide(color: scheme.outlineVariant),
+                  ),
+                  segments: const [
+                    ButtonSegment(
+                      value: false,
+                      icon: Icon(Icons.check_circle_outline_rounded),
+                      label: Text('Tasks'),
                     ),
-                    for (final l in topLists) ...[
-                      const SizedBox(width: 8),
-                      _FilterChip(
-                        label: l.name,
-                        color: Color(l.color),
-                        selected: _filter == l.id,
-                        onTap: () => setState(
-                          () => _filter = _filter == l.id ? null : l.id,
-                        ),
-                      ),
-                    ],
+                    ButtonSegment(
+                      value: true,
+                      icon: Icon(Icons.work_outline_rounded),
+                      label: Text('Projects'),
+                    ),
                   ],
+                  selected: {projects},
+                  onSelectionChanged: (v) => store.setPref(
+                    'today_mode',
+                    v.first ? 'projects' : 'tasks',
+                  ),
                 ),
               ),
             ),
-          if (groups.isEmpty && habitsDue == 0)
-            const SliverFillRemaining(hasScrollBody: false, child: _Empty())
-          else
-            for (final MapEntry(key: bucket, value: tasks)
-                in groups.entries) ...[
-              SliverToBoxAdapter(
-                child: _SectionHeader(
-                  bucket: bucket,
-                  count: tasks.where((t) => !t.isDone).length,
-                  collapsed: _collapsed.contains(bucket),
-                  onTap: () => setState(
-                    () => _collapsed.contains(bucket)
-                        ? _collapsed.remove(bucket)
-                        : _collapsed.add(bucket),
-                  ),
-                ),
-              ),
-              if (!_collapsed.contains(bucket) && bucket == Bucket.someday)
-                ..._byHome(context, tasks)
-              else if (!_collapsed.contains(bucket))
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverList.separated(
-                    itemCount: tasks.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) => TaskTile(
-                      key: ValueKey(tasks[i].id),
-                      task: tasks[i],
-                      showDate: bucket != Bucket.today,
+            if (projects)
+              ..._projectMode(context, groups)
+            else ...[
+              if (topLists.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 64,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
+                      children: [
+                        _FilterChip(
+                          label: 'All',
+                          color: null,
+                          selected: _filter == null,
+                          onTap: () => setState(() => _filter = null),
+                        ),
+                        for (final l in topLists) ...[
+                          const SizedBox(width: 8),
+                          _FilterChip(
+                            label: l.name,
+                            color: Color(l.color),
+                            selected: _filter == l.id,
+                            onTap: () => setState(
+                              () => _filter = _filter == l.id ? null : l.id,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
+              if (groups.isEmpty && habitsDue == 0)
+                const SliverFillRemaining(hasScrollBody: false, child: _Empty())
+              else
+                for (final MapEntry(key: bucket, value: tasks)
+                    in groups.entries) ...[
+                  SliverToBoxAdapter(
+                    child: _SectionHeader(
+                      bucket: bucket,
+                      count: tasks.where((t) => !t.isDone).length,
+                      collapsed: _collapsed.contains(bucket),
+                      onTap: () => setState(
+                        () => _collapsed.contains(bucket)
+                            ? _collapsed.remove(bucket)
+                            : _collapsed.add(bucket),
+                      ),
+                    ),
+                  ),
+                  if (!_collapsed.contains(bucket) && bucket == Bucket.someday)
+                    ..._byHome(context, tasks)
+                  else if (!_collapsed.contains(bucket))
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: SliverList.separated(
+                        itemCount: tasks.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) => TaskTile(
+                          key: ValueKey(tasks[i].id),
+                          task: tasks[i],
+                          showDate: bucket != Bucket.today,
+                        ),
+                      ),
+                    ),
+                ],
             ],
-        ],
-        const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+          ],
+        ),
       ],
     );
   }

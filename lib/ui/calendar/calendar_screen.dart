@@ -9,6 +9,7 @@ import '../widgets/quick_add_sheet.dart';
 import '../widgets/search_button.dart';
 import '../widgets/task_tile.dart';
 import 'week_grid.dart';
+import '../weather/weather_widgets.dart';
 
 /// Calendar with a Day / Week / Month switch. [selected] is shared with the
 /// shell so its + button adds tasks on the day being looked at.
@@ -363,65 +364,79 @@ class _DayCell extends StatelessWidget {
         radius: 26,
         child: SizedBox(
           height: 62,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Stack(
             children: [
-              ProgressRing(
-                value: hDue == 0 ? 0 : hDone / hDue,
-                color: scheme.secondary,
-                track: hDue == 0
-                    ? Colors.transparent
-                    : scheme.secondary.withValues(alpha: 0.18),
-                size: 40,
-                stroke: 2.5,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: selected
-                        ? scheme.primary
-                        : today
-                        ? scheme.primaryContainer
-                        : Colors.transparent,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '${day.day}',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: today || selected
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: numberColor,
-                    ),
-                  ),
-                ),
+              Positioned(
+                top: 2,
+                right: 2,
+                child: DayWeatherIcon(day: day, size: 11),
               ),
-              const SizedBox(height: 3),
-              SizedBox(
-                height: 14,
-                child: allDone
-                    ? Icon(
-                        Icons.check_rounded,
-                        size: 11,
-                        color: scheme.secondary,
-                      )
-                    : Column(
-                        children: [
-                          for (final c in colors)
-                            Container(
-                              width: 20,
-                              height: 3,
-                              margin: const EdgeInsets.only(bottom: 1.5),
-                              decoration: BoxDecoration(
-                                color: inMonth ? c : c.withValues(alpha: 0.4),
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            ),
-                        ],
+              Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ProgressRing(
+                      value: hDue == 0 ? 0 : hDone / hDue,
+                      color: scheme.secondary,
+                      track: hDue == 0
+                          ? Colors.transparent
+                          : scheme.secondary.withValues(alpha: 0.18),
+                      size: 40,
+                      stroke: 2.5,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: selected
+                              ? scheme.primary
+                              : today
+                              ? scheme.primaryContainer
+                              : Colors.transparent,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '${day.day}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: today || selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: numberColor,
+                          ),
+                        ),
                       ),
+                    ),
+                    const SizedBox(height: 3),
+                    SizedBox(
+                      height: 14,
+                      child: allDone
+                          ? Icon(
+                              Icons.check_rounded,
+                              size: 11,
+                              color: scheme.secondary,
+                            )
+                          : Column(
+                              children: [
+                                for (final c in colors)
+                                  Container(
+                                    width: 20,
+                                    height: 3,
+                                    margin: const EdgeInsets.only(bottom: 1.5),
+                                    decoration: BoxDecoration(
+                                      color: inMonth
+                                          ? c
+                                          : c.withValues(alpha: 0.4),
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -599,37 +614,48 @@ class _DayHeader extends StatelessWidget {
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(24, 18, 24, 8),
       sliver: SliverToBoxAdapter(
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${weekdayShort(day)}, ${monthShort(day)} ${day.day}'
-                  .toUpperCase(),
-              style: text.titleSmall,
-            ),
-            if (isNamed) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(8),
+            Row(
+              children: [
+                Text(
+                  '${weekdayShort(day)}, ${monthShort(day)} ${day.day}'
+                      .toUpperCase(),
+                  style: text.titleSmall,
                 ),
-                child: Text(
-                  rel,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onPrimaryContainer,
+                if (isNamed) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      rel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ],
-            const Spacer(),
-            if (count > 0)
-              Text(
-                '$count task${count == 1 ? '' : 's'}',
-                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-              ),
+                ],
+                const Spacer(),
+                if (count > 0)
+                  Text(
+                    '$count task${count == 1 ? '' : 's'}',
+                    style: text.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+            DayWeatherLine(day: day),
           ],
         ),
       ),
