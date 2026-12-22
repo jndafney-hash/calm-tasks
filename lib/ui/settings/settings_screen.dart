@@ -6,6 +6,7 @@ import '../../platform/notifications.dart';
 import '../store_scope.dart';
 import '../update_scope.dart';
 import 'appearance_screen.dart';
+import 'backup_card.dart';
 
 /// Version, updates, appearance, reminders.
 class SettingsScreen extends StatelessWidget {
@@ -112,6 +113,8 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           const _RemindersCard(),
+          const SizedBox(height: 14),
+          const BackupCard(),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 14, 8, 0),
             child: Text(

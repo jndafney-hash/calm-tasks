@@ -18,6 +18,12 @@ class StoredFile {
 class FileVault {
   static const _channel = MethodChannel('calm_tasks/files');
 
+  /// The app's files folder (attachments and note files live below it).
+  Future<Directory> filesRoot() async => (await _root()).parent;
+
+  /// Every folder of user files below [filesRoot] (for backups).
+  static const userFolders = ['attachments', ...noteFolders];
+
   Future<Directory> _root() async {
     String? dir;
     try {

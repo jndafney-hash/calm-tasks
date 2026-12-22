@@ -8,6 +8,7 @@ import 'app.dart';
 import 'data/sqlite_task_repository.dart';
 import 'data/task_store.dart';
 import 'platform/app_updater.dart';
+import 'platform/backups.dart';
 import 'platform/file_vault.dart';
 import 'platform/home_widget_bridge.dart';
 import 'ui/habits/habit_style.dart';
@@ -18,6 +19,11 @@ Future<void> main() async {
   unawaited(pdfrxFlutterInitialize());
   final widgets = HomeWidgetBridge();
   final repo = await SqliteTaskRepository.open();
+  // Just restored a backup from another phone: point its file paths here.
+  final from = repo.restoredFrom;
+  if (from != null) {
+    await repo.rewritePaths(from, (await FileVault().filesRoot()).path);
+  }
   final store = TaskStore(repo, onChanged: widgets.refresh)
     ..onFilesRemoved = FileVault().deleteAll;
   await store.load(seed: repo.isNew);
@@ -29,5 +35,7 @@ Future<void> main() async {
   final updater = AppUpdater();
   runApp(CalmTasksApp(store: store, widgets: widgets, updater: updater));
   updater.check();
+  Backups.instance = Backups(repo, store);
+  unawaited(Backups.instance!.autoBackup());
   FileVault().tidyNoteFiles(store.noteFiles);
 }

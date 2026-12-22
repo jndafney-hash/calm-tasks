@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -15,12 +17,93 @@ const databaseName = 'calm_tasks.db';
 const _schemaVersion = 8;
 
 class SqliteTaskRepository implements TaskRepository {
-  SqliteTaskRepository._(this._db, {required this.isNew});
+  SqliteTaskRepository._(
+    this._db, {
+    required this.isNew,
+    required this.path,
+    this.restoredFrom,
+  });
 
   final Database _db;
 
   /// True when the database file was created by this open (first run).
   final bool isNew;
+
+  /// The database file.
+  final String path;
+
+  /// Set when this open swapped in a restored backup: the files folder
+  /// its paths point into (see [rewritePaths]).
+  final String? restoredFrom;
+
+  /// A restored database waits here until the next start.
+  static String stagedPath(String dbPath) => '$dbPath.restore';
+  static String stagedRootPath(String dbPath) => '$dbPath.restore-root';
+
+  /// Swaps a staged restore in, before the database is opened. Returns
+  /// the old files folder it came from, or null if nothing was staged.
+  static Future<String?> _swapInRestore(String dbPath) async {
+    final staged = File(stagedPath(dbPath));
+    if (!await staged.exists()) return null;
+    for (final x in ['', '-wal', '-shm', '-journal']) {
+      final f = File('$dbPath$x');
+      if (await f.exists()) await f.delete();
+    }
+    await staged.rename(dbPath);
+    final root = File(stagedRootPath(dbPath));
+    if (!await root.exists()) return '';
+    final old = await root.readAsString();
+    await root.delete();
+    return old;
+  }
+
+  /// A consistent copy of the database at [out] (for backups).
+  Future<void> snapshot(String out) async {
+    final f = File(out);
+    if (await f.exists()) await f.delete();
+    try {
+      await _db.execute('VACUUM INTO ?', [out]);
+    } on DatabaseException {
+      // Older SQLite: flush the log, then copy the file.
+      await _db.rawQuery('PRAGMA wal_checkpoint(FULL)');
+      await File(path).copy(out);
+    }
+  }
+
+  /// Rows per table, for "this backup has …".
+  Future<Map<String, int>> counts() async => {
+    for (final t in ['lists', 'tasks', 'notes', 'habits', 'habit_logs'])
+      t:
+          Sqflite.firstIntValue(
+            await _db.rawQuery('SELECT COUNT(*) FROM $t'),
+          ) ??
+          0,
+  };
+
+  /// Points stored file paths at [to] instead of [from] (a backup restored
+  /// on a phone whose files folder is elsewhere). Every text column.
+  Future<void> rewritePaths(String from, String to) async {
+    if (from.isEmpty || from == to) return;
+    final tables = await _db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'table' "
+      "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'",
+    );
+    await _db.transaction((tx) async {
+      for (final t in tables) {
+        final name = t['name']! as String;
+        final cols = await tx.rawQuery('PRAGMA table_info("$name")');
+        for (final c in cols) {
+          if ((c['type'] as String? ?? '').toUpperCase() != 'TEXT') continue;
+          final col = c['name']! as String;
+          await tx.rawUpdate(
+            'UPDATE "$name" SET "$col" = REPLACE("$col", ?, ?) '
+            'WHERE INSTR("$col", ?) > 0',
+            [from, to, from],
+          );
+        }
+      }
+    });
+  }
 
   static Future<SqliteTaskRepository> open({
     DatabaseFactory? factory,
@@ -28,6 +111,7 @@ class SqliteTaskRepository implements TaskRepository {
   }) async {
     final f = factory ?? databaseFactory;
     final dbPath = path ?? p.join(await f.getDatabasesPath(), databaseName);
+    final restoredFrom = await _swapInRestore(dbPath);
     var created = false;
     final db = await f.openDatabase(
       dbPath,
@@ -64,7 +148,12 @@ CREATE TABLE tasks(
         },
       ),
     );
-    return SqliteTaskRepository._(db, isNew: created);
+    return SqliteTaskRepository._(
+      db,
+      isNew: created,
+      path: dbPath,
+      restoredFrom: restoredFrom,
+    );
   }
 
   /// Schema changes after version 1. Never drops user data.

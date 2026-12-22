@@ -21,6 +21,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var channel: MethodChannel? = null
     private var pendingAction: String? = null
     private var permissionResult: MethodChannel.Result? = null
+    private val backups by lazy { Backups(this) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -66,6 +67,12 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+
+        MethodChannel(messenger, Backups.CHANNEL).setMethodCallHandler { call, result ->
+            @Suppress("UNCHECKED_CAST")
+            val args = (call.arguments as? Map<String, Any?>) ?: emptyMap()
+            backups.handle(call.method, args, result)
         }
 
         MethodChannel(messenger, NOTIFY_CHANNEL).setMethodCallHandler { call, result ->
@@ -136,6 +143,13 @@ class MainActivity : FlutterFragmentActivity() {
         }
         permissionResult?.success(notificationState())
         permissionResult = null
+    }
+
+    @Deprecated("Activity result API is not used here")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (backups.onResult(requestCode, resultCode, data)) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onNewIntent(intent: Intent) {
