@@ -506,7 +506,7 @@ class _DayBody extends StatelessWidget {
             ),
           ),
         if (anytime.isNotEmpty) ...[
-          SliverToBoxAdapter(child: label('Anytime')),
+          SliverToBoxAdapter(child: label('All day')),
           _TaskList(tasks: anytime),
         ],
         if (timed.isNotEmpty) ...[

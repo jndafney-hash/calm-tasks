@@ -18,6 +18,7 @@ import '../lists/lists_screen.dart';
 import '../lists/edit_list_sheet.dart';
 import '../projects/project_logo.dart';
 import '../projects/project_screen.dart';
+import '../../data/task_store.dart';
 import '../widgets/big_add_button.dart';
 import '../widgets/bouncy.dart';
 import '../tools/tools_bar.dart';
@@ -86,13 +87,20 @@ class _HomeScreenState extends State<HomeScreen> {
     final now = store.now;
     if (_filter != null && index.list(_filter) == null) _filter = null;
     // Appointments live in their own tab (and on the calendar), not here.
+    // Appointments live in their own view, projects (with hobbies and
+    // goals) in theirs: Tasks is just tasks (and the calendar shows all).
     final appts = appointmentListId(store);
-    if (_filter != null && _filter == appts) _filter = null;
-    final groups = index.home(now, listId: _filter, without: appts);
-    final left = index.leftToday(now, without: appts);
+    final away = <int>{
+      if (appts != null) ...index.listAndDescendants(appts),
+      for (final l in index.lists)
+        if (l.isFolder || l.isProject) ...index.listAndDescendants(l.id),
+    };
+    if (_filter != null && away.contains(_filter)) _filter = null;
+    final groups = index.home(now, listId: _filter, without: away);
+    final left = index.leftToday(now, without: away);
     final topLists = index
         .subLists(null)
-        .where((l) => !l.archived && l.id != appts)
+        .where((l) => !l.archived && !away.contains(l.id))
         .toList();
     final today = dayOf(now);
     final (habitsDone, habitsDue) = store.habits.dayProgress(
@@ -100,8 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
       firstWeekday: firstWeekdayOf(context),
     );
     // Today's ring: tasks due today (done or not) plus today's habits.
-    final todayTasks =
-        index.home(now, without: appts)[Bucket.today] ?? const [];
+    final todayTasks = index.home(now, without: away)[Bucket.today] ?? const [];
     final tasksDone = todayTasks.where((t) => t.isDone).length;
     final ringTotal = todayTasks.length + habitsDue;
     final ringDone = tasksDone + habitsDone;
@@ -113,7 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ? projectShade(base)
         : appointments
         ? appointmentShade(base)
-        : base;
+        : modeShade(base, todayModeColor('tasks'));
 
     return AnimatedTheme(
       data: shaded,
@@ -121,9 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Builder(
         builder: (context) => AnimatedContainer(
           duration: const Duration(milliseconds: 350),
-          color: projects || appointments
-              ? shaded.colorScheme.surface
-              : Colors.transparent,
+          color: shaded.colorScheme.surface,
           child: _body(
             context,
             groups,
@@ -420,9 +425,17 @@ class _HomeScreenState extends State<HomeScreen> {
   ) {
     final store = StoreScope.of(context);
     final index = store.index;
-    final areas = [
+    final folders = [
       for (final l in index.subLists(null))
         if (l.isFolder && !l.archived) l,
+    ];
+    final areas = [
+      for (final l in folders)
+        if (!isGoal(store, l.id)) l,
+    ];
+    final goals = [
+      for (final l in folders)
+        if (isGoal(store, l.id)) l,
     ];
     final loose = [
       for (final l in index.subLists(null))
@@ -435,28 +448,63 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              BigAddButton(
-                color: todayModeColor('projects'),
-                icon: Icons.create_new_folder_rounded,
-                label: 'New hobby',
-                onPressed: () => newArea(context),
+              Row(
+                children: [
+                  Expanded(
+                    child: BigAddButton(
+                      color: todayModeColor('projects'),
+                      icon: Icons.palette_outlined,
+                      label: 'New hobby',
+                      onPressed: () => newArea(context),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: BigAddButton(
+                      color: goalColor,
+                      icon: Icons.flag_rounded,
+                      label: 'New goal',
+                      onPressed: () => newArea(context, goal: true),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
-                  areas.isEmpty
-                      ? 'Hobbies group your projects'
-                      : '${areas.length} ${areas.length == 1 ? 'hobby' : 'hobbies'}',
-                  style: Theme.of(context).textTheme.titleSmall,
+                  'Hobbies are the fun stuff (clay, video games). Goals are '
+                  'the serious, long-term ones (start a business, lose '
+                  'weight).',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
           ),
         ),
       ),
-      if (areas.isEmpty && loose.isEmpty)
+      if (folders.isEmpty && loose.isEmpty)
         const SliverToBoxAdapter(child: _AreasIntro()),
+      if (goals.isNotEmpty) ...[
+        const SliverToBoxAdapter(
+          child: _KindHeading('Goals', Icons.flag_rounded),
+        ),
+        for (final a in goals)
+          SliverToBoxAdapter(
+            child: _AreaSection(
+              area: a,
+              first: a == goals.first,
+              last: a == goals.last,
+              all: goals,
+            ),
+          ),
+      ],
+      if (areas.isNotEmpty && goals.isNotEmpty)
+        const SliverToBoxAdapter(
+          child: _KindHeading('Hobbies', Icons.palette_outlined),
+        ),
       for (final a in areas)
         SliverToBoxAdapter(
           child: _AreaSection(
@@ -472,6 +520,44 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
   }
 }
+
+/// "Goals" / "Hobbies" above their groups.
+class _KindHeading extends StatelessWidget {
+  const _KindHeading(this.label, this.icon);
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 18,
+            color: label == 'Goals' ? goalColor : scheme.primary,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            label.toUpperCase(),
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              letterSpacing: 1.2,
+              fontWeight: FontWeight.w800,
+              color: label == 'Goals' ? goalColor : scheme.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Goals are folders like hobbies, marked with pref `goal.<id>`.
+bool isGoal(TaskStore store, int id) => store.pref('goal.$id') == '1';
+
+const goalColor = Color(0xFF2E8B6E);
 
 /// First time: what areas are, with a few to start from.
 class _AreasIntro extends StatelessWidget {
@@ -489,13 +575,14 @@ class _AreasIntro extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Hobbies → projects',
+                'Hobbies and goals → projects',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 6),
               Text(
-                'Make a hobby for each thing you’re into (Video games, Clay, '
-                'Vibe coding…). Inside, add the projects you’re working on; '
+                'Make a hobby for each fun thing you’re into (Video games, '
+                'Clay…) and a goal for each serious one (Start a business, '
+                'Lose weight…). Inside, add the projects you’re working on; '
                 'each project holds the task lists, shopping lists, notes '
                 'and files you add to it.',
                 style: TextStyle(color: scheme.onSurfaceVariant),
@@ -516,6 +603,23 @@ class _AreasIntro extends StatelessWidget {
                       label: Text(name),
                       onPressed: () => StoreScope.read(context)
                           .addList(name, color: color, kind: ListKind.folder),
+                    ),
+                  for (final (name, color) in const [
+                    ('Start a business', 0xFF2E8B6E),
+                    ('Lose weight', 0xFFD9667A),
+                  ])
+                    ActionChip(
+                      avatar: const Icon(Icons.flag_rounded, color: goalColor),
+                      label: Text(name),
+                      onPressed: () async {
+                        final store = StoreScope.read(context);
+                        final l = await store.addList(
+                          name,
+                          color: color,
+                          kind: ListKind.folder,
+                        );
+                        await store.setPref('goal.${l.id}', '1');
+                      },
                     ),
                 ],
               ),
@@ -645,6 +749,12 @@ class _AreaSection extends StatelessWidget {
                         _move(context, -1);
                       case 'down':
                         _move(context, 1);
+                      case 'kind':
+                        final store = StoreScope.read(context);
+                        store.setPref(
+                          'goal.${a.id}',
+                          isGoal(store, a.id) ? '' : '1',
+                        );
                       case 'delete':
                         _delete(context);
                     }
@@ -661,9 +771,21 @@ class _AreaSection extends StatelessWidget {
                         value: 'down',
                         child: Text('Move down'),
                       ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
+                      value: 'kind',
+                      child: Text(
+                        isGoal(StoreScope.read(context), a.id)
+                            ? 'Make it a hobby'
+                            : 'Make it a goal',
+                      ),
+                    ),
+                    PopupMenuItem(
                       value: 'delete',
-                      child: Text('Delete hobby'),
+                      child: Text(
+                        isGoal(StoreScope.read(context), a.id)
+                            ? 'Delete goal'
+                            : 'Delete hobby',
+                      ),
                     ),
                   ],
                 ),
@@ -695,15 +817,16 @@ class _AreaSection extends StatelessWidget {
 }
 
 /// A new area: name and color.
-Future<void> newArea(BuildContext context) async {
+Future<void> newArea(BuildContext context, {bool goal = false}) async {
   final store = StoreScope.read(context);
   final r = await _askNameAndColor(
     context,
-    title: 'New hobby',
-    hint: 'e.g. Video games',
+    title: goal ? 'New goal' : 'New hobby',
+    hint: goal ? 'e.g. Start a business' : 'e.g. Video games',
   );
   if (r == null) return;
-  await store.addList(r.$1, color: r.$2, kind: ListKind.folder);
+  final l = await store.addList(r.$1, color: r.$2, kind: ListKind.folder);
+  if (goal) await store.setPref('goal.${l.id}', '1');
 }
 
 /// A new project in [area] (its color), then open it.
@@ -1040,30 +1163,8 @@ class _ProjectCard extends StatelessWidget {
 }
 
 /// A deeper shade of [base]: richer primary, surfaces tinted with it.
-ThemeData projectShade(ThemeData base) {
-  final s = base.colorScheme;
-  final dark = base.brightness == Brightness.dark;
-  final primary = dark
-      ? Color.lerp(s.primary, Colors.white, 0.12)!
-      : Color.lerp(s.primary, Colors.black, 0.22)!;
-  Color tint(Color c, double a) =>
-      Color.alphaBlend(s.primary.withValues(alpha: a), c);
-  return base.copyWith(
-    colorScheme: s.copyWith(
-      primary: primary,
-      secondary: primary,
-      surface: tint(s.surface, dark ? 0.12 : 0.10),
-      surfaceContainerLowest: tint(
-        s.surfaceContainerLowest,
-        dark ? 0.06 : 0.03,
-      ),
-      surfaceContainerLow: tint(s.surfaceContainerLow, dark ? 0.12 : 0.10),
-      surfaceContainer: tint(s.surfaceContainer, dark ? 0.14 : 0.12),
-      surfaceContainerHigh: tint(s.surfaceContainerHigh, dark ? 0.16 : 0.14),
-      secondaryContainer: tint(s.secondaryContainer, 0.18),
-    ),
-  );
-}
+ThemeData projectShade(ThemeData base) =>
+    modeShade(base, todayModeColor('projects'));
 
 /// Anytime tasks under their project or list, each a small heading that
 /// opens it.

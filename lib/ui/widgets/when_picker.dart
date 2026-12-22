@@ -49,7 +49,7 @@ class WhenPicker extends StatefulWidget {
   final ValueChanged<DateTime?> onDay;
   final ValueChanged<int?> onMinutes;
 
-  /// Adds an "Anytime" pill (no date).
+  /// Adds a "Backlog" pill (no date).
   final bool allowNoDate;
   final String noTimeLabel;
 
@@ -125,7 +125,7 @@ class _WhenPickerState extends State<WhenPicker> {
       ),
       ('Next week', Icons.next_week_outlined, nextMonday(today)),
       ('Next month', Icons.calendar_month_outlined, nextMonth(today)),
-      if (widget.allowNoDate) ('Anytime', Icons.all_inclusive_rounded, null),
+      if (widget.allowNoDate) ('Backlog', Icons.inventory_2_outlined, null),
     ];
     final first = DateTime(today.year - 1, today.month, today.day);
     final last = DateTime(today.year + 5, today.month, today.day);

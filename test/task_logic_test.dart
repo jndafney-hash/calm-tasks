@@ -143,7 +143,7 @@ void main() {
       final groups = groupByHome(store.index, [a, b, c, d]);
       expect(groups.map((g) => g.$1?.name), ['Home', 'Trip', null]);
       expect(groups[1].$2.map((t) => t.title), ['Book seats', 'Pack']);
-      expect(Bucket.someday.label, 'Anytime');
+      expect(Bucket.someday.label, 'Backlog');
     },
   );
 

@@ -18,7 +18,7 @@ import '../widgets/check_circle.dart';
 /// "Appointments" list (so reminders, the calendar, widgets and backups
 /// all work), with the place kept as an Address detail. Their own color:
 /// teal.
-const appointmentColor = Color(0xFF2A9D8F);
+const appointmentColor = Color(0xFFE07B5F);
 
 /// The Appointments list's id, if it exists (pref `appt_list`).
 int? appointmentListId(TaskStore store) {
@@ -45,28 +45,7 @@ bool isAppointment(TaskStore store, TaskItem t) {
 }
 
 /// The theme for the Appointments tab: teal, surfaces tinted with it.
-ThemeData appointmentShade(ThemeData base) {
-  final s = base.colorScheme;
-  final dark = base.brightness == Brightness.dark;
-  final primary = dark
-      ? Color.lerp(appointmentColor, Colors.white, 0.25)!
-      : appointmentColor;
-  Color tint(Color c, double a) =>
-      Color.alphaBlend(appointmentColor.withValues(alpha: a), c);
-  return base.copyWith(
-    colorScheme: s.copyWith(
-      primary: primary,
-      onPrimary: dark ? Colors.black : Colors.white,
-      secondary: primary,
-      surface: tint(s.surface, dark ? 0.10 : 0.08),
-      surfaceContainerLowest: tint(s.surfaceContainerLowest, 0.03),
-      surfaceContainerLow: tint(s.surfaceContainerLow, 0.08),
-      surfaceContainer: tint(s.surfaceContainer, 0.10),
-      surfaceContainerHigh: tint(s.surfaceContainerHigh, 0.12),
-      secondaryContainer: tint(s.secondaryContainer, 0.20),
-    ),
-  );
-}
+ThemeData appointmentShade(ThemeData base) => modeShade(base, appointmentColor);
 
 /// A remote appointment's link is a Website detail with this label.
 const meetingLabel = 'Meeting link';

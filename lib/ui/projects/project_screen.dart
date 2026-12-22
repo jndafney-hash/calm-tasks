@@ -311,7 +311,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   const PopupMenuItem(value: 'files', child: Text('Add files')),
                   const PopupMenuItem(
                     value: 'area',
-                    child: Text('Move to another hobby'),
+                    child: Text('Move to another hobby or goal'),
                   ),
                   PopupMenuItem(
                     value: 'archive',

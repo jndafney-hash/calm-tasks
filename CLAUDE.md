@@ -471,3 +471,10 @@ the user).
   Other time, No time. Used by the appointment sheet and `pickDue`.
   The appointment sheet's day is set once (didChangeDependencies used to
   reset it on every redraw: the "date doesn't take effect" bug).
+- Today views: the whole page is shaded with the view's color
+  (`modeShade`); appointmentColor is coral to match. Tasks leaves out
+  appointments and everything in projects/hobbies/goals (`home(without:)`
+  set). Undated = **Backlog** (Bucket.someday label).
+- **Goals** are folders like hobbies with pref `goal.<id>` = '1'
+  (`isGoal`); Projects view: New hobby | New goal, GOALS then HOBBIES;
+  ⋯ › Make it a goal / hobby.

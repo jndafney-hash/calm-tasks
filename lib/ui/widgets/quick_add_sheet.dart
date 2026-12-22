@@ -124,7 +124,7 @@ class _QuickAddState extends State<_QuickAdd> {
     final minutes = p?.minutes ?? _minutes;
     final repeat = p?.repeat ?? _repeat;
     final dueLabel = due == null
-        ? 'Anytime'
+        ? 'Backlog'
         : [
             relativeDay(due, store.now),
             if (minutes != null) formatMinutes(minutes, use24h: use24h),

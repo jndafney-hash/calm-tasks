@@ -1,6 +1,53 @@
 {
  "cases": [
   {
+   "id": "b66-b1",
+   "build": 66,
+   "area": "Today",
+   "title": "Backlog",
+   "steps": [
+    "Add a task with no date (Oil change)",
+    "Look at Today › Tasks",
+    "Open a task's date and tap Backlog"
+   ],
+   "expect": "Undated tasks sit under BACKLOG (it used to say Anytime); the date picker's Backlog pill takes the date off."
+  },
+  {
+   "id": "b66-p1",
+   "build": 66,
+   "area": "Today",
+   "title": "No project tasks in Tasks",
+   "steps": [
+    "Add a task inside a project",
+    "Look at Today › Tasks",
+    "Open the Calendar on its day (give it a date)"
+   ],
+   "expect": "It's not in Tasks (and not in the tasks-left count); it is in its project and on the calendar."
+  },
+  {
+   "id": "b66-g1",
+   "build": 66,
+   "area": "Projects",
+   "title": "Hobbies and goals",
+   "steps": [
+    "Today › Projects › New goal, name it Start a business",
+    "New hobby, name it Clay",
+    "Add a project to each",
+    "On Clay's ⋯ tap Make it a goal, then Make it a hobby"
+   ],
+   "expect": "GOALS (green) and HOBBIES (purple) are separate groups; switching moves it between them."
+  },
+  {
+   "id": "b66-c1",
+   "build": 66,
+   "area": "Today",
+   "title": "Three colors",
+   "steps": [
+    "Switch between Tasks, Projects and Appointments"
+   ],
+   "expect": "The whole page takes the view's color: blue, purple, coral (appointment cards and the New appointment sheet are coral too)."
+  },
+  {
    "id": "b63-d1",
    "build": 63,
    "area": "Appointments",

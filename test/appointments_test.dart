@@ -128,11 +128,20 @@ void main() {
       title: 'Laundry',
       due: DateTime(2026, 12, 22),
     );
-    final home = store.index.home(store.now, without: appts);
+    final home = store.index.home(
+      store.now,
+      without: store.index.listAndDescendants(appts),
+    );
     final shown = home.values.expand((l) => l).map((x) => x.id).toSet();
     expect(shown, contains(t.id));
     expect(shown, isNot(contains(a.id)));
-    expect(store.index.leftToday(store.now, without: appts), 1);
+    expect(
+      store.index.leftToday(
+        store.now,
+        without: store.index.listAndDescendants(appts),
+      ),
+      1,
+    );
     final day = tasksByDay(store.index)['2026-12-22']!.map((x) => x.id);
     expect(day, containsAll([a.id, t.id]));
   });
