@@ -1,0 +1,157 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import '../core/shopping.dart';
+import 'task_store.dart';
+
+/// The shopping list, kept in prefs `shopping` (items) and
+/// `shopping_known` (Walmart links remembered by name). One per store.
+class ShoppingList extends ChangeNotifier {
+  ShoppingList(this._store) {
+    _store.addListener(_reload);
+    _reload();
+  }
+
+  static final _forStore = Expando<ShoppingList>();
+  static ShoppingList of(TaskStore store) =>
+      _forStore[store] ??= ShoppingList(store);
+
+  final TaskStore _store;
+  String? _raw;
+  List<ShopItem> items = const [];
+  Map<String, String> known = const {};
+
+  void _reload() {
+    final raw = _store.pref('shopping');
+    if (raw == _raw) return;
+    _raw = raw;
+    items = parseShopList(raw);
+    known = parseKnown(_store.pref('shopping_known'));
+    notifyListeners();
+  }
+
+  int get left => items.where((i) => !i.done).length;
+  List<ShopItem> get toSend => [
+    for (final i in items)
+      if (!i.done && i.walmartId != null) i,
+  ];
+
+  Future<void> _save(List<ShopItem> next) async {
+    items = next;
+    _raw = encodeShopList(next);
+    notifyListeners();
+    await _store.setPref('shopping', _raw!);
+  }
+
+  static String _id() =>
+      '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(999)}';
+
+  /// Adds [name] ("2 milk" = two), linked if it was linked before. An
+  /// item already on the list just comes back / gets one more.
+  Future<void> add(String text) async {
+    var name = text.trim();
+    if (name.isEmpty) return;
+    var qty = 1;
+    final m = RegExp(r'^(\d{1,2})\s*[x×]?\s+(.+)$').firstMatch(name);
+    if (m != null) {
+      qty = int.parse(m.group(1)!).clamp(1, 99);
+      name = m.group(2)!.trim();
+    }
+    final same = items.indexWhere((i) => knownKey(i.name) == knownKey(name));
+    if (same >= 0) {
+      final i = items[same];
+      final next = [...items]
+        ..[same] = i.done
+            ? i.copyWith(done: false, qty: qty, clearSent: true)
+            : i.copyWith(qty: (i.qty + qty).clamp(1, 99));
+      return _save(next);
+    }
+    await _save([
+      ShopItem(
+        id: _id(),
+        name: name,
+        qty: qty,
+        walmartId: known[knownKey(name)],
+      ),
+      ...items,
+    ]);
+  }
+
+  Future<void> toggle(String id) => _save([
+    for (final i in items)
+      if (i.id == id) i.copyWith(done: !i.done) else i,
+  ]);
+
+  Future<void> setQty(String id, int qty) => _save([
+    for (final i in items)
+      if (i.id == id) i.copyWith(qty: qty.clamp(1, 99)) else i,
+  ]);
+
+  Future<void> rename(String id, String name) async {
+    if (name.trim().isEmpty) return;
+    await _save([
+      for (final i in items)
+        if (i.id == id) i.copyWith(name: name.trim()) else i,
+    ]);
+  }
+
+  Future<void> remove(String id) => _save([
+    for (final i in items)
+      if (i.id != id) i,
+  ]);
+
+  Future<void> restore(ShopItem item, int at) =>
+      _save([...items]..insert(at.clamp(0, items.length), item));
+
+  Future<void> clearDone() => _save([
+    for (final i in items)
+      if (!i.done) i,
+  ]);
+
+  /// Links (or with null unlinks) a Walmart product; remembered by name.
+  Future<void> link(String id, String? walmartId) async {
+    final item = items.where((i) => i.id == id).firstOrNull;
+    if (item == null) return;
+    final k = {...known};
+    if (walmartId == null) {
+      k.remove(knownKey(item.name));
+    } else {
+      k[knownKey(item.name)] = walmartId;
+    }
+    known = k;
+    await _store.setPref('shopping_known', _encodeKnown(k));
+    await _save([
+      for (final i in items)
+        if (i.id == id)
+          i.copyWith(walmartId: walmartId, clearWalmart: walmartId == null)
+        else
+          i,
+    ]);
+  }
+
+  static String _encodeKnown(Map<String, String> k) {
+    // Keep it small: the last 300 names.
+    final e = k.entries.toList();
+    final keep = e.length > 300 ? e.sublist(e.length - 300) : e;
+    return '{${keep.map((x) => '"${_esc(x.key)}":"${x.value}"').join(',')}}';
+  }
+
+  static String _esc(String s) =>
+      s.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll('\n', ' ');
+
+  /// Marks what was just sent to the Walmart cart.
+  Future<void> markSent(Iterable<ShopItem> sent, DateTime now) {
+    final ids = {for (final s in sent) s.id};
+    return _save([
+      for (final i in items)
+        if (ids.contains(i.id)) i.copyWith(sentAt: now) else i,
+    ]);
+  }
+
+  @override
+  void dispose() {
+    _store.removeListener(_reload);
+    super.dispose();
+  }
+}
