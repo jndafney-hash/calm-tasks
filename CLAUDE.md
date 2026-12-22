@@ -389,3 +389,10 @@ the user).
   the Today water card and the Water widget, only when the water habit's
   unit isn't glasses. The widget's pencil opens the app's editor
   (`MainActivity.ACTION_WATER_AMOUNTS` → action `water_amounts`).
+- **Appointments** (Today's third switch tab, `today_mode` =
+  `appointments`, `lib/ui/appointments/appointments.dart`): ordinary
+  tasks in an "Appointments" list (pref `appt_list`, made on first add,
+  teal 0xFF2A9D8F) so reminders, calendar, widgets and backups just work;
+  the place is an Address task field. The tab is teal (`appointmentShade`):
+  New appointment sheet (what, date, time / all day, where, notes,
+  reminder default 1 h), upcoming by day, Past collapsed.

@@ -1,6 +1,38 @@
 {
  "cases": [
   {
+   "id": "b48-a1",
+   "build": 48,
+   "area": "Appointments",
+   "title": "Appointments tab",
+   "do": "Today › tap Appointments in the Tasks | Projects | Appointments switch.",
+   "expect": "The page turns teal; New appointment button; empty message the first time. The app remembers the tab."
+  },
+  {
+   "id": "b48-a2",
+   "build": 48,
+   "area": "Appointments",
+   "title": "Add an appointment",
+   "do": "New appointment › Dentist, pick a date and time, a place, a note, reminder 1 hour before › Add.",
+   "expect": "Shows under its day with the time, place, note and reminder. A notification comes 1 hour before."
+  },
+  {
+   "id": "b48-a3",
+   "build": 48,
+   "area": "Appointments",
+   "title": "Place, details, done",
+   "do": "Tap the place line. Tap the card. Tick the circle.",
+   "expect": "Place opens Maps; the card opens the usual task details (edit time, place, note); ticking moves it to Past."
+  },
+  {
+   "id": "b48-a4",
+   "build": 48,
+   "area": "Appointments",
+   "title": "Calendar and Today",
+   "do": "Look at the calendar on that day, and the Tasks tab on the appointment's day.",
+   "expect": "It shows there too, in the teal Appointments list."
+  },
+  {
    "id": "b46-w1",
    "build": 46,
    "area": "Water",

@@ -23,6 +23,7 @@ import '../weather/weather_effects.dart';
 import '../weather/weather_widgets.dart';
 import '../widgets/bubble_card.dart';
 import '../food/food_today_card.dart';
+import '../appointments/appointments.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Anytime (grouped by project / list).
@@ -70,6 +71,10 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _projects(BuildContext context) =>
       StoreScope.of(context).pref('today_mode') == 'projects';
 
+  /// Appointments mode: upcoming appointments, in teal.
+  bool _appointments(BuildContext context) =>
+      StoreScope.of(context).pref('today_mode') == 'appointments';
+
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
@@ -91,8 +96,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final ringDone = tasksDone + habitsDone;
 
     final projects = _projects(context);
+    final appointments = _appointments(context);
     final base = Theme.of(context);
-    final shaded = projects ? projectShade(base) : base;
+    final shaded = projects
+        ? projectShade(base)
+        : appointments
+        ? appointmentShade(base)
+        : base;
 
     return AnimatedTheme(
       data: shaded,
@@ -100,7 +110,9 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Builder(
         builder: (context) => AnimatedContainer(
           duration: const Duration(milliseconds: 350),
-          color: projects ? shaded.colorScheme.surface : Colors.transparent,
+          color: projects || appointments
+              ? shaded.colorScheme.surface
+              : Colors.transparent,
           child: _body(
             context,
             groups,
@@ -253,7 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
-                child: SegmentedButton<bool>(
+                child: SegmentedButton<String>(
                   showSelectedIcon: false,
                   style: SegmentedButton.styleFrom(
                     selectedBackgroundColor: scheme.primary,
@@ -261,29 +273,34 @@ class _HomeScreenState extends State<HomeScreen> {
                     foregroundColor: scheme.onSurfaceVariant,
                     backgroundColor: scheme.surfaceContainerLowest,
                     side: BorderSide(color: scheme.outlineVariant),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    textStyle: Theme.of(context).textTheme.labelLarge
+                        ?.copyWith(fontSize: 13.5),
                   ),
                   segments: const [
+                    ButtonSegment(value: 'tasks', label: Text('Tasks')),
+                    ButtonSegment(value: 'projects', label: Text('Projects')),
                     ButtonSegment(
-                      value: false,
-                      icon: Icon(Icons.check_circle_outline_rounded),
-                      label: Text('Tasks'),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      icon: Icon(Icons.work_outline_rounded),
-                      label: Text('Projects'),
+                      value: 'appointments',
+                      label: Text('Appointments', maxLines: 1, softWrap: false),
                     ),
                   ],
-                  selected: {projects},
-                  onSelectionChanged: (v) => store.setPref(
-                    'today_mode',
-                    v.first ? 'projects' : 'tasks',
-                  ),
+                  selected: {
+                    projects
+                        ? 'projects'
+                        : _appointments(context)
+                        ? 'appointments'
+                        : 'tasks',
+                  },
+                  onSelectionChanged: (v) =>
+                      store.setPref('today_mode', v.first),
                 ),
               ),
             ),
             if (projects)
               ..._projectMode(context, groups)
+            else if (_appointments(context))
+              ...appointmentSlivers(context)
             else ...[
               if (topLists.isNotEmpty)
                 SliverToBoxAdapter(
