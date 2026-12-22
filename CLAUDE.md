@@ -141,6 +141,25 @@ android/app/src/main/kotlin/.../
   `tagColor`. UI: `TagTextController` (colours tags while typing),
   `TagSuggestions` (chips under a field), `TagText`, `TagChip` →
   `TagScreen`. Search: empty shows tags, `#x` searches tags.
+- **Subtasks** (`ui/task/subtask_list.dart`): `SubtaskList` on the task
+  page and, compact, inside task rows (tap "↳ 2/5" to open, `openSubtasks`):
+  tap = rename in place, hold = drag (`TaskStore.reorderSubtasks`), ⋯ =
+  date / reminder / priority / make a task (`makeTopLevel`) / delete, › =
+  the subtask's own full page. `changeDue` is the shared date logic.
+- **Notes** (schema v6): `notes` rows with `list_id` 0 are Notes-tab notes
+  (`folder_id`, null = no folder); > 0 belong to a project (both show in
+  Notes and search). `content` = Quill delta JSON, `body` = its plain text
+  (search, tags, previews; keep both in step), `color` tints the card.
+  `note_folders` nest (`parent_id`); deleting a folder moves its notes up,
+  never deletes them. Pure helpers in `core/notes.dart` (`NoteContent`:
+  text, lines + list styles, checklist counts, photo paths; `FolderTree`).
+  UI in `ui/notes/`: `NotesScreen` (folder chips, subfolder rows, pinned,
+  grid / list = `pref('notes_view')`), `NoteEditorScreen` (flutter_quill,
+  own toolbar, photos via `FileVault.pickNotePhotos` into
+  `files/note_photos/`, unused ones removed at start by
+  `tidyNotePhotos`). Quill themes itself from Flutter's built-in material
+  library, so the editor sits in an `fm.Theme` made from the app's colours.
+  `MaterialApp` registers `FlutterQuillLocalizations`.
 - **Habit stats** (`HabitIndex.strength` / `bestStreak` / `weekdayRates` /
   `weeklyCounts`, tested): shown by `ui/habits/habit_stats.dart` on the
   habit page (strength ring, year heatmap, 12 weeks, best days).
@@ -159,9 +178,11 @@ android/app/src/main/kotlin/.../
 
 ## Roadmap
 
-Bottom bar: Today, Calendar, (+), Habits, Lists. Search is a magnifier
-button on every main screen. The + adds on the calendar's chosen day while
-Calendar is open, a habit on Habits. Agreed plan:
+Bottom bar: Today, Calendar, (+), Notes, Habits (tab indexes 0–3; the
+`habits` launch action opens tab 3). Lists and projects open from the list
+button at the top of Today. Search is a magnifier button on every main
+screen. The + adds on the calendar's chosen day while Calendar is open, a
+note on Notes (in the open folder), a habit on Habits. Agreed plan:
 
 - Update 1 ✅: Today (habits due today as round buttons, progress ring,
   tasks), habits, calendar shows tasks + habits, task details.
@@ -173,7 +194,7 @@ Calendar is open, a habit on Habits. Agreed plan:
   by the Kotlin widgets), #hashtag tags everywhere (typed inline, become tags), habit
   stats page (year heatmap, strength, best weekdays), habits home screen
   widget, habit rings in the calendar widget.
-- Update 3 (user's must-haves): subtasks fully editable like tasks (open
+- Update 3 ✅ (user's must-haves): subtasks fully editable like tasks (open
   one: rename, notes, date/time, reminder, details, its own subtasks);
   the Notes section must not take anything away from tasks (task notes,
   meeting-style tasks with time + details stay). Then Notes (Samsung Notes-like): coloured folders + subfolders,
