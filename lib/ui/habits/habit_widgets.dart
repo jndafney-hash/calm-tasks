@@ -10,6 +10,7 @@ import 'log_sheet.dart';
 import 'water_card.dart';
 import 'habit_style.dart';
 import '../widgets/bouncy.dart';
+import 'routine_card.dart';
 
 /// A ring that fills with [value] (0..1).
 class ProgressRing extends StatelessWidget {
@@ -262,13 +263,44 @@ class HabitStrip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final firstWeekday = firstWeekdayOf(context);
     final due = store.habits.dueList(day, firstWeekday: firstWeekday);
-    if (due.isEmpty) return const SizedBox.shrink();
+    if (due.isEmpty) {
+      // No habits today: still offer the hygiene card on Today.
+      if (!waterCards || todayCardIds(store).isNotEmpty) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: ActionChip(
+            avatar: Icon(Icons.bubble_chart_outlined, color: scheme.primary),
+            label: const Text('Add a hygiene routine'),
+            onPressed: () => showHygieneSetup(context),
+          ),
+        ),
+      );
+    }
     final done = due.where((h) => store.habits.doneOn(h, day)).length;
     final future = dayOf(day).isAfter(dayOf(store.now));
     final glasses = waterCards && !future
         ? due.where((h) => h.glass && h.isAmount).toList()
         : const <Habit>[];
-    final row = due.where((h) => !glasses.contains(h)).toList();
+    // Categories with their own card (hygiene) on Today.
+    final cardIds = waterCards && !future
+        ? todayCardIds(store).toSet()
+        : const <int>{};
+    final cards = [
+      for (final c in store.categories)
+        if (cardIds.contains(c.id) &&
+            due.any((h) => h.categoryId == c.id && !glasses.contains(h)))
+          c,
+    ];
+    final row = due
+        .where(
+          (h) =>
+              !glasses.contains(h) && !cards.any((c) => c.id == h.categoryId),
+        )
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -285,6 +317,15 @@ class HabitStrip extends StatelessWidget {
                 ),
               ),
               const Spacer(),
+              if (waterCards && cardIds.isEmpty)
+                IconButton(
+                  tooltip: 'Add a hygiene card',
+                  onPressed: () => showHygieneSetup(context),
+                  icon: Icon(
+                    Icons.bubble_chart_outlined,
+                    color: scheme.primary,
+                  ),
+                ),
               if (onSeeAll != null)
                 TextButton(
                   onPressed: onSeeAll,
@@ -294,12 +335,18 @@ class HabitStrip extends StatelessWidget {
           ),
         ),
         for (final g in glasses) WaterCard(habit: g, day: day),
+        for (final c in cards) RoutineCard(category: c, day: day),
         if (row.isNotEmpty)
           SizedBox(
             height: row.any((h) => h.isAmount) ? 128 : 114,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.fromLTRB(14, glasses.isEmpty ? 0 : 10, 14, 0),
+              padding: EdgeInsets.fromLTRB(
+                14,
+                glasses.isEmpty && cards.isEmpty ? 0 : 10,
+                14,
+                0,
+              ),
               itemCount: row.length,
               separatorBuilder: (_, _) => const SizedBox(width: 2),
               itemBuilder: (_, i) => Opacity(

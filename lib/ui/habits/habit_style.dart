@@ -100,6 +100,11 @@ const habitIcons = <IconData>[
   Icons.sports_esports_outlined,
   Icons.directions_car_outlined,
   Icons.water_drop_rounded,
+  // Hygiene card additions (append only).
+  Icons.face_retouching_natural_outlined,
+  Icons.gesture_rounded,
+  Icons.bathtub_outlined,
+  Icons.content_cut_outlined,
 ];
 
 /// The icon picker's groups (any icon of [habitIcons], in any order).
@@ -109,6 +114,10 @@ const habitIconGroups = <(String, List<IconData>)>[
     [
       Icons.spa_outlined,
       Icons.shower_outlined,
+      Icons.bathtub_outlined,
+      Icons.face_retouching_natural_outlined,
+      Icons.gesture_rounded,
+      Icons.content_cut_outlined,
       Icons.clean_hands_outlined,
       Icons.face_outlined,
       Icons.soap_outlined,
