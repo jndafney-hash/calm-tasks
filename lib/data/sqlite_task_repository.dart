@@ -16,7 +16,7 @@ import '../core/nutrition.dart';
 /// (WidgetDb.kt): keep the name and the columns in step.
 const databaseName = 'calm_tasks.db';
 
-const _schemaVersion = 10;
+const _schemaVersion = 11;
 
 class SqliteTaskRepository implements TaskRepository {
   SqliteTaskRepository._(
@@ -286,6 +286,10 @@ CREATE TABLE recipe_items(
   servings REAL NOT NULL DEFAULT 1,
   sort_order INTEGER NOT NULL DEFAULT 0
 )''');
+    }
+    if (from < 11) {
+      // More than one reminder: the extra ones, minutes before, "1440,60".
+      await db.execute('ALTER TABLE tasks ADD COLUMN more_reminders TEXT');
     }
   }
 

@@ -23,6 +23,7 @@ object Reminders {
     const val HABIT_BASE = 900_000_000
     private const val SNOOZE = "snooze_"
     private const val MAX = 60
+    private const val SNOOZE_INDEX = 99
     const val SNOOZE_MINUTES = 10
 
     fun ensureChannel(context: Context) {
@@ -38,11 +39,16 @@ object Reminders {
         )
     }
 
-    /** The alarm for one task: same intent each time, so it can be canceled. */
-    private fun alarmIntent(context: Context, taskId: Long, flags: Int): PendingIntent? {
+    /**
+     * The alarm for one of a task's reminders: same intent each time, so it
+     * can be canceled. Index 0 keeps the old single-reminder form; the
+     * others (and [SNOOZE_INDEX]) differ by data URI.
+     */
+    private fun alarmIntent(context: Context, taskId: Long, index: Int, flags: Int): PendingIntent? {
+        val uri = if (index == 0) "calmtasks://reminder/$taskId" else "calmtasks://reminder/$taskId/r$index"
         val intent = Intent(context, ReminderReceiver::class.java)
             .setAction(ReminderReceiver.ACTION_FIRE)
-            .setData(Uri.parse("calmtasks://reminder/$taskId"))
+            .setData(Uri.parse(uri))
             .putExtra(ReminderReceiver.EXTRA_TASK_ID, taskId)
         return PendingIntent.getBroadcast(context, taskId.toInt(), intent, flags or PendingIntent.FLAG_IMMUTABLE)
     }
@@ -115,23 +121,29 @@ object Reminders {
         val am = app.getSystemService(AlarmManager::class.java) ?: return
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-        for (id in prefs.getStringSet(KEY_IDS, emptySet()) ?: emptySet()) {
-            val taskId = id.toLongOrNull() ?: continue
-            alarmIntent(app, taskId, PendingIntent.FLAG_NO_CREATE)?.let {
+        // Saved as "taskId:index" (older versions: just "taskId").
+        for (key in prefs.getStringSet(KEY_IDS, emptySet()) ?: emptySet()) {
+            val taskId = key.substringBefore(':').toLongOrNull() ?: continue
+            val index = key.substringAfter(':', "0").toIntOrNull() ?: 0
+            alarmIntent(app, taskId, index, PendingIntent.FLAG_NO_CREATE)?.let {
                 am.cancel(it)
                 it.cancel()
             }
         }
 
         val now = System.currentTimeMillis()
-        val times = HashMap<Long, Long>()
+        // (taskId, index) -> when
+        val times = HashMap<Pair<Long, Int>, Long>()
         val open = WidgetDb.reminders(app)
         val openIds = open.map { it.id }.toSet()
         for (r in open) {
-            val at = Dates.reminderAt(r.dueKey, r.dueMinutes, r.reminder)
-            if (at > now) times[r.id] = at
+            val all = (listOf(r.reminder) + r.more).distinct().sortedDescending()
+            for ((i, before) in all.withIndex()) {
+                val at = Dates.reminderAt(r.dueKey, r.dueMinutes, before)
+                if (at > now) times[r.id to i] = at
+            }
         }
-        // Snoozes win over the planned time; drop ones that are spent.
+        // Snoozes are an extra alarm; drop ones that are spent.
         val edit = prefs.edit()
         for ((key, value) in prefs.all) {
             if (!key.startsWith(SNOOZE)) continue
@@ -140,16 +152,16 @@ object Reminders {
             if (taskId == null || at == null || at <= now || taskId !in openIds) {
                 edit.remove(key)
             } else {
-                times[taskId] = at
+                times[taskId to SNOOZE_INDEX] = at
             }
         }
 
         val next = times.entries.sortedBy { it.value }.take(MAX)
-        for ((taskId, at) in next) {
-            val pi = alarmIntent(app, taskId, PendingIntent.FLAG_UPDATE_CURRENT) ?: continue
+        for ((k, at) in next) {
+            val pi = alarmIntent(app, k.first, k.second, PendingIntent.FLAG_UPDATE_CURRENT) ?: continue
             setAlarm(am, at, pi)
         }
-        edit.putStringSet(KEY_IDS, next.map { it.key.toString() }.toSet()).apply()
+        edit.putStringSet(KEY_IDS, next.map { "${it.key.first}:${it.key.second}" }.toSet()).apply()
     }
 
     fun snooze(context: Context, taskId: Long) {

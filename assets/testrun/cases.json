@@ -1,6 +1,38 @@
 {
  "cases": [
   {
+   "id": "b55-r1",
+   "build": 55,
+   "area": "Reminders",
+   "title": "Several reminders on a task",
+   "do": "Open a task with a date and time › Remind me › tick 1 day before, 1 hour before and At time of task › Set 3.",
+   "expect": "The pill says '1 day before + 2 more'. Each one notifies at its time (try a task a few minutes out with 10 min before + at time)."
+  },
+  {
+   "id": "b55-r2",
+   "build": 55,
+   "area": "Reminders",
+   "title": "Several reminders on an appointment",
+   "do": "New appointment › tap 1 day before and 1 hour before (and At the time if you like) › Add.",
+   "expect": "The card shows '1 day before + 1 more' and both notify."
+  },
+  {
+   "id": "b55-r3",
+   "build": 55,
+   "area": "Reminders",
+   "title": "Old reminders still work",
+   "do": "Look at a task that had a reminder before this update.",
+   "expect": "Its reminder is still there and still notifies; Remind me shows it ticked."
+  },
+  {
+   "id": "b53-a1",
+   "build": 53,
+   "area": "Appointments",
+   "title": "Remote with a Zoom link",
+   "do": "New appointment › Remote › paste a Zoom link (or the paste button) › Add. Tap Join Zoom on the card.",
+   "expect": "The card says Remote · Zoom; Join opens the Zoom app (or browser) into that meeting."
+  },
+  {
    "id": "b52-k1",
    "build": 52,
    "area": "Today",

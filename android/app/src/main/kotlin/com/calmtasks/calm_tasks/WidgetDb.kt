@@ -27,6 +27,8 @@ data class ReminderTask(
     val dueMinutes: Int?,
     val reminder: Int,
     val listName: String?,
+    /** Further reminders (minutes before), column more_reminders. */
+    val more: List<Int> = emptyList(),
 )
 
 /**
@@ -61,6 +63,20 @@ object WidgetDb {
      * Leaves out tasks in archived projects. Only once the app has added
      * the column (schema 9): before that, nothing is archived.
      */
+    /** "t.more_reminders" if the database has it yet, else NULL. */
+    private fun moreColumn(db: SQLiteDatabase): String = try {
+        db.rawQuery("PRAGMA table_info(tasks)", null).use { c ->
+            var has = false
+            while (c.moveToNext()) if (c.getString(1) == "more_reminders") has = true
+            if (has) "t.more_reminders" else "NULL"
+        }
+    } catch (_: Exception) {
+        "NULL"
+    }
+
+    private fun parseMore(s: String?): List<Int> =
+        s?.split(',')?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
+
     private fun active(db: SQLiteDatabase): String = try {
         db.rawQuery("PRAGMA table_info(lists)", null).use { c ->
             var has = false
@@ -154,7 +170,7 @@ object WidgetDb {
         try {
             db.rawQuery(
                 """
-                SELECT t.id, t.title, t.due_date, t.due_minutes, t.reminder, l.name
+                SELECT t.id, t.title, t.due_date, t.due_minutes, t.reminder, l.name, ${moreColumn(db)}
                 FROM tasks t LEFT JOIN lists l ON l.id = t.list_id
                 WHERE t.completed_at IS NULL AND t.reminder IS NOT NULL ${active(db)}
                   AND t.due_date IS NOT NULL AND t.due_date >= ?
@@ -169,6 +185,7 @@ object WidgetDb {
                         dueMinutes = if (c.isNull(3)) null else c.getInt(3),
                         reminder = c.getInt(4),
                         listName = if (c.isNull(5)) null else c.getString(5),
+                        more = parseMore(if (c.isNull(6)) null else c.getString(6)),
                     )
                 }
             }

@@ -307,22 +307,20 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         : Icons.notifications_active_rounded,
                     label: task.reminder == null
                         ? 'Remind me'
-                        : reminderLabel(
-                            task.reminder,
+                        : remindersLabel(
+                            task.reminders,
                             timed: task.dueMinutes != null,
                           ),
                     onTap: () async {
-                      final c = await pickReminder(
+                      final c = await pickReminders(
                         context,
-                        current: task.reminder,
+                        current: task.reminders,
                         timed: task.dueMinutes != null,
                       );
                       if (c == null) return;
                       final fresh = store.index.task(task.id) ?? task;
-                      await store.updateTask(
-                        fresh.copyWith(reminder: c.minutes),
-                      );
-                      if (c.minutes != null && context.mounted) {
+                      await store.updateTask(fresh.withReminders(c));
+                      if (c.isNotEmpty && context.mounted) {
                         await ensureReminderPermission(context);
                       }
                     },

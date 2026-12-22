@@ -269,56 +269,99 @@ Future<Priority?> pickPriority(BuildContext context, Priority current) =>
       },
     );
 
-/// Picked reminder: [minutes] before, or null for none.
-class ReminderChoice {
-  const ReminderChoice(this.minutes);
-  final int? minutes;
+/// Bottom sheet where any number of reminder times can be ticked.
+/// Returns the chosen minutes-before (empty = none), or null if dismissed.
+/// Untimed tasks remind counting from 9:00.
+Future<List<int>?> pickReminders(
+  BuildContext context, {
+  required List<int> current,
+  required bool timed,
+}) => showModalBottomSheet<List<int>>(
+  context: context,
+  isScrollControlled: true,
+  builder: (context) => _RemindersSheet(current: current, timed: timed),
+);
+
+class _RemindersSheet extends StatefulWidget {
+  const _RemindersSheet({required this.current, required this.timed});
+  final List<int> current;
+  final bool timed;
+
+  @override
+  State<_RemindersSheet> createState() => _RemindersSheetState();
 }
 
-/// Bottom sheet of reminder times. Untimed tasks remind at 9:00.
-Future<ReminderChoice?> pickReminder(
-  BuildContext context, {
-  required int? current,
-  required bool timed,
-}) => showModalBottomSheet<ReminderChoice>(
-  context: context,
-  builder: (context) {
+class _RemindersSheetState extends State<_RemindersSheet> {
+  late final Set<int> _on = {...widget.current};
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final options = <int?>[null, ...reminderChoices];
+    final options = normalizeReminders({...reminderChoices, ...widget.current})
+        .reversed;
     return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _SheetTitle('Remind me'),
-          if (!timed)
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 16),
+            _SheetTitle('Remind me'),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Text(
-                'No time set, so reminders count from 9:00 AM.',
+                widget.timed
+                    ? 'Tick as many as you like.'
+                    : 'Tick as many as you like. No time set, so they count '
+                          'from 9:00 AM.',
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
             ),
-          for (final m in options)
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-              leading: Icon(
-                m == null
-                    ? Icons.notifications_off_outlined
-                    : Icons.notifications_active_outlined,
-                color: m == null ? scheme.outline : scheme.primary,
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final m in options)
+                    CheckboxListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                      ),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: _on.contains(m),
+                      title: Text(reminderLabel(m, timed: widget.timed)),
+                      onChanged: (v) => setState(
+                        () => v == true ? _on.add(m) : _on.remove(m),
+                      ),
+                    ),
+                ],
               ),
-              title: Text(reminderLabel(m, timed: timed)),
-              trailing: m == current
-                  ? Icon(Icons.check_rounded, color: scheme.primary)
-                  : null,
-              onTap: () => Navigator.pop(context, ReminderChoice(m)),
             ),
-          const SizedBox(height: 12),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Row(
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, const <int>[]),
+                    child: const Text('No reminders'),
+                  ),
+                  const Spacer(),
+                  FilledButton(
+                    onPressed: () =>
+                        Navigator.pop(context, normalizeReminders(_on)),
+                    child: Text(_on.isEmpty ? 'Done' : 'Set ${_on.length}'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
-  },
-);
+  }
+}
 
 class _SheetTitle extends StatelessWidget {
   const _SheetTitle(this.text);

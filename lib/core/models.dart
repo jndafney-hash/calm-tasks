@@ -283,6 +283,7 @@ class TaskItem {
     this.completedAt,
     this.sortOrder = 0,
     this.reminder,
+    this.moreReminders = const [],
     this.repeat,
   });
 
@@ -311,6 +312,23 @@ class TaskItem {
   /// a date but no time counts as due at [defaultReminderMinutes].
   final int? reminder;
 
+  /// Further reminders besides [reminder] (minutes before, too).
+  final List<int> moreReminders;
+
+  /// Every reminder, earliest first; empty if none.
+  List<int> get reminders => reminder == null
+      ? const []
+      : normalizeReminders([reminder!, ...moreReminders]);
+
+  /// Sets all reminders at once (empty = none).
+  TaskItem withReminders(Iterable<int> minutes) {
+    final l = normalizeReminders(minutes);
+    return copyWith(
+      reminder: l.isEmpty ? null : l.first,
+      moreReminders: l.length > 1 ? l.sublist(1) : const <int>[],
+    );
+  }
+
   bool get isDone => completedAt != null;
 
   /// When the reminder fires (null if none). Mirrored in ReminderScheduler.kt.
@@ -335,6 +353,7 @@ class TaskItem {
     DateTime? createdAt,
     int? sortOrder,
     Object? reminder = _keep,
+    List<int>? moreReminders,
     Object? repeat = _keep,
   }) => TaskItem(
     id: id ?? this.id,
@@ -353,6 +372,7 @@ class TaskItem {
     createdAt: createdAt ?? this.createdAt,
     sortOrder: sortOrder ?? this.sortOrder,
     reminder: identical(reminder, _keep) ? this.reminder : reminder as int?,
+    moreReminders: moreReminders ?? this.moreReminders,
     repeat: identical(repeat, _keep) ? this.repeat : repeat as Repeat?,
   );
 
@@ -371,6 +391,9 @@ class TaskItem {
     'created_at': createdAt.millisecondsSinceEpoch,
     'sort_order': sortOrder,
     'reminder': due == null ? null : reminder,
+    'more_reminders': due == null || reminder == null || moreReminders.isEmpty
+        ? null
+        : moreReminders.join(','),
     'repeat': repeat?.encode(),
   };
 
@@ -393,6 +416,10 @@ class TaskItem {
       createdAt: DateTime.fromMillisecondsSinceEpoch(r['created_at']! as int),
       sortOrder: (r['sort_order'] as int?) ?? 0,
       reminder: r['reminder'] as int?,
+      moreReminders: [
+        for (final p in ((r['more_reminders'] as String?) ?? '').split(','))
+          ?int.tryParse(p.trim()),
+      ],
       repeat: Repeat.decode(r['repeat'] as String?),
     );
   }
@@ -402,13 +429,30 @@ class TaskItem {
 const defaultReminderMinutes = 9 * 60;
 
 /// Reminder choices, minutes before.
-const reminderChoices = <int>[0, 10, 30, 60, 24 * 60];
+const reminderChoices = <int>[0, 10, 30, 60, 120, 1440, 2880, 10080];
+
+/// Unique, earliest-firing first (most minutes before first).
+List<int> normalizeReminders(Iterable<int> minutes) => ({
+  for (final m in minutes)
+    if (m >= 0) m,
+}.toList()..sort((a, b) => b.compareTo(a)));
 
 String reminderLabel(int? minutes, {bool timed = true}) => switch (minutes) {
   null => 'No reminder',
   0 => timed ? 'At time of task' : 'On the day, 9:00 AM',
   60 => '1 hour before',
   1440 => '1 day before',
+  10080 => '1 week before',
+  final m when m % 1440 == 0 => '${m ~/ 1440} days before',
   final m when m % 60 == 0 => '${m ~/ 60} hours before',
   final m => '$m min before',
 };
+
+/// "1 day before + 2 more" for a pill or card.
+String remindersLabel(List<int> minutes, {bool timed = true}) =>
+    switch (minutes.length) {
+      0 => 'No reminder',
+      1 => reminderLabel(minutes.first, timed: timed),
+      final n =>
+        '${reminderLabel(minutes.first, timed: timed)} + ${n - 1} more',
+    };

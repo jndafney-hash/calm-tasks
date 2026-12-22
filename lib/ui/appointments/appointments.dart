@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
@@ -62,6 +63,31 @@ ThemeData appointmentShade(ThemeData base) {
       secondaryContainer: tint(s.secondaryContainer, 0.20),
     ),
   );
+}
+
+/// A remote appointment's link is a Website detail with this label.
+const meetingLabel = 'Meeting link';
+
+/// The meeting link (Zoom, Meet, Teams…) of a remote appointment.
+String? meetingOf(TaskStore store, int taskId) => store
+    .fieldsFor(taskId)
+    .where(
+      (f) =>
+          f.kind == FieldKind.website &&
+          f.label == meetingLabel &&
+          f.value.trim().isNotEmpty,
+    )
+    .map((f) => f.value.trim())
+    .firstOrNull;
+
+/// "Zoom", "Google Meet", "Teams" or "Video call", from the link.
+String meetingKind(String link) {
+  final l = link.toLowerCase();
+  if (l.contains('zoom.')) return 'Zoom';
+  if (l.contains('meet.google.')) return 'Google Meet';
+  if (l.contains('teams.')) return 'Teams';
+  if (l.contains('webex.')) return 'Webex';
+  return 'Video call';
 }
 
 String? placeOf(TaskStore store, int taskId) => store
@@ -210,6 +236,7 @@ class _AppointmentCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final use24h = MediaQuery.of(context).alwaysUse24HourFormat;
     final place = placeOf(store, task.id);
+    final meeting = meetingOf(store, task.id);
     final time = task.dueMinutes == null
         ? (task.due == null ? '–' : 'All day')
         : formatMinutes(task.dueMinutes!, use24h: use24h);
@@ -262,6 +289,53 @@ class _AppointmentCard extends StatelessWidget {
                                 : null,
                           ),
                         ),
+                        if (meeting != null) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.videocam_outlined,
+                                  size: 16,
+                                  color: scheme.primary,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    'Remote · ${meetingKind(meeting)}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (!past)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: FilledButton.icon(
+                                onPressed: () {
+                                  final u = fieldUri(
+                                    FieldKind.website,
+                                    meeting,
+                                  );
+                                  if (u != null) Links.open(u);
+                                },
+                                style: FilledButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  backgroundColor: scheme.primary,
+                                  foregroundColor: scheme.onPrimary,
+                                ),
+                                icon: const Icon(
+                                  Icons.video_call_rounded,
+                                  size: 18,
+                                ),
+                                label: Text('Join ${meetingKind(meeting)}'),
+                              ),
+                            ),
+                        ],
                         if (place != null)
                           InkWell(
                             borderRadius: BorderRadius.circular(6),
@@ -317,7 +391,7 @@ class _AppointmentCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  reminderLabel(task.reminder!),
+                                  remindersLabel(task.reminders),
                                   style: text.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                   ),
@@ -343,19 +417,8 @@ class _AppointmentCard extends StatelessWidget {
   }
 }
 
-const reminderChoices = <int?>[null, 0, 15, 60, 120, 1440];
-
-String reminderLabel(int? m) => switch (m) {
-  null => 'No reminder',
-  0 => 'At the time',
-  15 => '15 min before',
-  60 => '1 hour before',
-  120 => '2 hours before',
-  1440 => '1 day before',
-  final m when m % 1440 == 0 => '${m ~/ 1440} days before',
-  final m when m % 60 == 0 => '${m ~/ 60} hours before',
-  final m => '$m min before',
-};
+/// Reminder times offered for appointments, minutes before.
+const appointmentReminderChoices = <int>[0, 15, 60, 120, 1440, 2880];
 
 /// New appointment: what, when, where, a note, a reminder.
 Future<void> showAppointmentSheet(BuildContext context) =>
@@ -379,10 +442,12 @@ class _AppointmentSheet extends StatefulWidget {
 class _AppointmentSheetState extends State<_AppointmentSheet> {
   final _title = TextEditingController();
   final _place = TextEditingController();
+  final _link = TextEditingController();
+  bool _remote = false;
   final _note = TextEditingController();
   late DateTime _day;
   TimeOfDay? _time = const TimeOfDay(hour: 9, minute: 0);
-  int? _reminder = 60;
+  final Set<int> _reminders = {60};
   bool _saving = false;
 
   @override
@@ -396,6 +461,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
   void dispose() {
     _title.dispose();
     _place.dispose();
+    _link.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -412,9 +478,17 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
       due: _day,
       dueMinutes: _time == null ? null : _time!.hour * 60 + _time!.minute,
       note: _note.text.trim(),
-      reminder: _reminder,
+      reminder: normalizeReminders(_reminders).firstOrNull,
+      moreReminders: normalizeReminders(_reminders).skip(1).toList(),
     );
-    if (_place.text.trim().isNotEmpty) {
+    if (_remote && _link.text.trim().isNotEmpty) {
+      await store.addField(
+        t.id,
+        FieldKind.website,
+        _link.text.trim(),
+        label: meetingLabel,
+      );
+    } else if (!_remote && _place.text.trim().isNotEmpty) {
       await store.addField(t.id, FieldKind.address, _place.text.trim());
     }
     nav.pop();
@@ -499,15 +573,54 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
               ],
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _place,
-              keyboardType: TextInputType.streetAddress,
-              decoration: const InputDecoration(
-                labelText: 'Where (optional)',
-                prefixIcon: Icon(Icons.place_outlined),
-                border: OutlineInputBorder(),
-              ),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: false,
+                  icon: Icon(Icons.place_outlined),
+                  label: Text('In person'),
+                ),
+                ButtonSegment(
+                  value: true,
+                  icon: Icon(Icons.videocam_outlined),
+                  label: Text('Remote'),
+                ),
+              ],
+              selected: {_remote},
+              onSelectionChanged: (v) => setState(() => _remote = v.first),
             ),
+            const SizedBox(height: 12),
+            if (_remote)
+              TextField(
+                controller: _link,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(
+                  labelText: 'Zoom or meeting link (optional)',
+                  hintText: 'https://zoom.us/j/…',
+                  prefixIcon: const Icon(Icons.link_rounded),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    tooltip: 'Paste link',
+                    icon: const Icon(Icons.content_paste_rounded),
+                    onPressed: () async {
+                      final d = await Clipboard.getData(Clipboard.kTextPlain);
+                      final t = d?.text?.trim() ?? '';
+                      if (t.isNotEmpty) setState(() => _link.text = t);
+                    },
+                  ),
+                ),
+              )
+            else
+              TextField(
+                controller: _place,
+                keyboardType: TextInputType.streetAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Where (optional)',
+                  prefixIcon: Icon(Icons.place_outlined),
+                  border: OutlineInputBorder(),
+                ),
+              ),
             const SizedBox(height: 12),
             TextField(
               controller: _note,
@@ -521,18 +634,38 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<int?>(
-              initialValue: _reminder,
-              decoration: const InputDecoration(
-                labelText: 'Reminder',
-                prefixIcon: Icon(Icons.notifications_outlined),
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                for (final m in reminderChoices)
-                  DropdownMenuItem(value: m, child: Text(reminderLabel(m))),
+            Row(
+              children: [
+                Icon(
+                  Icons.notifications_outlined,
+                  size: 20,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _reminders.isEmpty
+                        ? 'Reminders: none'
+                        : 'Reminders (tap as many as you like)',
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
               ],
-              onChanged: (v) => setState(() => _reminder = v),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final m in appointmentReminderChoices)
+                  FilterChip(
+                    label: Text(m == 0 ? 'At the time' : reminderLabel(m)),
+                    selected: _reminders.contains(m),
+                    onSelected: (v) => setState(
+                      () => v ? _reminders.add(m) : _reminders.remove(m),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 16),
             FilledButton(

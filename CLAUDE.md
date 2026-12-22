@@ -402,7 +402,9 @@ the user).
   teal 0xFF2A9D8F) so reminders, calendar, widgets and backups just work;
   the place is an Address task field. The tab is teal (`appointmentShade`):
   New appointment sheet (what, date, time / all day, where, notes,
-  reminder default 1 h), upcoming by day, Past collapsed.
+  reminder default 1 h), upcoming by day, Past collapsed. In person (Address
+  field) or Remote: meeting link saved as a Website field labeled
+  "Meeting link" (`meetingOf`), card shows "Join Zoom" / Meet / Teams.
 - **Areas → Projects** (user's design, build 51): Today's Projects tab
   shows areas (top-level `ListKind.folder` lists: name, color, order via
   sortOrder, ⋯ edit / move / delete — deleting keeps its projects, moved to
@@ -412,3 +414,9 @@ the user).
   task lists and shopping lists (each a project section; shopping has
   "Add N to Shopping list"), Notes, Files. Old projects get loose tasks +
   each section + notes + files. Move a project between areas from its ⋯.
+- **Several reminders per task** (schema v11): `reminder` = the earliest
+  one, `more_reminders` TEXT = the rest ("60,0"); `TaskItem.reminders`,
+  `withReminders`, `pickReminders` (tick sheet). Reminders.kt schedules
+  one alarm per reminder (pref keys "taskId:index"; index 0 keeps the old
+  intent URI, snooze = index 99); WidgetDb only selects `more_reminders`
+  if the column exists.

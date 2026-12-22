@@ -217,6 +217,7 @@ class TaskStore extends ChangeNotifier {
     Priority priority = Priority.none,
     String note = '',
     int? reminder,
+    List<int> moreReminders = const [],
     Repeat? repeat,
   }) async {
     // A repeating task always has a date: its first occurrence.
@@ -238,6 +239,7 @@ class TaskStore extends ChangeNotifier {
       createdAt: now,
       sortOrder: _nextSort(siblings.map((t) => t.sortOrder)),
       reminder: due == null ? null : reminder,
+      moreReminders: due == null || reminder == null ? const [] : moreReminders,
       repeat: repeat,
     );
     final saved = (await _repo.insertTasks([draft])).single;

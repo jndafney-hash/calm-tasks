@@ -188,16 +188,14 @@ class _SubtaskRowState extends State<SubtaskRow> {
       case 'due':
         await changeDue(context, t);
       case 'reminder':
-        final c = await pickReminder(
+        final c = await pickReminders(
           context,
-          current: t.reminder,
+          current: t.reminders,
           timed: t.dueMinutes != null,
         );
         if (c != null) {
-          await store.updateTask(
-            store.index.task(t.id)!.copyWith(reminder: c.minutes),
-          );
-          if (c.minutes != null && mounted) {
+          await store.updateTask(store.index.task(t.id)!.withReminders(c));
+          if (c.isNotEmpty && mounted) {
             await ensureReminderPermission(context);
           }
         }
