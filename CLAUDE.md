@@ -136,7 +136,9 @@ Calendar is open, a habit on Habits. Agreed plan:
 - Update 2 ✅: habit categories (own ones, None, Education), fields +
   notes on every log, several logs a day, fitness progress (charts, bests),
   water glass card + Water widget, many colours and icons.
-- Update 2.5: #hashtag tags everywhere (typed inline, become tags), habit
+- Update 2.5: themes in Settings (blue stays the default; other colour
+  themes, light / dark / system, widget colours and see-through level read
+  by the Kotlin widgets), #hashtag tags everywhere (typed inline, become tags), habit
   stats page (year heatmap, strength, best weekdays), habits home screen
   widget, habit rings in the calendar widget.
 - Update 3: Notes (Samsung Notes-like): coloured folders + subfolders,
