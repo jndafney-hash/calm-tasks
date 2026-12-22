@@ -244,10 +244,12 @@ class NoteAttachment {
   /// A PDF's page count (0 if not known yet).
   final int pages;
 
-  /// Where a PDF's handwriting is kept, next to it.
-  static String pdfInkPath(String pdfPath) => '$pdfPath.ink.json';
+  /// Where the handwriting on a PDF's page [page] (from 1) is kept, next
+  /// to the PDF. Files beginning with a kept path and a dot are kept.
+  static String pdfPageInk(String pdfPath, int page) =>
+      '$pdfPath.p$page.ink.json';
 
-  Set<String> get files => {path, if (type == pdf) pdfInkPath(path)};
+  Set<String> get files => {path};
 
   /// The embed's data string, as the editor stores it.
   String get data => switch (type) {
@@ -296,6 +298,7 @@ extension NoteText on ProjectNote {
   /// Title, else the first line of the text, else "Untitled".
   String get displayTitle {
     if (title.trim().isNotEmpty) return title.trim();
+    if (locked) return 'Locked note';
     final first = body
         .split('\n')
         .map((l) => l.trim())
@@ -306,7 +309,9 @@ extension NoteText on ProjectNote {
   bool matches(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    return title.toLowerCase().contains(q) || body.toLowerCase().contains(q);
+    // A locked note is found by its title only.
+    return title.toLowerCase().contains(q) ||
+        (!locked && body.toLowerCase().contains(q));
   }
 }
 

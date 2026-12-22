@@ -621,7 +621,7 @@ class _NotesTab extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, i) {
         final n = notes[i];
-        final preview = n.body.trim();
+        final preview = n.locked ? '🔒 Locked' : n.body.trim();
         return Card(
           clipBehavior: Clip.antiAlias,
           child: InkWell(

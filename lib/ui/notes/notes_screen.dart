@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../core/notes.dart';
+import '../ink/ink_painter.dart';
+import '../../platform/note_lock.dart';
 import '../store_scope.dart';
 import '../widgets/copy_text.dart';
 import '../widgets/search_button.dart';
@@ -425,8 +427,27 @@ class NoteCard extends StatelessWidget {
     final store = StoreScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final rich = note.rich;
-    final photo = rich.images.firstOrNull;
+    // A locked note's card shows only its title.
+    final rich = note.locked ? NoteContent.fromText('') : note.rich;
+    final atts = rich.attachments;
+    final photo = atts
+        .where(
+          (a) => a.type == NoteAttachment.image || a.type == NoteAttachment.ink,
+        )
+        .firstOrNull;
+    final voice = atts.where((a) => a.type == NoteAttachment.audio).toList();
+    final pdfs = atts.where((a) => a.type == NoteAttachment.pdf).length;
+    final extras = <(IconData, String)>[
+      if (voice.isNotEmpty)
+        (
+          Icons.mic_none_rounded,
+          formatClock(
+            Duration(milliseconds: voice.fold(0, (t, a) => t + a.ms)),
+          ),
+        ),
+      if (pdfs > 0)
+        (Icons.picture_as_pdf_outlined, pdfs == 1 ? 'PDF' : '$pdfs PDFs'),
+    ];
     final (done, all) = rich.checklist;
     final lines = rich.lines.where((l) => l.$1.trim().isNotEmpty).toList();
     // The first line is the title when there's no title.
@@ -443,6 +464,24 @@ class NoteCard extends StatelessWidget {
         : null;
 
     final preview = <Widget>[
+      if (note.locked)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(
+            children: [
+              Icon(
+                Icons.lock_rounded,
+                size: 14,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Locked',
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
       for (final (line, style) in body.take(compact ? 2 : 7))
         Padding(
           padding: const EdgeInsets.only(top: 3),
@@ -518,6 +557,7 @@ class NoteCard extends StatelessWidget {
                               whereColor: whereColor,
                               note: note,
                               checklist: all > 0 ? '$done/$all' : null,
+                              extras: extras,
                             ),
                           ],
                         ),
@@ -526,7 +566,7 @@ class NoteCard extends StatelessWidget {
                         const SizedBox(width: 10),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: _Photo(path: photo, width: 64, height: 64),
+                          child: _Visual(item: photo, width: 64, height: 64),
                         ),
                       ],
                     ],
@@ -535,7 +575,7 @@ class NoteCard extends StatelessWidget {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (photo != null) _Photo(path: photo, height: 116),
+                    if (photo != null) _Visual(item: photo, height: 116),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                       child: Column(
@@ -549,6 +589,7 @@ class NoteCard extends StatelessWidget {
                             whereColor: whereColor,
                             note: note,
                             checklist: all > 0 ? '$done/$all' : null,
+                            extras: extras,
                           ),
                         ],
                       ),
@@ -601,8 +642,10 @@ class _Footer extends StatelessWidget {
     required this.whereColor,
     required this.note,
     required this.checklist,
+    this.extras = const [],
   });
 
+  final List<(IconData, String)> extras;
   final String? where;
   final Color? whereColor;
   final ProjectNote note;
@@ -646,8 +689,44 @@ class _Footer extends StatelessWidget {
               Text(checklist!, style: style),
             ],
           ),
+        for (final (icon, label) in extras)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 3),
+              Text(label, style: style),
+            ],
+          ),
         Text(relativeDay(note.updatedAt, store.now), style: style),
       ],
+    );
+  }
+}
+
+/// A photo, or a drawing on its paper (top of the ink, cropped).
+class _Visual extends StatelessWidget {
+  const _Visual({required this.item, this.width, required this.height});
+  final NoteAttachment item;
+  final double? width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    if (item.type == NoteAttachment.image) {
+      return _Photo(path: item.path, width: width, height: height);
+    }
+    return Container(
+      width: width ?? double.infinity,
+      height: height,
+      color: paperColor,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          maxHeight: double.infinity,
+          child: InkPreview(path: item.path, minHeight: 200),
+        ),
+      ),
     );
   }
 }
@@ -706,6 +785,15 @@ Future<void> noteActions(BuildContext context, ProjectNote note) async {
             onTap: () => Navigator.pop(context, 'copy'),
           ),
           ListTile(
+            leading: Icon(
+              note.locked
+                  ? Icons.lock_open_rounded
+                  : Icons.lock_outline_rounded,
+            ),
+            title: Text(note.locked ? 'Remove lock' : 'Lock note'),
+            onTap: () => Navigator.pop(context, 'lock'),
+          ),
+          ListTile(
             leading: const Icon(Icons.palette_outlined),
             title: const Text('Colour'),
             onTap: () => Navigator.pop(context, 'color'),
@@ -728,7 +816,31 @@ Future<void> noteActions(BuildContext context, ProjectNote note) async {
   );
   if (!context.mounted || pick == null) return;
   switch (pick) {
+    case 'lock':
+      if (!await NoteLock.instance.unlock(
+        context,
+        reason: note.locked ? 'Remove the lock' : 'Lock this note',
+      )) {
+        return;
+      }
+      await store.updateNote(
+        store.note(note.id)!.copyWith(locked: !note.locked),
+        touch: false,
+      );
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(note.locked ? 'Lock removed' : 'Note locked')),
+        );
     case 'copy':
+      if (note.locked &&
+          !await NoteLock.instance.unlock(
+            context,
+            reason: 'Copy your locked note',
+          )) {
+        return;
+      }
+      if (!context.mounted) return;
       final text = note.rich.plainText.trim();
       await copyText(
         context,

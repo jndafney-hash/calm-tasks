@@ -12,7 +12,7 @@ import 'task_repository.dart';
 /// (WidgetDb.kt): keep the name and the columns in step.
 const databaseName = 'calm_tasks.db';
 
-const _schemaVersion = 6;
+const _schemaVersion = 7;
 
 class SqliteTaskRepository implements TaskRepository {
   SqliteTaskRepository._(this._db, {required this.isNew});
@@ -92,6 +92,12 @@ CREATE TABLE note_folders(
         "ALTER TABLE notes ADD COLUMN content TEXT NOT NULL DEFAULT ''",
       );
       await db.execute('ALTER TABLE notes ADD COLUMN color INTEGER');
+    }
+    if (from < 7) {
+      // Locked notes.
+      await db.execute(
+        'ALTER TABLE notes ADD COLUMN locked INTEGER NOT NULL DEFAULT 0',
+      );
     }
   }
 

@@ -148,9 +148,27 @@ android/app/src/main/kotlin/.../
   `TagScreen`. Search: empty shows tags, `#x` searches tags.
 - **Subtasks** (`ui/task/subtask_list.dart`): `SubtaskList` on the task
   page and, compact, inside task rows (tap "↳ 2/5" to open, `openSubtasks`):
-  tap = rename in place, hold = drag (`TaskStore.reorderSubtasks`), ⋯ =
+  tap = open, ⋯ Edit text = rename in place, hold = drag (`TaskStore.reorderSubtasks`), ⋯ =
   date / reminder / priority / make a task (`makeTopLevel`) / delete, › =
   the subtask's own full page. `changeDue` is the shared date logic.
+- **Update 4 in notes** (Quill embeds, data in `NoteAttachment`):
+  `ink` = path of a strokes JSON (`core/ink.dart` `InkPage`: 1000-unit-wide
+  page, pressure per point, paper style; `ui/ink/drawing_screen.dart`
+  pen / pencil / highlighter / stroke eraser, undo, "Only the pen draws"
+  (turns on when a stylus first touches; pref `ink_pen_only`), two fingers
+  scroll; drawings always sit on light paper so ink colours hold in dark
+  mode; `inkEdits` ticks on save so previews redraw). `audio` = JSON
+  {path, ms} (`ui/notes/voice.dart`: record m4a, `VoicePlayer` with
+  just_audio, one plays at a time). `pdf` = JSON {path, name, pages}
+  (`ui/notes/pdf_note.dart`: pdfrx viewer, "Write on page N" renders the
+  page as the drawing background; handwriting per page in
+  `<pdf>.p<N>.ink.json`, drawn over the page; `pdfrxFlutterInitialize` in
+  main). Locked notes (schema v7 `notes.locked`): `platform/note_lock.dart`
+  (local_auth, the phone's own lock; open 5 min or until the app is
+  hidden); cards, project / tag lists and search show only the title;
+  `displayTitle` is "Locked note" when untitled.
+- Subtasks: tap opens the subtask's page; renaming is "Edit text", first in
+  the ⋯ menu (tap-to-rename was too easy to set off, user's request).
 - **Copy** (`ui/widgets/copy_text.dart`): hold a task row = Copy name /
   Copy with notes and subtasks (`taskAsText`: "[x]"/"[ ]" checklist,
   nested by two spaces), subtask ⋯ and note long-press menus have Copy text.
@@ -217,8 +235,9 @@ note on Notes (in the open folder), a habit on Habits. Agreed plan:
   pinned, grid/list, rich text (flutter_quill), checklists, photos, search.
   Bar becomes Today, Calendar, (+), Notes, Habits; Lists move to a button
   at the top of Today.
-- Update 4: handwriting/drawing (in-house), voice notes (record,
-  just_audio), locked notes (local_auth), PDFs (pdfrx). Packages approved.
+- Update 4 ✅: handwriting/drawing (in-house), voice notes (record,
+  just_audio), locked notes (local_auth), PDFs (pdfrx). Also: copy text,
+  reorder lists, two-line habit names on Today.
 
 1. ✅ Projects (folders, sections, notes, files). ✅ Reminders.
    ✅ Calendar widget.

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import 'app.dart';
 import 'data/sqlite_task_repository.dart';
@@ -12,6 +14,8 @@ import 'ui/habits/habit_style.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // PDFs in notes.
+  unawaited(pdfrxFlutterInitialize());
   final widgets = HomeWidgetBridge();
   final repo = await SqliteTaskRepository.open();
   final store = TaskStore(repo, onChanged: widgets.refresh)

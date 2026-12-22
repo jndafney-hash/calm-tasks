@@ -14,10 +14,15 @@ import '../../core/notes.dart';
 import '../../core/tags.dart';
 import '../../data/task_store.dart';
 import '../../platform/file_vault.dart';
+import '../../platform/note_lock.dart';
 import '../store_scope.dart';
 import '../tags/tag_text.dart';
+import '../ink/drawing_screen.dart';
+import '../ink/ink_painter.dart';
 import 'folder_widgets.dart';
 import 'note_style.dart';
+import 'pdf_note.dart';
+import 'voice.dart';
 
 /// A note, full screen: title, then rich text (headings, bold, colours,
 /// bullet / numbered lists, checklists, photos). Saves as you type. Pin,
@@ -54,6 +59,95 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Timer? _debounce;
   var _ready = false;
   var _deleted = false;
+
+  /// A locked note shows nothing until the phone's lock says yes.
+  var _unlocked = false;
+  var _asked = false;
+
+  Future<void> _unlock() async {
+    final ok = await NoteLock.instance.unlock(
+      context,
+      reason: 'Open your locked note',
+    );
+    if (ok && mounted) setState(() => _unlocked = true);
+  }
+
+  Widget _lockedView(ProjectNote n) {
+    if (!_asked) {
+      _asked = true;
+      if (NoteLock.instance.isOpen) {
+        _unlocked = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() {});
+        });
+      } else {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
+      }
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.lock_rounded, size: 56, color: scheme.primary),
+              const SizedBox(height: 16),
+              Text(
+                n.displayTitle,
+                style: text.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'This note is locked.',
+                style: text.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _unlock,
+                icon: const Icon(Icons.fingerprint_rounded),
+                label: const Text('Unlock'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleLock(ProjectNote n) async {
+    final messenger = ScaffoldMessenger.of(context);
+    // Asking first also checks the phone has a lock to use.
+    if (!await NoteLock.instance.unlock(
+      context,
+      reason: n.locked ? 'Remove the lock' : 'Lock this note',
+    )) {
+      return;
+    }
+    _flush();
+    await _store.updateNote(
+      _store.note(n.id)!.copyWith(locked: !n.locked),
+      touch: false,
+    );
+    _unlocked = true;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            n.locked
+                ? 'Lock removed'
+                : 'Locked: it opens with your fingerprint, face or screen lock',
+          ),
+        ),
+      );
+  }
 
   @override
   void didChangeDependencies() {
@@ -99,7 +193,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   bool get _isEmpty =>
       _title.text.trim().isEmpty &&
       _plain.trim().isEmpty &&
-      NoteContent.parse(_json).images.isEmpty;
+      NoteContent.parse(_json).attachments.isEmpty;
 
   String get _plain => _quill.document
       .toPlainText()
@@ -265,19 +359,102 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (pick != null) _quill.formatSelection(pick);
   }
 
-  Future<void> _addPhotos() async {
-    final paths = await _vault.pickNotePhotos();
-    if (paths.isEmpty || !mounted) return;
+  void _insert(List<BlockEmbed> embeds) {
     var at = _quill.selection.baseOffset;
-    if (at < 0) at = _quill.document.length - 1;
-    for (final p in paths) {
-      _quill.replaceText(at, 0, BlockEmbed.image(p), null);
+    if (at < 0 || at > _quill.document.length - 1) {
+      at = _quill.document.length - 1;
+    }
+    for (final e in embeds) {
+      _quill.replaceText(at, 0, e, null);
       at++;
     }
     _quill.updateSelection(
       TextSelection.collapsed(offset: at),
       ChangeSource.local,
     );
+  }
+
+  Future<void> _addPhotos() async {
+    final paths = await _vault.pickNotePhotos();
+    if (paths.isEmpty || !mounted) return;
+    _insert([for (final p in paths) BlockEmbed.image(p)]);
+  }
+
+  /// A new drawing page; added to the note if anything was drawn.
+  Future<void> _addDrawing() async {
+    final path = await _vault.newNoteFile('note_ink', '.json');
+    if (!mounted) return;
+    await Navigator.of(context).push(DrawingScreen.route(path));
+    if (!mounted) return;
+    if (InkPreview.read(path).isEmpty) {
+      await _vault.deleteAll([path]);
+      return;
+    }
+    _insert([BlockEmbed(NoteAttachment.ink, path)]);
+  }
+
+  Future<void> _addVoice() async {
+    final clip = await recordVoice(context);
+    if (clip == null || !mounted) return;
+    _insert([BlockEmbed(NoteAttachment.audio, clip.data)]);
+  }
+
+  Future<void> _addPdf() async {
+    final pdf = await pickPdf(context);
+    if (pdf == null || !mounted) return;
+    _insert([BlockEmbed(NoteAttachment.pdf, pdf.data)]);
+  }
+
+  Future<void> _insertMenu() async {
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (id, icon, label, sub) in [
+              ('photo', Icons.image_outlined, 'Photo', 'From your gallery'),
+              (
+                'draw',
+                Icons.draw_outlined,
+                'Handwriting or drawing',
+                'Pen, pencil, highlighter; a stylus works best',
+              ),
+              (
+                'voice',
+                Icons.mic_none_rounded,
+                'Voice recording',
+                'Record now',
+              ),
+              (
+                'pdf',
+                Icons.picture_as_pdf_outlined,
+                'PDF',
+                'Read it here and write on its pages',
+              ),
+            ])
+              ListTile(
+                leading: Icon(icon),
+                title: Text(label),
+                subtitle: Text(sub),
+                onTap: () => Navigator.pop(context, id),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    switch (pick) {
+      case 'photo':
+        await _addPhotos();
+      case 'draw':
+        await _addDrawing();
+      case 'voice':
+        await _addVoice();
+      case 'pdf':
+        await _addPdf();
+    }
   }
 
   // --------------------------------------------------------------- actions
@@ -290,7 +467,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _debounce?.cancel();
     final gone = await _store.deleteNote(widget.noteId);
     nav.pop();
-    if (gone == null || (gone.title.isEmpty && gone.body.isEmpty)) return;
+    if (gone == null ||
+        (gone.title.isEmpty &&
+            gone.body.isEmpty &&
+            gone.rich.attachments.isEmpty)) {
+      return;
+    }
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -311,6 +493,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     if (n == null) return Scaffold(appBar: AppBar());
+    if (n.locked && !_unlocked) return _lockedView(n);
     final project = n.inProject ? store.index.list(n.listId) : null;
     final path = store.folders.pathTo(n.folderId);
     final bg = noteTint(context, n.color);
@@ -389,9 +572,21 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             tooltip: 'More',
             onSelected: (v) {
               if (v == 'move') _move(n);
+              if (v == 'lock') _toggleLock(n);
               if (v == 'delete') _delete();
             },
             itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'lock',
+                child: ListTile(
+                  leading: Icon(
+                    n.locked
+                        ? Icons.lock_open_rounded
+                        : Icons.lock_outline_rounded,
+                  ),
+                  title: Text(n.locked ? 'Remove lock' : 'Lock note'),
+                ),
+              ),
               if (!n.inProject)
                 const PopupMenuItem(
                   value: 'move',
@@ -461,7 +656,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         placeholder: 'Write anything… #tags too',
                         padding: EdgeInsets.zero,
                         minHeight: 240,
-                        embedBuilders: [_PhotoEmbed(onRemove: _removeEmbed)],
+                        embedBuilders: [
+                          _PhotoEmbed(onRemove: _removeEmbed),
+                          _InkEmbed(onRemove: _removeEmbed),
+                          _VoiceEmbed(onRemove: _removeEmbed),
+                          _PdfEmbed(onRemove: _removeEmbed),
+                        ],
                         customStyles: _styles(context),
                       ),
                     ),
@@ -502,7 +702,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 _has(Attribute.ol),
                 () => _toggleList(Attribute.ol),
               ),
-              _Tool(Icons.image_outlined, 'Photo', false, _addPhotos),
+              _Tool(
+                Icons.add_circle_outline_rounded,
+                'Insert photo, drawing, voice or PDF',
+                false,
+                _insertMenu,
+              ),
+              _Tool(Icons.draw_outlined, 'Handwriting', false, _addDrawing),
+              _Tool(Icons.mic_none_rounded, 'Voice note', false, _addVoice),
               _Tool(
                 Icons.title_rounded,
                 switch (_active(Attribute.header.key)?.value) {
@@ -729,6 +936,103 @@ class _Toolbar extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// A drawing in a note, on its paper; tap to keep drawing.
+class _InkEmbed extends EmbedBuilder {
+  const _InkEmbed({required this.onRemove});
+
+  final void Function(int offset) onRemove;
+
+  @override
+  String get key => NoteAttachment.ink;
+
+  @override
+  Widget build(BuildContext context, EmbedContext embedContext) {
+    final path = embedContext.node.value.data as String;
+    final offset = embedContext.node.documentOffset;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Stack(
+        children: [
+          Material(
+            color: paperColor,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+            child: InkWell(
+              onTap: () =>
+                  Navigator.of(context).push(DrawingScreen.route(path)),
+              child: InkPreview(path: path, minHeight: 280),
+            ),
+          ),
+          Positioned(
+            right: 4,
+            top: 4,
+            child: PopupMenuButton<String>(
+              tooltip: 'Drawing options',
+              icon: const Icon(
+                Icons.more_horiz_rounded,
+                color: Color(0xFF55606E),
+              ),
+              onSelected: (v) {
+                if (v == 'edit') {
+                  Navigator.of(context).push(DrawingScreen.route(path));
+                } else {
+                  onRemove(offset);
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('Draw more')),
+                PopupMenuItem(value: 'remove', child: Text('Remove from note')),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VoiceEmbed extends EmbedBuilder {
+  const _VoiceEmbed({required this.onRemove});
+
+  final void Function(int offset) onRemove;
+
+  @override
+  String get key => NoteAttachment.audio;
+
+  @override
+  Widget build(BuildContext context, EmbedContext embedContext) {
+    final clip = NoteAttachment.fromEmbed(key, embedContext.node.value.data);
+    final offset = embedContext.node.documentOffset;
+    if (clip == null) return const SizedBox();
+    return VoicePlayer(
+      key: ValueKey(clip.path),
+      clip: clip,
+      onRemove: () => onRemove(offset),
+    );
+  }
+}
+
+class _PdfEmbed extends EmbedBuilder {
+  const _PdfEmbed({required this.onRemove});
+
+  final void Function(int offset) onRemove;
+
+  @override
+  String get key => NoteAttachment.pdf;
+
+  @override
+  Widget build(BuildContext context, EmbedContext embedContext) {
+    final pdf = NoteAttachment.fromEmbed(key, embedContext.node.value.data);
+    final offset = embedContext.node.documentOffset;
+    if (pdf == null) return const SizedBox();
+    return PdfCard(pdf: pdf, onRemove: () => onRemove(offset));
   }
 }
 

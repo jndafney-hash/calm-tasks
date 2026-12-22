@@ -134,12 +134,21 @@ class FileVault {
       try {
         final dir = await noteDir(folder);
         await for (final e in dir.list()) {
-          if (e is File && !keep.contains(e.path)) await e.delete();
+          if (e is File && !keepsNoteFile(e.path, keep)) await e.delete();
         }
       } catch (e) {
         debugPrint('tidy $folder failed: $e');
       }
     }
+  }
+
+  /// Whether [path] stays: in [keep], or a PDF page's handwriting next to
+  /// a kept PDF.
+  static bool keepsNoteFile(String path, Set<String> keep) {
+    if (keep.contains(path)) return true;
+    // A PDF's page handwriting: "<pdf>.p3.ink.json".
+    final m = RegExp(r'^(.+)\.p\d+\.ink\.json$').firstMatch(path);
+    return m != null && keep.contains(m.group(1));
   }
 
   /// Opens the file with whatever app the phone uses for it. False if none.

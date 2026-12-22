@@ -114,13 +114,33 @@ void main() {
         folderId: sub.id,
         content: '[{"insert":"b\\n"}]',
         color: 0xFF112233,
+        locked: true,
       ),
     );
     final [n] = await repo.loadNotes();
+    expect(n.locked, isTrue);
     expect(n.folderId, sub.id);
     expect(n.color, 0xFF112233);
     expect(n.rich.plainText, 'b');
     expect((await repo.loadFolders()).map((x) => x.parentId), [null, f.id]);
     await repo.close();
+  });
+
+  test('locked notes: found by title only, no first-line title', () {
+    final n = ProjectNote(
+      id: 1,
+      listId: 0,
+      title: '',
+      body: 'Bank PIN hint\nsecret words',
+      updatedAt: DateTime(2026),
+      locked: true,
+    );
+    expect(n.displayTitle, 'Locked note');
+    expect(n.matches('secret'), isFalse);
+    final open = n.copyWith(locked: false);
+    expect(open.displayTitle, 'Bank PIN hint');
+    expect(open.matches('secret'), isTrue);
+    final titled = n.copyWith(title: 'Passwords');
+    expect(titled.matches('pass'), isTrue);
   });
 }

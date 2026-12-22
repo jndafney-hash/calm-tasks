@@ -361,7 +361,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
                       child: Text(
-                        'Tap a subtask to rename it, hold to drag it.',
+                        'Tap a subtask to open it, ⋯ to edit its text, hold to drag it.',
                         style: text.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),

@@ -149,12 +149,12 @@ class _SubtaskRowState extends State<SubtaskRow> {
               ),
             ),
             for (final (id, icon, label) in [
+              ('rename', Icons.edit_outlined, 'Edit text'),
               (
                 'open',
                 Icons.open_in_new_rounded,
                 'Open (notes, details, subtasks)',
               ),
-              ('rename', Icons.edit_outlined, 'Rename'),
               ('copy', Icons.copy_rounded, 'Copy text'),
               ('due', Icons.calendar_today_rounded, 'Date and time'),
               ('reminder', Icons.notifications_none_rounded, 'Reminder'),
@@ -310,10 +310,12 @@ class _SubtaskRowState extends State<SubtaskRow> {
                   )
                 : Semantics(
                     button: true,
-                    hint: 'Tap to rename',
+                    hint: 'Tap to open',
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: _startEdit,
+                      // Renaming is in the ⋯ menu: a tap was too easy to
+                      // set off by accident.
+                      onTap: _open,
                       child: Padding(
                         padding: EdgeInsets.symmetric(
                           vertical: compact ? 8 : 10,

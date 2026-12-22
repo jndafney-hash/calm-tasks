@@ -97,6 +97,7 @@ class ProjectNote {
     this.folderId,
     this.content = '',
     this.color,
+    this.locked = false,
   });
 
   final int id;
@@ -108,6 +109,10 @@ class ProjectNote {
   final int? folderId;
   final String content;
   final int? color;
+
+  /// Opens only after fingerprint, face or the phone's screen lock; its
+  /// words stay out of cards and search.
+  final bool locked;
 
   bool get inProject => listId > 0;
 
@@ -121,6 +126,7 @@ class ProjectNote {
     Object? folderId = _keepNote,
     String? content,
     Object? color = _keepNote,
+    bool? locked,
   }) => ProjectNote(
     id: id ?? this.id,
     listId: listId ?? this.listId,
@@ -131,6 +137,7 @@ class ProjectNote {
     folderId: identical(folderId, _keepNote) ? this.folderId : folderId as int?,
     content: content ?? this.content,
     color: identical(color, _keepNote) ? this.color : color as int?,
+    locked: locked ?? this.locked,
   );
 
   Map<String, Object?> toRow() => {
@@ -143,6 +150,7 @@ class ProjectNote {
     'folder_id': folderId,
     'content': content,
     'color': color,
+    'locked': locked ? 1 : 0,
   };
 
   static ProjectNote fromRow(Map<String, Object?> r) => ProjectNote(
@@ -155,6 +163,7 @@ class ProjectNote {
     folderId: r['folder_id'] as int?,
     content: (r['content'] as String?) ?? '',
     color: r['color'] as int?,
+    locked: (r['locked'] as int?) == 1,
   );
 }
 

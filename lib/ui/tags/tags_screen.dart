@@ -189,6 +189,8 @@ class TagScreen extends StatelessWidget {
                             ),
                             subtitle: n.body.isEmpty
                                 ? null
+                                : n.locked
+                                ? const Text('Locked')
                                 : TagText(
                                     n.body,
                                     maxLines: 2,
