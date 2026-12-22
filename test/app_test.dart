@@ -24,10 +24,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Good morning'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Say hello to Calm Tasks'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Say hello to Calm Tasks'), findsOneWidget);
 
     // Quick add.
-    await tester.tap(find.byTooltip('Add task').first);
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Buy flowers');
     await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -74,7 +79,7 @@ void main() {
     await tester.tap(find.text('Notes'));
     await tester.pumpAndSettle();
     expect(find.text('Your notes live here'), findsOneWidget);
-    await tester.tap(find.byTooltip('New note'));
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Standup');
     await tester.pump(const Duration(milliseconds: 600));

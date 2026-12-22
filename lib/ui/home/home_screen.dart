@@ -9,6 +9,7 @@ import '../settings/settings_screen.dart';
 import '../task/task_detail_screen.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../store_scope.dart';
+import 'all_screens.dart';
 import '../widgets/check_circle.dart';
 import '../widgets/search_button.dart';
 import '../widgets/task_tile.dart';
@@ -338,7 +339,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       );
-                      return SegmentedButton<String>(
+                      final switcher = SegmentedButton<String>(
                         showSelectedIcon: false,
                         style: SegmentedButton.styleFrom(
                           selectedBackgroundColor: todayModeColor(mode),
@@ -367,6 +368,33 @@ class _HomeScreenState extends State<HomeScreen> {
                         selected: {mode},
                         onSelectionChanged: (v) =>
                             store.setPref('today_mode', v.first),
+                      );
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          switcher,
+                          // Changes with the view, like "All habits".
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              key: const ValueKey('all-for-view'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: todayModeColor(mode),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () =>
+                                  Navigator.of(context).push(allRoute(mode)),
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 200),
+                                child: Text(switch (mode) {
+                                  'projects' => 'All projects',
+                                  'appointments' => 'All appointments',
+                                  _ => 'All tasks',
+                                }, key: ValueKey(mode)),
+                              ),
+                            ),
+                          ),
+                        ],
                       );
                     },
                   ),

@@ -1,6 +1,42 @@
 {
  "cases": [
   {
+   "id": "b72-a1",
+   "build": 72,
+   "area": "Today",
+   "title": "“All …” link follows the view",
+   "steps": [
+    "On Today, look under Tasks · Projects · Appointments",
+    "Switch views and watch the link (All tasks / All projects / All appointments)",
+    "Tap it in each view"
+   ],
+   "expect": "All tasks: every open task by list, Done at the end. All projects: every project under its goal or hobby, archived ones too. All appointments: coming up, then past ones by month."
+  },
+  {
+   "id": "b72-p1",
+   "build": 72,
+   "area": "Today",
+   "title": "+ adds what you're looking at",
+   "steps": [
+    "Tasks view: tap +",
+    "Projects view: tap +",
+    "Appointments view: tap +",
+    "Calendar: pick a day, tap +"
+   ],
+   "expect": "Tasks → new task. Projects → Project / Hobby / Goal bubbles. Appointments → New appointment. Calendar → Task or Appointment on that day (the appointment starts on that day)."
+  },
+  {
+   "id": "b72-p2",
+   "build": 72,
+   "area": "Today",
+   "title": "Hold + to add anything",
+   "steps": [
+    "On any tab, press and hold +",
+    "Try each bubble"
+   ],
+   "expect": "Bubbles pop in: Task, Appointment, Project, Note, Habit, Shopping, Test Run idea; each opens the right place."
+  },
+  {
    "id": "b67-m1",
    "build": 67,
    "area": "Appointments",

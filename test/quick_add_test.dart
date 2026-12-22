@@ -23,7 +23,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Add task').first);
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Stretch every weekday 9am');
     await tester.pumpAndSettle();
@@ -46,7 +46,7 @@ void main() {
     expect(store.index.task(t.id)!.due, DateTime(2026, 12, 21));
 
     // ✕ keeps the words as typed.
-    await tester.tap(find.byTooltip('Add task').first);
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Read Monday Night Fiction');
     await tester.pumpAndSettle();

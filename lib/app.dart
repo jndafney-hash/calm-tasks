@@ -12,7 +12,6 @@ import 'platform/home_widget_bridge.dart';
 import 'ui/calendar/calendar_screen.dart';
 import 'ui/home/home_screen.dart';
 import 'ui/notes/notes_screen.dart';
-import 'ui/habits/edit_habit_screen.dart';
 import 'ui/habits/habits_screen.dart';
 import 'ui/habits/log_sheet.dart';
 import 'ui/plants/plants_screen.dart';
@@ -21,6 +20,7 @@ import 'ui/task/task_detail_screen.dart';
 import 'ui/theme.dart';
 import 'ui/update_scope.dart';
 import 'ui/widgets/quick_add_sheet.dart';
+import 'ui/widgets/add_menu.dart';
 import 'ui/widgets/bouncy.dart';
 import 'ui/focus/focus_controller.dart';
 import 'ui/focus/focus_screen.dart';
@@ -236,22 +236,25 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           width: 64,
           height: 64,
           child: Bouncy(
-            child: FloatingActionButton(
-              tooltip: switch (_tab) {
-                2 => 'New note',
-                3 => 'New habit',
-                _ => 'Add task',
-              },
-              elevation: 6,
-              onPressed: () => switch (_tab) {
-                2 => newNote(context),
-                3 => Navigator.of(context).push(EditHabitScreen.route()),
-                _ => showQuickAdd(
+            child: Semantics(
+              label: 'Add (hold for more)',
+              child: GestureDetector(
+                // Hold: add anything, from anywhere.
+                onLongPress: () => showAddAnything(
                   context,
                   day: _tab == 1 ? _calendarDay.value : null,
                 ),
-              },
-              child: const Icon(Icons.add_rounded, size: 30),
+                child: FloatingActionButton(
+                  elevation: 6,
+                  // Tap: add what you're looking at.
+                  onPressed: () => addForView(
+                    context,
+                    _tab,
+                    day: _tab == 1 ? _calendarDay.value : null,
+                  ),
+                  child: const Icon(Icons.add_rounded, size: 30),
+                ),
+              ),
             ),
           ),
         ),

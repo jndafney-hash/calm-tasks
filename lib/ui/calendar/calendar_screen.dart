@@ -90,12 +90,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   onChanged: (v) => setState(() => _view = v),
                 ),
                 const Spacer(),
-                AnimatedOpacity(
-                  opacity: showingToday ? 0 : 1,
-                  duration: const Duration(milliseconds: 200),
-                  child: TextButton(
-                    onPressed: showingToday ? null : () => _select(today),
-                    child: const Text('Today'),
+                // Narrow phones: give the Today button what's left.
+                Flexible(
+                  child: AnimatedOpacity(
+                    opacity: showingToday ? 0 : 1,
+                    duration: const Duration(milliseconds: 200),
+                    child: TextButton(
+                      onPressed: showingToday ? null : () => _select(today),
+                      child: const Text('Today', maxLines: 1),
+                    ),
                   ),
                 ),
                 IconButton(
@@ -108,9 +111,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   onPressed: () => _step(1),
                   icon: const Icon(Icons.chevron_right_rounded),
                 ),
-                const SizedBox(width: 4),
                 const SearchButton(),
-                const SizedBox(width: 8),
+                const SizedBox(width: 4),
               ],
             ),
           ),

@@ -426,19 +426,22 @@ class _AppointmentCard extends StatelessWidget {
 const appointmentReminderChoices = <int>[0, 15, 60, 120, 1440, 2880];
 
 /// New appointment: what, when, where, a note, a reminder.
-Future<void> showAppointmentSheet(BuildContext context) =>
+Future<void> showAppointmentSheet(BuildContext context, {DateTime? day}) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => Theme(
         data: appointmentShade(Theme.of(context)),
-        child: const _AppointmentSheet(),
+        child: _AppointmentSheet(day: day),
       ),
     );
 
 class _AppointmentSheet extends StatefulWidget {
-  const _AppointmentSheet();
+  const _AppointmentSheet({this.day});
+
+  /// Starting day (from the Calendar); else tomorrow.
+  final DateTime? day;
 
   @override
   State<_AppointmentSheet> createState() => _AppointmentSheetState();
@@ -486,7 +489,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
     // (keyboard, a dialog closing), which used to undo a picked date.
     if (_day != null) return;
     final now = StoreScope.read(context).now;
-    _day = DateTime(now.year, now.month, now.day + 1);
+    _day = widget.day ?? DateTime(now.year, now.month, now.day + 1);
   }
 
   @override

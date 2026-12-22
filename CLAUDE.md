@@ -491,3 +491,8 @@ the user).
   `core/places.dart` parses them and builds Google Maps links (search,
   directions); `platform/place_search.dart` (`placeSearch`, tests swap it).
   Card: address opens Google Maps, "Directions" link opens directions.
+- The big + (`ui/widgets/add_menu.dart`): tap = `addForView` (Today follows
+  `today_mode`: task / Project·Hobby·Goal bubbles / appointment; Calendar:
+  Task or Appointment on the picked day; Notes: note; Habits: habit).
+  Hold = `showAddAnything` bubbles. Under the view switch, "All tasks /
+  projects / appointments" (`ui/home/all_screens.dart`, `allRoute(mode)`).
