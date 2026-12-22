@@ -463,3 +463,11 @@ the user).
   `"idea": "<ref>"`: the idea then moves to "Now test cases". Ticked
   steps are `CaseResult.ticked` (json `s`). Own cases with 2+ lines of
   steps also show as a checklist.
+- **Date/time picking** (`ui/widgets/when_picker.dart`, `WhenPicker`): day
+  pills (Today, Tomorrow, Next week = next Monday, Next month, optional
+  Anytime), a "Type a date" field (`parseTypedDate` in smart_add.dart), an
+  inline `CalendarDatePicker`, time pills Morning/Afternoon/Night (prefs
+  `time_morning|afternoon|night`, minutes; Settings › Time shortcuts),
+  Other time, No time. Used by the appointment sheet and `pickDue`.
+  The appointment sheet's day is set once (didChangeDependencies used to
+  reset it on every redraw: the "date doesn't take effect" bug).

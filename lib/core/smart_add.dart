@@ -276,3 +276,40 @@ DateTime? _upcoming(DateTime today, int month, int day) {
   if (d.isBefore(today)) d = DateTime(today.year + 1, month, day);
   return d;
 }
+
+/// A date typed into a date field: "12/28", "12/28/27", "2027-01-05",
+/// "Dec 28", "28 dec", "fri", "tomorrow", "in 3 days". A date with no
+/// year that has passed means next year. Null if it isn't one.
+DateTime? parseTypedDate(String text, DateTime now) {
+  final s = text.trim().toLowerCase();
+  if (s.isEmpty) return null;
+  final today = dayOf(now);
+  DateTime? valid(int y, int m, int d) {
+    if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+    final out = DateTime(y, m, d);
+    return out.month == m ? out : null;
+  }
+
+  final iso = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$').firstMatch(s);
+  if (iso != null) {
+    return valid(int.parse(iso[1]!), int.parse(iso[2]!), int.parse(iso[3]!));
+  }
+  final us = RegExp(r'^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?$')
+      .firstMatch(s);
+  if (us != null) {
+    final m = int.parse(us[1]!), d = int.parse(us[2]!);
+    if (us[3] != null) {
+      var y = int.parse(us[3]!);
+      if (y < 100) y += 2000;
+      return valid(y, m, d);
+    }
+    final d0 = valid(today.year, m, d);
+    if (d0 == null) return null;
+    return d0.isBefore(today) ? valid(today.year + 1, m, d) : d0;
+  }
+  final p = smartParse(s, now);
+  if (p.due == null) return null;
+  // Everything typed should be the date (not "dec 28 buy milk").
+  final rest = p.title.replaceAll(RegExp(r'[\s,]+|\bon\b'), '');
+  return rest.isEmpty ? p.due : null;
+}

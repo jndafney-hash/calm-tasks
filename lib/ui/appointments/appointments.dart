@@ -10,6 +10,7 @@ import '../store_scope.dart';
 import '../tags/tag_text.dart';
 import '../task/task_detail_screen.dart';
 import '../widgets/big_add_button.dart';
+import '../widgets/when_picker.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/check_circle.dart';
 
@@ -442,7 +443,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
   final _link = TextEditingController();
   bool _remote = false;
   final _note = TagTextController();
-  late DateTime _day;
+  DateTime? _day;
   TimeOfDay? _time = const TimeOfDay(hour: 9, minute: 0);
   final Set<int> _reminders = {60};
   bool _saving = false;
@@ -450,6 +451,9 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Only the first time: this runs again whenever the sheet redraws
+    // (keyboard, a dialog closing), which used to undo a picked date.
+    if (_day != null) return;
     final now = StoreScope.read(context).now;
     _day = DateTime(now.year, now.month, now.day + 1);
   }
@@ -472,7 +476,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
     final t = await store.addTask(
       title: _title.text,
       listId: list,
-      due: _day,
+      due: _day!,
       dueMinutes: _time == null ? null : _time!.hour * 60 + _time!.minute,
       note: _note.text.trim(),
       reminder: normalizeReminders(_reminders).firstOrNull,
@@ -494,8 +498,6 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final use24h = MediaQuery.of(context).alwaysUse24HourFormat;
-    final now = StoreScope.of(context).now;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -526,49 +528,16 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
             ),
             TagSuggestions(controller: _title),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ActionChip(
-                  avatar: const Icon(Icons.calendar_today_rounded, size: 18),
-                  label: Text(
-                    '${relativeDay(_day, now)} · ${monthShort(_day)} ${_day.day}',
-                  ),
-                  onPressed: () async {
-                    final d = await showDatePicker(
-                      context: context,
-                      initialDate: _day,
-                      firstDate: DateTime(now.year - 1),
-                      lastDate: DateTime(now.year + 5),
-                    );
-                    if (d != null) setState(() => _day = d);
-                  },
-                ),
-                ActionChip(
-                  avatar: const Icon(Icons.schedule_rounded, size: 18),
-                  label: Text(
-                    _time == null
-                        ? 'All day'
-                        : formatMinutes(
-                            _time!.hour * 60 + _time!.minute,
-                            use24h: use24h,
-                          ),
-                  ),
-                  onPressed: () async {
-                    final t = await showTimePicker(
-                      context: context,
-                      initialTime: _time ?? const TimeOfDay(hour: 9, minute: 0),
-                    );
-                    if (t != null) setState(() => _time = t);
-                  },
-                ),
-                if (_time != null)
-                  ActionChip(
-                    label: const Text('All day'),
-                    onPressed: () => setState(() => _time = null),
-                  ),
-              ],
+            WhenPicker(
+              day: _day,
+              minutes: _time == null ? null : _time!.hour * 60 + _time!.minute,
+              noTimeLabel: 'All day',
+              onDay: (d) => setState(() => _day = d ?? _day),
+              onMinutes: (m) => setState(
+                () => _time = m == null
+                    ? null
+                    : TimeOfDay(hour: m ~/ 60, minute: m % 60),
+              ),
             ),
             const SizedBox(height: 12),
             SegmentedButton<bool>(

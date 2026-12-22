@@ -4,6 +4,7 @@ import '../../core/update_info.dart';
 import '../../platform/app_updater.dart';
 import '../../platform/notifications.dart';
 import '../store_scope.dart';
+import '../widgets/when_picker.dart';
 import '../update_scope.dart';
 import 'appearance_screen.dart';
 import 'backup_card.dart';
@@ -118,6 +119,8 @@ class SettingsScreen extends StatelessWidget {
           const _TestRunCard(),
           const SizedBox(height: 14),
           const _RemindersCard(),
+          const SizedBox(height: 14),
+          const TimeShortcutsCard(),
           const SizedBox(height: 14),
           const WeatherCard(),
           const SizedBox(height: 14),

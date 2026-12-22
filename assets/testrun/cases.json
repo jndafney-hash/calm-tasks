@@ -1,6 +1,57 @@
 {
  "cases": [
   {
+   "id": "b63-d1",
+   "build": 63,
+   "area": "Appointments",
+   "title": "Picked date sticks",
+   "steps": [
+    "Today › Appointments › New appointment",
+    "Tap Next week",
+    "Type a name",
+    "Tap a different day in the calendar",
+    "Add appointment"
+   ],
+   "expect": "It's saved on the day you tapped last (it used to jump back to tomorrow)."
+  },
+  {
+   "id": "b63-d2",
+   "build": 63,
+   "area": "Appointments",
+   "title": "Type a date",
+   "steps": [
+    "New appointment",
+    "In Type a date, try 1/5, then Dec 30, then fri",
+    "Add appointment"
+   ],
+   "expect": "The calendar and heading follow what you type; a date that already passed this year means next year; nonsense shows a hint in red."
+  },
+  {
+   "id": "b63-d3",
+   "build": 63,
+   "area": "Dates",
+   "title": "Day and time pills",
+   "steps": [
+    "Open a task › its date",
+    "Try Today, Tomorrow, Next week, Next month, Anytime",
+    "Tap Morning, Afternoon, Night, Other time, No time",
+    "Done"
+   ],
+   "expect": "Same picker as appointments; Next week = next Monday, Next month = same day next month; the time pills show their times."
+  },
+  {
+   "id": "b63-d4",
+   "build": 63,
+   "area": "Settings",
+   "title": "Change what Morning means",
+   "steps": [
+    "Settings › Time shortcuts",
+    "Tap Morning, set 7:30 AM",
+    "New appointment › Morning"
+   ],
+   "expect": "The pill says Morning · 7:30 AM and the appointment is at 7:30."
+  },
+  {
    "id": "b63-c1",
    "build": 63,
    "area": "Today",
