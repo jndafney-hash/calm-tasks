@@ -16,6 +16,7 @@ import '../widgets/update_card.dart';
 import '../lists/list_detail_screen.dart';
 import '../lists/lists_screen.dart';
 import '../lists/edit_list_sheet.dart';
+import '../projects/project_logo.dart';
 import '../projects/project_screen.dart';
 import '../widgets/bouncy.dart';
 import '../tools/tools_bar.dart';
@@ -839,16 +840,22 @@ class _ProjectCard extends StatelessWidget {
                       color: color,
                       size: 44,
                       stroke: 4,
-                      child: Icon(
-                        l == null
-                            ? Icons.inbox_rounded
-                            : l.isProject
-                            ? Icons.work_outline_rounded
-                            : l.isFolder
-                            ? Icons.folder_rounded
-                            : Icons.checklist_rounded,
-                        size: 20,
-                        color: color,
+                      child: ProjectLogo(
+                        path: l == null
+                            ? null
+                            : logoPathOf(StoreScope.of(context), l.id),
+                        size: 28,
+                        fallback: Icon(
+                          l == null
+                              ? Icons.inbox_rounded
+                              : l.isProject
+                              ? Icons.work_outline_rounded
+                              : l.isFolder
+                              ? Icons.folder_rounded
+                              : Icons.checklist_rounded,
+                          size: 20,
+                          color: color,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 14),

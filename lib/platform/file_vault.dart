@@ -22,7 +22,18 @@ class FileVault {
   Future<Directory> filesRoot() async => (await _root()).parent;
 
   /// Every folder of user files below [filesRoot] (for backups).
-  static const userFolders = ['attachments', ...noteFolders];
+  static const userFolders = ['attachments', 'logos', ...noteFolders];
+
+  /// Lets the user choose one picture for a project's logo; its new path,
+  /// or null if they canceled.
+  Future<String?> pickLogo() async {
+    final l = await _pickInto(
+      'logos',
+      title: 'Choose a logo',
+      type: FileType.image,
+    );
+    return l.isEmpty ? null : l.first.path;
+  }
 
   Future<Directory> _root() async {
     String? dir;

@@ -1,6 +1,14 @@
 {
  "cases": [
   {
+   "id": "b55-l1",
+   "build": 55,
+   "area": "Projects",
+   "title": "App logos on projects",
+   "do": "Save the TrailerSaver and Calm Tasks logo pictures to your phone. Open each project › ⋯ › Add a logo › pick the picture.",
+   "expect": "The logo shows inside the progress ring on the project page and on its card on Today › Projects. ⋯ › Remove logo brings the icon back."
+  },
+  {
    "id": "b55-r1",
    "build": 55,
    "area": "Reminders",

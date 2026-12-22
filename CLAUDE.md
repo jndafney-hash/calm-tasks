@@ -420,3 +420,6 @@ the user).
   one alarm per reminder (pref keys "taskId:index"; index 0 keeps the old
   intent URI, snooze = index 99); WidgetDb only selects `more_reminders`
   if the column exists.
+- **Project logos** (`ui/projects/project_logo.dart`): ⋯ › Add a logo picks
+  a picture into `<files>/logos/` (backed up), pref `logo.<listId>`; shown
+  inside the progress ring on the project page and Today card.

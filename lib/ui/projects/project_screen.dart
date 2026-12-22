@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../platform/file_vault.dart';
+import 'project_logo.dart';
 import '../lists/edit_list_sheet.dart';
 import '../lists/lists_screen.dart';
 import '../store_scope.dart';
@@ -278,6 +279,12 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   switch (v) {
                     case 'edit':
                       await showEditList(context, list: project);
+                    case 'logo':
+                      await pickProjectLogo(store, project.id, vault: _vault);
+                      if (mounted) setState(() {});
+                    case 'nologo':
+                      await removeProjectLogo(store, project.id);
+                      if (mounted) setState(() {});
                     case 'area':
                       await moveToArea(context, project);
                     case 'archive':
@@ -292,6 +299,19 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     value: 'edit',
                     child: Text('Name and color'),
                   ),
+                  PopupMenuItem(
+                    value: 'logo',
+                    child: Text(
+                      logoPathOf(store, project.id) == null
+                          ? 'Add a logo'
+                          : 'Change logo',
+                    ),
+                  ),
+                  if (logoPathOf(store, project.id) != null)
+                    const PopupMenuItem(
+                      value: 'nologo',
+                      child: Text('Remove logo'),
+                    ),
                   const PopupMenuItem(
                     value: 'area',
                     child: Text('Move to another area'),
@@ -317,7 +337,12 @@ class _ProjectScreenState extends State<ProjectScreen> {
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Row(
                 children: [
-                  _ProgressRing(done: done, total: total, color: color),
+                  _ProgressRing(
+                    done: done,
+                    total: total,
+                    color: color,
+                    logo: logoPathOf(store, project.id),
+                  ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -618,9 +643,11 @@ class _ProgressRing extends StatelessWidget {
     required this.done,
     required this.total,
     required this.color,
+    this.logo,
   });
 
   static const size = 56.0;
+  final String? logo;
   final int done;
   final int total;
   final Color color;
@@ -647,10 +674,14 @@ class _ProgressRing extends StatelessWidget {
               constraints: BoxConstraints.tight(Size(size, size)),
             ),
           ),
-          Icon(
-            Icons.rocket_launch_outlined,
-            size: size * 0.4,
-            color: scheme.onSurfaceVariant,
+          ProjectLogo(
+            path: logo,
+            size: size * 0.62,
+            fallback: Icon(
+              Icons.rocket_launch_outlined,
+              size: size * 0.4,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
