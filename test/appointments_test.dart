@@ -40,7 +40,9 @@ void main() {
     );
   });
 
-  testWidgets('Where suggests addresses; card has Directions', (tester) async {
+  testWidgets('Where suggests addresses; the address on the card is the link', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -87,7 +89,11 @@ void main() {
     await tester.tap(find.text('Add appointment'));
     await tester.pumpAndSettle();
     expect(asked, hasLength(1));
-    expect(find.text('Directions'), findsOneWidget);
+    expect(find.text('Directions'), findsNothing);
+    expect(
+      find.text('Smile Dental, 12 Main Street, Portland, Oregon'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Appointments tab: add one with a place', (tester) async {

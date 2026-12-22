@@ -66,14 +66,13 @@
   },
   {
    "id": "b67-m2",
-   "build": 67,
+   "build": 74,
    "area": "Appointments",
-   "title": "Directions from the card",
+   "title": "Address on the card opens directions",
    "steps": [
-    "On an appointment card with a place, tap “Directions”",
-    "Tap the address itself"
+    "On an appointment card with a place, tap the underlined address"
    ],
-   "expect": "Directions opens Google Maps with directions there; the address opens it on the map."
+   "expect": "Google Maps opens with directions there. There's no separate Directions link anymore."
   },
   {
    "id": "b67-p1",

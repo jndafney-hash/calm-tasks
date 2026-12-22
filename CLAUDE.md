@@ -490,7 +490,8 @@ the user).
   typed text is sent). Google Places needs a paid key: not used.
   `core/places.dart` parses them and builds Google Maps links (search,
   directions); `platform/place_search.dart` (`placeSearch`, tests swap it).
-  Card: address opens Google Maps, "Directions" link opens directions.
+  Card: only the address text is a link, and it opens Google Maps
+  directions (no separate Directions link: user asked).
 - The big + (`ui/widgets/add_menu.dart`): tap = `addForView` (Today follows
   `today_mode`: task / Project·Hobby·Goal bubbles / appointment; Calendar:
   Task or Appointment on the picked day; Notes: note; Habits: habit).

@@ -332,8 +332,9 @@ class _AppointmentCard extends StatelessWidget {
                                 // Only the words are the link.
                                 Flexible(
                                   child: GestureDetector(
+                                    // The address is the link: directions.
                                     onTap: () =>
-                                        Links.open(mapsSearchUri(place)),
+                                        Links.open(directionsUri(place)),
                                     child: Text(
                                       place,
                                       maxLines: 2,
@@ -347,29 +348,6 @@ class _AppointmentCard extends StatelessWidget {
                                   ),
                                 ),
                               ],
-                            ),
-                          ),
-                        if (place != null && !past)
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton.icon(
-                              onPressed: () => Links.open(directionsUri(place)),
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                              ),
-                              icon: const Icon(
-                                Icons.directions_rounded,
-                                size: 18,
-                              ),
-                              label: const Text(
-                                'Directions',
-                                style: TextStyle(
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
                             ),
                           ),
                         if (note.isNotEmpty)
