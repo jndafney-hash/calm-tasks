@@ -13,6 +13,7 @@ object Widgets {
         val app = context.applicationContext
         TodayWidgetProvider.refreshAll(app)
         CalendarWidgetProvider.refreshAll(app)
+        WaterWidgetProvider.refreshAll(app)
         Reminders.schedule(app)
         scheduleMidnight(app)
     }

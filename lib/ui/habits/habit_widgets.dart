@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
+import '../../core/habit_log.dart';
 import '../../core/habits.dart';
 import '../store_scope.dart';
-import 'amount_dialog.dart';
+import 'log_sheet.dart';
+import 'water_card.dart';
 import 'habit_style.dart';
 
 /// A ring that fills with [value] (0..1).
@@ -85,8 +87,40 @@ class _RingPainter extends CustomPainter {
       o.value != value || o.color != color || o.track != track;
 }
 
+/// What a tap on a habit does everywhere: habits with fields open the log
+/// sheet; amount habits add one step (with Undo); others flip done.
+Future<void> habitTap(BuildContext context, Habit habit, DateTime day) async {
+  final store = StoreScope.read(context);
+  if (habit.hasMeasures) return showLogSheet(context, habit, day);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  await store.tapHabit(habit, day);
+  if (habit.isAmount && messenger != null) {
+    final total = store.habits.valueOn(habit.id, day);
+    final unit = habit.unit.isEmpty ? '' : ' ${habit.unit}';
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          content: Text(
+            '${habit.name}: ${formatAmount(total)} of '
+            '${formatAmount(habit.goal)}$unit',
+          ),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => store.undoLastAmount(habit, day),
+          ),
+        ),
+      );
+  }
+}
+
+/// Long-press on a habit: log with fields and a note.
+Future<void> habitLongPress(BuildContext context, Habit habit, DateTime day) =>
+    showLogSheet(context, habit, day);
+
 /// Round check-in button: icon in the habit's colour, a ring that fills,
-/// the name below. Tap = done / +1; long-press = enter an amount.
+/// the name below. Tap = done / +1 / log; long-press = log with a note.
 class HabitButton extends StatelessWidget {
   const HabitButton({
     super.key,
@@ -118,55 +152,82 @@ class HabitButton extends StatelessWidget {
               : done
               ? 'done'
               : 'not done'}',
-      child: SizedBox(
-        width: size + 20,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GestureDetector(
-              onTap: enabled ? () => store.tapHabit(habit, day) : null,
-              onLongPress: enabled && habit.isAmount
-                  ? () => showAmountDialog(context, habit, day)
-                  : null,
-              child: ProgressRing(
-                value: fraction,
-                color: color,
-                size: size,
-                stroke: 4,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  width: size - 14,
-                  height: size - 14,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: done ? color : color.withValues(alpha: 0.14),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? () => habitTap(context, habit, day) : null,
+        onLongPress: enabled ? () => habitLongPress(context, habit, day) : null,
+        child: SizedBox(
+          width: size + 20,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ProgressRing(
+                    value: fraction,
+                    color: color,
+                    size: size,
+                    stroke: 4,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      width: size - 14,
+                      height: size - 14,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: done ? color : color.withValues(alpha: 0.14),
+                      ),
+                      child: Icon(
+                        done ? Icons.check_rounded : habitIcon(habit),
+                        color: done ? Colors.white : color,
+                        size: size * 0.4,
+                      ),
+                    ),
                   ),
-                  child: Icon(
-                    done ? Icons.check_rounded : habitIcon(habit),
-                    color: done ? Colors.white : color,
-                    size: size * 0.4,
-                  ),
+                  // Habits with fields open a log form: say so.
+                  if (habit.hasMeasures)
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: scheme.surface, width: 2),
+                        ),
+                        child: const Icon(
+                          Icons.add_rounded,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                habit.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
                 ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              habit.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurface,
-              ),
-            ),
-            if (habit.isAmount)
-              Text(
-                '${formatAmount(value)}/${formatAmount(habit.goal)}',
-                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-              ),
-          ],
+              if (habit.isAmount)
+                Text(
+                  '${formatAmount(value)}/${formatAmount(habit.goal)}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -176,10 +237,18 @@ class HabitButton extends StatelessWidget {
 /// A row of [HabitButton]s for [day] (Today, the calendar's Day view).
 /// Days after today can't be ticked.
 class HabitStrip extends StatelessWidget {
-  const HabitStrip({super.key, required this.day, this.onSeeAll});
+  const HabitStrip({
+    super.key,
+    required this.day,
+    this.onSeeAll,
+    this.waterCards = false,
+  });
 
   final DateTime day;
   final VoidCallback? onSeeAll;
+
+  /// Show glass habits (water) as big [WaterCard]s above the row.
+  final bool waterCards;
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +260,10 @@ class HabitStrip extends StatelessWidget {
     if (due.isEmpty) return const SizedBox.shrink();
     final done = due.where((h) => store.habits.doneOn(h, day)).length;
     final future = dayOf(day).isAfter(dayOf(store.now));
+    final glasses = waterCards && !future
+        ? due.where((h) => h.glass && h.isAmount).toList()
+        : const <Habit>[];
+    final row = due.where((h) => !glasses.contains(h)).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -215,19 +288,21 @@ class HabitStrip extends StatelessWidget {
             ],
           ),
         ),
-        SizedBox(
-          height: due.any((h) => h.isAmount) ? 112 : 98,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            itemCount: due.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 2),
-            itemBuilder: (_, i) => Opacity(
-              opacity: future ? 0.5 : 1,
-              child: HabitButton(habit: due[i], day: day, enabled: !future),
+        for (final g in glasses) WaterCard(habit: g, day: day),
+        if (row.isNotEmpty)
+          SizedBox(
+            height: row.any((h) => h.isAmount) ? 112 : 98,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.fromLTRB(14, glasses.isEmpty ? 0 : 10, 14, 0),
+              itemCount: row.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 2),
+              itemBuilder: (_, i) => Opacity(
+                opacity: future ? 0.5 : 1,
+                child: HabitButton(habit: row[i], day: day, enabled: !future),
+              ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -237,4 +312,20 @@ class HabitStrip extends StatelessWidget {
 int firstWeekdayOf(BuildContext context) {
   final idx = MaterialLocalizations.of(context).firstDayOfWeekIndex;
   return idx == 0 ? DateTime.sunday : idx;
+}
+
+/// One log in a line: "1.2 mi · 11:40 · 9:43 /mi", "+1 glass", "Atomic
+/// Habits · 30 min".
+String entrySummary(Habit h, HabitEntry e) {
+  final pace = Pace.of(h.measures);
+  final secs = pace?.secondsPer(e);
+  return [
+    if (h.isAmount && e.amount != 0)
+      '+${formatAmount(e.amount)} '
+              '${h.glass && h.unit.isEmpty ? 'glass' : unitFor(e.amount, h.unit)}'
+          .trim(),
+    for (final m in h.measures)
+      if (e.values[m.id] != null) formatMeasure(m, e.values[m.id]),
+    if (secs != null) pace!.format(secs),
+  ].join(' · ');
 }

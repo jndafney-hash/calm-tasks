@@ -170,7 +170,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 ),
             )
         if (h.amount) {
-            b.addAction(0, context.getString(R.string.habit_plus_one), habitButton(context, ACTION_HABIT_PLUS, h.id, day))
+            b.addAction(0, "+" + formatAmount(h.step) + if (h.unit.isEmpty()) "" else " " + h.unit, habitButton(context, ACTION_HABIT_PLUS, h.id, day))
         }
         b.addAction(0, context.getString(R.string.reminder_done), habitButton(context, ACTION_HABIT_DONE, h.id, day))
         try {

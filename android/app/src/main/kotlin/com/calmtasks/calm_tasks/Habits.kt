@@ -18,6 +18,11 @@ data class HabitRow(
     val createdKey: String,
     /** Day key → logged value. */
     val logs: Map<String, Double>,
+    val color: Int = 0xFF5B8DB8.toInt(),
+    /** How much one tap adds (amount habits). */
+    val step: Double = 1.0,
+    /** Shown as a glass (water). */
+    val glass: Boolean = false,
 ) {
     val goal: Double get() = if (amount) target else 1.0
 
@@ -74,17 +79,35 @@ object HabitDb {
     }
 
     /** Active habits with a reminder (or the one [onlyId]), with ~6 weeks of logs. */
-    fun withReminders(context: Context, onlyId: Long? = null): List<HabitRow> {
+    fun withReminders(context: Context, onlyId: Long? = null): List<HabitRow> =
+        query(
+            context,
+            if (onlyId != null) "id = $onlyId" else "reminder_minutes IS NOT NULL",
+        )
+
+    fun habit(context: Context, id: Long): HabitRow? = withReminders(context, id).firstOrNull()
+
+    /** The habit the water widget shows: the first glass habit. */
+    fun glassHabit(context: Context): HabitRow? =
+        query(context, "glass = 1 AND kind = 1", "sort_order, id", limit = 1).firstOrNull()
+
+    private fun query(
+        context: Context,
+        where: String,
+        order: String = "sort_order, id",
+        limit: Int? = null,
+    ): List<HabitRow> {
         val db = open(context, false) ?: return emptyList()
         val out = mutableListOf<HabitRow>()
         try {
             val since = Dates.key(Dates.addDays(Dates.today(), -42))
-            val where = if (onlyId != null) "id = $onlyId" else "reminder_minutes IS NOT NULL"
+            // step / glass / color arrive with schema v4; older files fail here.
             db.rawQuery(
                 """
                 SELECT id, name, kind, target, unit, repeat, weekdays, times,
-                  reminder_minutes, created_at
-                FROM habits WHERE archived = 0 AND $where
+                  reminder_minutes, created_at, color, step, glass
+                FROM habits WHERE archived = 0 AND $where ORDER BY $order
+                ${if (limit != null) "LIMIT $limit" else ""}
                 """.trimIndent(),
                 null,
             ).use { c ->
@@ -108,22 +131,93 @@ object HabitDb {
                         reminderMinutes = if (c.isNull(8)) null else c.getInt(8),
                         createdKey = Dates.key(Dates.midnight(created)),
                         logs = logs,
+                        color = c.getInt(10),
+                        step = if (c.isNull(11)) 1.0 else c.getDouble(11).takeIf { it > 0 } ?: 1.0,
+                        glass = c.getInt(12) == 1,
                     )
                 }
             }
         } catch (e: Exception) {
-            // Older database without habits: nothing to remind.
+            // Older database without habits: nothing to show.
         } finally {
             db.close()
         }
         return out
     }
 
-    fun habit(context: Context, id: Long): HabitRow? = withReminders(context, id).firstOrNull()
+    /** Adds [amount] to [dayKey]'s total, as a log entry (like the app's + Glass). */
+    fun addAmount(context: Context, habit: HabitRow, dayKey: String, amount: Double) {
+        val db = open(context, true) ?: return
+        try {
+            db.beginTransaction()
+            val now = System.currentTimeMillis()
+            try {
+                db.execSQL(
+                    "INSERT INTO habit_entries(habit_id, day, at, amount, data, note) VALUES(?, ?, ?, ?, '', '')",
+                    arrayOf<Any>(habit.id, dayKey, now, amount),
+                )
+            } catch (_: Exception) {
+                // No entries table yet: the total still counts.
+            }
+            setValue(db, habit.id, dayKey, habit.valueOn(dayKey) + amount)
+            db.setTransactionSuccessful()
+        } catch (e: Exception) {
+            // Leave it; the app shows the real state.
+        } finally {
+            try { db.endTransaction() } catch (_: Exception) {}
+            db.close()
+        }
+    }
 
-    /** Done: the goal for a yes/no habit, +1 (or the whole goal) for an amount. */
+    /** Takes off the newest added amount today (or one step). */
+    fun undoAmount(context: Context, habit: HabitRow, dayKey: String) {
+        val db = open(context, true) ?: return
+        try {
+            db.beginTransaction()
+            var minus = habit.step
+            try {
+                db.rawQuery(
+                    "SELECT id, amount FROM habit_entries WHERE habit_id = ? AND day = ? AND amount > 0 ORDER BY at DESC, id DESC LIMIT 1",
+                    arrayOf(habit.id.toString(), dayKey),
+                ).use { c ->
+                    if (c.moveToFirst()) {
+                        minus = c.getDouble(1)
+                        db.execSQL("DELETE FROM habit_entries WHERE id = ?", arrayOf<Any>(c.getLong(0)))
+                    }
+                }
+            } catch (_: Exception) {
+            }
+            setValue(db, habit.id, dayKey, maxOf(0.0, habit.valueOn(dayKey) - minus))
+            db.setTransactionSuccessful()
+        } catch (e: Exception) {
+        } finally {
+            try { db.endTransaction() } catch (_: Exception) {}
+            db.close()
+        }
+    }
+
+    private fun setValue(db: SQLiteDatabase, habitId: Long, dayKey: String, value: Double) {
+        if (value <= 0) {
+            db.execSQL(
+                "DELETE FROM habit_logs WHERE habit_id = ? AND day = ?",
+                arrayOf<Any>(habitId, dayKey),
+            )
+        } else {
+            db.execSQL(
+                "INSERT OR REPLACE INTO habit_logs(habit_id, day, value) VALUES(?, ?, ?)",
+                arrayOf<Any>(habitId, dayKey, value),
+            )
+        }
+    }
+
+    /** Done: the goal (the rest of it, for an amount); plusOne adds one step. */
     fun log(context: Context, habit: HabitRow, dayKey: String, plusOne: Boolean) {
-        val value = if (plusOne) habit.valueOn(dayKey) + 1 else habit.goal
+        if (habit.amount) {
+            val add = if (plusOne) habit.step else habit.goal - habit.valueOn(dayKey)
+            if (add > 0) addAmount(context, habit, dayKey, add)
+            return
+        }
+        val value = habit.goal
         val db = open(context, true) ?: return
         try {
             db.execSQL(

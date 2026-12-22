@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models.dart';
 import '../../core/palette.dart';
 import '../store_scope.dart';
+import '../widgets/color_picker.dart';
 import '../widgets/check_circle.dart';
 
 /// Create or edit a list, folder or project: type, name, colour, and
@@ -142,47 +143,9 @@ class _EditListState extends State<_EditList> {
             const SizedBox(height: 18),
             Text('Colour', style: text.titleSmall),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (final c in listColors)
-                  Semantics(
-                    selected: c == _color,
-                    label: 'Colour',
-                    child: InkResponse(
-                      onTap: () => setState(() => _color = c),
-                      radius: 24,
-                      child: SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Center(
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            width: c == _color ? 32 : 26,
-                            height: c == _color ? 32 : 26,
-                            decoration: BoxDecoration(
-                              color: Color(c),
-                              shape: BoxShape.circle,
-                              border: c == _color
-                                  ? Border.all(color: scheme.surface, width: 3)
-                                  : null,
-                              boxShadow: c == _color
-                                  ? [
-                                      BoxShadow(
-                                        color: Color(c),
-                                        spreadRadius: 2,
-                                        blurRadius: 0,
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+            ColorPicker(
+              color: _color,
+              onChanged: (c) => setState(() => _color = c),
             ),
             const SizedBox(height: 18),
             Text('Inside', style: text.titleSmall),

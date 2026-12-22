@@ -36,5 +36,12 @@
     <string name="reminder_done">Done</string>
     <string name="reminder_snooze">Snooze %d min</string>
     <string name="habit_reminder_text">Time for this habit</string>
-    <string name="habit_plus_one">+1</string>
+    <string name="water_title">Water</string>
+    <string name="water_description">A glass that fills up. Tap + to add a glass without opening the app.</string>
+    <string name="water_glass">Water glass</string>
+    <string name="water_undo">Take one off</string>
+    <string name="water_setup">Make a habit with \"Show as a glass\" on</string>
+    <string name="water_setup_count">Tap to set up</string>
+    <string name="water_done">Goal reached</string>
+    <string name="water_left">%s to go</string>
 </resources>

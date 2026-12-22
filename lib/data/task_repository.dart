@@ -1,3 +1,4 @@
+import '../core/habit_log.dart';
 import '../core/habits.dart';
 import '../core/models.dart';
 import '../core/task_fields.dart';
@@ -38,6 +39,18 @@ abstract interface class TaskRepository {
 
   /// Saves a day's value; 0 or less removes it.
   Future<void> setHabitLog(HabitLog log);
+
+  Future<List<HabitCategory>> loadCategories();
+  Future<HabitCategory> insertCategory(HabitCategory category);
+  Future<void> updateCategory(HabitCategory category);
+
+  /// Deletes the category; its habits keep going without one.
+  Future<void> deleteCategory(int id);
+
+  Future<List<HabitEntry>> loadEntries();
+  Future<HabitEntry> insertEntry(HabitEntry entry);
+  Future<void> updateEntry(HabitEntry entry);
+  Future<void> deleteEntry(int id);
 }
 
 /// In-memory repository, for tests.
@@ -55,6 +68,51 @@ class MemoryTaskRepository implements TaskRepository {
   final fields = <int, TaskField>{};
   final habits = <int, Habit>{};
   final habitLogs = <String, HabitLog>{};
+  var _nextCategory = 1;
+  var _nextEntry = 1;
+  late final categories = <int, HabitCategory>{
+    for (final c in defaultCategories())
+      _nextCategory: c.copyWith(id: _nextCategory++),
+  };
+  final entries = <int, HabitEntry>{};
+
+  @override
+  Future<List<HabitCategory>> loadCategories() async =>
+      categories.values.toList();
+
+  @override
+  Future<HabitCategory> insertCategory(HabitCategory c) async {
+    final saved = c.id == 0 ? c.copyWith(id: _nextCategory++) : c;
+    categories[saved.id] = saved;
+    return saved;
+  }
+
+  @override
+  Future<void> updateCategory(HabitCategory c) async => categories[c.id] = c;
+
+  @override
+  Future<void> deleteCategory(int id) async {
+    categories.remove(id);
+    for (final h in habits.values.toList()) {
+      if (h.categoryId == id) habits[h.id] = h.copyWith(categoryId: null);
+    }
+  }
+
+  @override
+  Future<List<HabitEntry>> loadEntries() async => entries.values.toList();
+
+  @override
+  Future<HabitEntry> insertEntry(HabitEntry e) async {
+    final saved = e.id == 0 ? e.copyWith(id: _nextEntry++) : e;
+    entries[saved.id] = saved;
+    return saved;
+  }
+
+  @override
+  Future<void> updateEntry(HabitEntry e) async => entries[e.id] = e;
+
+  @override
+  Future<void> deleteEntry(int id) async => entries.remove(id);
 
   @override
   Future<List<TaskField>> loadFields() async => fields.values.toList();
@@ -96,6 +154,7 @@ class MemoryTaskRepository implements TaskRepository {
   Future<void> deleteHabit(int id) async {
     habits.remove(id);
     habitLogs.removeWhere((_, l) => l.habitId == id);
+    entries.removeWhere((_, e) => e.habitId == id);
   }
 
   @override

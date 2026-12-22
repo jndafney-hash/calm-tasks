@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
+import '../../core/habit_log.dart';
 import '../../core/habits.dart';
 import '../store_scope.dart';
 import '../widgets/search_button.dart';
-import 'amount_dialog.dart';
+import 'categories_screen.dart';
 import 'edit_habit_screen.dart';
 import 'habit_detail_screen.dart';
 import 'habit_style.dart';
@@ -74,6 +75,18 @@ class HabitsScreen extends StatelessWidget {
                     ),
                   const SizedBox(width: 8),
                   const SearchButton(),
+                  PopupMenuButton<String>(
+                    tooltip: 'More',
+                    icon: const Icon(Icons.more_vert_rounded),
+                    onSelected: (_) =>
+                        Navigator.of(context).push(CategoriesScreen.route()),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: 'categories',
+                        child: Text('Categories'),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -82,18 +95,84 @@ class HabitsScreen extends StatelessWidget {
         if (habits.isEmpty)
           const SliverFillRemaining(hasScrollBody: false, child: _Empty())
         else ...[
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList.separated(
-              itemCount: habits.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (_, i) =>
-                  _HabitCard(habit: habits[i], days: days, today: today),
+          for (final (cat, group) in _groups(store.categories, habits))
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              sliver: SliverList.list(
+                children: [
+                  _GroupHeader(category: cat, count: group.length),
+                  for (final h in group) ...[
+                    _HabitCard(habit: h, days: days, today: today),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+              ),
             ),
-          ),
         ],
         const SliverToBoxAdapter(child: SizedBox(height: 120)),
       ],
+    );
+  }
+}
+
+/// Habits by category (in category order), then those with none.
+List<(HabitCategory?, List<Habit>)> _groups(
+  List<HabitCategory> cats,
+  List<Habit> habits,
+) {
+  final ids = cats.map((c) => c.id).toSet();
+  return [
+    for (final c in cats)
+      if (habits.any((h) => h.categoryId == c.id))
+        (c, habits.where((h) => h.categoryId == c.id).toList()),
+    if (habits.any((h) => !ids.contains(h.categoryId)))
+      (null, habits.where((h) => !ids.contains(h.categoryId)).toList()),
+  ];
+}
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.category, required this.count});
+
+  final HabitCategory? category;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final c = category;
+    final color = c == null ? scheme.outline : Color(c.color);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 12, 0, 6),
+      child: Row(
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            (c?.name ?? 'Other').toUpperCase(),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text('$count', style: TextStyle(fontSize: 13, color: scheme.outline)),
+          const Spacer(),
+          IconButton(
+            tooltip: c == null ? 'New habit' : 'New ${c.name} habit',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.add_rounded, color: color),
+            onPressed: () =>
+                Navigator.of(context)
+                    .push(EditHabitScreen.route(categoryId: c?.id)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -117,6 +196,7 @@ class _HabitCard extends StatelessWidget {
     final fw = firstWeekdayOf(context);
     final streak = store.habits.streak(habit, today, firstWeekday: fw);
     final value = store.habits.valueOn(habit.id, today);
+    final last = habit.hasMeasures ? store.entriesFor(habit.id) : const [];
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -158,6 +238,9 @@ class _HabitCard extends StatelessWidget {
                             if (habit.isAmount)
                               '${formatAmount(value)}/${formatAmount(habit.goal)} ${habit.unit}'
                                   .trim()
+                            else if (last.isNotEmpty &&
+                                entrySummary(habit, last.first).isNotEmpty)
+                              'Last: ${entrySummary(habit, last.first)}'
                             else
                               repeatLabel(habit),
                             if (streak > 0)
@@ -240,10 +323,10 @@ class _DayDot extends StatelessWidget {
           height: 36,
           child: Center(
             child: GestureDetector(
-              onTap: before ? null : () => store.tapHabit(habit, day),
-              onLongPress: before || !habit.isAmount
+              onTap: before ? null : () => habitTap(context, habit, day),
+              onLongPress: before
                   ? null
-                  : () => showAmountDialog(context, habit, day),
+                  : () => habitLongPress(context, habit, day),
               child: Semantics(
                 button: true,
                 label:

@@ -4,13 +4,13 @@ import '../../core/calendar.dart';
 import '../../core/dates.dart';
 import '../../core/habits.dart';
 import '../store_scope.dart';
-import 'amount_dialog.dart';
 import 'edit_habit_screen.dart';
+import 'habit_progress.dart';
 import 'habit_style.dart';
 import 'habit_widgets.dart';
 
 /// One habit: streak, this month at a glance (tap a day to fix it), edit,
-/// delete. Fuller stats come later.
+/// delete; progress charts and the log for habits with fields or amounts.
 class HabitDetailScreen extends StatefulWidget {
   const HabitDetailScreen({super.key, required this.habitId});
 
@@ -171,6 +171,10 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
               ),
             ],
           ),
+          if (h.hasMeasures || h.isAmount) ...[
+            const SizedBox(height: 16),
+            HabitProgress(habit: h),
+          ],
           const SizedBox(height: 16),
           Card(
             margin: EdgeInsets.zero,
@@ -244,11 +248,14 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
             child: Text(
-              'Tap a day to mark it${h.isAmount ? ', long-press to type an amount' : ''}. '
+              '${h.hasMeasures ? 'Tap a day to log it' : 'Tap a day to mark it'}, '
+              'long-press to add a note${h.isAmount ? ' or type a total' : ''}. '
               'Faded days weren’t due.',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
+          const SizedBox(height: 16),
+          HabitLogList(habit: h),
         ],
       ),
     );
@@ -320,10 +327,10 @@ class _HistoryDay extends StatelessWidget {
       height: 44,
       child: Center(
         child: GestureDetector(
-          onTap: future || before ? null : () => store.tapHabit(habit, day),
-          onLongPress: future || before || !habit.isAmount
+          onTap: future || before ? null : () => habitTap(context, habit, day),
+          onLongPress: future || before
               ? null
-              : () => showAmountDialog(context, habit, day),
+              : () => habitLongPress(context, habit, day),
           child: Container(
             width: 36,
             height: 36,

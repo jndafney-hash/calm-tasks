@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/dates.dart';
+import '../core/habit_log.dart';
 import '../core/habits.dart';
 import '../core/models.dart';
 import '../core/palette.dart';
@@ -33,7 +34,27 @@ class TaskStore extends ChangeNotifier {
   HabitIndex _habits = HabitIndex(const [], const []);
   List<HabitLog> _habitLogs = const [];
 
+  List<HabitCategory> _categories = const [];
+  List<HabitEntry> _entries = const [];
+
   HabitIndex get habits => _habits;
+
+  /// Habit categories, in order.
+  List<HabitCategory> get categories => [..._categories]
+    ..sort(
+      (a, b) => a.sortOrder != b.sortOrder
+          ? a.sortOrder.compareTo(b.sortOrder)
+          : a.id.compareTo(b.id),
+    );
+
+  HabitCategory? category(int? id) {
+    if (id == null) return null;
+    for (final c in _categories) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -48,6 +69,8 @@ class TaskStore extends ChangeNotifier {
     _fields = await _repo.loadFields();
     _habitLogs = await _repo.loadHabitLogs();
     _habits = HabitIndex(await _repo.loadHabits(), _habitLogs);
+    _categories = await _repo.loadCategories();
+    _entries = await _repo.loadEntries();
     _loaded = true;
     notifyListeners();
   }
@@ -332,6 +355,7 @@ class TaskStore extends ChangeNotifier {
 
   Future<void> deleteHabit(int id) async {
     await _repo.deleteHabit(id);
+    _entries = _entries.where((e) => e.habitId != id).toList();
     _habitLogs = _habitLogs.where((l) => l.habitId != id).toList();
     _rebuildHabits(_habits.habits.where((h) => h.id != id).toList());
     await _saved();
@@ -351,12 +375,138 @@ class TaskStore extends ChangeNotifier {
     await _saved();
   }
 
-  /// One tap: a check habit flips; an amount habit goes up by one, and back
-  /// to zero once it has reached its goal.
+  /// One tap: a check habit flips; an amount habit logs one [Habit.step]
+  /// (a glass). Habits with fields open the log sheet instead (UI).
   Future<void> tapHabit(Habit h, DateTime day) {
+    if (h.isAmount) return addEntry(h, day, amount: h.step);
     final v = _habits.valueOn(h.id, day);
-    if (!h.isAmount) return setHabitValue(h.id, day, v >= 1 ? 0 : 1);
-    return setHabitValue(h.id, day, v >= h.goal ? 0 : v + 1);
+    return setHabitValue(h.id, day, v >= 1 ? 0 : 1);
+  }
+
+  // -------------------------------------------------------------- entries
+
+  /// [habitId]'s entries, newest first; only [day]'s if given.
+  List<HabitEntry> entriesFor(int habitId, {DateTime? day}) {
+    final key = day == null ? null : dateKey(day);
+    return _entries
+        .where(
+          (e) => e.habitId == habitId && (key == null || dateKey(e.day) == key),
+        )
+        .toList()
+      ..sort((a, b) {
+        final d = dateKey(b.day).compareTo(dateKey(a.day));
+        return d != 0 ? d : b.at.compareTo(a.at);
+      });
+  }
+
+  /// Logs a glass, a run, a note…: an amount adds to the day's total; any
+  /// entry on a done-or-not habit marks the day done.
+  Future<HabitEntry> addEntry(
+    Habit h,
+    DateTime day, {
+    double amount = 0,
+    Map<String, Object> values = const {},
+    String note = '',
+  }) async {
+    final saved = await _repo.insertEntry(
+      HabitEntry(
+        id: 0,
+        habitId: h.id,
+        day: dayOf(day),
+        at: now,
+        amount: amount,
+        values: values,
+        note: note.trim(),
+      ),
+    );
+    _entries = [..._entries, saved];
+    final v = _habits.valueOn(h.id, day);
+    if (h.isAmount) {
+      if (amount != 0) {
+        await setHabitValue(h.id, day, v + amount);
+        return saved;
+      }
+    } else if (v < 1) {
+      await setHabitValue(h.id, day, 1);
+      return saved;
+    }
+    await _saved();
+    return saved;
+  }
+
+  Future<void> updateEntry(HabitEntry old, HabitEntry next) async {
+    await _repo.updateEntry(next);
+    _entries = [for (final e in _entries) e.id == next.id ? next : e];
+    final h = _habits.habit(next.habitId);
+    if (h != null && h.isAmount && old.amount != next.amount) {
+      final v = _habits.valueOn(h.id, next.day);
+      await setHabitValue(h.id, next.day, v - old.amount + next.amount);
+      return;
+    }
+    await _saved();
+  }
+
+  /// Removes an entry. Its amount comes off the day's total; a habit with
+  /// fields is no longer done once its last entry that day is gone.
+  Future<void> deleteEntry(HabitEntry e) async {
+    await _repo.deleteEntry(e.id);
+    _entries = _entries.where((x) => x.id != e.id).toList();
+    final h = _habits.habit(e.habitId);
+    if (h != null) {
+      final v = _habits.valueOn(h.id, e.day);
+      if (h.isAmount && e.amount != 0) {
+        await setHabitValue(h.id, e.day, v - e.amount);
+        return;
+      }
+      if (!h.isAmount &&
+          h.hasMeasures &&
+          entriesFor(h.id, day: e.day).isEmpty) {
+        await setHabitValue(h.id, e.day, 0);
+        return;
+      }
+    }
+    await _saved();
+  }
+
+  /// Undo the last glass: removes [day]'s newest entry that added an
+  /// amount, or takes one step off a total typed in by hand.
+  Future<void> undoLastAmount(Habit h, DateTime day) async {
+    for (final e in entriesFor(h.id, day: day)) {
+      if (e.amount > 0) return deleteEntry(e);
+    }
+    final v = _habits.valueOn(h.id, day);
+    if (v > 0) await setHabitValue(h.id, day, v - h.step);
+  }
+
+  // ----------------------------------------------------------- categories
+
+  Future<HabitCategory> addCategory(HabitCategory draft) async {
+    final saved = await _repo.insertCategory(
+      draft.copyWith(
+        id: 0,
+        sortOrder: _nextSort(_categories.map((c) => c.sortOrder)),
+      ),
+    );
+    _categories = [..._categories, saved];
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> updateCategory(HabitCategory c) async {
+    await _repo.updateCategory(c);
+    _categories = [for (final x in _categories) x.id == c.id ? c : x];
+    notifyListeners();
+  }
+
+  /// Deletes a category; its habits stay, without one.
+  Future<void> deleteCategory(int id) async {
+    await _repo.deleteCategory(id);
+    _categories = _categories.where((c) => c.id != id).toList();
+    _rebuildHabits([
+      for (final h in _habits.habits)
+        h.categoryId == id ? h.copyWith(categoryId: null) : h,
+    ]);
+    notifyListeners();
   }
 
   // ---------------------------------------------------------------- notes

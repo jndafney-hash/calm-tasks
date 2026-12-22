@@ -86,6 +86,20 @@ android/app/src/main/kotlin/.../
   and is repeated in `Habits.kt` for reminders: change both. A habit
   reminder fires on the next due, not-done day (≤ 7 days ahead), id
   900 000 000 + habit id.
+- **Habit categories and logs** (schema v4): `habit_categories` (seeded
+  Hygiene, Fitness, Nutrition, Education, Mind; user-editable) decide what a
+  new habit logs: done/not, an amount, or `measures` (JSON fields: number,
+  distance, duration, text; `core/habit_log.dart`). A habit copies them and
+  can change its own; `category_id` null = blank slate. `habit_entries`
+  (amount, `data` JSON, note) is a journal; `habit_logs.value` stays the
+  per-day truth (Kotlin, streaks): an amount entry adds its amount, a fields
+  entry sets 1, deleting the last fields entry of a day sets 0. Pace/speed
+  come from a distance + duration pair. `habits.step` = what one tap adds,
+  `glass` = show as the Today water card and the home screen Water widget
+  (`WaterWidgetProvider.kt`, first glass habit; +1 / undo write entries too).
+- Icons: `habitIcons` index is stored, **append only**; `habitIconGroups`
+  must cover all (tested). Colours: `colorFamilies` grid + custom HSL in the
+  shared `ui/widgets/color_picker.dart`, used everywhere a colour is picked.
 - **Task details** (`task_fields`, schema v3): several per task, optional
   label. Tap opens via `Links` (phone opens the dialer, never calls);
   search matches them. Deleted with the task, back with Undo.
@@ -119,9 +133,12 @@ Calendar is open, a habit on Habits. Agreed plan:
 
 - Update 1 ✅: Today (habits due today as round buttons, progress ring,
   tasks), habits, calendar shows tasks + habits, task details.
-- Update 2: habit stats page (streaks, strength, year heatmap, weekly /
-  monthly bars, best weekdays), habits home screen widget, habit rings in
-  the calendar widget.
+- Update 2 ✅: habit categories (own ones, None, Education), fields +
+  notes on every log, several logs a day, fitness progress (charts, bests),
+  water glass card + Water widget, many colours and icons.
+- Update 2.5: #hashtag tags everywhere (typed inline, become tags), habit
+  stats page (year heatmap, strength, best weekdays), habits home screen
+  widget, habit rings in the calendar widget.
 - Update 3: Notes (Samsung Notes-like): coloured folders + subfolders,
   pinned, grid/list, rich text (flutter_quill), checklists, photos, search.
   Bar becomes Today, Calendar, (+), Notes, Habits; Lists move to a button

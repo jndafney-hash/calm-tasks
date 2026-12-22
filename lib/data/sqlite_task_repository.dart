@@ -1,6 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../core/habit_log.dart';
 import '../core/habits.dart';
 import '../core/models.dart';
 import '../core/task_fields.dart';
@@ -10,7 +11,7 @@ import 'task_repository.dart';
 /// (WidgetDb.kt): keep the name and the columns in step.
 const databaseName = 'calm_tasks.db';
 
-const _schemaVersion = 3;
+const _schemaVersion = 4;
 
 class SqliteTaskRepository implements TaskRepository {
   SqliteTaskRepository._(this._db, {required this.isNew});
@@ -68,6 +69,48 @@ CREATE TABLE tasks(
   /// Schema changes after version 1. Never drops user data.
   static Future<void> _upgrade(Database db, int from) async {
     if (from < 3) await _upgradeTo3(db, from);
+    if (from < 4) await _upgradeTo4(db);
+  }
+
+  /// Habit categories (seeded), fields, step / glass, and log entries.
+  static Future<void> _upgradeTo4(Database db) async {
+    await db.execute('''
+CREATE TABLE habit_categories(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  color INTEGER NOT NULL,
+  icon INTEGER NOT NULL DEFAULT 0,
+  amount INTEGER NOT NULL DEFAULT 0,
+  unit TEXT NOT NULL DEFAULT '',
+  measures TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0
+)''');
+    for (final c in defaultCategories()) {
+      await db.insert('habit_categories', c.toRow());
+    }
+    await db.execute('ALTER TABLE habits ADD COLUMN category_id INTEGER');
+    await db.execute(
+      "ALTER TABLE habits ADD COLUMN measures TEXT NOT NULL DEFAULT ''",
+    );
+    await db.execute(
+      'ALTER TABLE habits ADD COLUMN step REAL NOT NULL DEFAULT 1',
+    );
+    await db.execute(
+      'ALTER TABLE habits ADD COLUMN glass INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute('''
+CREATE TABLE habit_entries(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  habit_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  amount REAL NOT NULL DEFAULT 0,
+  data TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT ''
+)''');
+    await db.execute(
+      'CREATE INDEX habit_entries_day ON habit_entries(habit_id, day)',
+    );
   }
 
   static Future<void> _upgradeTo3(Database db, int from) async {
@@ -203,7 +246,59 @@ added_at INTEGER NOT NULL
       _db.update('habits', h.toRow(), where: 'id = ?', whereArgs: [h.id]);
 
   @override
+  Future<List<HabitCategory>> loadCategories() async =>
+      (await _db.query('habit_categories')).map(HabitCategory.fromRow).toList();
+
+  @override
+  Future<HabitCategory> insertCategory(HabitCategory c) async {
+    final id = await _db.insert('habit_categories', c.toRow());
+    return c.copyWith(id: id);
+  }
+
+  @override
+  Future<void> updateCategory(HabitCategory c) => _db.update(
+    'habit_categories',
+    c.toRow(),
+    where: 'id = ?',
+    whereArgs: [c.id],
+  );
+
+  @override
+  Future<void> deleteCategory(int id) async {
+    await _db.update(
+      'habits',
+      {'category_id': null},
+      where: 'category_id = ?',
+      whereArgs: [id],
+    );
+    await _db.delete('habit_categories', where: 'id = ?', whereArgs: [id]);
+  }
+
+  @override
+  Future<List<HabitEntry>> loadEntries() async =>
+      (await _db.query('habit_entries')).map(HabitEntry.fromRow).toList();
+
+  @override
+  Future<HabitEntry> insertEntry(HabitEntry e) async {
+    final id = await _db.insert('habit_entries', e.toRow());
+    return e.copyWith(id: id);
+  }
+
+  @override
+  Future<void> updateEntry(HabitEntry e) => _db.update(
+    'habit_entries',
+    e.toRow(),
+    where: 'id = ?',
+    whereArgs: [e.id],
+  );
+
+  @override
+  Future<void> deleteEntry(int id) =>
+      _db.delete('habit_entries', where: 'id = ?', whereArgs: [id]);
+
+  @override
   Future<void> deleteHabit(int id) async {
+    await _db.delete('habit_entries', where: 'habit_id = ?', whereArgs: [id]);
     await _db.delete('habit_logs', where: 'habit_id = ?', whereArgs: [id]);
     await _db.delete('habits', where: 'id = ?', whereArgs: [id]);
   }

@@ -5,6 +5,7 @@ library;
 
 import 'calendar.dart';
 import 'dates.dart';
+import 'habit_log.dart';
 
 /// Stored as its index: only append.
 enum HabitKind {
@@ -29,9 +30,6 @@ enum HabitRepeat {
   perMonth,
 }
 
-/// Icons a habit can wear (index stored: only append). The UI maps them.
-const habitIconCount = 16;
-
 class Habit {
   const Habit({
     required this.id,
@@ -48,6 +46,10 @@ class Habit {
     this.reminderMinutes,
     this.sortOrder = 0,
     this.archived = false,
+    this.categoryId,
+    this.measures = const [],
+    this.step = 1,
+    this.glass = false,
   });
 
   final int id;
@@ -73,6 +75,21 @@ class Habit {
   final bool archived;
   final DateTime createdAt;
 
+  /// [HabitCategory] id, or null for none.
+  final int? categoryId;
+
+  /// Fields asked for when logging (distance, time, pages…).
+  final List<Measure> measures;
+
+  /// How much one tap adds to an amount habit (1 glass, 8 oz…).
+  final double step;
+
+  /// Shown as a glass that fills up (water).
+  final bool glass;
+
+  /// Logging means filling in fields, not just a tap.
+  bool get hasMeasures => measures.isNotEmpty;
+
   bool get isAmount => kind == HabitKind.amount;
   double get goal => isAmount ? target : 1;
 
@@ -92,6 +109,10 @@ class Habit {
     Object? reminderMinutes = _keep,
     int? sortOrder,
     bool? archived,
+    Object? categoryId = _keep,
+    List<Measure>? measures,
+    double? step,
+    bool? glass,
   }) => Habit(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -109,6 +130,12 @@ class Habit {
     sortOrder: sortOrder ?? this.sortOrder,
     archived: archived ?? this.archived,
     createdAt: createdAt,
+    categoryId: identical(categoryId, _keep)
+        ? this.categoryId
+        : categoryId as int?,
+    measures: measures ?? this.measures,
+    step: step ?? this.step,
+    glass: glass ?? this.glass,
   );
 
   Map<String, Object?> toRow() => {
@@ -126,6 +153,10 @@ class Habit {
     'sort_order': sortOrder,
     'archived': archived ? 1 : 0,
     'created_at': createdAt.millisecondsSinceEpoch,
+    'category_id': categoryId,
+    'measures': encodeMeasures(measures),
+    'step': step,
+    'glass': glass ? 1 : 0,
   };
 
   static Habit fromRow(Map<String, Object?> r) => Habit(
@@ -143,6 +174,10 @@ class Habit {
     sortOrder: (r['sort_order'] as int?) ?? 0,
     archived: (r['archived'] as int?) == 1,
     createdAt: DateTime.fromMillisecondsSinceEpoch(r['created_at']! as int),
+    categoryId: r['category_id'] as int?,
+    measures: decodeMeasures(r['measures'] as String?),
+    step: ((r['step'] as num?) ?? 1).toDouble(),
+    glass: (r['glass'] as int?) == 1,
   );
 }
 
@@ -332,11 +367,7 @@ class HabitIndex {
 
   /// "12 days", "3 weeks"…
   String streakLabel(Habit h, int n) {
-    final unit = switch (h.repeat) {
-      HabitRepeat.perWeek => 'week',
-      HabitRepeat.perMonth => 'month',
-      _ => 'day',
-    };
+    final unit = streakUnit(h);
     return '$n $unit${n == 1 ? '' : 's'}';
   }
 }

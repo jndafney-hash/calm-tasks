@@ -1,23 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
+import '../../core/habit_log.dart';
 import '../../core/habits.dart';
 import '../store_scope.dart';
 import '../widgets/reminder_permission.dart';
+import 'categories_screen.dart';
+import 'habit_pickers.dart';
 import 'habit_style.dart';
 
-/// Create or edit a habit: name, icon, colour, done-or-amount, schedule,
-/// reminder.
+/// Create or edit a habit: category, name, icon, colour, done-or-amount
+/// (tap size, glass look), fields to log, schedule, reminder.
 class EditHabitScreen extends StatefulWidget {
-  const EditHabitScreen({super.key, this.habit, this.idea});
+  const EditHabitScreen({super.key, this.habit, this.idea, this.categoryId});
 
   final Habit? habit;
   final HabitIdea? idea;
 
-  static Route<void> route({Habit? habit, HabitIdea? idea}) =>
+  /// Start a new habit in this category.
+  final int? categoryId;
+
+  static Route<void> route({Habit? habit, HabitIdea? idea, int? categoryId}) =>
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => EditHabitScreen(habit: habit, idea: idea),
+        builder: (_) =>
+            EditHabitScreen(habit: habit, idea: idea, categoryId: categoryId),
       );
 
   @override
@@ -42,18 +49,61 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
   late int _weekdays = _h?.weekdays ?? 0x7F;
   late int _times = _h?.times ?? 3;
   late int? _reminder = _h?.reminderMinutes;
+  late final _step = TextEditingController(text: formatAmount(_h?.step ?? 1));
+  late bool _glass = _h?.glass ?? widget.idea?.glass ?? false;
+  late int? _category = _h?.categoryId;
+  late List<Measure> _measures = _h?.measures ?? const [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (_h != null) return;
+    final store = StoreScope.read(context);
+    final idea = widget.idea;
+    HabitCategory? c;
+    if (widget.categoryId != null) c = store.category(widget.categoryId);
+    if (idea?.category != null) {
+      for (final x in store.categories) {
+        if (x.name == idea!.category) c = x;
+      }
+    }
+    if (c != null) _applyCategory(c, keepLook: idea != null);
+    if (idea != null) {
+      _kind = idea.kind;
+      if (idea.kind == HabitKind.amount) {
+        _target.text = formatAmount(idea.target);
+        _unit.text = idea.unit;
+      }
+    }
+  }
+
+  /// A new habit takes the category's colour, icon and fields.
+  void _applyCategory(HabitCategory c, {bool keepLook = false}) {
+    _category = c.id;
+    if (_h != null) return;
+    if (!keepLook) {
+      _color = c.color;
+      _icon = c.icon.clamp(0, habitIcons.length - 1);
+    }
+    _kind = c.amount ? HabitKind.amount : HabitKind.check;
+    if (c.amount && c.unit.isNotEmpty) _unit.text = c.unit;
+    _measures = c.measures;
+  }
 
   @override
   void dispose() {
     _name.dispose();
     _target.dispose();
     _unit.dispose();
+    _step.dispose();
     super.dispose();
   }
 
   bool get _valid =>
       _name.text.trim().isNotEmpty &&
-      (_kind == HabitKind.check || (double.tryParse(_target.text) ?? 0) > 0) &&
+      (_kind == HabitKind.check ||
+          ((double.tryParse(_target.text) ?? 0) > 0 &&
+              (double.tryParse(_step.text) ?? 0) > 0)) &&
       (_repeat != HabitRepeat.weekdays || _weekdays & 0x7F != 0);
 
   Future<void> _save() async {
@@ -76,6 +126,10 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       weekdays: _weekdays,
       times: _times,
       reminderMinutes: _reminder,
+      categoryId: _category,
+      measures: _measures,
+      step: _kind == HabitKind.amount ? double.tryParse(_step.text) ?? 1 : 1,
+      glass: _kind == HabitKind.amount && _glass,
     );
     if (_h == null) {
       await store.addHabit(h);
@@ -95,10 +149,8 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
     final color = Color(_color);
     final use24h = MediaQuery.of(context).alwaysUse24HourFormat;
 
-    Widget label(String s) => Padding(
-      padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
-      child: Text(s, style: text.titleSmall),
-    );
+    Widget label(String s) => editorLabel(context, s);
+    final store = StoreScope.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -116,6 +168,46 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 48),
         children: [
+          editorLabel(context, 'Category'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final c in store.categories)
+                _CategoryChip(
+                  name: c.name,
+                  color: Color(c.color),
+                  selected: _category == c.id,
+                  onTap: () => setState(() => _applyCategory(c)),
+                ),
+              _CategoryChip(
+                name: 'None',
+                color: scheme.outline,
+                selected: _category == null,
+                onTap: () => setState(() => _category = null),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('New category'),
+                onPressed: () async {
+                  final c = await Navigator.of(context)
+                      .push(EditCategoryScreen.route());
+                  if (c != null && mounted) {
+                    setState(() => _applyCategory(c));
+                  }
+                },
+              ),
+            ],
+          ),
+          if (_category == null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+              child: Text(
+                'A blank slate: set it up however you like below.',
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
+          const SizedBox(height: 18),
           Row(
             children: [
               AnimatedContainer(
@@ -136,60 +228,21 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                   textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) => setState(() {}),
                   style: text.titleLarge,
-                  decoration: _boxed(scheme, 'Habit name, e.g. Wash face'),
+                  decoration: boxedInput(scheme, 'Habit name, e.g. Wash face'),
                 ),
               ),
             ],
           ),
           label('Icon'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var i = 0; i < habitIcons.length; i++)
-                _Pick(
-                  selected: i == _icon,
-                  color: color,
-                  onTap: () => setState(() => _icon = i),
-                  child: Icon(
-                    habitIcons[i],
-                    size: 22,
-                    color: i == _icon ? Colors.white : color,
-                  ),
-                ),
-            ],
+          IconPicker(
+            icon: _icon,
+            color: color,
+            onChanged: (i) => setState(() => _icon = i),
           ),
           label('Colour'),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final c in habitColors)
-                Semantics(
-                  button: true,
-                  selected: c == _color,
-                  label: 'Colour',
-                  child: InkResponse(
-                    onTap: () => setState(() => _color = c),
-                    radius: 24,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: Color(c),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          width: 3,
-                          color: c == _color
-                              ? scheme.onSurface
-                              : Colors.transparent,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          ColorPicker(
+            color: _color,
+            onChanged: (c) => setState(() => _color = c),
           ),
           label('Goal'),
           SegmentedButton<HabitKind>(
@@ -223,26 +276,63 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                     onChanged: (_) => setState(() {}),
                     textAlign: TextAlign.center,
                     style: text.titleMedium,
-                    decoration: _boxed(scheme, '8'),
+                    decoration: boxedInput(scheme, '8'),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
                     controller: _unit,
-                    decoration: _boxed(scheme, 'glasses, pages, minutes…'),
+                    decoration: boxedInput(scheme, 'glasses, oz, kcal…'),
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Expanded(child: Text('Each tap adds')),
+                SizedBox(
+                  width: 96,
+                  child: TextField(
+                    controller: _step,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    textAlign: TextAlign.center,
+                    decoration: boxedInput(scheme, '1'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(_unit.text.trim().isEmpty ? '' : _unit.text.trim()),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Card(
+              margin: EdgeInsets.zero,
+              child: SwitchListTile(
+                value: _glass,
+                secondary: Icon(Icons.local_drink_outlined, color: color),
+                title: const Text('Show as a glass that fills up'),
+                subtitle: const Text('Big card on Today, and the water widget'),
+                onChanged: (v) => setState(() => _glass = v),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
               child: Text(
-                'Each tap adds 1. Long-press to type an amount.',
+                'Long-press it to type a total or add a note.',
                 style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
           ],
+          label('Fields to fill in when logging'),
+          MeasuresEditor(
+            measures: _measures,
+            color: color,
+            onChanged: (m) => setState(() => _measures = m),
+          ),
           label('How often'),
           Wrap(
             spacing: 8,
@@ -273,7 +363,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 for (var d = 1; d <= 7; d++)
-                  _Pick(
+                  PickTile(
                     selected: _weekdays & (1 << (d - 1)) != 0,
                     color: color,
                     onTap: () => setState(() => _weekdays ^= 1 << (d - 1)),
@@ -373,50 +463,38 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       ),
     );
   }
-
-  InputDecoration _boxed(ColorScheme scheme, String hint) => InputDecoration(
-    hintText: hint,
-    filled: true,
-    fillColor: scheme.surfaceContainerLowest,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide.none,
-    ),
-  );
 }
 
-class _Pick extends StatelessWidget {
-  const _Pick({
-    required this.selected,
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.name,
     required this.color,
+    required this.selected,
     required this.onTap,
-    required this.child,
   });
 
-  final bool selected;
+  final String name;
   final Color color;
+  final bool selected;
   final VoidCallback onTap;
-  final Widget child;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selected,
-    child: InkResponse(
-      onTap: onTap,
-      radius: 26,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        width: 44,
-        height: 44,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? color : color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: child,
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ChoiceChip(
+      avatar: CircleAvatar(
+        backgroundColor: selected ? Colors.white : color,
+        radius: 5,
       ),
-    ),
-  );
+      label: Text(name),
+      showCheckmark: false,
+      selectedColor: color,
+      labelStyle: TextStyle(
+        fontWeight: FontWeight.w600,
+        color: selected ? Colors.white : scheme.onSurface,
+      ),
+      selected: selected,
+      onSelected: (_) => onTap(),
+    );
+  }
 }

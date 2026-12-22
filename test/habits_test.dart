@@ -105,7 +105,9 @@ void main() {
     await store.tapHabit(water, now);
     expect(store.habits.doneOn(water, now), isTrue);
     await store.tapHabit(water, now);
-    expect(store.habits.valueOn(water.id, now), 0);
+    expect(store.habits.valueOn(water.id, now), 3); // past the goal is fine
+    await store.undoLastAmount(water, now);
+    expect(store.habits.valueOn(water.id, now), 2);
 
     final t = await store.addTask(title: 'Call plumber');
     await store.addField(
@@ -122,7 +124,8 @@ void main() {
     expect(store.fieldsFor(t.id).map((f) => f.display), [
       '(555) 010-2030',
       'example.com',
-    ]);    final found = store.index.search(
+    ]);
+    final found = store.index.search(
       '010-2030',
       extra: store.tasksWithFieldMatching('010-2030'),
     );

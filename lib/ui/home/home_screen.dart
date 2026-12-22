@@ -121,7 +121,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SliverToBoxAdapter(child: UpdateCard()),
         SliverToBoxAdapter(
-          child: HabitStrip(day: today, onSeeAll: widget.onHabits),
+          child: HabitStrip(
+            day: today,
+            onSeeAll: widget.onHabits,
+            waterCards: true,
+          ),
         ),
         if (topLists.isNotEmpty)
           SliverToBoxAdapter(
