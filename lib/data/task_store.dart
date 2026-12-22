@@ -20,6 +20,9 @@ class TaskStore extends ChangeNotifier {
     : _clock = clock ?? DateTime.now;
 
   final TaskRepository _repo;
+
+  /// For companions that keep their own data (the food journal).
+  TaskRepository get repo => _repo;
   final DateTime Function() _clock;
 
   /// Called after every saved change (refreshes the home screen widget).

@@ -22,6 +22,7 @@ import '../../platform/weather_service.dart';
 import '../weather/weather_effects.dart';
 import '../weather/weather_widgets.dart';
 import '../widgets/bubble_card.dart';
+import '../food/food_today_card.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Anytime (grouped by project / list).
@@ -241,6 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SliverToBoxAdapter(child: UpdateCard()),
             const SliverToBoxAdapter(child: ToolsBar()),
+            const SliverToBoxAdapter(child: FoodTodayCard()),
             SliverToBoxAdapter(
               child: HabitStrip(
                 day: today,

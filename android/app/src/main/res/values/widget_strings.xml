@@ -36,6 +36,8 @@
     <string name="reminder_done">Done</string>
     <string name="reminder_snooze">Snooze %d min</string>
     <string name="habit_reminder_text">Time for this habit</string>
+    <string name="food_title">Food</string>
+    <string name="food_description">Calories left today and the nutrients you pin. Tap to open the food journal.</string>
     <string name="water_title">Water</string>
     <string name="water_description">A glass that fills up. Tap + to add a glass without opening the app.</string>
     <string name="water_glass">Water glass</string>

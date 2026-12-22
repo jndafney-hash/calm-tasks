@@ -119,6 +119,9 @@ class ParcelTracker extends ChangeNotifier {
 
   /// Checks undelivered packages (at most every 3 h unless [force]).
   Future<void> refresh({bool force = false}) async {
+    // Callers may be building (initState, didChangeDependencies): start
+    // after this frame's build, not inside it.
+    await Future<void>.value();
     if (loading || _key == null) return;
     final now = _store.now;
     final due = [

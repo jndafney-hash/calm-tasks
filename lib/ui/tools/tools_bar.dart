@@ -10,6 +10,10 @@ import '../store_scope.dart';
 import '../widgets/bouncy.dart';
 import 'packages_screen.dart';
 import 'shopping_screen.dart';
+import '../../core/nutrition.dart';
+import '../../data/nutrition_store.dart';
+import '../food/food_journal_screen.dart';
+import '../food/food_style.dart';
 
 /// One productivity tool on the Today bar.
 class ToolPill {
@@ -34,8 +38,9 @@ class ToolsBar extends StatelessWidget {
     final shop = ShoppingList.of(store);
     final parcels = ParcelTracker.of(store);
     final focus = focusTimer;
+    final food = NutritionStore.of(store);
     return ListenableBuilder(
-      listenable: Listenable.merge([shop, parcels, ?focus]),
+      listenable: Listenable.merge([shop, parcels, food, ?focus]),
       builder: (context, _) {
         final scheme = Theme.of(context).colorScheme;
         final active = parcels.active;
@@ -72,6 +77,19 @@ class ToolsBar extends StatelessWidget {
                 : 'Packages · ${active.length}',
             soon > 0 ? const Color(0xFFE08A1E) : const Color(0xFF8A6BBE),
             (c) => Navigator.of(c).push(PackagesScreen.route()),
+          ),
+          ToolPill(
+            Icons.restaurant_rounded,
+            () {
+              final k = food.loaded
+                  ? food.totalsOn(store.now)['kcal'] ?? 0
+                  : 0.0;
+              return k == 0
+                  ? 'Food journal'
+                  : 'Food · ${formatNutrient(k)} kcal';
+            }(),
+            foodColor,
+            (c) => Navigator.of(c).push(FoodJournalScreen.route()),
           ),
           for (final e in extra) e(context),
         ];

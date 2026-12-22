@@ -4,6 +4,7 @@ import '../core/models.dart';
 import '../core/notes.dart';
 import '../core/task_fields.dart';
 import '../core/focus.dart';
+import '../core/nutrition.dart';
 
 /// Persistence for lists and tasks. A draft with id 0 gets a new id;
 /// any other id is kept (used to restore after undo).
@@ -67,6 +68,17 @@ abstract interface class TaskRepository {
   Future<List<FocusSession>> loadFocus();
   Future<FocusSession> insertFocus(FocusSession session);
   Future<void> deleteFocus(int id);
+
+  Future<List<Food>> loadFoods();
+  Future<Food> saveFood(Food food);
+  Future<void> deleteFood(int id);
+  Future<List<FoodEntry>> loadFoodLog();
+  Future<FoodEntry> saveFoodEntry(FoodEntry entry);
+  Future<void> deleteFoodEntry(int id);
+
+  /// Recipe id → its ingredients (food id, servings), in order.
+  Future<Map<int, List<(int, double)>>> loadRecipeItems();
+  Future<void> setRecipeItems(int recipeId, List<(int, double)> items);
 }
 
 /// In-memory repository, for tests.
@@ -143,6 +155,53 @@ class MemoryTaskRepository implements TaskRepository {
 
   @override
   Future<void> deleteEntry(int id) async => entries.remove(id);
+
+  final foods = <int, Food>{};
+  final foodLog = <int, FoodEntry>{};
+  final recipeItems = <int, List<(int, double)>>{};
+  var _nextFood = 1;
+  var _nextFoodEntry = 1;
+
+  @override
+  Future<List<Food>> loadFoods() async => foods.values.toList();
+
+  @override
+  Future<Food> saveFood(Food f) async {
+    final saved = f.id == 0 ? f.copyWith(id: _nextFood++) : f;
+    foods[saved.id] = saved;
+    return saved;
+  }
+
+  @override
+  Future<void> deleteFood(int id) async {
+    foods.remove(id);
+    recipeItems.remove(id);
+    for (final l in recipeItems.values) {
+      l.removeWhere((i) => i.$1 == id);
+    }
+  }
+
+  @override
+  Future<List<FoodEntry>> loadFoodLog() async => foodLog.values.toList();
+
+  @override
+  Future<FoodEntry> saveFoodEntry(FoodEntry e) async {
+    final saved = e.id == 0 ? e.copyWith(id: _nextFoodEntry++) : e;
+    foodLog[saved.id] = saved;
+    return saved;
+  }
+
+  @override
+  Future<void> deleteFoodEntry(int id) async => foodLog.remove(id);
+
+  @override
+  Future<Map<int, List<(int, double)>>> loadRecipeItems() async => {
+    for (final e in recipeItems.entries) e.key: [...e.value],
+  };
+
+  @override
+  Future<void> setRecipeItems(int recipeId, List<(int, double)> items) async =>
+      recipeItems[recipeId] = [...items];
 
   final focus = <int, FocusSession>{};
   var _nextFocus = 1;

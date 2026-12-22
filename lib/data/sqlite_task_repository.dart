@@ -10,12 +10,13 @@ import '../core/notes.dart';
 import '../core/task_fields.dart';
 import 'task_repository.dart';
 import '../core/focus.dart';
+import '../core/nutrition.dart';
 
 /// The database file. The Android widget opens the same file
 /// (WidgetDb.kt): keep the name and the columns in step.
 const databaseName = 'calm_tasks.db';
 
-const _schemaVersion = 9;
+const _schemaVersion = 10;
 
 class SqliteTaskRepository implements TaskRepository {
   SqliteTaskRepository._(
@@ -110,6 +111,7 @@ class SqliteTaskRepository implements TaskRepository {
       'habits',
       'habit_logs',
       'focus_sessions',
+      'food_log',
     ])
       t:
           Sqflite.firstIntValue(
@@ -244,6 +246,45 @@ CREATE TABLE focus_sessions(
   list_id INTEGER,
   started_at INTEGER NOT NULL,
   minutes INTEGER NOT NULL DEFAULT 0
+)''');
+    }
+    if (from < 10) {
+      // Food journal.
+      await db.execute('''
+CREATE TABLE foods(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  brand TEXT NOT NULL DEFAULT '',
+  barcode TEXT,
+  source TEXT NOT NULL DEFAULT 'custom',
+  source_id TEXT,
+  serving_label TEXT NOT NULL DEFAULT '1 serving',
+  serving_grams REAL,
+  nutrients TEXT NOT NULL DEFAULT '{}',
+  favorite INTEGER NOT NULL DEFAULT 0,
+  recipe_servings REAL NOT NULL DEFAULT 1,
+  last_used INTEGER
+)''');
+      await db.execute('''
+CREATE TABLE food_log(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day TEXT NOT NULL,
+  meal INTEGER NOT NULL,
+  food_id INTEGER,
+  name TEXT NOT NULL,
+  servings REAL NOT NULL DEFAULT 1,
+  serving_label TEXT NOT NULL DEFAULT '',
+  nutrients TEXT NOT NULL DEFAULT '{}',
+  created_at INTEGER NOT NULL
+)''');
+      await db.execute('CREATE INDEX food_log_day ON food_log(day)');
+      await db.execute('''
+CREATE TABLE recipe_items(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  recipe_id INTEGER NOT NULL,
+  food_id INTEGER NOT NULL,
+  servings REAL NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0
 )''');
     }
   }
@@ -502,6 +543,81 @@ added_at INTEGER NOT NULL
     );
     await _db.delete('habit_categories', where: 'id = ?', whereArgs: [id]);
   }
+
+  @override
+  Future<List<Food>> loadFoods() async =>
+      (await _db.query('foods')).map(Food.fromRow).toList();
+
+  @override
+  Future<Food> saveFood(Food f) async {
+    if (f.id != 0) {
+      await _db.update('foods', f.toRow(), where: 'id = ?', whereArgs: [f.id]);
+      return f;
+    }
+    return f.copyWith(id: await _db.insert('foods', f.toRow()));
+  }
+
+  @override
+  Future<void> deleteFood(int id) => _db.transaction((tx) async {
+    await tx.delete('foods', where: 'id = ?', whereArgs: [id]);
+    await tx.delete(
+      'recipe_items',
+      where: 'recipe_id = ? OR food_id = ?',
+      whereArgs: [id, id],
+    );
+  });
+
+  @override
+  Future<List<FoodEntry>> loadFoodLog() async =>
+      (await _db.query('food_log')).map(FoodEntry.fromRow).toList();
+
+  @override
+  Future<FoodEntry> saveFoodEntry(FoodEntry e) async {
+    if (e.id != 0) {
+      await _db.update(
+        'food_log',
+        e.toRow(),
+        where: 'id = ?',
+        whereArgs: [e.id],
+      );
+      return e;
+    }
+    return e.copyWith(id: await _db.insert('food_log', e.toRow()));
+  }
+
+  @override
+  Future<void> deleteFoodEntry(int id) =>
+      _db.delete('food_log', where: 'id = ?', whereArgs: [id]);
+
+  @override
+  Future<Map<int, List<(int, double)>>> loadRecipeItems() async {
+    final out = <int, List<(int, double)>>{};
+    for (final r in await _db.query('recipe_items', orderBy: 'sort_order')) {
+      (out[r['recipe_id']! as int] ??= []).add((
+        r['food_id']! as int,
+        (r['servings'] as num).toDouble(),
+      ));
+    }
+    return out;
+  }
+
+  @override
+  Future<void> setRecipeItems(int recipeId, List<(int, double)> items) =>
+      _db.transaction((tx) async {
+        await tx.delete(
+          'recipe_items',
+          where: 'recipe_id = ?',
+          whereArgs: [recipeId],
+        );
+        for (final (i, (food, servings)) in items.indexed) {
+          await tx.insert('recipe_items', {
+            'recipe_id': recipeId,
+            'food_id': food,
+            'servings': servings,
+            'sort_order': i,
+          });
+        }
+      });
 
   @override
   Future<List<FocusSession>> loadFocus() async =>

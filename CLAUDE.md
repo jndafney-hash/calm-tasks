@@ -62,8 +62,8 @@ android/app/src/main/kotlin/.../
 
 ### Security and battery (user's request: "no hackers", battery considerate)
 
-- Everything stays on the phone; the only network call is the update
-  check. Updates: `version.json` must point into this repo's release
+- Everything stays on the phone. Network calls: the update check,
+  weather (when on), food search, and Ship24 (only with the user's key). Updates: `version.json` must point into this repo's release
   (`releaseBase`) and carry `sha256` (CI writes it); the download must
   match it before the installer opens. Android also refuses an APK
   signed with another key.
@@ -304,6 +304,31 @@ note on Notes (in the open folder), a habit on Habits. Agreed plan:
     the card everywhere (tasks, habits, notes, calendar, projects, lists);
     `BubbleIcon` for round icons. Use them for new cards.
   - Habits widget: circles tick, any other tap opens Habits.
+  - **Tools bar** (`ui/tools/tools_bar.dart`, on Today where Focus was):
+    sideways pills: Focus timer, Shopping, Packages, Food journal. A
+    running focus timer still shows its card above.
+  - **Shopping list** (`core/shopping.dart`, `data/shopping_list.dart`,
+    prefs `shopping` + `shopping_known`): Walmart has no cart API; items
+    linked to a product (pasted walmart.com/ip/… link, remembered by name)
+    go to the cart via `affil.walmart.com/cart/addToCart?items=id|qty`.
+  - **Packages** (`core/parcels.dart`, `platform/parcel_tracker.dart`,
+    pref `parcels`): carrier guessed from the number; live status from
+    Ship24 (`POST api.ship24.com/public/v1/trackers/track`, user's own
+    free key in pref `ship24_key`), checked on open/resume at most every
+    3 h, never in the background; delivered ones tidied after 14 days.
+  - **Food journal** (schema 10: `foods`, `food_log`, `recipe_items`;
+    `core/nutrition.dart`, `data/nutrition_store.dart`, `ui/food/`):
+    28 nutrients (US daily values as default goals); log entries copy the
+    food's name and nutrients so later edits don't change past days.
+    Search = USDA FoodData Central (pref `usda_key`, else DEMO_KEY) +
+    Open Food Facts (no key, User-Agent `CalmTasks/1.0 (Android)`);
+    barcodes from OFF. Recipes: one serving = sum of ingredients / makes.
+    Pinned nutrients (pref `nutri_card`, ≤ 4) show on the Today card and
+    the **Food widget** (`FoodWidgetProvider.kt`, reads food_log, any tap
+    opens the journal via `ACTION_OPEN_FOOD` → action `food`).
+  - Barcode scanning: `mobile_scanner` (unbundled ML Kit from Play
+    services, `android/gradle.properties`), CAMERA only while scanning
+    (`ui/widgets/scanner.dart`).
   - **Project extras** (schema 9): `lists.archived` (archived lists and
     their sections leave Today, calendar, widgets, reminders; Lists ›
     Archived); `attachments.task_id` (files/photos on tasks, also in the

@@ -25,6 +25,7 @@ import 'ui/focus/focus_controller.dart';
 import 'ui/focus/focus_screen.dart';
 import 'platform/parcel_tracker.dart';
 import 'platform/weather_service.dart';
+import 'ui/food/food_journal_screen.dart';
 
 class CalmTasksApp extends StatelessWidget {
   const CalmTasksApp({
@@ -151,6 +152,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     if (action == 'focus') {
       nav.popUntil((r) => r.isFirst);
       nav.push(FocusScreen.route());
+    } else if (action == 'food') {
+      nav.popUntil((r) => r.isFirst);
+      nav.push(FoodJournalScreen.route());
     } else if (action == 'quick_add' || action.startsWith('quick_add:')) {
       nav.popUntil((r) => r.isFirst);
       showQuickAdd(context, day: parseDateKey(arg));
