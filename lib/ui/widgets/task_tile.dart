@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
@@ -194,8 +195,19 @@ class TaskTile extends StatelessWidget {
       ),
     );
 
+    // A swipe only counts when dragged past halfway: a quick flick
+    // doesn't tick or delete (user found it too easy). Buzz at the point.
+    var reached = false;
     return Dismissible(
       key: ValueKey('task-${task.id}'),
+      dismissThresholds: const {
+        DismissDirection.startToEnd: swipeThreshold,
+        DismissDirection.endToStart: swipeThreshold,
+      },
+      onUpdate: (d) {
+        if (d.reached && !d.previousReached) HapticFeedback.mediumImpact();
+        reached = d.progress >= swipeThreshold;
+      },
       background: _SwipeBg(
         color: doneColor(context),
         icon: task.isDone ? Icons.undo_rounded : Icons.check_rounded,
@@ -207,6 +219,7 @@ class TaskTile extends StatelessWidget {
         alignment: Alignment.centerRight,
       ),
       confirmDismiss: (dir) async {
+        if (!reached) return false;
         if (dir == DismissDirection.startToEnd) {
           await store.toggleDone(task.id);
           return false;
@@ -277,6 +290,9 @@ Future<void> taskCopyMenu(BuildContext context, TaskItem task) async {
       await deleteWithUndo(context, task.id);
   }
 }
+
+/// How far (of the row's width) a swipe must go to tick or delete.
+const swipeThreshold = 0.5;
 
 /// A task made a moment ago pops into its list.
 Widget _popIfNew(TaskItem task, DateTime now, Widget child) =>

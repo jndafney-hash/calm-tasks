@@ -182,6 +182,7 @@ android/app/src/main/kotlin/.../
   scrolling); `PopIn` for tasks made < 2 s ago; `CheckCircle` pops and
   sends out a dot burst (`BurstPainter`) when ticked. All small, with
   `AnimationBehavior.preserve`.
+- **Swipes** need a drag past half the row (`swipeThreshold`, task_tile.dart); a flick alone does nothing; buzz at the point. User found swipe-to-tick too easy.
 - **American English** in everything shown (color, canceled, kilometers…).
 - **Copy** (`ui/widgets/copy_text.dart`): hold a task row = Copy name /
   Copy with notes and subtasks (`taskAsText`: "[x]"/"[ ]" checklist,

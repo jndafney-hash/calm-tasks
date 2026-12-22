@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
@@ -272,9 +273,16 @@ class _SubtaskRowState extends State<SubtaskRow> {
       decorationColor: scheme.onSurfaceVariant,
     );
 
+    var reached = false;
     return Dismissible(
       key: ValueKey('subrow-${task.id}'),
       direction: DismissDirection.endToStart,
+      dismissThresholds: const {DismissDirection.endToStart: swipeThreshold},
+      onUpdate: (d) {
+        if (d.reached && !d.previousReached) HapticFeedback.mediumImpact();
+        reached = d.progress >= swipeThreshold;
+      },
+      confirmDismiss: (_) async => reached,
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 16),
