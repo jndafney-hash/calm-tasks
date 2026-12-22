@@ -12,11 +12,12 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+// A FragmentActivity: local_auth (locked notes) needs one.
+class MainActivity : FlutterFragmentActivity() {
     private var channel: MethodChannel? = null
     private var pendingAction: String? = null
     private var permissionResult: MethodChannel.Result? = null

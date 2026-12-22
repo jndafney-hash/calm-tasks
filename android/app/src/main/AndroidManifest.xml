@@ -3,6 +3,9 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Voice notes; fingerprint / face unlock for locked notes. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Reminders ring on time: USE_EXACT_ALARM (Android 13+, granted to
          reminder apps), SCHEDULE_EXACT_ALARM before that. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
