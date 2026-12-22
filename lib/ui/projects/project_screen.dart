@@ -11,6 +11,7 @@ import '../widgets/task_tile.dart';
 import '../notes/note_editor_screen.dart';
 import '../lists/archive.dart';
 import '../widgets/file_tile.dart';
+import '../../core/focus.dart';
 
 /// A project: Tasks (in sections you name), Notes and Files.
 class ProjectScreen extends StatefulWidget {
@@ -207,9 +208,14 @@ class _ProjectScreenState extends State<ProjectScreen>
                           ),
                         Text(project.name, style: text.headlineMedium),
                         Text(
-                          total == 0
-                              ? 'Project'
-                              : '${total - done} open · $done done',
+                          [
+                            total == 0
+                                ? 'Project'
+                                : '${total - done} open · $done done',
+                            if (StoreScope.of(context).focusOnList(project.id)
+                                case final m when m > 0)
+                              '${formatFocusMinutes(m)} focused',
+                          ].join(' · '),
                           style: text.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),

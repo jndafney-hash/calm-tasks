@@ -17,6 +17,8 @@ import '../../core/tags.dart';
 import '../tags/tag_text.dart';
 import '../widgets/repeat_picker.dart';
 import '../widgets/file_tile.dart';
+import '../../core/focus.dart';
+import '../focus/focus_screen.dart';
 
 /// One task: title, when / list / priority, subtasks (renamed in place,
 /// dragged to reorder, each opens its own page, to any depth) and a note. Edits save as you type.
@@ -259,6 +261,20 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   label: dueLabel,
                   onTap: () => changeDue(context, task),
                 ),
+                if (!task.isDone)
+                  PropertyPill(
+                    icon: Icons.timer_outlined,
+                    color: scheme.primary,
+                    label: () {
+                      final m = store.focusOnTask(task.id);
+                      return m == 0
+                          ? 'Focus'
+                          : 'Focus · ${formatFocusMinutes(m)}';
+                    }(),
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(FocusScreen.route(taskId: task.id)),
+                  ),
                 if (!task.isDone || task.repeat != null)
                   PropertyPill(
                     icon: Icons.repeat_rounded,

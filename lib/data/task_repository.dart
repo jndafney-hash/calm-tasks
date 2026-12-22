@@ -3,6 +3,7 @@ import '../core/habits.dart';
 import '../core/models.dart';
 import '../core/notes.dart';
 import '../core/task_fields.dart';
+import '../core/focus.dart';
 
 /// Persistence for lists and tasks. A draft with id 0 gets a new id;
 /// any other id is kept (used to restore after undo).
@@ -62,6 +63,10 @@ abstract interface class TaskRepository {
   Future<HabitEntry> insertEntry(HabitEntry entry);
   Future<void> updateEntry(HabitEntry entry);
   Future<void> deleteEntry(int id);
+
+  Future<List<FocusSession>> loadFocus();
+  Future<FocusSession> insertFocus(FocusSession session);
+  Future<void> deleteFocus(int id);
 }
 
 /// In-memory repository, for tests.
@@ -138,6 +143,22 @@ class MemoryTaskRepository implements TaskRepository {
 
   @override
   Future<void> deleteEntry(int id) async => entries.remove(id);
+
+  final focus = <int, FocusSession>{};
+  var _nextFocus = 1;
+
+  @override
+  Future<List<FocusSession>> loadFocus() async => focus.values.toList();
+
+  @override
+  Future<FocusSession> insertFocus(FocusSession f) async {
+    final saved = f.id == 0 ? f.copyWith(id: _nextFocus++) : f;
+    focus[saved.id] = saved;
+    return saved;
+  }
+
+  @override
+  Future<void> deleteFocus(int id) async => focus.remove(id);
 
   @override
   Future<List<TaskField>> loadFields() async => fields.values.toList();

@@ -9,6 +9,7 @@ import '../core/models.dart';
 import '../core/notes.dart';
 import '../core/task_fields.dart';
 import 'task_repository.dart';
+import '../core/focus.dart';
 
 /// The database file. The Android widget opens the same file
 /// (WidgetDb.kt): keep the name and the columns in step.
@@ -72,7 +73,14 @@ class SqliteTaskRepository implements TaskRepository {
 
   /// Rows per table, for "this backup has …".
   Future<Map<String, int>> counts() async => {
-    for (final t in ['lists', 'tasks', 'notes', 'habits', 'habit_logs'])
+    for (final t in [
+      'lists',
+      'tasks',
+      'notes',
+      'habits',
+      'habit_logs',
+      'focus_sessions',
+    ])
       t:
           Sqflite.firstIntValue(
             await _db.rawQuery('SELECT COUNT(*) FROM $t'),
@@ -198,6 +206,15 @@ CREATE TABLE note_folders(
         'ALTER TABLE lists ADD COLUMN archived INTEGER NOT NULL DEFAULT 0',
       );
       await db.execute('ALTER TABLE attachments ADD COLUMN task_id INTEGER');
+      // Focus timer.
+      await db.execute('''
+CREATE TABLE focus_sessions(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  task_id INTEGER,
+  list_id INTEGER,
+  started_at INTEGER NOT NULL,
+  minutes INTEGER NOT NULL DEFAULT 0
+)''');
     }
   }
 
@@ -455,6 +472,20 @@ added_at INTEGER NOT NULL
     );
     await _db.delete('habit_categories', where: 'id = ?', whereArgs: [id]);
   }
+
+  @override
+  Future<List<FocusSession>> loadFocus() async =>
+      (await _db.query('focus_sessions')).map(FocusSession.fromRow).toList();
+
+  @override
+  Future<FocusSession> insertFocus(FocusSession f) async {
+    final id = await _db.insert('focus_sessions', f.toRow());
+    return f.copyWith(id: id);
+  }
+
+  @override
+  Future<void> deleteFocus(int id) =>
+      _db.delete('focus_sessions', where: 'id = ?', whereArgs: [id]);
 
   @override
   Future<List<HabitEntry>> loadEntries() async =>

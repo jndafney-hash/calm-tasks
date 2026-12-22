@@ -75,6 +75,27 @@ class MainActivity : FlutterFragmentActivity() {
             backups.handle(call.method, args, result)
         }
 
+        MethodChannel(messenger, Focus.CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "show" -> {
+                    Focus.show(
+                        applicationContext,
+                        call.argument<String>("title") ?: "Focus",
+                        call.argument<Number>("endAt")?.toLong(),
+                        call.argument<String>("pausedText"),
+                        call.argument<String>("doneTitle") ?: "Focus done",
+                        call.argument<String>("doneText") ?: "",
+                    )
+                    result.success(null)
+                }
+                "stop" -> {
+                    Focus.stop(applicationContext)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         MethodChannel(messenger, NOTIFY_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "state" -> result.success(notificationState())
@@ -225,6 +246,7 @@ class MainActivity : FlutterFragmentActivity() {
                 .takeIf { it >= 0 }?.let { "open_task:$it" }
             ACTION_OPEN_CALENDAR -> "calendar:${day ?: ""}"
             ACTION_OPEN_HABITS -> "habits"
+            Focus.ACTION_OPEN_FOCUS -> "focus"
             ACTION_LOG_HABIT -> intent.getLongExtra(HabitsWidgetProvider.EXTRA_HABIT, -1L)
                 .takeIf { it >= 0 }?.let { "log_habit:$it" }
             else -> null

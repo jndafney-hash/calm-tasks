@@ -21,6 +21,8 @@ import 'ui/theme.dart';
 import 'ui/update_scope.dart';
 import 'ui/widgets/quick_add_sheet.dart';
 import 'ui/widgets/bouncy.dart';
+import 'ui/focus/focus_controller.dart';
+import 'ui/focus/focus_screen.dart';
 
 class CalmTasksApp extends StatelessWidget {
   const CalmTasksApp({
@@ -88,6 +90,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     if (store != _store) {
       _store?.rolls.removeListener(_rolled);
       _store = store..rolls.addListener(_rolled);
+      focusTimer = FocusController.of(store);
     }
   }
 
@@ -127,7 +130,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // The widget may have ticked tasks off while we were away.
     if (state == AppLifecycleState.resumed) {
-      StoreScope.read(context).load();
+      StoreScope.read(context).load().then((_) => focusTimer?.catchUp());
       widget.updater.check();
     }
   }
@@ -138,7 +141,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     final arg = action.contains(':')
         ? action.substring(action.indexOf(':') + 1)
         : '';
-    if (action == 'quick_add' || action.startsWith('quick_add:')) {
+    if (action == 'focus') {
+      nav.popUntil((r) => r.isFirst);
+      nav.push(FocusScreen.route());
+    } else if (action == 'quick_add' || action.startsWith('quick_add:')) {
       nav.popUntil((r) => r.isFirst);
       showQuickAdd(context, day: parseDateKey(arg));
     } else if (action.startsWith('open_task:')) {

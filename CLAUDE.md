@@ -253,6 +253,35 @@ note on Notes (in the open folder), a habit on Habits. Agreed plan:
 - Update 4 ✅: handwriting/drawing (in-house), voice notes (record,
   just_audio), locked notes (local_auth), PDFs (pdfrx). Also: copy text,
   reorder lists, two-line habit names on Today.
+- Update 5 ✅ (user picked all four):
+  - **Repeating tasks** (`core/repeat.dart`, `tasks.repeat` text like
+    `w1:1,4`, schema 8). Ticking one (`TaskStore._roll`) keeps a done copy
+    as the record and moves the task to its next date (after today),
+    subtasks unticked; "Done · back …" snackbar with Undo (`rolls`).
+    Ticked on the widget: rolled at the next load (app open / resume).
+  - **Smart add** (`core/smart_add.dart`): dates, times, repeats typed in
+    quick add are highlighted (`TagTextController.highlights`), shown
+    under the field, ✕ keeps the words as typed. US dates (m/d).
+  - **Backup** (`data/backup.dart` format, `platform/backups.dart`,
+    `Backups.kt`): one gzip file `.calmtasks` (db snapshot via VACUUM
+    INTO + every user file folder). Save via Android's Save screen;
+    weekly automatic backup into a chosen folder when the app opens (keeps
+    4); restore stages the db (`<db>.restore`), swaps it in at next start,
+    rewrites file paths if the files folder differs, restarts the app.
+  - **Project extras** (schema 9): `lists.archived` (archived lists and
+    their sections leave Today, calendar, widgets, reminders; Lists ›
+    Archived); `attachments.task_id` (files/photos on tasks, also in the
+    project's Files; deleted task's files come back on Undo, tidied at
+    start); hold-and-drag tasks onto a section in a project
+    (`DropToSection`; hold still = the task menu).
+  - **Focus timer** (`core/focus.dart`, `ui/focus/`, `Focus.kt`,
+    `focus_sessions` table): one shared `FocusController.of(store)`,
+    run saved in pref `focus_run`, times from wall-clock end times
+    (caught up on resume); screens tick it (`FocusTicker`). Ongoing
+    countdown notification + "done" alarm. Totals on task, project, Today.
+
+Left: sync and other platforms (needs an online service: decide with
+the user).
 
 1. ✅ Projects (folders, sections, notes, files). ✅ Reminders.
    ✅ Calendar widget.

@@ -16,6 +16,7 @@ import '../lists/list_detail_screen.dart';
 import '../lists/lists_screen.dart';
 import '../projects/project_screen.dart';
 import '../widgets/bouncy.dart';
+import '../focus/focus_bar.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Anytime (grouped by project / list).
@@ -184,6 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SliverToBoxAdapter(child: UpdateCard()),
+        const SliverToBoxAdapter(child: FocusBar()),
         SliverToBoxAdapter(
           child: HabitStrip(
             day: today,

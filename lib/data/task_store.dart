@@ -11,6 +11,7 @@ import '../core/tags.dart';
 import '../core/task_logic.dart';
 import '../core/theme_palette.dart';
 import 'task_repository.dart';
+import '../core/focus.dart';
 
 /// App state: every list and task, held in memory (a to-do set is small)
 /// and written through to the repository. Widgets listen to it.
@@ -32,6 +33,7 @@ class TaskStore extends ChangeNotifier {
   FolderTree _folders = FolderTree(const []);
   List<Attachment> _files = const [];
   final _trashFiles = <int, List<Attachment>>{};
+  List<FocusSession> _focus = const [];
   List<TaskField> _fields = const [];
 
   /// Details of deleted tasks, kept so Undo can put them back.
@@ -170,6 +172,7 @@ class TaskStore extends ChangeNotifier {
     _habits = HabitIndex(await _repo.loadHabits(), _habitLogs);
     _categories = await _repo.loadCategories();
     _entries = await _repo.loadEntries();
+    _focus = await _repo.loadFocus();
     final stored = await _repo.loadSettings();
     _settings = AppSettings.fromMap(stored);
     _prefs = {
@@ -975,6 +978,53 @@ class TaskStore extends ChangeNotifier {
     onFilesRemoved?.call([f.path]);
     notifyListeners();
   }
+
+  // ---------------------------------------------------------------- focus
+
+  List<FocusSession> get focusSessions => _focus;
+
+  /// Records [minutes] of focus (on [taskId], if any) that began at
+  /// [startedAt]. Under a minute isn't kept.
+  Future<FocusSession?> addFocus({
+    required DateTime startedAt,
+    required int minutes,
+    int? taskId,
+  }) async {
+    if (minutes < 1) return null;
+    final saved = await _repo.insertFocus(
+      FocusSession(
+        id: 0,
+        taskId: taskId,
+        listId: taskId == null ? null : _index.task(taskId)?.listId,
+        startedAt: startedAt,
+        minutes: minutes,
+      ),
+    );
+    _focus = [..._focus, saved];
+    notifyListeners();
+    return saved;
+  }
+
+  /// Minutes focused on a task (its subtasks too).
+  int focusOnTask(int taskId) {
+    final ids = {taskId, for (final d in _index.descendantsOf(taskId)) d.id};
+    return _focus
+        .where((f) => ids.contains(f.taskId))
+        .fold(0, (a, f) => a + f.minutes);
+  }
+
+  /// Minutes focused in a project or list (its sections and sub-lists).
+  int focusOnList(int listId) {
+    final ids = _index.listAndDescendants(listId);
+    return _focus
+        .where((f) => ids.contains(f.listId))
+        .fold(0, (a, f) => a + f.minutes);
+  }
+
+  /// Minutes focused on [day].
+  int focusOnDay(DateTime day) => _focus
+      .where((f) => daysBetween(day, f.startedAt) == 0)
+      .fold(0, (a, f) => a + f.minutes);
 
   // ---------------------------------------------------------------- seed
 
