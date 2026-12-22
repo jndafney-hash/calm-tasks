@@ -10,6 +10,7 @@ import '../../core/task_fields.dart';
 import '../../data/task_store.dart';
 import '../../platform/links.dart';
 import '../../platform/place_search.dart';
+import '../places/saved_places.dart';
 import '../store_scope.dart';
 import '../tags/tag_text.dart';
 import '../task/task_detail_screen.dart';
@@ -657,6 +658,17 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
                         FocusManager.instance.primaryFocus?.unfocus();
                       }),
                     ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: PlacePills(
+                      current: _place.text,
+                      onPick: (a) => setState(() {
+                        _picked = a;
+                        _place.text = a;
+                        _hits = const [];
+                      }),
+                    ),
+                  ),
                   if (_place.text.trim().isNotEmpty)
                     TextButton.icon(
                       onPressed: () => Links.open(mapsSearchUri(_place.text)),

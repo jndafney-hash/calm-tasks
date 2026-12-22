@@ -244,15 +244,23 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                   context,
                   day: _tab == 1 ? _calendarDay.value : null,
                 ),
-                child: FloatingActionButton(
-                  elevation: 6,
-                  // Tap: add what you're looking at.
-                  onPressed: () => addForView(
-                    context,
-                    _tab,
-                    day: _tab == 1 ? _calendarDay.value : null,
+                child: Builder(
+                  builder: (fab) => FloatingActionButton(
+                    elevation: 6,
+                    // Tap: add what you're looking at.
+                    onPressed: () {
+                      final box = fab.findRenderObject() as RenderBox?;
+                      addForView(
+                        context,
+                        _tab,
+                        day: _tab == 1 ? _calendarDay.value : null,
+                        anchor: box == null
+                            ? null
+                            : box.localToGlobal(Offset.zero) & box.size,
+                      );
+                    },
+                    child: const Icon(Icons.add_rounded, size: 30),
                   ),
-                  child: const Icon(Icons.add_rounded, size: 30),
                 ),
               ),
             ),

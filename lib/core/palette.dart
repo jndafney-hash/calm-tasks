@@ -32,3 +32,20 @@ const colorFamilies = <List<int>>[
   [0xFFD8CDEF, 0xFFB9A9E0, 0xFF8C7FC9, 0xFF6C5FAE, 0xFF51468C], // purple
   [0xFFD3DAE1, 0xFFA9B5C1, 0xFF6E8B9E, 0xFF56687A, 0xFF3B4856], // slate
 ];
+
+/// Projects, hobbies and goals: all purple, so the Projects view reads as
+/// one family (light lavender to deep violet).
+const purpleShades = <int>[
+  0xFFB9A3E8,
+  0xFFA68FE0,
+  0xFF9A7ED6,
+  0xFF8A6CC8,
+  0xFF7E5FC2,
+  0xFF7350B8,
+  0xFF6845AC,
+  0xFF5B3E9E,
+  0xFF4E338C,
+  0xFF41297A,
+  0xFFA77BD3,
+  0xFF8E5BBF,
+];

@@ -71,9 +71,30 @@ void main() {
     final store = await _open(tester, mode: 'projects');
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    expect(find.text('Goal'), findsOneWidget);
+    // Layer 1: Add project. Hold it: layer 2 fans out Hobby and Goal.
+    expect(find.text('Add project'), findsOneWidget);
+    expect(find.text('Goal'), findsNothing);
+    await tester.longPress(find.byIcon(Icons.work_outline_rounded));
+    await tester.pumpAndSettle();
     expect(find.text('Hobby'), findsOneWidget);
-    await tester.tapAt(const Offset(10, 10));
+    expect(find.text('Goal'), findsOneWidget);
+    await tester.tap(find.text('Goal'));
+    await tester.pumpAndSettle();
+    expect(find.text('New goal'), findsWidgets);
+    await tester.enterText(find.byType(TextField).last, 'Run a 10k');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    final goal = store.index.lists.singleWhere((l) => l.name == 'Run a 10k');
+    expect(store.pref('goal.${goal.id}'), '1');
+    expect(goal.color, 0xFF5B3E9E);
+
+    // Tap (no hold) adds a project.
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add project'));
+    await tester.pumpAndSettle();
+    expect(find.text('New project'), findsOneWidget);
+    Navigator.of(tester.element(find.text('New project'))).pop();
     await tester.pumpAndSettle();
 
     await store.setPref('today_mode', 'tasks');

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
@@ -23,7 +24,12 @@ class AddChoice {
 /// What the big + does with a plain tap: add the thing you're looking at.
 /// [tab]: 0 Today, 1 Calendar, 2 Notes, 3 Habits. On Today it follows
 /// the view (Tasks / Projects / Appointments).
-Future<void> addForView(BuildContext context, int tab, {DateTime? day}) {
+Future<void> addForView(
+  BuildContext context,
+  int tab, {
+  DateTime? day,
+  Rect? anchor,
+}) {
   switch (tab) {
     case 1:
       return showAddMenu(
@@ -52,30 +58,7 @@ Future<void> addForView(BuildContext context, int tab, {DateTime? day}) {
   final mode = StoreScope.read(context).pref('today_mode') ?? 'tasks';
   return switch (mode) {
     'appointments' => showAppointmentSheet(context),
-    'projects' => showAddMenu(
-      context,
-      title: 'New…',
-      choices: [
-        AddChoice(
-          Icons.work_outline_rounded,
-          'Project',
-          todayModeColor('projects'),
-          (c) => newProject(c),
-        ),
-        AddChoice(
-          Icons.palette_outlined,
-          'Hobby',
-          todayModeColor('projects'),
-          (c) => newArea(c),
-        ),
-        AddChoice(
-          Icons.flag_rounded,
-          'Goal',
-          goalColor,
-          (c) => newArea(c, goal: true),
-        ),
-      ],
-    ),
+    'projects' => showProjectRadial(context, anchor: anchor),
     _ => showQuickAdd(context),
   };
 }
@@ -214,4 +197,244 @@ class _Bubble extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Projects view +: a layered radial menu. Tap + → an "Add project"
+/// bubble pops up above it; hold that bubble → a second layer fans out
+/// with Hobby and Goal. All purple, the Projects color.
+Future<void> showProjectRadial(BuildContext context, {Rect? anchor}) async {
+  final size = MediaQuery.sizeOf(context);
+  final center = anchor?.center ?? Offset(size.width / 2, size.height - 60);
+  final picked = await Navigator.of(context).push<String>(
+    PageRouteBuilder(
+      opaque: false,
+      barrierDismissible: true,
+      barrierColor: Colors.black26,
+      barrierLabel: 'Close',
+      transitionDuration: const Duration(milliseconds: 220),
+      reverseTransitionDuration: const Duration(milliseconds: 160),
+      pageBuilder: (_, _, _) => _ProjectRadial(center: center),
+      transitionsBuilder: (_, a, _, child) =>
+          FadeTransition(opacity: a, child: child),
+    ),
+  );
+  if (!context.mounted) return;
+  switch (picked) {
+    case 'project':
+      await newProject(context);
+    case 'hobby':
+      await newArea(context);
+    case 'goal':
+      await newArea(context, goal: true);
+  }
+}
+
+class _ProjectRadial extends StatefulWidget {
+  const _ProjectRadial({required this.center});
+  final Offset center;
+
+  @override
+  State<_ProjectRadial> createState() => _ProjectRadialState();
+}
+
+class _ProjectRadialState extends State<_ProjectRadial>
+    with TickerProviderStateMixin {
+  // First layer pops on open; second fans out on hold.
+  late final _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+  )..forward();
+  late final _fan = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 360),
+  );
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    _fan.dispose();
+    super.dispose();
+  }
+
+  bool _held = false;
+
+  void _close([String? v]) => Navigator.of(context).pop(v);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.center;
+    // Layer 1: straight up from +. Layer 2: an arc around layer 1.
+    final project = c + const Offset(0, -124);
+    const r = 96.0;
+    final hobby = project + Offset.fromDirection(-2.45, r);
+    final goal = project + Offset.fromDirection(-0.69, r);
+    return Material(
+      type: MaterialType.transparency,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _close,
+            ),
+          ),
+          // Layer 2.
+          AnimatedBuilder(
+            animation: _fan,
+            builder: (context, _) {
+              final t = Curves.easeOutBack.transform(_fan.value);
+              Offset at(Offset to) => Offset.lerp(project, to, t)!;
+              return Stack(
+                children: [
+                  if (_fan.value > 0) ...[
+                    _RadialBubble(
+                      at: at(hobby),
+                      scale: 0.5 + 0.5 * t,
+                      opacity: _fan.value,
+                      size: 58,
+                      icon: Icons.palette_outlined,
+                      label: 'Hobby',
+                      color: todayModeColor('projects'),
+                      onTap: () => _close('hobby'),
+                    ),
+                    _RadialBubble(
+                      at: at(goal),
+                      scale: 0.5 + 0.5 * t,
+                      opacity: _fan.value,
+                      size: 58,
+                      icon: Icons.flag_rounded,
+                      label: 'Goal',
+                      color: goalColor,
+                      onTap: () => _close('goal'),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+          // Layer 1.
+          AnimatedBuilder(
+            animation: _pop,
+            builder: (context, _) {
+              final t = Curves.easeOutBack.transform(_pop.value);
+              return _RadialBubble(
+                at: Offset.lerp(c, project, t)!,
+                scale: 0.4 + 0.6 * t,
+                opacity: _pop.value.clamp(0, 1),
+                size: 68,
+                icon: Icons.work_outline_rounded,
+                label: _held ? 'Project' : 'Add project',
+                hint: _held ? null : 'Hold for hobby or goal',
+                color: const Color(0xFF7350B8),
+                onTap: () => _close('project'),
+                onLongPress: () {
+                  HapticFeedback.selectionClick();
+                  _fan.forward();
+                  setState(() => _held = true);
+                },
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RadialBubble extends StatelessWidget {
+  const _RadialBubble({
+    required this.at,
+    required this.scale,
+    required this.opacity,
+    required this.size,
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+    this.hint,
+    this.onLongPress,
+  });
+
+  final Offset at;
+  final double scale;
+  final double opacity;
+  final double size;
+  final IconData icon;
+  final String label;
+  final String? hint;
+  final Color color;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    const w = 150.0;
+    return Positioned(
+      left: at.dx - w / 2,
+      top: at.dy - size / 2,
+      width: w,
+      child: Opacity(
+        opacity: opacity.clamp(0.0, 1.0),
+        child: Transform.scale(
+          scale: scale,
+          alignment: Alignment.topCenter,
+          child: GestureDetector(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                    boxShadow: [
+                      BoxShadow(
+                        color: color.withValues(alpha: 0.4),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Icon(icon, color: Colors.white, size: size * 0.42),
+                ),
+                const SizedBox(height: 6),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          label,
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: color,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                        if (hint != null)
+                          Text(
+                            hint!,
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

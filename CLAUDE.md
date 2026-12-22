@@ -509,3 +509,11 @@ the user).
   (no "Mark sent?" dialog any more; Undo in the snackbar). Reports only
   ever contain `active` cases, so nothing is sent twice. Start over keeps
   Sent.
+- Projects view +: layered radial menu (`showProjectRadial` in
+  add_menu.dart): tap + → "Add project" bubble; hold it → Hobby and Goal
+  fan out. Projects/hobbies/goals pick from `purpleShades` (palette.dart).
+- Saved places (`core/saved_places.dart`, pref `saved_places`;
+  `ui/places/saved_places.dart`): Home and Work always (rename/address,
+  no delete) + your own, each with an icon key (`placeIcons`) and color.
+  Settings › Saved places edits them; the appointment sheet shows them
+  as pills under Where ("Set Home" opens the editor first).

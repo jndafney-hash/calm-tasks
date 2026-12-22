@@ -668,10 +668,10 @@ class _AreasIntro extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   for (final (name, color) in const [
-                    ('Video games', 0xFF7B61C9),
-                    ('Clay', 0xFFC9825B),
-                    ('Vibe coding', 0xFF2F8FBF),
-                    ('Home', 0xFF4F9A6B),
+                    ('Video games', 0xFF8A6CC8),
+                    ('Clay', 0xFFA77BD3),
+                    ('Vibe coding', 0xFF7E5FC2),
+                    ('Home', 0xFF9A7ED6),
                   ])
                     ActionChip(
                       avatar: Icon(Icons.add_rounded, color: Color(color)),
@@ -681,7 +681,7 @@ class _AreasIntro extends StatelessWidget {
                     ),
                   for (final (name, color) in const [
                     ('Start a business', 0xFF5B3E9E),
-                    ('Lose weight', 0xFFD9667A),
+                    ('Lose weight', 0xFF4E338C),
                   ])
                     ActionChip(
                       avatar: const Icon(Icons.flag_rounded, color: goalColor),
@@ -898,6 +898,8 @@ Future<void> newArea(BuildContext context, {bool goal = false}) async {
     context,
     title: goal ? 'New goal' : 'New hobby',
     hint: goal ? 'e.g. Start a business' : 'e.g. Video games',
+    color: goal ? goalColor.toARGB32() : 0xFF8A6CC8,
+    colors: purpleShades,
   );
   if (r == null) return;
   final l = await store.addList(r.$1, color: r.$2, kind: ListKind.folder);
@@ -912,7 +914,8 @@ Future<void> newProject(BuildContext context, {TaskList? area}) async {
     context,
     title: area == null ? 'New project' : 'New project in ${area.name}',
     hint: 'e.g. Emulation setup',
-    color: area?.color,
+    color: area?.color ?? 0xFF7E5FC2,
+    colors: purpleShades,
   );
   if (r == null) return;
   final p = await store.addList(
@@ -929,12 +932,14 @@ Future<(String, int)?> _askNameAndColor(
   required String title,
   required String hint,
   int? color,
+  List<int> colors = listColors,
 }) => showDialog<(String, int)>(
   context: context,
   builder: (_) => _NameColorDialog(
     title: title,
     hint: hint,
-    color: color ?? listColors.first,
+    color: color ?? colors.first,
+    colors: colors,
   ),
 );
 
@@ -943,11 +948,13 @@ class _NameColorDialog extends StatefulWidget {
     required this.title,
     required this.hint,
     required this.color,
+    this.colors = listColors,
   });
 
   final String title;
   final String hint;
   final int color;
+  final List<int> colors;
 
   @override
   State<_NameColorDialog> createState() => _NameColorDialogState();
@@ -987,7 +994,7 @@ class _NameColorDialogState extends State<_NameColorDialog> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final col in listColors.take(12))
+            for (final col in widget.colors.take(12))
               GestureDetector(
                 onTap: () => setState(() => _picked = col),
                 child: Container(
