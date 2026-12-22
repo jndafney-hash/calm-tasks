@@ -526,7 +526,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Expanded(
                     child: BigAddButton(
-                      color: todayModeColor('projects'),
+                      color: hobbyColor,
                       icon: Icons.palette_outlined,
                       label: 'New hobby',
                       onPressed: () => newArea(context),
@@ -543,28 +543,53 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  'Hobbies are the fun stuff (clay, video games). Goals are '
-                  'the serious, long-term ones (start a business, lose '
-                  'weight).',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
             ],
           ),
         ),
       ),
       if (folders.isEmpty && loose.isEmpty)
         const SliverToBoxAdapter(child: _AreasIntro()),
-      if (goals.isNotEmpty) ...[
-        const SliverToBoxAdapter(
-          child: _KindHeading('Goals', Icons.flag_rounded),
+      // Two sections inside Projects: Hobbies, then Goals.
+      if (folders.isNotEmpty || loose.isNotEmpty) ...[
+        SliverToBoxAdapter(
+          child: _KindHeading(
+            'Hobbies',
+            Icons.palette_outlined,
+            color: hobbyColor,
+            count: areas.length,
+            blurb: 'The fun stuff',
+            onAdd: () => newArea(context),
+          ),
         ),
+        if (areas.isEmpty && loose.isEmpty)
+          const SliverToBoxAdapter(
+            child: _EmptyKind('No hobbies yet: clay, video games, hikes…'),
+          ),
+        for (final a in areas)
+          SliverToBoxAdapter(
+            child: _AreaSection(
+              area: a,
+              first: a == areas.first,
+              last: a == areas.last,
+              all: areas,
+            ),
+          ),
+        if (loose.isNotEmpty)
+          const SliverToBoxAdapter(child: _AreaSection(area: null)),
+        SliverToBoxAdapter(
+          child: _KindHeading(
+            'Goals',
+            Icons.flag_rounded,
+            color: goalColor,
+            count: goals.length,
+            blurb: 'The serious, long-term ones',
+            onAdd: () => newArea(context, goal: true),
+          ),
+        ),
+        if (goals.isEmpty)
+          const SliverToBoxAdapter(
+            child: _EmptyKind('No goals yet: start a business, lose weight…'),
+          ),
         for (final a in goals)
           SliverToBoxAdapter(
             child: _AreaSection(
@@ -575,52 +600,66 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
       ],
-      if (areas.isNotEmpty && goals.isNotEmpty)
-        const SliverToBoxAdapter(
-          child: _KindHeading('Hobbies', Icons.palette_outlined),
-        ),
-      for (final a in areas)
-        SliverToBoxAdapter(
-          child: _AreaSection(
-            area: a,
-            first: a == areas.first,
-            last: a == areas.last,
-            all: areas,
-          ),
-        ),
-      if (loose.isNotEmpty)
-        const SliverToBoxAdapter(child: _AreaSection(area: null)),
       const SliverToBoxAdapter(child: SizedBox(height: 120)),
     ];
   }
 }
 
-/// "Goals" / "Hobbies" above their groups.
+/// "Hobbies" / "Goals": the two sections of the Projects view.
 class _KindHeading extends StatelessWidget {
-  const _KindHeading(this.label, this.icon);
+  const _KindHeading(
+    this.label,
+    this.icon, {
+    required this.color,
+    required this.count,
+    required this.blurb,
+    required this.onAdd,
+  });
   final String label;
   final IconData icon;
+  final Color color;
+  final int count;
+  final String blurb;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
+      padding: const EdgeInsets.fromLTRB(20, 26, 12, 2),
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 18,
-            color: label == 'Goals' ? goalColor : scheme.primary,
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: color.withValues(alpha: 0.16),
+            child: Icon(icon, size: 20, color: color),
           ),
-          const SizedBox(width: 8),
-          Text(
-            label.toUpperCase(),
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.w800,
-              color: label == 'Goals' ? goalColor : scheme.primary,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  count == 0 ? label : '$label · $count',
+                  style: text.titleLarge?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  blurb,
+                  style: text.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
+          ),
+          TextButton.icon(
+            onPressed: onAdd,
+            style: TextButton.styleFrom(foregroundColor: color),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(label == 'Goals' ? 'Goal' : 'Hobby'),
           ),
         ],
       ),
@@ -628,11 +667,26 @@ class _KindHeading extends StatelessWidget {
   }
 }
 
+class _EmptyKind extends StatelessWidget {
+  const _EmptyKind(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(68, 6, 24, 4),
+    child: Text(
+      text,
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    ),
+  );
+}
+
 /// Goals are folders like hobbies, marked with pref `goal.<id>`.
 bool isGoal(TaskStore store, int id) => store.pref('goal.$id') == '1';
 
-/// Goals: a deep violet, hobbies the lighter purple (one family).
-const goalColor = Color(0xFF5B3E9E);
+/// Goals: deep forest green; hobbies: leaf green (one natural family).
+const goalColor = Color(0xFF2F6B4A);
+const hobbyColor = Color(0xFF7BAE5F);
 
 /// First time: what areas are, with a few to start from.
 class _AreasIntro extends StatelessWidget {
@@ -668,10 +722,10 @@ class _AreasIntro extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   for (final (name, color) in const [
-                    ('Video games', 0xFF8A6CC8),
-                    ('Clay', 0xFFA77BD3),
-                    ('Vibe coding', 0xFF7E5FC2),
-                    ('Home', 0xFF9A7ED6),
+                    ('Video games', 0xFF7BAE5F),
+                    ('Clay', 0xFF8A9A5B),
+                    ('Vibe coding', 0xFF5C9468),
+                    ('Home', 0xFF8DBA7A),
                   ])
                     ActionChip(
                       avatar: Icon(Icons.add_rounded, color: Color(color)),
@@ -680,8 +734,8 @@ class _AreasIntro extends StatelessWidget {
                           .addList(name, color: color, kind: ListKind.folder),
                     ),
                   for (final (name, color) in const [
-                    ('Start a business', 0xFF5B3E9E),
-                    ('Lose weight', 0xFF4E338C),
+                    ('Start a business', 0xFF2F6B4A),
+                    ('Lose weight', 0xFF3F7D57),
                   ])
                     ActionChip(
                       avatar: const Icon(Icons.flag_rounded, color: goalColor),
@@ -898,8 +952,8 @@ Future<void> newArea(BuildContext context, {bool goal = false}) async {
     context,
     title: goal ? 'New goal' : 'New hobby',
     hint: goal ? 'e.g. Start a business' : 'e.g. Video games',
-    color: goal ? goalColor.toARGB32() : 0xFF8A6CC8,
-    colors: purpleShades,
+    color: goal ? goalColor.toARGB32() : hobbyColor.toARGB32(),
+    colors: greenShades,
   );
   if (r == null) return;
   final l = await store.addList(r.$1, color: r.$2, kind: ListKind.folder);
@@ -914,8 +968,8 @@ Future<void> newProject(BuildContext context, {TaskList? area}) async {
     context,
     title: area == null ? 'New project' : 'New project in ${area.name}',
     hint: 'e.g. Emulation setup',
-    color: area?.color ?? 0xFF7E5FC2,
-    colors: purpleShades,
+    color: area?.color ?? 0xFF5C9468,
+    colors: greenShades,
   );
   if (r == null) return;
   final p = await store.addList(

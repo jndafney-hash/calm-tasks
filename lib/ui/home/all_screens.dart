@@ -205,20 +205,15 @@ class AllProjectsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [
+          if (hobbies.isNotEmpty) ...[
+            _bigLabel(context, 'Hobbies', Icons.palette_outlined, hobbyColor),
+            for (final h in hobbies) group(h),
+          ],
+          if (loose.isNotEmpty) group(null),
           if (goals.isNotEmpty) ...[
             _bigLabel(context, 'Goals', Icons.flag_rounded, goalColor),
             for (final g in goals) group(g),
           ],
-          if (hobbies.isNotEmpty) ...[
-            _bigLabel(
-              context,
-              'Hobbies',
-              Icons.palette_outlined,
-              todayModeColor('projects'),
-            ),
-            for (final h in hobbies) group(h),
-          ],
-          if (loose.isNotEmpty) group(null),
           if (count == 0 && folders.isEmpty)
             const Padding(
               padding: EdgeInsets.all(40),

@@ -33,19 +33,19 @@ const colorFamilies = <List<int>>[
   [0xFFD3DAE1, 0xFFA9B5C1, 0xFF6E8B9E, 0xFF56687A, 0xFF3B4856], // slate
 ];
 
-/// Projects, hobbies and goals: all purple, so the Projects view reads as
-/// one family (light lavender to deep violet).
-const purpleShades = <int>[
-  0xFFB9A3E8,
-  0xFFA68FE0,
-  0xFF9A7ED6,
-  0xFF8A6CC8,
-  0xFF7E5FC2,
-  0xFF7350B8,
-  0xFF6845AC,
-  0xFF5B3E9E,
-  0xFF4E338C,
-  0xFF41297A,
-  0xFFA77BD3,
-  0xFF8E5BBF,
+/// Projects, hobbies and goals: all greens, a natural look (sage and
+/// leaf to forest).
+const greenShades = <int>[
+  0xFFA8C99A, // sage
+  0xFF8DBA7A, // spring
+  0xFF7BAE5F, // leaf
+  0xFF6A9F5B, // meadow
+  0xFF5C9468, // fern
+  0xFF4E8F5B, // pine needle
+  0xFF3F7D57, // spruce
+  0xFF2F6B4A, // forest
+  0xFF285C40, // deep forest
+  0xFF6E8B3D, // olive
+  0xFF8A9A5B, // moss
+  0xFF4A7C6B, // eucalyptus
 ];

@@ -449,7 +449,7 @@ the user).
 - Appointments are kept out of the Tasks view (`home(..., without:)`,
   `leftToday(without:)`, no filter chip); the calendar shows everything.
 - Today views have fixed colors (`todayModeColor`: tasks blue, projects
-  purple, appointments coral) used by the tab and `BigAddButton`
+  green, appointments coral) used by the tab and `BigAddButton`
   (`ui/widgets/big_add_button.dart`).
 - Tags also live in plants (name/place/notes), shopping item names,
   package labels, appointment title/notes: `TaskStore.toolThings`
@@ -511,7 +511,10 @@ the user).
   Sent.
 - Projects view +: layered radial menu (`showProjectRadial` in
   add_menu.dart): tap + → "Add project" bubble; hold it → Hobby and Goal
-  fan out. Projects/hobbies/goals pick from `purpleShades` (palette.dart).
+  fan out. Projects are green (natural look): mode 0xFF4E8F5B, `hobbyColor` leaf,
+  `goalColor` forest; new ones pick from `greenShades` (palette.dart).
+  The view has two sections, Hobbies then Goals (`_KindHeading` with count
+  and + link).
 - Saved places (`core/saved_places.dart`, pref `saved_places`;
   `ui/places/saved_places.dart`): Home and Work always (rename/address,
   no delete) + your own, each with an icon key (`placeIcons`) and color.

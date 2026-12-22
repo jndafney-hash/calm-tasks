@@ -4,7 +4,7 @@ import 'bouncy.dart';
 
 /// Today's three views each have their own color (tab and New button).
 Color todayModeColor(String mode) => switch (mode) {
-  'projects' => const Color(0xFF8A6CC8),
+  'projects' => const Color(0xFF4E8F5B),
   'appointments' => const Color(0xFFE07B5F),
   _ => const Color(0xFF4A7FC1),
 };

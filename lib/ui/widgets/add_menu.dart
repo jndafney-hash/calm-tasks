@@ -201,7 +201,7 @@ class _Bubble extends StatelessWidget {
 
 /// Projects view +: a layered radial menu. Tap + → an "Add project"
 /// bubble pops up above it; hold that bubble → a second layer fans out
-/// with Hobby and Goal. All purple, the Projects color.
+/// with Hobby and Goal. All green, the Projects color.
 Future<void> showProjectRadial(BuildContext context, {Rect? anchor}) async {
   final size = MediaQuery.sizeOf(context);
   final center = anchor?.center ?? Offset(size.width / 2, size.height - 60);
@@ -294,7 +294,7 @@ class _ProjectRadialState extends State<_ProjectRadial>
                       size: 58,
                       icon: Icons.palette_outlined,
                       label: 'Hobby',
-                      color: todayModeColor('projects'),
+                      color: hobbyColor,
                       onTap: () => _close('hobby'),
                     ),
                     _RadialBubble(
@@ -325,7 +325,7 @@ class _ProjectRadialState extends State<_ProjectRadial>
                 icon: Icons.work_outline_rounded,
                 label: _held ? 'Project' : 'Add project',
                 hint: _held ? null : 'Hold for hobby or goal',
-                color: const Color(0xFF7350B8),
+                color: todayModeColor('projects'),
                 onTap: () => _close('project'),
                 onLongPress: () {
                   HapticFeedback.selectionClick();

@@ -86,7 +86,7 @@ void main() {
     await tester.pumpAndSettle();
     final goal = store.index.lists.singleWhere((l) => l.name == 'Run a 10k');
     expect(store.pref('goal.${goal.id}'), '1');
-    expect(goal.color, 0xFF5B3E9E);
+    expect(goal.color, 0xFF2F6B4A);
 
     // Tap (no hold) adds a project.
     await tester.tap(find.byType(FloatingActionButton));

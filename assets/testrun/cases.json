@@ -1,6 +1,17 @@
 {
  "cases": [
   {
+   "id": "b75-s1",
+   "build": 75,
+   "area": "Projects",
+   "title": "Hobbies and Goals sections",
+   "steps": [
+    "Today › Projects",
+    "Scroll down past the buttons"
+   ],
+   "expect": "Two sections: Hobbies (count, “The fun stuff”, + Hobby) then Goals (count, “The serious, long-term ones”, + Goal). An empty one says what goes there."
+  },
+  {
    "id": "b75-r1",
    "build": 75,
    "area": "Projects",
@@ -11,18 +22,18 @@
     "Tap + again, press and hold the Add project bubble",
     "Tap Hobby, then try Goal"
    ],
-   "expect": "Tap: one purple bubble pops up (Add project). Hold it: Hobby and Goal fan out above it. Each opens its New … box with purple colors to pick."
+   "expect": "Tap: one green bubble pops up (Add project). Hold it: Hobby and Goal fan out above it. Each opens its New … box with green colors to pick."
   },
   {
    "id": "b75-c1",
    "build": 75,
    "area": "Projects",
-   "title": "All purple",
+   "title": "Projects are all green",
    "steps": [
-    "Look at New hobby / New goal, the GOALS heading and flags",
+    "Look at the Projects view: the switch, New hobby / New goal, headings, flags",
     "Make a new hobby, goal and project"
    ],
-   "expect": "Everything is a shade of purple; the color choices are purples."
+   "expect": "Everything is a shade of green (leaf for hobbies, forest for goals); the color choices are greens."
   },
   {
    "id": "b75-l1",

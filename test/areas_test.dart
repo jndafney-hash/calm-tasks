@@ -180,7 +180,12 @@ void main() {
         .firstWhere((l) => l.name == 'Start a business');
     expect(isGoal(store, goal.id), isTrue);
     expect(isGoal(store, hobby.id), isFalse);
-    expect(find.text('GOALS'), findsOneWidget);
-    expect(find.text('HOBBIES'), findsOneWidget);
+    expect(find.textContaining('Hobbies ·'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Goals ·'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('Goals ·'), findsOneWidget);
   });
 }
