@@ -9,7 +9,7 @@ import '../ink/drawing_screen.dart';
 import '../ink/ink_painter.dart';
 
 /// Lets the user pick a PDF, keeps a copy and counts its pages. Null if
-/// cancelled.
+/// canceled.
 Future<NoteAttachment?> pickPdf(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
   final f = await FileVault().pickNotePdf();

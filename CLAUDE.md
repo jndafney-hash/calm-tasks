@@ -33,7 +33,7 @@ lib/
                file_vault.dart (`calm_tasks/files`: copy in, open, delete),
                notifications.dart (`calm_tasks/notifications`: permission),
                links.dart (`calm_tasks/links`: dial, text, mail, web, map)
-  ui/          theme.dart (Calm colours), screens, widgets/;
+  ui/          theme.dart (Calm colors), screens, widgets/;
                calendar/ (Day / Week / Month, maths in core/calendar.dart;
                shows every dated task, subtasks too; week starts per locale);
                projects/ (Tasks in sections / Notes / Files tabs);
@@ -103,8 +103,8 @@ android/app/src/main/kotlin/.../
   time + delete, Clear all; `TaskStore.restoreEntry` for Undo) and the home screen Water widget
   (`WaterWidgetProvider.kt`, first glass habit; +1 / undo write entries too).
 - Icons: `habitIcons` index is stored, **append only**; `habitIconGroups`
-  must cover all (tested). Colours: `colorFamilies` grid + custom HSL in the
-  shared `ui/widgets/color_picker.dart`, used everywhere a colour is picked.
+  must cover all (tested). Colors: `colorFamilies` grid + custom HSL in the
+  shared `ui/widgets/color_picker.dart`, used everywhere a color is picked.
 - **Task details** (`task_fields`, schema v3): several per task, optional
   label. Tap opens via `Links` (phone opens the dialer, never calls);
   search matches them. Deleted with the task, back with Undo.
@@ -115,20 +115,20 @@ android/app/src/main/kotlin/.../
   Deleting a task deletes its subtasks (Undo restores them with the same ids).
   Deleting a list deletes its sub-lists and their tasks (asks first).
 - Look: calm blues by default. Fonts Inter (body) + Manrope (headings),
-  bundled. Touch targets ≥ 44 px. No emoji in the UI. List colours in
+  bundled. Touch targets ≥ 44 px. No emoji in the UI. List colors in
   `core/palette.dart`.
 - **Themes** (`core/theme_palette.dart`, pure Dart, tested): `Palette` holds
-  every colour; `ThemePreset` (hue + saturation) rotates the Ocean palette
-  (Ocean = the original colours, unchanged). Custom = `ThemePreset.fromColor`.
+  every color; `ThemePreset` (hue + saturation) rotates the Ocean palette
+  (Ocean = the original colors, unchanged). Custom = `ThemePreset.fromColor`.
   `buildTheme(brightness, preset:, black:)` in `ui/theme.dart`; use
   `scheme.*`, `doneColor(context)`, `overdueColor(context)`, not `Calm.*`
-  colours, in widgets. Settings → Appearance (`ui/settings/appearance_screen.dart`).
+  colors, in widgets. Settings → Appearance (`ui/settings/appearance_screen.dart`).
 - **Settings table** (schema v5, `settings(key, value)`): `AppSettings`
   keys theme, theme_color, theme_mode, theme_black, widget_theme,
   widget_color, widget_mode, widget_opacity, `tag_color.<tag>`, plus
   `widget_style` (written by Dart, read by Kotlin) and `habit_icon_codes`.
-- **Widget colours:** Dart computes them (`AppSettings.widgetStyleJson`:
-  mode, alpha, light + dark colour sets) into `widget_style`; Kotlin only
+- **Widget colors:** Dart computes them (`AppSettings.widgetStyleJson`:
+  mode, alpha, light + dark color sets) into `widget_style`; Kotlin only
   reads it (`WidgetStyle.load`, falls back to colors.xml). Backgrounds are
   white `widget_shape_*` ImageViews tinted with `setColorFilter` +
   `setImageAlpha` (works on API 24); checks, + buttons and rings are
@@ -143,7 +143,7 @@ android/app/src/main/kotlin/.../
 - **Tags** (`core/tags.dart`): never stored, always read from text
   (`#word`, needs a letter, lower-cased): task title + note, habit names,
   log notes, project notes. `TaskStore.tags` / `tagged(tag)` /
-  `tagColor`. UI: `TagTextController` (colours tags while typing),
+  `tagColor`. UI: `TagTextController` (colors tags while typing),
   `TagSuggestions` (chips under a field), `TagText`, `TagChip` →
   `TagScreen`. Search: empty shows tags, `#x` searches tags.
 - **Subtasks** (`ui/task/subtask_list.dart`): `SubtaskList` on the task
@@ -156,7 +156,7 @@ android/app/src/main/kotlin/.../
   page, pressure per point, paper style; `ui/ink/drawing_screen.dart`
   pen / pencil / highlighter / stroke eraser, undo, "Only the pen draws"
   (turns on when a stylus first touches; pref `ink_pen_only`), two fingers
-  scroll; drawings always sit on light paper so ink colours hold in dark
+  scroll; drawings always sit on light paper so ink colors hold in dark
   mode; `inkEdits` ticks on save so previews redraw). `audio` = JSON
   {path, ms} (`ui/notes/voice.dart`: record m4a, `VoicePlayer` with
   just_audio, one plays at a time). `pdf` = JSON {path, name, pages}
@@ -169,6 +169,13 @@ android/app/src/main/kotlin/.../
   `displayTitle` is "Locked note" when untitled.
 - Subtasks: tap opens the subtask's page; renaming is "Edit text", first in
   the ⋯ menu (tap-to-rename was too easy to set off, user's request).
+- **Today modes** (pref `today_mode`): Tasks = days (Overdue … Upcoming)
+  then **Anytime** (was "Someday": user found it bleak) grouped under each
+  project / list (`groupByHome`). Projects = one card per top-level list or
+  project + Inbox (`TaskIndex.summaries`: progress ring, next up with a
+  tick, overdue / due this week, notes, + to add), on `projectShade` (a
+  deeper version of the theme). User picked both.
+- **American English** in everything shown (color, canceled, kilometers…).
 - **Copy** (`ui/widgets/copy_text.dart`): hold a task row = Copy name /
   Copy with notes and subtasks (`taskAsText`: "[x]"/"[ ]" checklist,
   nested by two spaces), subtask ⋯ and note long-press menus have Copy text.
@@ -192,7 +199,7 @@ android/app/src/main/kotlin/.../
   own toolbar, photos via `FileVault.pickNotePhotos` into
   `files/note_photos/`, unused ones removed at start by
   `tidyNotePhotos`). Quill themes itself from Flutter's built-in material
-  library, so the editor sits in an `fm.Theme` made from the app's colours.
+  library, so the editor sits in an `fm.Theme` made from the app's colors.
   `MaterialApp` registers `FlutterQuillLocalizations`.
 - **Habit stats** (`HabitIndex.strength` / `bestStreak` / `weekdayRates` /
   `weeklyCounts`, tested): shown by `ui/habits/habit_stats.dart` on the
@@ -222,16 +229,16 @@ note on Notes (in the open folder), a habit on Habits. Agreed plan:
   tasks), habits, calendar shows tasks + habits, task details.
 - Update 2 ✅: habit categories (own ones, None, Education), fields +
   notes on every log, several logs a day, fitness progress (charts, bests),
-  water glass card + Water widget, many colours and icons.
-- Update 2.5 ✅: themes in Settings (blue stays the default; other colour
-  themes, light / dark / system, widget colours and see-through level read
+  water glass card + Water widget, many colors and icons.
+- Update 2.5 ✅: themes in Settings (blue stays the default; other color
+  themes, light / dark / system, widget colors and see-through level read
   by the Kotlin widgets), #hashtag tags everywhere (typed inline, become tags), habit
   stats page (year heatmap, strength, best weekdays), habits home screen
   widget, habit rings in the calendar widget.
 - Update 3 ✅ (user's must-haves): subtasks fully editable like tasks (open
   one: rename, notes, date/time, reminder, details, its own subtasks);
   the Notes section must not take anything away from tasks (task notes,
-  meeting-style tasks with time + details stay). Then Notes (Samsung Notes-like): coloured folders + subfolders,
+  meeting-style tasks with time + details stay). Then Notes (Samsung Notes-like): colored folders + subfolders,
   pinned, grid/list, rich text (flutter_quill), checklists, photos, search.
   Bar becomes Today, Calendar, (+), Notes, Habits; Lists move to a button
   at the top of Today.

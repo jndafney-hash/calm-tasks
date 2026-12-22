@@ -136,7 +136,7 @@ class _DueSheetState extends State<_DueSheet> {
             : _next(DateTime.saturday),
       ),
       ('Next week', Icons.next_week_outlined, _next(DateTime.monday)),
-      ('Someday', Icons.all_inclusive_rounded, null),
+      ('Anytime', Icons.all_inclusive_rounded, null),
     ];
     return SafeArea(
       child: Padding(

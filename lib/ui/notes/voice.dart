@@ -10,7 +10,7 @@ import '../../core/notes.dart';
 import '../../platform/file_vault.dart';
 
 /// Records a voice note into the notes' audio folder. Returns it as an
-/// attachment, or null if cancelled or the microphone isn't allowed.
+/// attachment, or null if canceled or the microphone isn't allowed.
 Future<NoteAttachment?> recordVoice(BuildContext context) async {
   final rec = AudioRecorder();
   final messenger = ScaffoldMessenger.of(context);

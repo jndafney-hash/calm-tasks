@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-/// The app's colours as ARGB ints, worked out from a theme: the blue
+/// The app's colors as ARGB ints, worked out from a theme: the blue
 /// "Ocean" set is the design; other themes turn its hues and saturation
 /// (lightness stays, so every theme keeps the same calm contrast).
 ///
@@ -115,7 +115,7 @@ class Palette {
 
   int get overdue => dark ? overdueDark : overdueLight;
 
-  /// Every colour through [f] (white and black stay put: no hue).
+  /// Every color through [f] (white and black stay put: no hue).
   Palette map(int Function(int) f) => Palette(
     dark: dark,
     ground: f(ground),
@@ -172,7 +172,7 @@ class Palette {
     );
   }
 
-  /// Colours for a home screen widget, read by the Kotlin widgets
+  /// Colors for a home screen widget, read by the Kotlin widgets
   /// (`WidgetStyle.kt`; keep the names in step).
   Map<String, int> widgetColors() => {
     'ground': ground,
@@ -238,14 +238,14 @@ class Hsl {
   }
 }
 
-/// A colour theme: where the design's blue is turned to.
+/// A color theme: where the design's blue is turned to.
 class ThemePreset {
   const ThemePreset(this.id, this.name, this.hue, this.saturation);
 
   final String id;
   final String name;
 
-  /// Hue of the main colour (the design's blue is 210).
+  /// Hue of the main color (the design's blue is 210).
   final double hue;
 
   /// Saturation compared with the design (1 = as is).
@@ -253,7 +253,7 @@ class ThemePreset {
 
   static const ocean = ThemePreset('ocean', 'Ocean', 210, 1);
 
-  /// A theme from any colour (its hue and how vivid it is).
+  /// A theme from any color (its hue and how vivid it is).
   factory ThemePreset.fromColor(int argb) {
     final h = Hsl.of(argb);
     return ThemePreset(
@@ -334,7 +334,7 @@ class AppSettings {
   /// Widget background, 0 (see-through) to 100 (solid).
   final int widgetOpacity;
 
-  /// Colour picked for a #tag (lower case, without '#').
+  /// Color picked for a #tag (lower case, without '#').
   final Map<String, int> tagColors;
 
   ThemePreset get preset => theme == 'custom' && customColor != null
@@ -413,7 +413,7 @@ class AppSettings {
 
   /// What the Kotlin widgets read (`settings.widget_style`):
   /// `{"mode": "system|light|dark", "alpha": 0-255, "light": {...},
-  /// "dark": {...}}`, colours as signed 32-bit ints (Android's Color).
+  /// "dark": {...}}`, colors as signed 32-bit ints (Android's Color).
   String widgetStyleJson() {
     final p = widgetPreset;
     int signed(int c) => c.toSigned(32);

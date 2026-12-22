@@ -6,6 +6,32 @@ import 'dates.dart';
 import 'models.dart';
 
 /// Home screen sections, in display order (like Any.do).
+/// A list or project at a glance (Projects mode on Today).
+class ListSummary {
+  const ListSummary({
+    required this.list,
+    required this.open,
+    required this.done,
+    required this.overdue,
+    required this.dueSoon,
+    required this.next,
+  });
+
+  /// null = Inbox.
+  final TaskList? list;
+  final int open;
+  final int done;
+  final int overdue;
+
+  /// Due today or within a week (not overdue).
+  final int dueSoon;
+
+  /// The first open task, in Today's order.
+  final TaskItem? next;
+
+  double get progress => open + done == 0 ? 0 : done / (open + done);
+}
+
 enum Bucket { overdue, today, tomorrow, upcoming, someday }
 
 extension BucketLabel on Bucket {
@@ -14,8 +40,32 @@ extension BucketLabel on Bucket {
     Bucket.today => 'Today',
     Bucket.tomorrow => 'Tomorrow',
     Bucket.upcoming => 'Upcoming',
-    Bucket.someday => 'Someday',
+    Bucket.someday => 'Anytime',
   };
+}
+
+/// Undated tasks grouped by where they live: a project section's tasks
+/// go with the project. Groups follow the Lists order; tasks with no list
+/// (Inbox) come last, under null.
+List<(TaskList?, List<TaskItem>)> groupByHome(
+  TaskIndex index,
+  List<TaskItem> tasks,
+) {
+  TaskList? home(TaskItem t) {
+    var l = index.list(t.listId);
+    if (l != null && l.isSection) l = index.list(l.parentId) ?? l;
+    return l;
+  }
+
+  final by = <int?, List<TaskItem>>{};
+  for (final t in tasks) {
+    (by[home(t)?.id] ??= []).add(t);
+  }
+  return [
+    for (final (l, _) in index.listTree())
+      if (by[l.id] case final ts?) (l, ts),
+    if (by[null] case final ts?) (null, ts),
+  ];
 }
 
 Bucket bucketFor(TaskItem t, DateTime now) {
@@ -206,6 +256,42 @@ class TaskIndex {
         .where((t) => !t.isDone)
         .where((t) => ids == null ? t.listId == null : ids.contains(t.listId))
         .length;
+  }
+
+  /// Projects mode on Today: one summary per top-level list or project
+  /// (Lists order), plus the Inbox if it has tasks.
+  List<ListSummary> summaries(DateTime now) {
+    ListSummary sum(TaskList? l) {
+      final ids = l == null ? null : listAndDescendants(l.id);
+      final mine = roots
+          .where((t) => ids == null ? t.listId == null : ids.contains(t.listId))
+          .toList();
+      final open = mine.where((t) => !t.isDone).toList()..sort(compareTasks);
+      var overdue = 0, soon = 0;
+      for (final t in open) {
+        if (t.due == null) continue;
+        final d = daysBetween(now, t.due!);
+        if (d < 0) {
+          overdue++;
+        } else if (d <= 7) {
+          soon++;
+        }
+      }
+      return ListSummary(
+        list: l,
+        open: open.length,
+        done: mine.length - open.length,
+        overdue: overdue,
+        dueSoon: soon,
+        next: open.firstOrNull,
+      );
+    }
+
+    final inbox = sum(null);
+    return [
+      for (final l in subLists(null)) sum(l),
+      if (inbox.open + inbox.done > 0) inbox,
+    ];
   }
 
   /// The home screen: top-level tasks grouped into buckets, empty buckets

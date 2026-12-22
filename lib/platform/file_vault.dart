@@ -31,7 +31,7 @@ class FileVault {
   }
 
   /// Lets the user choose files and copies them under [listId]. Empty if
-  /// they cancelled.
+  /// they canceled.
   Future<List<StoredFile>> pickAndStore(int listId) async {
     final picked = await FilePicker.pickFiles(dialogTitle: 'Attach files');
     if (picked.isEmpty) return const [];
@@ -104,7 +104,7 @@ class FileVault {
   }
 
   /// Lets the user choose photos for a note and keeps copies. Their
-  /// paths, empty if they cancelled.
+  /// paths, empty if they canceled.
   Future<List<String>> pickNotePhotos() async => [
     for (final f in await _pickInto(
       'note_photos',
@@ -114,7 +114,7 @@ class FileVault {
       f.path,
   ];
 
-  /// Lets the user choose a PDF and keeps a copy; null if cancelled.
+  /// Lets the user choose a PDF and keeps a copy; null if canceled.
   Future<StoredFile?> pickNotePdf() async {
     final files = await _pickInto(
       'note_pdfs',

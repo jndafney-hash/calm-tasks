@@ -106,7 +106,7 @@ class TaskStore extends ChangeNotifier {
     );
   }
 
-  /// A tag's colour (chosen, else one picked from its name).
+  /// A tag's color (chosen, else one picked from its name).
   int tagColor(String tag) =>
       _settings.tagColors[tag.toLowerCase()] ??
       tagPalette[tag.toLowerCase().codeUnits.fold<int>(
@@ -123,10 +123,10 @@ class TaskStore extends ChangeNotifier {
 
   AppSettings _settings = const AppSettings();
 
-  /// Appearance and tag colours.
+  /// Appearance and tag colors.
   AppSettings get settings => _settings;
 
-  /// Saves [s] (the widgets' colours too) and redraws the app and widgets.
+  /// Saves [s] (the widgets' colors too) and redraws the app and widgets.
   Future<void> updateSettings(AppSettings s) async {
     final gone = _settings.tagColors.keys.where(
       (k) => !s.tagColors.containsKey(k),
@@ -171,7 +171,7 @@ class TaskStore extends ChangeNotifier {
       for (final e in stored.entries)
         if (e.key.startsWith('pref.')) e.key: e.value,
     };
-    // Keep the widgets' colours in step with this version's themes.
+    // Keep the widgets' colors in step with this version's themes.
     final style = _settings.widgetStyleJson();
     if (stored['widget_style'] != style) {
       await _repo.saveSettings({'widget_style': style});
@@ -348,7 +348,7 @@ class TaskStore extends ChangeNotifier {
     final draft = TaskList(
       id: 0,
       name: name.trim(),
-      // Sections share their project's colour.
+      // Sections share their project's color.
       color:
           color ??
           (kind == ListKind.section && parent != null
@@ -969,7 +969,7 @@ class TagHits {
       tasks.isEmpty && habits.isEmpty && entries.isEmpty && notes.isEmpty;
 }
 
-/// Soft colours tags start with (each tag gets one from its name).
+/// Soft colors tags start with (each tag gets one from its name).
 const tagPalette = <int>[
   0xFF5B8DB8,
   0xFF5FB3B3,

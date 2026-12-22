@@ -119,7 +119,7 @@ Future<void> habitTap(BuildContext context, Habit habit, DateTime day) async {
 Future<void> habitLongPress(BuildContext context, Habit habit, DateTime day) =>
     showLogSheet(context, habit, day);
 
-/// Round check-in button: icon in the habit's colour, a ring that fills,
+/// Round check-in button: icon in the habit's color, a ring that fills,
 /// the name below. Tap = done / +1 / log; long-press = log with a note.
 class HabitButton extends StatelessWidget {
   const HabitButton({

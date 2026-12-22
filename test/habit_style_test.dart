@@ -13,7 +13,7 @@ void main() {
     expect(habitIcons.length, greaterThan(90));
   });
 
-  test('colour grid is full and has no repeats', () {
+  test('color grid is full and has no repeats', () {
     final all = [for (final f in colorFamilies) ...f];
     expect(all.toSet(), hasLength(all.length));
     expect(colorFamilies.every((f) => f.length == 5), isTrue);

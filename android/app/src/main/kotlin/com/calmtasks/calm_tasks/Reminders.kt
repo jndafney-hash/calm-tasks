@@ -38,7 +38,7 @@ object Reminders {
         )
     }
 
-    /** The alarm for one task: same intent each time, so it can be cancelled. */
+    /** The alarm for one task: same intent each time, so it can be canceled. */
     private fun alarmIntent(context: Context, taskId: Long, flags: Int): PendingIntent? {
         val intent = Intent(context, ReminderReceiver::class.java)
             .setAction(ReminderReceiver.ACTION_FIRE)

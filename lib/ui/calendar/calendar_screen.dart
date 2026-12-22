@@ -331,7 +331,7 @@ class _DayCell extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final index = StoreScope.of(context).index;
     final open = tasks.where((t) => !t.isDone).toList();
-    // A bar per open task in its list's colour (up to 3).
+    // A bar per open task in its list's color (up to 3).
     final colors = [
       for (final t in open.take(3))
         index.list(t.listId) == null

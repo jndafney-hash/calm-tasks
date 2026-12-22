@@ -6,7 +6,7 @@ import '../store_scope.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/check_circle.dart';
 
-/// Create or edit a list, folder or project: type, name, colour, and
+/// Create or edit a list, folder or project: type, name, color, and
 /// what it sits inside.
 Future<void> showEditList(
   BuildContext context, {
@@ -141,7 +141,7 @@ class _EditListState extends State<_EditList> {
               ),
             ),
             const SizedBox(height: 18),
-            Text('Colour', style: text.titleSmall),
+            Text('Color', style: text.titleSmall),
             const SizedBox(height: 8),
             ColorPicker(
               color: _color,

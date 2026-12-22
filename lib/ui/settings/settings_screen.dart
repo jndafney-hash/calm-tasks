@@ -104,7 +104,7 @@ class SettingsScreen extends StatelessWidget {
               title: const Text('Appearance'),
               subtitle: Text(
                 '${StoreScope.of(context).settings.preset.name} · '
-                'themes, dark mode, widget colours',
+                'themes, dark mode, widget colors',
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push(AppearanceScreen.route()),

@@ -4,11 +4,11 @@ import '../../core/tags.dart';
 import '../store_scope.dart';
 import 'tags_screen.dart';
 
-/// A text field controller that colours #tags as you type.
+/// A text field controller that colors #tags as you type.
 class TagTextController extends TextEditingController {
   TagTextController({super.text});
 
-  /// Colour of a tag; set by the field's owner (StoreScope.tagColor).
+  /// Color of a tag; set by the field's owner (StoreScope.tagColor).
   int Function(String tag)? colorOf;
 
   @override
@@ -43,7 +43,7 @@ class TagTextController extends TextEditingController {
   }
 }
 
-/// [text] with its #tags coloured.
+/// [text] with its #tags colored.
 class TagText extends StatelessWidget {
   const TagText(
     this.text, {
@@ -191,7 +191,7 @@ class _TagSuggestionsState extends State<TagSuggestions> {
   }
 }
 
-/// A small "# tag" pill in the tag's colour. Tap opens it (or [onTap]).
+/// A small "# tag" pill in the tag's color. Tap opens it (or [onTap]).
 class TagChip extends StatelessWidget {
   const TagChip({super.key, required this.tag, this.onTap, this.count});
 

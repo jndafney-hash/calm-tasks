@@ -4,8 +4,8 @@ import '../../core/theme_palette.dart';
 import '../store_scope.dart';
 import '../widgets/color_picker.dart';
 
-/// Settings → Appearance: colour theme, light / dark, true black, and the
-/// home screen widgets' colours and see-through level.
+/// Settings → Appearance: color theme, light / dark, true black, and the
+/// home screen widgets' colors and see-through level.
 class AppearanceScreen extends StatelessWidget {
   const AppearanceScreen({super.key});
 
@@ -42,7 +42,7 @@ class AppearanceScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
         children: [
-          heading('Colour theme'),
+          heading('Color theme'),
           ThemeGrid(
             selected: s.theme,
             custom: s.customColor,
@@ -69,7 +69,7 @@ class AppearanceScreen extends StatelessWidget {
           ),
           WidgetPreview(settings: s),
           const SizedBox(height: 16),
-          Text('Colours', style: text.labelLarge),
+          Text('Colors', style: text.labelLarge),
           const SizedBox(height: 8),
           _WidgetThemeRow(settings: s, onChanged: save),
           const SizedBox(height: 16),
@@ -141,7 +141,7 @@ class _ModeSwitch extends StatelessWidget {
   }
 }
 
-/// Theme tiles: each shows its background, cards and main colours.
+/// Theme tiles: each shows its background, cards and main colors.
 class ThemeGrid extends StatelessWidget {
   const ThemeGrid({
     super.key,
@@ -302,7 +302,7 @@ class _ThemeTile extends StatelessWidget {
   }
 }
 
-/// A tiny Today screen in [p]'s colours.
+/// A tiny Today screen in [p]'s colors.
 class _MiniScreen extends StatelessWidget {
   const _MiniScreen(this.p);
 
@@ -371,7 +371,7 @@ class _MiniScreen extends StatelessWidget {
   }
 }
 
-/// "Same as app", each theme, or a custom colour, for the widgets.
+/// "Same as app", each theme, or a custom color, for the widgets.
 class _WidgetThemeRow extends StatelessWidget {
   const _WidgetThemeRow({required this.settings, required this.onChanged});
 
@@ -446,7 +446,7 @@ class _WidgetThemeRow extends StatelessWidget {
                   onChanged(s.copyWith(widgetTheme: 'custom', widgetColor: c));
                 }
               },
-              'Custom widget colour',
+              'Custom widget color',
             ),
           ],
         ),

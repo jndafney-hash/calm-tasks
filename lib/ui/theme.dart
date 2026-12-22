@@ -4,7 +4,7 @@ import '../core/theme_palette.dart';
 
 export '../core/theme_palette.dart' show ThemePreset, LightDark;
 
-/// Fixed colours (the design's blues; themes change the ColorScheme, so
+/// Fixed colors (the design's blues; themes change the ColorScheme, so
 /// screens should prefer `Theme.of(context).colorScheme`).
 abstract final class Calm {
   static const ground = Color(0xFFEEF3F8);
@@ -145,7 +145,7 @@ ThemeData buildTheme(
   );
 }
 
-/// Colour for a priority flag (null = no flag).
+/// Color for a priority flag (null = no flag).
 Color? priorityColor(int index, ColorScheme scheme) => switch (index) {
   3 => Calm.amber,
   2 => scheme.primary,
@@ -153,7 +153,7 @@ Color? priorityColor(int index, ColorScheme scheme) => switch (index) {
   _ => null,
 };
 
-/// "Done" green-teal (the theme's secondary colour).
+/// "Done" green-teal (the theme's secondary color).
 Color doneColor(BuildContext context) =>
     Theme.of(context).colorScheme.secondary;
 

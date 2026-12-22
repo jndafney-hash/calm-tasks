@@ -82,7 +82,7 @@ Future<FolderChoice?> pickFolder(
   },
 );
 
-/// Add (no [folder]) or edit a folder: name, colour, inside which folder.
+/// Add (no [folder]) or edit a folder: name, color, inside which folder.
 Future<NoteFolder?> showEditFolder(
   BuildContext context, {
   NoteFolder? folder,

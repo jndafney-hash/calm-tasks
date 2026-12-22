@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch screen: the app's calm ground colour (light or dark). -->
+<!-- Launch screen: the app's calm ground color (light or dark). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/widget_ground" />
 </layer-list>

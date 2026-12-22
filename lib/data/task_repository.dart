@@ -54,7 +54,7 @@ abstract interface class TaskRepository {
 
   Future<List<HabitEntry>> loadEntries();
 
-  /// Key / value settings (appearance, tag colours).
+  /// Key / value settings (appearance, tag colors).
   Future<Map<String, String>> loadSettings();
   Future<void> saveSettings(Map<String, String> values);
   Future<void> deleteSettings(Iterable<String> keys);

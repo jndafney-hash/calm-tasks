@@ -752,7 +752,7 @@ class _Photo extends StatelessWidget {
   );
 }
 
-/// Long-press options for a note: pin, colour, move, delete (with Undo).
+/// Long-press options for a note: pin, color, move, delete (with Undo).
 Future<void> noteActions(BuildContext context, ProjectNote note) async {
   final store = StoreScope.read(context);
   final messenger = ScaffoldMessenger.of(context);
@@ -795,7 +795,7 @@ Future<void> noteActions(BuildContext context, ProjectNote note) async {
           ),
           ListTile(
             leading: const Icon(Icons.palette_outlined),
-            title: const Text('Colour'),
+            title: const Text('Color'),
             onTap: () => Navigator.pop(context, 'color'),
           ),
           if (!note.inProject)

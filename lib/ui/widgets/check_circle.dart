@@ -81,7 +81,7 @@ class CheckCircle extends StatelessWidget {
   }
 }
 
-/// A small coloured dot (list colour).
+/// A small colored dot (list color).
 class ListDot extends StatelessWidget {
   const ListDot(this.color, {super.key, this.size = 8});
 

@@ -113,7 +113,7 @@ class TagScreen extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'Tag colour',
+            tooltip: 'Tag color',
             icon: Icon(Icons.palette_outlined, color: color),
             onPressed: () => _pickColor(context),
           ),
@@ -229,7 +229,7 @@ class TagScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Colour for #$tag',
+              'Color for #$tag',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 14),

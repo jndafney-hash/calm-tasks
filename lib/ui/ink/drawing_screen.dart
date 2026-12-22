@@ -10,7 +10,7 @@ import '../../core/ink.dart';
 import '../store_scope.dart';
 import 'ink_painter.dart';
 
-/// Ink colours: the usual pen colours plus a few brights.
+/// Ink colors: the usual pen colors plus a few brights.
 const inkColors = <int>[
   0xFF1F2430, // ink black
   0xFF2F5D9C, // blue
@@ -517,7 +517,7 @@ class _ToolBar extends StatelessWidget {
                     Semantics(
                       button: true,
                       selected: Color(c) == color,
-                      label: 'Colour',
+                      label: 'Color',
                       child: InkWell(
                         customBorder: const CircleBorder(),
                         onTap: () => onColor(c),

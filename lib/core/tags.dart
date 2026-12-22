@@ -28,7 +28,7 @@ List<String> tagsIn(String text) {
   return out;
 }
 
-/// [text] cut into plain pieces and tags, for colouring:
+/// [text] cut into plain pieces and tags, for coloring:
 /// `(piece, tag or null)`; the pieces join back to [text].
 List<(String, String?)> splitTags(String text) {
   if (!text.contains('#')) return [(text, null)];

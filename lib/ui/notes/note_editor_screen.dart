@@ -24,9 +24,9 @@ import 'note_style.dart';
 import 'pdf_note.dart';
 import 'voice.dart';
 
-/// A note, full screen: title, then rich text (headings, bold, colours,
+/// A note, full screen: title, then rich text (headings, bold, colors,
 /// bullet / numbered lists, checklists, photos). Saves as you type. Pin,
-/// colour, move to a folder or delete (with Undo) from the top bar. An
+/// color, move to a folder or delete (with Undo) from the top bar. An
 /// untouched new note is removed when you leave.
 class NoteEditorScreen extends StatefulWidget {
   const NoteEditorScreen({
@@ -334,7 +334,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Text colour',
+                  'Text color',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 const SizedBox(height: 10),
@@ -556,7 +556,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             },
           ),
           IconButton(
-            tooltip: 'Note colour',
+            tooltip: 'Note color',
             icon: const Icon(Icons.palette_outlined),
             onPressed: () async {
               final c = await pickNoteColor(context, n.color);
@@ -644,7 +644,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     ),
                   ),
                   // Quill reads Flutter's own Theme, not material_ui's:
-                  // hand it the app's colours (check boxes, selection).
+                  // hand it the app's colors (check boxes, selection).
                   fm.Theme(
                     data: _quillTheme(context, bg),
                     child: QuillEditor(
@@ -746,7 +746,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               ),
               _Tool(
                 Icons.border_color_outlined,
-                'Highlight and colour',
+                'Highlight and color',
                 _active(Attribute.background.key) != null ||
                     _active(Attribute.color.key) != null,
                 _highlight,

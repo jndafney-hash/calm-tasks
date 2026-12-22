@@ -267,7 +267,7 @@ class MeasuresEditor extends StatelessWidget {
   }
 }
 
-/// Name, type and unit of one field. Null if cancelled.
+/// Name, type and unit of one field. Null if canceled.
 Future<Measure?> editMeasureDialog(BuildContext context, Measure m) =>
     showDialog<Measure>(context: context, builder: (_) => _MeasureDialog(m));
 
@@ -354,7 +354,7 @@ class _MeasureDialogState extends State<_MeasureDialog> {
                 showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: 'mi', label: Text('Miles')),
-                  ButtonSegment(value: 'km', label: Text('Kilometres')),
+                  ButtonSegment(value: 'km', label: Text('Kilometers')),
                 ],
                 selected: {_unit.text == 'km' ? 'km' : 'mi'},
                 onSelectionChanged: (s) => setState(() => _unit.text = s.first),

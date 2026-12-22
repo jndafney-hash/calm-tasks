@@ -1,4 +1,4 @@
-/// List colours: calm blues and teals, plus a few soft accents.
+/// List colors: calm blues and teals, plus a few soft accents.
 /// ARGB ints so this stays pure Dart.
 library;
 
@@ -17,8 +17,8 @@ const listColors = <int>[
   0xFF8AAE8A, // sage
 ];
 
-/// Every colour offered in pickers: 11 families (columns), each from
-/// light to deep (rows). Any other ARGB value works too (custom colours).
+/// Every color offered in pickers: 11 families (columns), each from
+/// light to deep (rows). Any other ARGB value works too (custom colors).
 const colorFamilies = <List<int>>[
   [0xFFB9D3EC, 0xFF8FB8DF, 0xFF5B8DB8, 0xFF3F6F9F, 0xFF2F5F8F], // blue
   [0xFFBDE3EE, 0xFF8FC9DC, 0xFF5DAFC9, 0xFF3E91AD, 0xFF2C7189], // sky

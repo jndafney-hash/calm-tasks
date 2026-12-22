@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/ink.dart';
 
 /// Drawings sit on paper that is always light, in dark mode too, so the
-/// ink keeps its colours (black ink stays readable).
+/// ink keeps its colors (black ink stays readable).
 const paperColor = Color(0xFFFDFCF8);
 
 /// Ticks each time a drawing is saved, so previews redraw.

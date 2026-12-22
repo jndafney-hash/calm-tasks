@@ -12,7 +12,7 @@ import android.widget.RemoteViews
 import org.json.JSONObject
 
 /**
- * The home screen widgets' colours, chosen in the app (Settings →
+ * The home screen widgets' colors, chosen in the app (Settings →
  * Appearance) and saved as `settings.widget_style` by
  * lib/core/theme_palette.dart (AppSettings.widgetStyleJson): keep the
  * names in step. Without it, the design's blues (res/values*).
@@ -119,7 +119,7 @@ data class WidgetStyle(
     }
 }
 
-/** Small pictures for widgets, drawn in the chosen colours. */
+/** Small pictures for widgets, drawn in the chosen colors. */
 object WidgetArt {
     private fun bitmap(sizeDp: Float, density: Float): Pair<Bitmap, Canvas> {
         val px = maxOf(1, (sizeDp * density).toInt())

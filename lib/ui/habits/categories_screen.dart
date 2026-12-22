@@ -231,7 +231,7 @@ class _EditCategoryScreenState extends State<EditCategoryScreen> {
             color: color,
             onChanged: (i) => setState(() => _icon = i),
           ),
-          editorLabel(context, 'Colour'),
+          editorLabel(context, 'Color'),
           ColorPicker(
             color: _color,
             onChanged: (c) => setState(() => _color = c),

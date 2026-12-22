@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Note card colours (soft; mixed into the surface so they suit dark mode).
+/// Note card colors (soft; mixed into the surface so they suit dark mode).
 const noteColors = <int>[
   0xFF7FA7CF, // blue
   0xFF5FB3B3, // teal
@@ -9,10 +9,10 @@ const noteColors = <int>[
   0xFFD9967A, // peach
   0xFFC98FB5, // pink
   0xFF8C7FC9, // violet
-  0xFF9AA5B1, // grey
+  0xFF9AA5B1, // gray
 ];
 
-/// A note's background: its colour washed into the card colour.
+/// A note's background: its color washed into the card color.
 Color noteTint(BuildContext context, int? color) {
   final scheme = Theme.of(context).colorScheme;
   final base = scheme.surfaceContainerLowest;
@@ -24,7 +24,7 @@ Color noteTint(BuildContext context, int? color) {
   );
 }
 
-/// Bottom sheet of note colours. Returns -1 for "none", null if dismissed.
+/// Bottom sheet of note colors. Returns -1 for "none", null if dismissed.
 Future<int?> pickNoteColor(BuildContext context, int? current) =>
     showModalBottomSheet<int>(
       context: context,
@@ -36,7 +36,7 @@ Future<int?> pickNoteColor(BuildContext context, int? current) =>
           return Semantics(
             button: true,
             selected: selected,
-            label: c == null ? 'No colour' : 'Colour',
+            label: c == null ? 'No color' : 'Color',
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => Navigator.pop(context, c ?? -1),
@@ -72,7 +72,7 @@ Future<int?> pickNoteColor(BuildContext context, int? current) =>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Note colour',
+                  'Note color',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 16),

@@ -78,7 +78,7 @@ CREATE TABLE tasks(
       );
     }
     if (from < 6) {
-      // Notes: folders, rich text, card colours. list_id 0 = not a project's.
+      // Notes: folders, rich text, card colors. list_id 0 = not a project's.
       await db.execute('''
 CREATE TABLE note_folders(
   id INTEGER PRIMARY KEY AUTOINCREMENT,

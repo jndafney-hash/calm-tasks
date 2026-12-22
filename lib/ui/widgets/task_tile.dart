@@ -82,7 +82,7 @@ class TaskTile extends StatelessWidget {
           semanticLabel: 'Has a reminder',
         ),
       if (total > 0) _SubsToggle(taskId: task.id, label: '$done/$total'),
-      // Tags only in the note: show them here (the title colours its own).
+      // Tags only in the note: show them here (the title colors its own).
       for (final t in tagsIn(
         task.note,
       ).where((t) => !tagsIn(task.title).contains(t)))

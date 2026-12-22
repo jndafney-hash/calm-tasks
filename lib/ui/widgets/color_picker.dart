@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/palette.dart';
 
-/// A grid of colours (families across, light to deep down) plus any
-/// custom colour. Used for lists, habits and categories.
+/// A grid of colors (families across, light to deep down) plus any
+/// custom color. Used for lists, habits and categories.
 class ColorPicker extends StatelessWidget {
   const ColorPicker({super.key, required this.color, required this.onChanged});
 
@@ -64,7 +64,7 @@ class ColorPicker extends StatelessWidget {
                 if (c != null) onChanged(c);
               },
               icon: const Icon(Icons.palette_outlined),
-              label: Text(inGrid ? 'Custom colour' : 'Change custom colour'),
+              label: Text(inGrid ? 'Custom color' : 'Change custom color'),
             ),
           ],
         ),
@@ -94,7 +94,7 @@ class _Swatch extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: selected,
-    label: 'Colour',
+    label: 'Color',
     child: InkResponse(
       onTap: onTap,
       radius: cell / 2 + 4,
@@ -165,7 +165,7 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
       ],
     );
     return AlertDialog(
-      title: const Text('Custom colour'),
+      title: const Text('Custom color'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -178,7 +178,7 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
           ),
           const SizedBox(height: 16),
           slider(
-            'Colour',
+            'Color',
             _hsl.hue,
             359,
             (v) => setState(() => _hsl = _hsl.withHue(v)),
@@ -216,7 +216,7 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
   }
 }
 
-/// The colour-wheel style dialog on its own (themes use it).
+/// The color-wheel style dialog on its own (themes use it).
 Future<int?> pickCustomColor(BuildContext context, int initial) =>
     showDialog<int>(
       context: context,

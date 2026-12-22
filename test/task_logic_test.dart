@@ -1,5 +1,7 @@
 import 'package:calm_tasks/core/models.dart';
 import 'package:calm_tasks/core/task_logic.dart';
+import 'package:calm_tasks/data/task_repository.dart';
+import 'package:calm_tasks/data/task_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final now = DateTime(2026, 12, 21, 9);
@@ -120,5 +122,67 @@ void main() {
     ]);
     expect(index.search('milk').map((x) => x.id), [1, 2]);
     expect(index.search('  '), isEmpty);
+  });
+
+  test(
+    'anytime tasks group by project or list, Lists order, Inbox last',
+    () async {
+      final store = TaskStore(MemoryTaskRepository());
+      await store.load(seed: false);
+      final home = await store.addList('Home');
+      final trip = await store.addList('Trip', kind: ListKind.project);
+      final flights = await store.addList(
+        'Flights',
+        parentId: trip.id,
+        kind: ListKind.section,
+      );
+      final a = await store.addTask(title: 'Book seats', listId: flights.id);
+      final b = await store.addTask(title: 'Fix tap', listId: home.id);
+      final c = await store.addTask(title: 'Call mum');
+      final d = await store.addTask(title: 'Pack', listId: trip.id);
+      final groups = groupByHome(store.index, [a, b, c, d]);
+      expect(groups.map((g) => g.$1?.name), ['Home', 'Trip', null]);
+      expect(groups[1].$2.map((t) => t.title), ['Book seats', 'Pack']);
+      expect(Bucket.someday.label, 'Anytime');
+    },
+  );
+
+  test('project summaries for Projects mode', () async {
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 21, 9),
+    );
+    await store.load(seed: false);
+    final trip = await store.addList('Trip', kind: ListKind.project);
+    final sec = await store.addList(
+      'Flights',
+      parentId: trip.id,
+      kind: ListKind.section,
+    );
+    await store.addTask(
+      title: 'Late',
+      listId: sec.id,
+      due: DateTime(2026, 12, 19),
+    );
+    await store.addTask(
+      title: 'Soon',
+      listId: trip.id,
+      due: DateTime(2026, 12, 24),
+    );
+    await store.addTask(
+      title: 'Later',
+      listId: trip.id,
+      due: DateTime(2027, 2, 1),
+    );
+    final done = await store.addTask(title: 'Done', listId: trip.id);
+    await store.toggleDone(done.id);
+    await store.addList('Empty');
+    final [t, e] = store.index.summaries(store.now);
+    expect(t.list!.name, 'Trip');
+    expect((t.open, t.done, t.overdue, t.dueSoon), (3, 1, 1, 1));
+    expect(t.next!.title, 'Late');
+    expect(t.progress, 0.25);
+    expect(e.open, 0);
+    expect(e.next, isNull);
   });
 }

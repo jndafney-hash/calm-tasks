@@ -233,7 +233,7 @@ const habitIconGroups = <(String, List<IconData>)>[
 IconData habitIcon(Habit h) =>
     habitIcons[h.icon.clamp(0, habitIcons.length - 1)];
 
-/// Default colours for new habits and categories (any colour works).
+/// Default colors for new habits and categories (any color works).
 const habitColors = <int>[
   0xFF5B8DB8,
   0xFF5FB3B3,

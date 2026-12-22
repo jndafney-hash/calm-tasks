@@ -34,7 +34,7 @@ class TaskList {
   final int id;
   final String name;
 
-  /// ARGB colour value.
+  /// ARGB color value.
   final int color;
   final int? parentId;
   final int sortOrder;

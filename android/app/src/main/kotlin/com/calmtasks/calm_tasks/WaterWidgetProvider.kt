@@ -186,7 +186,7 @@ class WaterWidgetProvider : AppWidgetProvider() {
 
             val day = WidgetDb.todayKey()
             val value = h.valueOn(day)
-            // The habit's own colour for its name and button, like the app.
+            // The habit's own color for its name and button, like the app.
             views.setTextColor(R.id.water_name, h.color)
             style.paint(views, R.id.water_add_bg, h.color, 255)
             views.setTextColor(R.id.water_add_label, Color.WHITE)

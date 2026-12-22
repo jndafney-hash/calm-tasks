@@ -29,7 +29,7 @@ void main() {
     expect(sage.card, 0xFFFFFFFF);
   });
 
-  test('a custom colour becomes a theme', () {
+  test('a custom color becomes a theme', () {
     final p = ThemePreset.fromColor(0xFFC98FB5);
     expect(p.hue, closeTo(Hsl.of(0xFFC98FB5).h, 0.01));
     expect(presetById('nope').id, 'ocean');

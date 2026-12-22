@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- White, tinted in code (WidgetStyle.paint) to the chosen colour. -->
+<!-- White, tinted in code (WidgetStyle.paint) to the chosen color. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#FFFFFFFF" />
     <corners android:radius="14dp" />

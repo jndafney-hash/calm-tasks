@@ -258,7 +258,7 @@ class HabitsWidgetProvider : AppWidgetProvider() {
                 this.color = (color and 0x00FFFFFF) or (0x40 shl 24)
             }
             c.drawOval(box, ring)
-            // Inner disc: full colour when done, a soft tint otherwise.
+            // Inner disc: full color when done, a soft tint otherwise.
             c.drawCircle(
                 r, r, r - stroke * 2.1f,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {

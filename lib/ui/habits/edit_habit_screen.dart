@@ -10,7 +10,7 @@ import 'habit_pickers.dart';
 import 'habit_style.dart';
 import '../tags/tag_text.dart';
 
-/// Create or edit a habit: category, name, icon, colour, done-or-amount
+/// Create or edit a habit: category, name, icon, color, done-or-amount
 /// (tap size, glass look), fields to log, schedule, reminder.
 class EditHabitScreen extends StatefulWidget {
   const EditHabitScreen({super.key, this.habit, this.idea, this.categoryId});
@@ -78,7 +78,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
     }
   }
 
-  /// A new habit takes the category's colour, icon and fields.
+  /// A new habit takes the category's color, icon and fields.
   void _applyCategory(HabitCategory c, {bool keepLook = false}) {
     _category = c.id;
     if (_h != null) return;
@@ -244,7 +244,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
             color: color,
             onChanged: (i) => setState(() => _icon = i),
           ),
-          label('Colour'),
+          label('Color'),
           ColorPicker(
             color: _color,
             onChanged: (c) => setState(() => _color = c),

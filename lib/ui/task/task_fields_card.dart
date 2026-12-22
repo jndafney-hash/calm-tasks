@@ -196,7 +196,7 @@ class _FieldRow extends StatelessWidget {
   }
 }
 
-/// Label + value. Returns (label, value) or null if cancelled.
+/// Label + value. Returns (label, value) or null if canceled.
 Future<(String, String)?> editFieldDialog(
   BuildContext context, {
   required FieldKind kind,

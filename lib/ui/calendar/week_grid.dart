@@ -9,7 +9,7 @@ import '../store_scope.dart';
 import '../task/task_detail_screen.dart';
 
 /// Week view: day headers with each day's habit dots, an "all day" row of
-/// untimed tasks, then a time grid with timed tasks as coloured blocks
+/// untimed tasks, then a time grid with timed tasks as colored blocks
 /// (one hour tall; side by side when they overlap). Tap a day to open it.
 class WeekGrid extends StatelessWidget {
   const WeekGrid({
@@ -364,7 +364,7 @@ class _DayColumn extends StatelessWidget {
   }
 }
 
-/// A task as a coloured block in its list's colour.
+/// A task as a colored block in its list's color.
 class _Block extends StatelessWidget {
   const _Block({required this.task, required this.height, this.dense = false});
 

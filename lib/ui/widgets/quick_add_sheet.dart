@@ -91,7 +91,7 @@ class _QuickAddState extends State<_QuickAdd> {
     final use24h = MediaQuery.of(context).alwaysUse24HourFormat;
     final list = store.index.list(_listId);
     final dueLabel = _due == null
-        ? 'Someday'
+        ? 'Anytime'
         : [
             relativeDay(_due!, store.now),
             if (_minutes != null) formatMinutes(_minutes!, use24h: use24h),
