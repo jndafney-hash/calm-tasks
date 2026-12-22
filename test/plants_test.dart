@@ -76,7 +76,12 @@ void main() {
     final shared = PlantStore.of(store)..guide = plants.guide;
     await tester.dragUntilVisible(
       find.text('Plants'),
-      find.byType(ListView).first,
+      find
+          .descendant(
+            of: find.byType(ReorderableListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
       const Offset(-200, 0),
     );
     await tester.tap(find.text('Plants'));
