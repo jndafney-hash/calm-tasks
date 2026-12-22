@@ -95,7 +95,9 @@ android/app/src/main/kotlin/.../
   per-day truth (Kotlin, streaks): an amount entry adds its amount, a fields
   entry sets 1, deleting the last fields entry of a day sets 0. Pace/speed
   come from a distance + duration pair. `habits.step` = what one tap adds,
-  `glass` = show as the Today water card and the home screen Water widget
+  `glass` = show as the Today water card (`WaterGlass`: slow sway always,
+  rise with overshoot + droplets + bubbles on add; no sway under tests or
+  with reduced motion, so pumpAndSettle still settles) and the home screen Water widget
   (`WaterWidgetProvider.kt`, first glass habit; +1 / undo write entries too).
 - Icons: `habitIcons` index is stored, **append only**; `habitIconGroups`
   must cover all (tested). Colours: `colorFamilies` grid + custom HSL in the

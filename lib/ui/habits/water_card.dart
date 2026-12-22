@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -149,8 +150,11 @@ class WaterCard extends StatelessWidget {
   }
 }
 
-/// A glass with water at [fraction] (0..1, more is full). Each change
-/// animates the level and sends a ripple across the surface.
+/// A glass with water at [fraction] (0..1, more is full). The surface
+/// sways gently all the time; adding water makes it rise with a small
+/// overshoot, a splash of droplets, a choppy surface and bubbles; taking
+/// it away lets it fall back with a ripple. Still when the phone asks for
+/// less motion.
 class WaterGlass extends StatefulWidget {
   const WaterGlass({
     super.key,
@@ -173,48 +177,82 @@ class WaterGlass extends StatefulWidget {
   State<WaterGlass> createState() => _WaterGlassState();
 }
 
-class _WaterGlassState extends State<WaterGlass>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
+class _WaterGlassState extends State<WaterGlass> with TickerProviderStateMixin {
+  // One splash per change.
+  late final _splash = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: const Duration(milliseconds: 1600),
     value: 1,
   );
+
+  // The slow sway, forever (not under tests: pumpAndSettle would wait).
+  late final _sway = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  );
+  static final _testing = Platform.environment.containsKey('FLUTTER_TEST');
+
   late double _from = widget.fraction.clamp(0.0, 1.0);
+  var _rising = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.of(context).disableAnimations || _testing;
+    if (still && _sway.isAnimating) _sway.stop();
+    if (!still && !_sway.isAnimating) _sway.repeat();
+  }
 
   @override
   void didUpdateWidget(WaterGlass old) {
     super.didUpdateWidget(old);
     if (old.fraction != widget.fraction) {
       _from = _level(old.fraction);
-      _c.forward(from: 0);
+      _rising = widget.fraction > old.fraction;
+      _splash.forward(from: 0);
     }
   }
 
   double _level(double f) {
-    final t = Curves.easeOutCubic.transform(_c.value);
+    final t = _splash.value;
     final target = f.clamp(0.0, 1.0);
-    return _from + (target - _from) * t;
+    if (!_rising) {
+      return _from + (target - _from) * Curves.easeOutCubic.transform(t);
+    }
+    // Rises past the mark a little, then settles (a soft spring).
+    final e = 1 - math.pow(1 - t, 3).toDouble();
+    final over = math.sin(t * math.pi * 1.6) * math.exp(-4 * t) * 0.07;
+    return (_from +
+            (target - _from) * e +
+            over * (target - _from).abs().clamp(0.1, 1.0) * 3)
+        .clamp(0.0, 1.06);
   }
 
   @override
   void dispose() {
-    _c.dispose();
+    _splash.dispose();
+    _sway.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (context, _) => CustomPaint(
-      size: Size(widget.width, widget.height),
-      painter: _GlassPainter(
-        level: _level(widget.fraction),
-        ripple: 1 - _c.value,
-        phase: _c.value * math.pi * 4,
-        color: widget.color,
-        marks: widget.marks,
-      ),
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: AnimatedBuilder(
+      animation: Listenable.merge([_splash, _sway]),
+      builder: (context, _) {
+        final t = _splash.value;
+        return CustomPaint(
+          size: Size(widget.width, widget.height),
+          painter: _GlassPainter(
+            level: _level(widget.fraction),
+            chop: 1 - Curves.easeOut.transform(t),
+            phase: _sway.value * math.pi * 2 + t * math.pi * 5,
+            splash: _rising && t < 1 ? t : -1,
+            color: widget.color,
+            marks: widget.marks,
+          ),
+        );
+      },
     ),
   );
 }
@@ -222,15 +260,21 @@ class _WaterGlassState extends State<WaterGlass>
 class _GlassPainter extends CustomPainter {
   _GlassPainter({
     required this.level,
-    required this.ripple,
+    required this.chop,
     required this.phase,
+    required this.splash,
     required this.color,
     required this.marks,
   });
 
   final double level;
-  final double ripple;
+
+  /// 1 right after a change, 0 when calm.
+  final double chop;
   final double phase;
+
+  /// 0–1 through a splash; < 0 none.
+  final double splash;
   final Color color;
   final int marks;
 
@@ -249,48 +293,83 @@ class _GlassPainter extends CustomPainter {
       ..lineTo(botR - 9, bottom)
       ..quadraticBezierTo(botR - 1, bottom, botR, bottom - 8)
       ..lineTo(topR, top);
+    final inside = Path.from(glass)..close();
 
-    // Water.
+    // A faint tint, so an empty glass still reads as a glass.
+    canvas.drawPath(inside, Paint()..color = color.withValues(alpha: 0.07));
+
     final inner = top + 6;
     final surface = bottom - (bottom - inner) * level;
     if (level > 0.001) {
       canvas.save();
-      canvas.clipPath(Path.from(glass)..close());
-      final amp = 1.6 + 3.2 * ripple;
-      final water = Path()..moveTo(0, surface);
-      for (var x = 0.0; x <= w; x += 2) {
-        water.lineTo(x, surface + math.sin(x / w * math.pi * 2 + phase) * amp);
+      canvas.clipPath(inside);
+      final amp = 1.3 + 4.2 * chop;
+      Path wave(double shift, double scale, double speed) {
+        final p = Path()..moveTo(0, surface);
+        for (var x = 0.0; x <= w; x += 2) {
+          final a = x / w * math.pi * 2;
+          final y =
+              math.sin(a + phase * speed + shift) * amp * scale +
+              math.sin(a * 2.3 - phase * 0.7 + shift) * amp * 0.25 * chop;
+          p.lineTo(x, surface + y);
+        }
+        return p
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
       }
-      water
-        ..lineTo(w, h)
-        ..lineTo(0, h)
-        ..close();
+
+      // A paler wave behind, moving the other way, then the water.
       canvas.drawPath(
-        water,
+        wave(math.pi * 0.8, 0.9, -1),
+        Paint()..color = color.withValues(alpha: 0.3),
+      );
+      canvas.drawPath(
+        wave(0, 1, 1),
         Paint()
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              color.withValues(alpha: 0.55),
-              color.withValues(alpha: 0.9),
+              color.withValues(alpha: 0.5),
+              color.withValues(alpha: 0.92),
             ],
           ).createShader(Rect.fromLTWH(0, surface, w, h - surface)),
       );
-      // A few bubbles rising after a sip is added.
-      if (ripple > 0.05) {
+
+      // Bubbles rising, wobbling a little.
+      if (splash >= 0) {
+        final fade = 1 - splash;
         final bubble = Paint()
-          ..color = Colors.white.withValues(alpha: 0.55 * ripple);
-        for (var i = 0; i < 4; i++) {
-          final x = w * (0.32 + 0.12 * i);
-          final rise = ((1 - ripple) + i * 0.13) % 1;
-          final y = bottom - (bottom - surface) * rise;
-          if (y > surface + 4) {
-            canvas.drawCircle(Offset(x, y), 2.0 + i % 2, bubble);
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = Colors.white.withValues(alpha: 0.75 * fade);
+        for (var i = 0; i < 7; i++) {
+          final start = bottom - 4 - (i % 3) * 5;
+          final rise = ((splash * 1.5 + i * 0.14) % 1) * (start - surface);
+          final y = start - rise;
+          final x = w * (0.28 + 0.07 * i) + math.sin(splash * 9 + i) * 2;
+          if (y > surface + 3) {
+            canvas.drawCircle(Offset(x, y), 1.4 + (i % 3) * 0.8, bubble);
           }
         }
       }
       canvas.restore();
+
+      // Droplets thrown up from the surface, falling back.
+      if (splash >= 0 && splash < 0.45) {
+        final t = splash / 0.45;
+        final drop = Paint()..color = color.withValues(alpha: 0.8 * (1 - t));
+        for (var i = 0; i < 5; i++) {
+          final dx = (i - 2) * 5.5 * t * 1.4;
+          final up = math.sin(t * math.pi) * (10 + (i % 3) * 5);
+          canvas.drawCircle(
+            Offset(w / 2 + dx, surface - up),
+            1.8 - (i % 2) * 0.5,
+            drop,
+          );
+        }
+      }
     }
 
     // Level marks.
@@ -330,8 +409,9 @@ class _GlassPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GlassPainter o) =>
       o.level != level ||
-      o.ripple != ripple ||
+      o.chop != chop ||
       o.phase != phase ||
+      o.splash != splash ||
       o.color != color ||
       o.marks != marks;
 }
