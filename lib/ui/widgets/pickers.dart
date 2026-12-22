@@ -46,7 +46,7 @@ Future<ListChoice?> pickList(BuildContext context, {int? current}) {
           children: [
             _SheetTitle('Move to list'),
             row('Inbox', scheme.outline, 0, null),
-            for (final (l, depth) in index.listTree())
+            for (final (l, depth) in index.listTree(sections: true))
               row(l.name, Color(l.color), depth, l.id),
           ],
         ),
@@ -268,6 +268,57 @@ Future<Priority?> pickPriority(BuildContext context, Priority current) =>
         );
       },
     );
+
+/// Picked reminder: [minutes] before, or null for none.
+class ReminderChoice {
+  const ReminderChoice(this.minutes);
+  final int? minutes;
+}
+
+/// Bottom sheet of reminder times. Untimed tasks remind at 9:00.
+Future<ReminderChoice?> pickReminder(
+  BuildContext context, {
+  required int? current,
+  required bool timed,
+}) => showModalBottomSheet<ReminderChoice>(
+  context: context,
+  builder: (context) {
+    final scheme = Theme.of(context).colorScheme;
+    final options = <int?>[null, ...reminderChoices];
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _SheetTitle('Remind me'),
+          if (!timed)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(
+                'No time set, so reminders count from 9:00 AM.',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            ),
+          for (final m in options)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              leading: Icon(
+                m == null
+                    ? Icons.notifications_off_outlined
+                    : Icons.notifications_active_outlined,
+                color: m == null ? scheme.outline : scheme.primary,
+              ),
+              title: Text(reminderLabel(m, timed: timed)),
+              trailing: m == current
+                  ? Icon(Icons.check_rounded, color: scheme.primary)
+                  : null,
+              onTap: () => Navigator.pop(context, ReminderChoice(m)),
+            ),
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+  },
+);
 
 class _SheetTitle extends StatelessWidget {
   const _SheetTitle(this.text);

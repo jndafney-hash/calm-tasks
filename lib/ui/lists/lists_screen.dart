@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
+import '../projects/project_screen.dart';
 import '../store_scope.dart';
 import 'edit_list_sheet.dart';
 import 'list_detail_screen.dart';
@@ -13,7 +14,13 @@ class ListsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final index = store.index;
-    final tree = index.listTree();
+    // Projects get their own card; the tree shows lists and folders.
+    final tree = index.listTree().where((e) => !e.$1.isProject).toList();
+    final projects = index
+        .listTree()
+        .map((e) => e.$1)
+        .where((l) => l.isProject)
+        .toList();
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
@@ -42,6 +49,36 @@ class ListsScreen extends StatelessWidget {
             ),
           ),
         ),
+        if (projects.isNotEmpty) ...[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+            sliver: SliverToBoxAdapter(
+              child: Text('PROJECTS', style: text.titleSmall),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+            sliver: SliverToBoxAdapter(
+              child: Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    for (final (i, p) in projects.indexed) ...[
+                      if (i > 0) const Divider(indent: 60, endIndent: 16),
+                      _ProjectRow(project: p),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            sliver: SliverToBoxAdapter(
+              child: Text('LISTS', style: text.titleSmall),
+            ),
+          ),
+        ],
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverToBoxAdapter(
@@ -66,6 +103,7 @@ class ListsScreen extends StatelessWidget {
                       color: Color(l.color),
                       depth: depth,
                       count: index.openCount(l.id),
+                      icon: l.isFolder ? Icons.folder_rounded : null,
                       onTap: () =>
                           Navigator.of(context)
                               .push(ListDetailScreen.route(l.id)),
@@ -81,12 +119,72 @@ class ListsScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
           sliver: SliverToBoxAdapter(
             child: Text(
-              'Long-press a list to rename it, add a sub-list or delete it.',
+              'Long-press a list to edit it, add something inside it, or delete it. '
+              'Tap + at the top to make a list, folder or project.',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ProjectRow extends StatelessWidget {
+  const _ProjectRow({required this.project});
+  final TaskList project;
+
+  @override
+  Widget build(BuildContext context) {
+    final index = StoreScope.of(context).index;
+    final scheme = Theme.of(context).colorScheme;
+    final (done, total) = index.listProgress(project.id);
+    final path = index.listPath(project.parentId).map((l) => l.name);
+    final sub = [
+      if (path.isNotEmpty) path.join(' › '),
+      total == 0 ? 'No tasks yet' : '$done of $total done',
+    ].join('  ·  ');
+    return InkWell(
+      onTap: () => Navigator.of(context).push(ProjectScreen.route(project.id)),
+      onLongPress: () => showListActions(context, project),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 12, 16, 12),
+        child: Row(
+          children: [
+            MiniProgressRing(
+              done: done,
+              total: total,
+              color: Color(project.color),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    project.name,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: scheme.outline),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -183,7 +281,13 @@ Future<void> showListActions(BuildContext context, TaskList list) =>
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),
               leading: const Icon(Icons.edit_outlined),
-              title: const Text('Edit list'),
+              title: Text(
+                list.isProject
+                    ? 'Edit project'
+                    : list.isFolder
+                    ? 'Edit folder'
+                    : 'Edit list',
+              ),
               onTap: () {
                 Navigator.pop(sheet);
                 showEditList(context, list: list);
@@ -192,7 +296,9 @@ Future<void> showListActions(BuildContext context, TaskList list) =>
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),
               leading: const Icon(Icons.create_new_folder_outlined),
-              title: const Text('Add a sub-list'),
+              title: Text(
+                list.isProject ? 'Add a list inside' : 'Add something inside',
+              ),
               onTap: () {
                 Navigator.pop(sheet);
                 showEditList(context, parentId: list.id);

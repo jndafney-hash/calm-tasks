@@ -27,15 +27,28 @@ lib/
                SqliteTaskRepository, TaskStore (ChangeNotifier, all data
                in memory, writes through)
   platform/    home_widget_bridge.dart (channel `calm_tasks/widget`),
-               app_updater.dart (channel `calm_tasks/update`)
+               app_updater.dart (channel `calm_tasks/update`),
+               file_vault.dart (`calm_tasks/files`: copy in, open, delete),
+               notifications.dart (`calm_tasks/notifications`: permission)
   ui/          theme.dart (Calm colours), screens, widgets/;
                calendar/ (Day / Week / Month, maths in core/calendar.dart;
-               shows every dated task, subtasks too; week starts per locale)
+               shows every dated task, subtasks too; week starts per locale);
+               projects/ (Tasks in sections / Notes / Files tabs)
 android/app/src/main/kotlin/.../
-  MainActivity.kt          channel: refresh, takeLaunchAction (quick_add)
+  MainActivity.kt          channels; launch actions quick_add[:day],
+                           open_task:<id>, calendar:<day>
+  Widgets.kt               refreshAll = both widgets + reminders + midnight
   TodayWidgetProvider.kt   widget: header, + button, list, tap = toggle
   TodayWidgetService.kt    list rows
+  CalendarWidgetProvider.kt  Day/Week/Month widget, per-widget mode+day in
+                           prefs (back to today each new day); month grid
+                           ids generated with widget_calendar.xml
+                           (CalendarIds.kt: regenerate both together)
+  CalendarWidgetService.kt day/week list rows
+  Reminders.kt / ReminderReceiver.kt  alarms + notification (Done, Snooze)
+  SystemReceiver.kt        boot / update / clock change / midnight
   WidgetDb.kt              reads/ticks tasks straight from calm_tasks.db
+  Dates.kt                 day maths on java.util.Calendar (no java.time)
 ```
 
 ## Rules
@@ -46,6 +59,18 @@ android/app/src/main/kotlin/.../
   local) or the "finish a task finishes its subtasks" rule must be made in
   both Dart and Kotlin. Schema changes bump `_schemaVersion` with a
   migration; never drop user data.
+- **Lists have a kind** (`ListKind`, stored as its index: only append):
+  list, folder, project, section. Sections are sub-lists of a project, so
+  filtering, moving and deleting work unchanged; `listTree()` hides them
+  (pickers pass `sections: true`). Notes and attachments belong to a list
+  (tables `notes`, `attachments`, schema v2). Attachments are copied into
+  `filesDir/attachments/<listId>/` and opened through the FileProvider;
+  deleting the record deletes the copy (`TaskStore.onFilesRemoved`).
+- **Reminders** (`tasks.reminder` = minutes before, null = none; untimed
+  tasks count from 9:00, `defaultReminderMinutes`, same in `Dates.kt`). The
+  database is the truth: every change calls `Widgets.refreshAll`, which
+  cancels and re-sets the next 60 alarms. A new due time gets an on-time
+  reminder; clearing the date clears it.
 - The app reloads from the database on resume (the widget may have ticked
   tasks off). After every saved change `TaskStore` calls `onChanged`, which
   refreshes the widget.
@@ -73,10 +98,13 @@ android/app/src/main/kotlin/.../
 Bottom bar: Today, Calendar, (+), Lists, Search (Search pushes a page).
 The + adds on the calendar's chosen day while Calendar is open.
 
+1. ✅ Projects (folders, sections, notes, files). ✅ Reminders.
+   ✅ Calendar widget.
 1. ✅ Calendar (day / week / month). ✅ In-app updates.
 1. ✅ Lists with sub-lists, tasks with nested subtasks + notes, Today view
    (Overdue / Today / Tomorrow / Upcoming / Someday), search, widget.
-2. Reminders (notifications), repeating tasks, tags.
+2. Repeating tasks, tags. Projects later: files on single tasks, drag
+   between sections, archive.
 3. Drag to reorder, quick-add that understands "pay rent every 1st",
    rich-text notes / checklists in notes, attachments.
 4. Settings (theme, first day of week), backup/export.

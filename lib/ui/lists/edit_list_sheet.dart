@@ -5,7 +5,8 @@ import '../../core/palette.dart';
 import '../store_scope.dart';
 import '../widgets/check_circle.dart';
 
-/// Create or edit a list: name, colour, and which list it sits inside.
+/// Create or edit a list, folder or project: type, name, colour, and
+/// what it sits inside.
 Future<void> showEditList(
   BuildContext context, {
   TaskList? list,
@@ -33,6 +34,7 @@ class _EditListState extends State<_EditList> {
   late final _name = TextEditingController(text: widget.list?.name ?? '');
   late int _color = widget.list?.color ?? listColors.first;
   late int? _parent = widget.parentId;
+  late ListKind _kind = widget.list?.kind ?? ListKind.list;
 
   @override
   void dispose() {
@@ -46,10 +48,10 @@ class _EditListState extends State<_EditList> {
     final store = StoreScope.read(context);
     final l = widget.list;
     if (l == null) {
-      await store.addList(name, color: _color, parentId: _parent);
+      await store.addList(name, color: _color, parentId: _parent, kind: _kind);
     } else {
       await store.updateList(
-        l.copyWith(name: name, color: _color, parentId: _parent),
+        l.copyWith(name: name, color: _color, parentId: _parent, kind: _kind),
       );
     }
     if (mounted) Navigator.pop(context);
@@ -66,7 +68,8 @@ class _EditListState extends State<_EditList> {
         : store.index.listAndDescendants(widget.list!.id);
     final parents = [
       for (final (l, d) in store.index.listTree())
-        if (!blocked.contains(l.id)) (l, d),
+        if (!l.isProject || _kind != ListKind.project)
+          if (!blocked.contains(l.id)) (l, d),
     ];
 
     return SafeArea(
@@ -77,10 +80,40 @@ class _EditListState extends State<_EditList> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              widget.list == null ? 'New list' : 'Edit list',
+              '${widget.list == null ? 'New' : 'Edit'} ${_kind.name}',
               style: text.titleLarge,
             ),
             const SizedBox(height: 12),
+            SegmentedButton<ListKind>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: ListKind.list,
+                  label: Text('List'),
+                  icon: Icon(Icons.checklist_rounded),
+                ),
+                ButtonSegment(
+                  value: ListKind.folder,
+                  label: Text('Folder'),
+                  icon: Icon(Icons.folder_outlined),
+                ),
+                ButtonSegment(
+                  value: ListKind.project,
+                  label: Text('Project'),
+                  icon: Icon(Icons.rocket_launch_outlined),
+                ),
+              ],
+              selected: {_kind},
+              onSelectionChanged: (s) => setState(() => _kind = s.first),
+            ),
+            const SizedBox(height: 8),
+            Text(switch (_kind) {
+              ListKind.folder => 'Holds lists and projects, like “VibeCoding”.',
+              ListKind.project =>
+                'Ongoing work with sections, notes and files.',
+              _ => 'A simple list of tasks.',
+            }, style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+            const SizedBox(height: 14),
             TextField(
               controller: _name,
               autofocus: widget.list == null,
@@ -89,7 +122,11 @@ class _EditListState extends State<_EditList> {
               onSubmitted: (_) => _save(),
               style: text.titleMedium,
               decoration: InputDecoration(
-                hintText: 'List name',
+                hintText: switch (_kind) {
+                  ListKind.folder => 'Folder name',
+                  ListKind.project => 'Project name',
+                  _ => 'List name',
+                },
                 filled: true,
                 fillColor: scheme.surfaceContainerLowest,
                 contentPadding: const EdgeInsets.symmetric(
@@ -198,7 +235,7 @@ class _EditListState extends State<_EditList> {
               ),
               onPressed: _name.text.trim().isEmpty ? null : _save,
               child: Text(
-                widget.list == null ? 'Create list' : 'Save',
+                widget.list == null ? 'Create' : 'Save',
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 15,

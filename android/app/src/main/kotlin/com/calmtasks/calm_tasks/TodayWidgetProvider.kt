@@ -25,7 +25,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 Thread {
                     try {
                         WidgetDb.toggle(context, taskId)
-                        refreshAll(context)
+                        Widgets.refreshAll(context)
                     } finally {
                         pending.finish()
                     }

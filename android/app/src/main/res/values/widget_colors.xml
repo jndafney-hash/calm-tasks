@@ -11,4 +11,6 @@
     <color name="widget_done">#5FB3B3</color>
     <color name="widget_overdue">#B4534B</color>
     <color name="launcher_background">#2F5F8F</color>
+    <color name="widget_track">#DCE8F5</color>
+    <color name="notification_accent">#2F5F8F</color>
 </resources>

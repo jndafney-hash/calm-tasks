@@ -9,6 +9,7 @@ import '../store_scope.dart';
 import '../theme.dart';
 import '../widgets/check_circle.dart';
 import '../widgets/pickers.dart';
+import '../widgets/reminder_permission.dart';
 import '../widgets/task_tile.dart';
 
 /// One task: title, when / list / priority, subtasks (each opens its own
@@ -255,12 +256,56 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       minutes: task.dueMinutes,
                     );
                     if (c != null) {
+                      // A new time gets an on-time reminder; no date, none.
+                      final reminder = c.due == null
+                          ? null
+                          : (c.minutes != null &&
+                                task.dueMinutes == null &&
+                                task.reminder == null)
+                          ? 0
+                          : task.reminder;
                       await store.updateTask(
-                        task.copyWith(due: c.due, dueMinutes: c.minutes),
+                        task.copyWith(
+                          due: c.due,
+                          dueMinutes: c.minutes,
+                          reminder: reminder,
+                        ),
                       );
+                      if (reminder != null &&
+                          task.reminder == null &&
+                          context.mounted) {
+                        await ensureReminderPermission(context);
+                      }
                     }
                   },
                 ),
+                if (task.due != null && !task.isDone)
+                  PropertyPill(
+                    icon: task.reminder == null
+                        ? Icons.notifications_none_rounded
+                        : Icons.notifications_active_rounded,
+                    label: task.reminder == null
+                        ? 'Remind me'
+                        : reminderLabel(
+                            task.reminder,
+                            timed: task.dueMinutes != null,
+                          ),
+                    onTap: () async {
+                      final c = await pickReminder(
+                        context,
+                        current: task.reminder,
+                        timed: task.dueMinutes != null,
+                      );
+                      if (c == null) return;
+                      final fresh = store.index.task(task.id) ?? task;
+                      await store.updateTask(
+                        fresh.copyWith(reminder: c.minutes),
+                      );
+                      if (c.minutes != null && context.mounted) {
+                        await ensureReminderPermission(context);
+                      }
+                    },
+                  ),
                 if (task.parentId == null)
                   PropertyPill(
                     icon: Icons.circle,

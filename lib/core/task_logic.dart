@@ -158,12 +158,14 @@ class TaskIndex {
     return out;
   }
 
-  /// Depth-first list tree: (list, depth).
-  List<(TaskList, int)> listTree() {
+  /// Depth-first list tree: (list, depth). Project sections only with
+  /// [sections].
+  List<(TaskList, int)> listTree({bool sections = false}) {
     final out = <(TaskList, int)>[];
     final seen = <int>{};
     void walk(int? parent, int depth) {
       for (final l in subLists(parent)) {
+        if (!sections && l.isSection) continue;
         if (!seen.add(l.id)) continue;
         out.add((l, depth));
         walk(l.id, depth + 1);
@@ -172,6 +174,29 @@ class TaskIndex {
 
     walk(null, 0);
     return out;
+  }
+
+  /// A project's sections, in order.
+  List<TaskList> sectionsOf(int projectId) =>
+      subLists(projectId).where((l) => l.isSection).toList();
+
+  /// Lists inside [parentId] that aren't project sections.
+  List<TaskList> childLists(int? parentId) =>
+      subLists(parentId).where((l) => !l.isSection).toList();
+
+  /// The project [listId] is, or sits in (via its sections), if any.
+  TaskList? projectOf(int? listId) {
+    for (final l in listPath(listId).reversed) {
+      if (l.isProject) return l;
+    }
+    return null;
+  }
+
+  /// (done, total) over a list's top-level tasks, sub-lists included.
+  (int, int) listProgress(int listId) {
+    final ids = listAndDescendants(listId);
+    final mine = roots.where((t) => ids.contains(t.listId));
+    return (mine.where((t) => t.isDone).length, mine.length);
   }
 
   /// Open top-level tasks in [listId] and its sub-lists.

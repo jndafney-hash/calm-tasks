@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/update_info.dart';
 import '../../platform/app_updater.dart';
+import '../../platform/notifications.dart';
 import '../update_scope.dart';
 
 /// Version and updates (more settings later).
@@ -93,6 +94,8 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 14),
+          const _RemindersCard(),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 14, 8, 0),
             child: Text(
@@ -103,6 +106,83 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Whether reminders can show, with a way to fix it.
+class _RemindersCard extends StatefulWidget {
+  const _RemindersCard();
+
+  @override
+  State<_RemindersCard> createState() => _RemindersCardState();
+}
+
+class _RemindersCardState extends State<_RemindersCard>
+    with WidgetsBindingObserver {
+  NotifyState? _state;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _read();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Back from the phone's settings: show the new state.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _read();
+  }
+
+  Future<void> _read() async {
+    final s = await Notifications.state();
+    if (mounted) setState(() => _state = s);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (subtitle, action) = switch (_state) {
+      null => ('', null),
+      NotifyState.on => ('On. Set one from a task’s date.', null),
+      NotifyState.ask => (
+        'Allow notifications so reminders can show.',
+        FilledButton(
+          onPressed: () async {
+            await Notifications.request();
+            await _read();
+          },
+          child: const Text('Allow'),
+        ),
+      ),
+      NotifyState.off => (
+        'Notifications are off for Calm Tasks.',
+        FilledButton(
+          onPressed: Notifications.openSettings,
+          child: const Text('Turn on'),
+        ),
+      ),
+    };
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: Icon(
+          _state == NotifyState.on
+              ? Icons.notifications_active_outlined
+              : Icons.notifications_off_outlined,
+          color: scheme.primary,
+        ),
+        title: const Text('Reminders'),
+        subtitle: subtitle.isEmpty ? null : Text(subtitle),
+        trailing: action,
       ),
     );
   }

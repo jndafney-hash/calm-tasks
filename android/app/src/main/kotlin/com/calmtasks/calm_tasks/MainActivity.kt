@@ -1,6 +1,14 @@
 package com.calmtasks.calm_tasks
 
+import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import android.webkit.MimeTypeMap
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
 import io.flutter.embedding.android.FlutterActivity
@@ -10,11 +18,14 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var pendingAction: String? = null
+    private var permissionResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         pendingAction = actionOf(intent)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_CHANNEL).setMethodCallHandler { call, result ->
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+
+        MethodChannel(messenger, UPDATE_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "updateDir" -> {
                     val dir = File(cacheDir, "updates").apply { mkdirs() }
@@ -36,11 +47,53 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).apply {
+
+        MethodChannel(messenger, FILES_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "filesDir" -> result.success(filesDir.path)
+                "open" -> {
+                    val path = call.argument<String>("path")
+                    result.success(path != null && openFile(File(path)))
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(messenger, NOTIFY_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "state" -> result.success(notificationState())
+                "request" -> {
+                    if (Build.VERSION.SDK_INT >= 33 && notificationState() == "ask") {
+                        permissionResult?.success(notificationState())
+                        permissionResult = result
+                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), PERMISSION_REQUEST)
+                    } else {
+                        result.success(notificationState())
+                    }
+                }
+                "openSettings" -> {
+                    val i = if (Build.VERSION.SDK_INT >= 26) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            .setData(android.net.Uri.fromParts("package", packageName, null))
+                    }
+                    try {
+                        startActivity(i)
+                    } catch (_: ActivityNotFoundException) {
+                    }
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        channel = MethodChannel(messenger, CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
                     "refresh" -> {
-                        TodayWidgetProvider.refreshAll(applicationContext)
+                        Thread { Widgets.refreshAll(applicationContext) }.start()
                         result.success(null)
                     }
                     "takeLaunchAction" -> {
@@ -53,10 +106,53 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /** "on", "off" (turned off; only Settings can fix it) or "ask". */
+    private fun notificationState(): String {
+        if (NotificationManagerCompat.from(this).areNotificationsEnabled()) return "on"
+        if (Build.VERSION.SDK_INT < 33) return "off"
+        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) return "off"
+        val asked = getSharedPreferences("reminders", MODE_PRIVATE).getBoolean("asked", false)
+        // Android stops showing the prompt after it's been refused twice.
+        return if (!asked || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) "ask" else "off"
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != PERMISSION_REQUEST) return
+        getSharedPreferences("reminders", MODE_PRIVATE).edit().putBoolean("asked", true).apply()
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            Thread { Reminders.schedule(applicationContext) }.start()
+        }
+        permissionResult?.success(notificationState())
+        permissionResult = null
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         actionOf(intent)?.let { channel?.invokeMethod("launchAction", it) }
+    }
+
+    /** Opens a stored attachment in whatever app handles its type. */
+    private fun openFile(file: File): Boolean {
+        if (!file.exists()) return false
+        val uri = FileProvider.getUriForFile(this, "$packageName.updates", file)
+        val ext = file.extension.lowercase()
+        val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: when (ext) {
+            "log", "md", "txt" -> "text/plain"
+            else -> "*/*"
+        }
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, type)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return try {
+            startActivity(Intent.createChooser(view, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
     }
 
     /** Hands a downloaded APK to Android's package installer. */
@@ -68,12 +164,25 @@ class MainActivity : FlutterActivity() {
         startActivity(intent)
     }
 
-    private fun actionOf(intent: Intent?): String? =
-        if (intent?.action == ACTION_QUICK_ADD) "quick_add" else null
+    private fun actionOf(intent: Intent?): String? {
+        val day = intent?.getStringExtra(CalendarWidgetProvider.EXTRA_DAY)
+        return when (intent?.action) {
+            ACTION_QUICK_ADD -> if (day != null) "quick_add:$day" else "quick_add"
+            ACTION_OPEN_TASK -> intent.getLongExtra(ReminderReceiver.EXTRA_TASK_ID, -1L)
+                .takeIf { it >= 0 }?.let { "open_task:$it" }
+            ACTION_OPEN_CALENDAR -> "calendar:${day ?: ""}"
+            else -> null
+        }
+    }
 
     companion object {
         const val CHANNEL = "calm_tasks/widget"
         const val UPDATE_CHANNEL = "calm_tasks/update"
+        const val FILES_CHANNEL = "calm_tasks/files"
+        const val NOTIFY_CHANNEL = "calm_tasks/notifications"
         const val ACTION_QUICK_ADD = "com.calmtasks.calm_tasks.QUICK_ADD"
+        const val ACTION_OPEN_TASK = "com.calmtasks.calm_tasks.OPEN_TASK"
+        const val ACTION_OPEN_CALENDAR = "com.calmtasks.calm_tasks.OPEN_CALENDAR"
+        private const val PERMISSION_REQUEST = 41
     }
 }

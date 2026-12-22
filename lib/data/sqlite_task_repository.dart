@@ -8,7 +8,7 @@ import 'task_repository.dart';
 /// (WidgetDb.kt): keep the name and the columns in step.
 const databaseName = 'calm_tasks.db';
 
-const _schemaVersion = 1;
+const _schemaVersion = 2;
 
 class SqliteTaskRepository implements TaskRepository {
   SqliteTaskRepository._(this._db, {required this.isNew});
@@ -29,6 +29,7 @@ class SqliteTaskRepository implements TaskRepository {
       dbPath,
       options: OpenDatabaseOptions(
         version: _schemaVersion,
+        onUpgrade: (db, from, to) => _upgrade(db, from),
         onCreate: (db, version) async {
           created = true;
           await db.execute('''
@@ -55,13 +56,81 @@ CREATE TABLE tasks(
 )''');
           await db.execute('CREATE INDEX tasks_parent ON tasks(parent_id)');
           await db.execute('CREATE INDEX tasks_due ON tasks(due_date)');
+          await _upgrade(db, 1);
         },
       ),
     );
     return SqliteTaskRepository._(db, isNew: created);
   }
 
+  /// Schema changes after version 1. Never drops user data.
+  static Future<void> _upgrade(Database db, int from) async {
+    if (from < 2) {
+      await db.execute(
+        'ALTER TABLE lists ADD COLUMN kind INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute('ALTER TABLE tasks ADD COLUMN reminder INTEGER');
+      await db.execute('''
+CREATE TABLE notes(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  list_id INTEGER NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  pinned INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL
+)''');
+      await db.execute('''
+CREATE TABLE attachments(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  list_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  path TEXT NOT NULL,
+  size INTEGER NOT NULL DEFAULT 0,
+  added_at INTEGER NOT NULL
+)''');
+    }
+  }
+
   Future<void> close() => _db.close();
+
+  @override
+  Future<List<ProjectNote>> loadNotes() async =>
+      (await _db.query('notes')).map(ProjectNote.fromRow).toList();
+
+  @override
+  Future<ProjectNote> insertNote(ProjectNote note) async {
+    final id = await _db.insert('notes', note.toRow());
+    return note.copyWith(id: id);
+  }
+
+  @override
+  Future<void> updateNote(ProjectNote note) =>
+      _db.update('notes', note.toRow(), where: 'id = ?', whereArgs: [note.id]);
+
+  @override
+  Future<void> deleteNotes(Iterable<int> ids) => _deleteIds('notes', ids);
+
+  @override
+  Future<List<Attachment>> loadAttachments() async =>
+      (await _db.query('attachments')).map(Attachment.fromRow).toList();
+
+  @override
+  Future<Attachment> insertAttachment(Attachment file) async {
+    final id = await _db.insert('attachments', file.toRow());
+    return file.copyWith(id: id);
+  }
+
+  @override
+  Future<void> deleteAttachments(Iterable<int> ids) =>
+      _deleteIds('attachments', ids);
+
+  Future<void> _deleteIds(String table, Iterable<int> ids) async {
+    final batch = _db.batch();
+    for (final id in ids) {
+      batch.delete(table, where: 'id = ?', whereArgs: [id]);
+    }
+    await batch.commit(noResult: true);
+  }
 
   @override
   Future<List<TaskList>> loadLists() async =>

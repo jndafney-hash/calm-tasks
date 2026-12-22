@@ -15,4 +15,24 @@
         <item quantity="one">%d left</item>
         <item quantity="other">%d left</item>
     </plurals>
+    <string name="cal_title">Calendar</string>
+    <string name="cal_description">Your tasks by day, week or month.</string>
+    <string name="cal_day">Day</string>
+    <string name="cal_week">Week</string>
+    <string name="cal_month">Month</string>
+    <string name="cal_prev">Previous</string>
+    <string name="cal_next">Next</string>
+    <string name="cal_empty">Nothing planned</string>
+    <string name="cal_today">Today</string>
+    <string name="cal_free">Free</string>
+    <plurals name="cal_open">
+        <item quantity="one">%d task</item>
+        <item quantity="other">%d tasks</item>
+    </plurals>
+    <string name="reminders_channel">Reminders</string>
+    <string name="reminders_channel_description">Reminders for tasks you\'ve set one on.</string>
+    <string name="reminder_today">Today</string>
+    <string name="reminder_tomorrow">Tomorrow</string>
+    <string name="reminder_done">Done</string>
+    <string name="reminder_snooze">Snooze %d min</string>
 </resources>

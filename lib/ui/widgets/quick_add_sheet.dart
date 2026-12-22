@@ -5,6 +5,7 @@ import '../../core/models.dart';
 import '../store_scope.dart';
 import '../theme.dart';
 import 'pickers.dart';
+import 'reminder_permission.dart';
 
 /// Opens the quick-add sheet. New tasks default to [day] (else Today, or no
 /// date with [someday]) and to [listId].
@@ -67,14 +68,19 @@ class _QuickAddState extends State<_QuickAdd> {
   Future<void> _add() async {
     final title = _title.text.trim();
     if (title.isEmpty) return;
+    final nav = Navigator.of(context);
+    // A task with a time reminds you at that time.
+    final remind = _due != null && _minutes != null;
     await StoreScope.read(context).addTask(
       title: title,
       listId: _listId,
       due: _due,
       dueMinutes: _minutes,
       priority: _priority,
+      reminder: remind ? 0 : null,
     );
-    if (mounted) Navigator.pop(context);
+    if (remind && mounted) await ensureReminderPermission(context);
+    if (mounted) nav.pop();
   }
 
   @override

@@ -11,14 +11,64 @@ abstract interface class TaskRepository {
   Future<List<TaskItem>> insertTasks(Iterable<TaskItem> tasks);
   Future<void> updateTasks(Iterable<TaskItem> tasks);
   Future<void> deleteTasks(Iterable<int> ids);
+
+  Future<List<ProjectNote>> loadNotes();
+  Future<ProjectNote> insertNote(ProjectNote note);
+  Future<void> updateNote(ProjectNote note);
+  Future<void> deleteNotes(Iterable<int> ids);
+
+  Future<List<Attachment>> loadAttachments();
+  Future<Attachment> insertAttachment(Attachment file);
+  Future<void> deleteAttachments(Iterable<int> ids);
 }
 
 /// In-memory repository, for tests.
 class MemoryTaskRepository implements TaskRepository {
   final lists = <int, TaskList>{};
   final tasks = <int, TaskItem>{};
+  final notes = <int, ProjectNote>{};
+  final files = <int, Attachment>{};
   var _nextList = 1;
   var _nextTask = 1;
+  var _nextNote = 1;
+  var _nextFile = 1;
+
+  @override
+  Future<List<ProjectNote>> loadNotes() async => notes.values.toList();
+
+  @override
+  Future<ProjectNote> insertNote(ProjectNote note) async {
+    final saved = note.id == 0 ? note.copyWith(id: _nextNote++) : note;
+    notes[saved.id] = saved;
+    return saved;
+  }
+
+  @override
+  Future<void> updateNote(ProjectNote note) async => notes[note.id] = note;
+
+  @override
+  Future<void> deleteNotes(Iterable<int> ids) async {
+    for (final id in ids) {
+      notes.remove(id);
+    }
+  }
+
+  @override
+  Future<List<Attachment>> loadAttachments() async => files.values.toList();
+
+  @override
+  Future<Attachment> insertAttachment(Attachment file) async {
+    final saved = file.id == 0 ? file.copyWith(id: _nextFile++) : file;
+    files[saved.id] = saved;
+    return saved;
+  }
+
+  @override
+  Future<void> deleteAttachments(Iterable<int> ids) async {
+    for (final id in ids) {
+      files.remove(id);
+    }
+  }
 
   @override
   Future<List<TaskList>> loadLists() async => lists.values.toList();

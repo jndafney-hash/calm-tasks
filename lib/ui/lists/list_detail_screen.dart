@@ -4,6 +4,7 @@ import '../../core/models.dart';
 import '../store_scope.dart';
 import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_tile.dart';
+import '../projects/project_screen.dart';
 import 'edit_list_sheet.dart';
 import 'lists_screen.dart';
 
@@ -164,9 +165,13 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
               if (sub != null && sub.id != widget.listId)
                 SliverToBoxAdapter(
                   child: InkWell(
-                    onTap: () =>
-                        Navigator.of(context)
-                            .push(ListDetailScreen.route(sub.id)),
+                    onTap: () => Navigator.of(context).push(
+                      sub.isProject
+                          ? ProjectScreen.route(sub.id)
+                          : sub.isSection
+                          ? ProjectScreen.route(sub.parentId!)
+                          : ListDetailScreen.route(sub.id),
+                    ),
                     onLongPress: () => showListActions(context, sub),
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(

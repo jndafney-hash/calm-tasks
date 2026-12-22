@@ -5,6 +5,21 @@ import 'dates.dart';
 
 const Object _keep = Object();
 
+/// What a [TaskList] is. Stored as its index: only append.
+enum ListKind {
+  /// A plain list of tasks.
+  list,
+
+  /// A container for other lists / projects (it may hold tasks too).
+  folder,
+
+  /// Ongoing work: sections, notes and files.
+  project,
+
+  /// A heading inside a project ("Tests to run"); its parent is the project.
+  section,
+}
+
 /// A category. Lists nest: a list with a [parentId] is a sub-list.
 class TaskList {
   const TaskList({
@@ -13,6 +28,7 @@ class TaskList {
     required this.color,
     this.parentId,
     this.sortOrder = 0,
+    this.kind = ListKind.list,
   });
 
   final int id;
@@ -22,6 +38,11 @@ class TaskList {
   final int color;
   final int? parentId;
   final int sortOrder;
+  final ListKind kind;
+
+  bool get isProject => kind == ListKind.project;
+  bool get isSection => kind == ListKind.section;
+  bool get isFolder => kind == ListKind.folder;
 
   TaskList copyWith({
     int? id,
@@ -29,12 +50,14 @@ class TaskList {
     int? color,
     Object? parentId = _keep,
     int? sortOrder,
+    ListKind? kind,
   }) => TaskList(
     id: id ?? this.id,
     name: name ?? this.name,
     color: color ?? this.color,
     parentId: identical(parentId, _keep) ? this.parentId : parentId as int?,
     sortOrder: sortOrder ?? this.sortOrder,
+    kind: kind ?? this.kind,
   );
 
   Map<String, Object?> toRow() => {
@@ -43,15 +66,146 @@ class TaskList {
     'color': color,
     'parent_id': parentId,
     'sort_order': sortOrder,
+    'kind': kind.index,
   };
 
-  static TaskList fromRow(Map<String, Object?> r) => TaskList(
-    id: r['id']! as int,
-    name: r['name']! as String,
-    color: r['color']! as int,
-    parentId: r['parent_id'] as int?,
-    sortOrder: (r['sort_order'] as int?) ?? 0,
+  static TaskList fromRow(Map<String, Object?> r) {
+    final k = (r['kind'] as int?) ?? 0;
+    return TaskList(
+      id: r['id']! as int,
+      name: r['name']! as String,
+      color: r['color']! as int,
+      parentId: r['parent_id'] as int?,
+      sortOrder: (r['sort_order'] as int?) ?? 0,
+      kind: ListKind.values[k.clamp(0, ListKind.values.length - 1)],
+    );
+  }
+}
+
+/// A note inside a project (several per project; pinned ones first).
+class ProjectNote {
+  const ProjectNote({
+    required this.id,
+    required this.listId,
+    required this.title,
+    required this.body,
+    required this.updatedAt,
+    this.pinned = false,
+  });
+
+  final int id;
+  final int listId;
+  final String title;
+  final String body;
+  final bool pinned;
+  final DateTime updatedAt;
+
+  ProjectNote copyWith({
+    int? id,
+    String? title,
+    String? body,
+    bool? pinned,
+    DateTime? updatedAt,
+  }) => ProjectNote(
+    id: id ?? this.id,
+    listId: listId,
+    title: title ?? this.title,
+    body: body ?? this.body,
+    pinned: pinned ?? this.pinned,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
+
+  Map<String, Object?> toRow() => {
+    if (id != 0) 'id': id,
+    'list_id': listId,
+    'title': title,
+    'body': body,
+    'pinned': pinned ? 1 : 0,
+    'updated_at': updatedAt.millisecondsSinceEpoch,
+  };
+
+  static ProjectNote fromRow(Map<String, Object?> r) => ProjectNote(
+    id: r['id']! as int,
+    listId: r['list_id']! as int,
+    title: (r['title'] as String?) ?? '',
+    body: (r['body'] as String?) ?? '',
+    pinned: (r['pinned'] as int?) == 1,
+    updatedAt: DateTime.fromMillisecondsSinceEpoch(r['updated_at']! as int),
+  );
+}
+
+/// A file attached to a project. [path] is the app's own copy.
+class Attachment {
+  const Attachment({
+    required this.id,
+    required this.listId,
+    required this.name,
+    required this.path,
+    required this.size,
+    required this.addedAt,
+  });
+
+  final int id;
+  final int listId;
+  final String name;
+  final String path;
+  final int size;
+  final DateTime addedAt;
+
+  String get extension {
+    final dot = name.lastIndexOf('.');
+    return dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
+  }
+
+  bool get isImage => const {
+    'png',
+    'jpg',
+    'jpeg',
+    'gif',
+    'webp',
+    'heic',
+    'bmp',
+  }.contains(extension);
+
+  Attachment copyWith({int? id}) => Attachment(
+    id: id ?? this.id,
+    listId: listId,
+    name: name,
+    path: path,
+    size: size,
+    addedAt: addedAt,
+  );
+
+  Map<String, Object?> toRow() => {
+    if (id != 0) 'id': id,
+    'list_id': listId,
+    'name': name,
+    'path': path,
+    'size': size,
+    'added_at': addedAt.millisecondsSinceEpoch,
+  };
+
+  static Attachment fromRow(Map<String, Object?> r) => Attachment(
+    id: r['id']! as int,
+    listId: r['list_id']! as int,
+    name: r['name']! as String,
+    path: r['path']! as String,
+    size: (r['size'] as int?) ?? 0,
+    addedAt: DateTime.fromMillisecondsSinceEpoch(r['added_at']! as int),
+  );
+}
+
+/// "2.4 MB".
+String formatBytes(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  const units = ['KB', 'MB', 'GB'];
+  var v = bytes / 1024;
+  var i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return '${v < 10 ? v.toStringAsFixed(1) : v.round()} ${units[i]}';
 }
 
 /// Priority, lowest to highest.
@@ -71,6 +225,7 @@ class TaskItem {
     this.priority = Priority.none,
     this.completedAt,
     this.sortOrder = 0,
+    this.reminder,
   });
 
   final int id;
@@ -91,7 +246,20 @@ class TaskItem {
   final DateTime createdAt;
   final int sortOrder;
 
+  /// Minutes before the due time to notify; null = no reminder. A task with
+  /// a date but no time counts as due at [defaultReminderMinutes].
+  final int? reminder;
+
   bool get isDone => completedAt != null;
+
+  /// When the reminder fires (null if none). Mirrored in ReminderScheduler.kt.
+  DateTime? get reminderAt {
+    final d = due;
+    final r = reminder;
+    if (d == null || r == null) return null;
+    final m = (dueMinutes ?? defaultReminderMinutes) - r;
+    return DateTime(d.year, d.month, d.day, 0, m);
+  }
 
   TaskItem copyWith({
     int? id,
@@ -105,6 +273,7 @@ class TaskItem {
     Object? completedAt = _keep,
     DateTime? createdAt,
     int? sortOrder,
+    Object? reminder = _keep,
   }) => TaskItem(
     id: id ?? this.id,
     listId: identical(listId, _keep) ? this.listId : listId as int?,
@@ -121,6 +290,7 @@ class TaskItem {
         : completedAt as DateTime?,
     createdAt: createdAt ?? this.createdAt,
     sortOrder: sortOrder ?? this.sortOrder,
+    reminder: identical(reminder, _keep) ? this.reminder : reminder as int?,
   );
 
   /// Row for the `tasks` table. The Android widget reads the same columns
@@ -137,6 +307,7 @@ class TaskItem {
     'completed_at': completedAt?.millisecondsSinceEpoch,
     'created_at': createdAt.millisecondsSinceEpoch,
     'sort_order': sortOrder,
+    'reminder': due == null ? null : reminder,
   };
 
   static TaskItem fromRow(Map<String, Object?> r) {
@@ -157,6 +328,22 @@ class TaskItem {
           : DateTime.fromMillisecondsSinceEpoch(done),
       createdAt: DateTime.fromMillisecondsSinceEpoch(r['created_at']! as int),
       sortOrder: (r['sort_order'] as int?) ?? 0,
+      reminder: r['reminder'] as int?,
     );
   }
 }
+
+/// A task with a date but no time is reminded about at 9:00.
+const defaultReminderMinutes = 9 * 60;
+
+/// Reminder choices, minutes before.
+const reminderChoices = <int>[0, 10, 30, 60, 24 * 60];
+
+String reminderLabel(int? minutes, {bool timed = true}) => switch (minutes) {
+  null => 'No reminder',
+  0 => timed ? 'At time of task' : 'On the day, 9:00 AM',
+  60 => '1 hour before',
+  1440 => '1 day before',
+  final m when m % 60 == 0 => '${m ~/ 60} hours before',
+  final m => '$m min before',
+};

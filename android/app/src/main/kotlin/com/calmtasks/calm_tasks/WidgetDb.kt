@@ -16,6 +16,19 @@ data class WidgetTask(
     val color: Int?,
 )
 
+/** A task on a given day (yyyy-MM-dd), for the calendar widget. */
+data class DayTask(val day: String, val task: WidgetTask)
+
+/** An open task with a reminder (minutes before; due time or 9:00). */
+data class ReminderTask(
+    val id: Long,
+    val title: String,
+    val dueKey: String,
+    val dueMinutes: Int?,
+    val reminder: Int,
+    val listName: String?,
+)
+
 /**
  * Reads and ticks tasks straight from the app's SQLite file
  * (lib/data/sqlite_task_repository.dart). Keep the columns in step.
@@ -36,7 +49,7 @@ object WidgetDb {
         }
     }
 
-    private fun todayKey(): String =
+    fun todayKey(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
 
     private fun startOfToday(): Long = Calendar.getInstance().apply {
@@ -80,6 +93,126 @@ object WidgetDb {
             db.close()
         }
         return out
+    }
+
+    /** Every dated task (subtasks too) from [fromKey] to [toKey], inclusive. */
+    fun range(context: Context, fromKey: String, toKey: String): List<DayTask> {
+        val db = open(context, false) ?: return emptyList()
+        val out = mutableListOf<DayTask>()
+        try {
+            db.rawQuery(
+                """
+                SELECT t.id, t.title, t.completed_at, t.due_date, t.due_minutes, l.color
+                FROM tasks t LEFT JOIN lists l ON l.id = t.list_id
+                WHERE t.due_date IS NOT NULL AND t.due_date >= ? AND t.due_date <= ?
+                ORDER BY t.due_date, t.completed_at IS NOT NULL,
+                  t.due_minutes IS NULL, t.due_minutes, t.priority DESC, t.sort_order, t.id
+                LIMIT 400
+                """.trimIndent(),
+                arrayOf(fromKey, toKey),
+            ).use { c ->
+                while (c.moveToNext()) {
+                    out += DayTask(
+                        day = c.getString(3),
+                        task = WidgetTask(
+                            id = c.getLong(0),
+                            title = c.getString(1),
+                            done = !c.isNull(2),
+                            overdue = false,
+                            dueMinutes = if (c.isNull(4)) null else c.getInt(4),
+                            color = if (c.isNull(5)) null else c.getInt(5),
+                        ),
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            // Not set up yet: nothing to show.
+        } finally {
+            db.close()
+        }
+        return out
+    }
+
+    /** Open tasks with a reminder, due today or later. */
+    fun reminders(context: Context): List<ReminderTask> {
+        val db = open(context, false) ?: return emptyList()
+        val out = mutableListOf<ReminderTask>()
+        try {
+            db.rawQuery(
+                """
+                SELECT t.id, t.title, t.due_date, t.due_minutes, t.reminder, l.name
+                FROM tasks t LEFT JOIN lists l ON l.id = t.list_id
+                WHERE t.completed_at IS NULL AND t.reminder IS NOT NULL
+                  AND t.due_date IS NOT NULL AND t.due_date >= ?
+                """.trimIndent(),
+                arrayOf(todayKey()),
+            ).use { c ->
+                while (c.moveToNext()) {
+                    out += ReminderTask(
+                        id = c.getLong(0),
+                        title = c.getString(1),
+                        dueKey = c.getString(2),
+                        dueMinutes = if (c.isNull(3)) null else c.getInt(3),
+                        reminder = c.getInt(4),
+                        listName = if (c.isNull(5)) null else c.getString(5),
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            // Older database (no reminder column yet) or busy: none this time.
+        } finally {
+            db.close()
+        }
+        return out
+    }
+
+    /** One open task, for a reminder about to show. Null if done or gone. */
+    fun openTask(context: Context, id: Long): ReminderTask? {
+        val db = open(context, false) ?: return null
+        return try {
+            db.rawQuery(
+                """
+                SELECT t.id, t.title, t.due_date, t.due_minutes, t.reminder, l.name
+                FROM tasks t LEFT JOIN lists l ON l.id = t.list_id
+                WHERE t.id = ? AND t.completed_at IS NULL
+                """.trimIndent(),
+                arrayOf(id.toString()),
+            ).use { c ->
+                if (!c.moveToFirst()) null else ReminderTask(
+                    id = c.getLong(0),
+                    title = c.getString(1),
+                    dueKey = c.getString(2),
+                    dueMinutes = if (c.isNull(3)) null else c.getInt(3),
+                    reminder = if (c.isNull(4)) 0 else c.getInt(4),
+                    listName = if (c.isNull(5)) null else c.getString(5),
+                )
+            }
+        } catch (e: Exception) {
+            null
+        } finally {
+            db.close()
+        }
+    }
+
+    /** Ticks a task off (and its open subtasks). Does nothing if it's done. */
+    fun complete(context: Context, id: Long) {
+        val db = open(context, true) ?: return
+        try {
+            db.execSQL(
+                """
+                WITH RECURSIVE tree(id) AS (
+                  SELECT ? UNION ALL SELECT t.id FROM tasks t JOIN tree ON t.parent_id = tree.id
+                )
+                UPDATE tasks SET completed_at = ?
+                WHERE id IN (SELECT id FROM tree) AND completed_at IS NULL
+                """.trimIndent(),
+                arrayOf(id, System.currentTimeMillis()),
+            )
+        } catch (e: Exception) {
+            // Leave it; the app shows the real state.
+        } finally {
+            db.close()
+        }
     }
 
     /** Same rule as the app: finishing a task finishes its open subtasks. */

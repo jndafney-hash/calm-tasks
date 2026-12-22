@@ -10,4 +10,5 @@
     <color name="widget_ring">#5A7290</color>
     <color name="widget_done">#6CC2C2</color>
     <color name="widget_overdue">#E59A92</color>
+    <color name="widget_track">#22344A</color>
 </resources>

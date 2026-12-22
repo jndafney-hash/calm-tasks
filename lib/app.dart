@@ -12,6 +12,7 @@ import 'ui/home/home_screen.dart';
 import 'ui/lists/lists_screen.dart';
 import 'ui/search/search_screen.dart';
 import 'ui/store_scope.dart';
+import 'ui/task/task_detail_screen.dart';
 import 'ui/theme.dart';
 import 'ui/update_scope.dart';
 import 'ui/widgets/quick_add_sheet.dart';
@@ -94,9 +95,27 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   void _handleAction(String action) {
     if (!mounted) return;
-    if (action == 'quick_add') {
-      Navigator.of(context).popUntil((r) => r.isFirst);
-      showQuickAdd(context);
+    final nav = Navigator.of(context);
+    final arg = action.contains(':')
+        ? action.substring(action.indexOf(':') + 1)
+        : '';
+    if (action == 'quick_add' || action.startsWith('quick_add:')) {
+      nav.popUntil((r) => r.isFirst);
+      showQuickAdd(context, day: parseDateKey(arg));
+    } else if (action.startsWith('open_task:')) {
+      final id = int.tryParse(arg);
+      final store = StoreScope.read(context);
+      // The task may have been added since we last loaded.
+      store.load().then((_) {
+        if (!mounted || id == null || store.index.task(id) == null) return;
+        nav.popUntil((r) => r.isFirst);
+        nav.push(TaskDetailScreen.route(id));
+      });
+    } else if (action.startsWith('calendar:')) {
+      nav.popUntil((r) => r.isFirst);
+      final day = parseDateKey(arg);
+      if (day != null) _calendarDay.value = day;
+      setState(() => _tab = 1);
     }
   }
 

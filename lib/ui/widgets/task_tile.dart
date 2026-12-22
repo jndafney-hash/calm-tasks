@@ -17,6 +17,7 @@ class TaskTile extends StatelessWidget {
     required this.task,
     this.showDate = true,
     this.showTime = true,
+    this.showList = true,
   });
 
   final TaskItem task;
@@ -26,6 +27,9 @@ class TaskTile extends StatelessWidget {
 
   /// Off where the time is already shown beside the card.
   final bool showTime;
+
+  /// Off inside a project, where the list is obvious.
+  final bool showList;
 
   @override
   Widget build(BuildContext context) {
@@ -50,8 +54,20 @@ class TaskTile extends StatelessWidget {
       if (when.isEmpty) when = null;
     }
     final meta = <Widget>[
-      if (list != null)
-        _Meta(leading: ListDot(Color(list.color), size: 7), label: list.name),
+      if (list != null && showList)
+        _Meta(
+          leading: ListDot(Color(list.color), size: 7),
+          label: list.isSection
+              ? '${index.list(list.parentId)?.name ?? ''} › ${list.name}'
+              : list.name,
+        ),
+      if (task.reminder != null && !task.isDone)
+        Icon(
+          Icons.notifications_none_rounded,
+          size: 14,
+          color: scheme.onSurfaceVariant,
+          semanticLabel: 'Has a reminder',
+        ),
       if (total > 0)
         _Meta(
           leading: Icon(

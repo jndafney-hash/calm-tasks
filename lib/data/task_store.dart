@@ -18,7 +18,12 @@ class TaskStore extends ChangeNotifier {
   /// Called after every saved change (refreshes the home screen widget).
   final Future<void> Function()? onChanged;
 
+  /// Called with the stored copies of files whose records were deleted.
+  void Function(List<String> paths)? onFilesRemoved;
+
   TaskIndex _index = TaskIndex(const [], const []);
+  List<ProjectNote> _notes = const [];
+  List<Attachment> _files = const [];
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -28,6 +33,8 @@ class TaskStore extends ChangeNotifier {
   Future<void> load({bool seed = false}) async {
     if (seed) await _seed();
     _rebuild(await _repo.loadLists(), await _repo.loadTasks());
+    _notes = await _repo.loadNotes();
+    _files = await _repo.loadAttachments();
     _loaded = true;
     notifyListeners();
   }
@@ -57,6 +64,7 @@ class TaskStore extends ChangeNotifier {
     int? dueMinutes,
     Priority priority = Priority.none,
     String note = '',
+    int? reminder,
   }) async {
     final parent = parentId == null ? null : _index.task(parentId);
     final siblings = parentId == null
@@ -74,6 +82,7 @@ class TaskStore extends ChangeNotifier {
       note: note,
       createdAt: now,
       sortOrder: _nextSort(siblings.map((t) => t.sortOrder)),
+      reminder: due == null ? null : reminder,
     );
     final saved = (await _repo.insertTasks([draft])).single;
     _rebuild(_index.lists, [..._index.tasks, saved]);
@@ -144,12 +153,24 @@ class TaskStore extends ChangeNotifier {
 
   // ---------------------------------------------------------------- lists
 
-  Future<TaskList> addList(String name, {int? color, int? parentId}) async {
+  Future<TaskList> addList(
+    String name, {
+    int? color,
+    int? parentId,
+    ListKind kind = ListKind.list,
+  }) async {
+    final parent = _index.list(parentId);
     final draft = TaskList(
       id: 0,
       name: name.trim(),
-      color: color ?? listColors[_index.lists.length % listColors.length],
+      // Sections share their project's colour.
+      color:
+          color ??
+          (kind == ListKind.section && parent != null
+              ? parent.color
+              : listColors[_index.lists.length % listColors.length]),
       parentId: parentId,
+      kind: kind,
       sortOrder: _nextSort(_index.subLists(parentId).map((l) => l.sortOrder)),
     );
     final saved = await _repo.insertList(draft);
@@ -172,20 +193,112 @@ class TaskStore extends ChangeNotifier {
     return true;
   }
 
-  /// Deletes a list, its sub-lists and all their tasks.
+  /// Deletes a list, its sub-lists and all their tasks, notes and files.
   Future<void> deleteList(int id) async {
     final listIds = _index.listAndDescendants(id);
     final taskIds = _index.tasks
         .where((t) => listIds.contains(t.listId))
         .map((t) => t.id)
         .toSet();
+    final notes = _notes.where((n) => listIds.contains(n.listId)).toList();
+    final files = _files.where((f) => listIds.contains(f.listId)).toList();
     await _repo.deleteTasks(taskIds);
+    await _repo.deleteNotes(notes.map((n) => n.id));
+    await _repo.deleteAttachments(files.map((f) => f.id));
     await _repo.deleteLists(listIds);
+    _notes = _notes.where((n) => !listIds.contains(n.listId)).toList();
+    _files = _files.where((f) => !listIds.contains(f.listId)).toList();
+    if (files.isNotEmpty) onFilesRemoved?.call([for (final f in files) f.path]);
     _rebuild(
       _index.lists.where((l) => !listIds.contains(l.id)).toList(),
       _index.tasks.where((t) => !taskIds.contains(t.id)).toList(),
     );
     await _saved();
+  }
+
+  // ---------------------------------------------------------------- notes
+
+  /// A project's notes: pinned first, then most recently edited.
+  List<ProjectNote> notesFor(int listId) {
+    final out = _notes.where((n) => n.listId == listId).toList()
+      ..sort((a, b) {
+        if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+        return b.updatedAt.compareTo(a.updatedAt);
+      });
+    return out;
+  }
+
+  ProjectNote? note(int id) {
+    for (final n in _notes) {
+      if (n.id == id) return n;
+    }
+    return null;
+  }
+
+  Future<ProjectNote> addNote(int listId, {String title = ''}) async {
+    final saved = await _repo.insertNote(
+      ProjectNote(
+        id: 0,
+        listId: listId,
+        title: title,
+        body: '',
+        updatedAt: now,
+      ),
+    );
+    _notes = [..._notes, saved];
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> updateNote(ProjectNote note, {bool touch = true}) async {
+    final n = touch ? note.copyWith(updatedAt: now) : note;
+    await _repo.updateNote(n);
+    _notes = [for (final x in _notes) x.id == n.id ? n : x];
+    notifyListeners();
+  }
+
+  Future<void> deleteNote(int id) async {
+    await _repo.deleteNotes([id]);
+    _notes = _notes.where((n) => n.id != id).toList();
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- files
+
+  /// A project's files, newest first.
+  List<Attachment> filesFor(int listId) =>
+      _files.where((f) => f.listId == listId).toList()
+        ..sort((a, b) => b.addedAt.compareTo(a.addedAt));
+
+  /// Records a file already copied into the app's storage.
+  Future<Attachment> addAttachment({
+    required int listId,
+    required String name,
+    required String path,
+    required int size,
+  }) async {
+    final saved = await _repo.insertAttachment(
+      Attachment(
+        id: 0,
+        listId: listId,
+        name: name,
+        path: path,
+        size: size,
+        addedAt: now,
+      ),
+    );
+    _files = [..._files, saved];
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> deleteAttachment(int id) async {
+    final f = _files.where((x) => x.id == id).firstOrNull;
+    if (f == null) return;
+    await _repo.deleteAttachments([id]);
+    _files = _files.where((x) => x.id != id).toList();
+    onFilesRemoved?.call([f.path]);
+    notifyListeners();
   }
 
   // ---------------------------------------------------------------- seed
