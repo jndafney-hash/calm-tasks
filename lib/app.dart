@@ -206,6 +206,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           .copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
         extendBody: true,
+        // The tabs have no text boxes near the bottom (typing happens in
+        // sheets and pushed pages, which handle the keyboard themselves).
+        // Android sometimes reports the keyboard as still open after it
+        // closed (app switches, calls): resizing for it squashed Today to
+        // the top half and lifted + into the middle (user's screenshot).
+        resizeToAvoidBottomInset: false,
         body: !store.loaded
             ? const SizedBox.shrink()
             : IndexedStack(

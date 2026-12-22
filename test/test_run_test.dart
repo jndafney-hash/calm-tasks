@@ -92,4 +92,103 @@ void main() {
     expect(t.resultOf(t.cases.first.id).note, 'Save screen never opened');
     expect(find.text('Send report to Claude'), findsOneWidget);
   });
+
+  test('your own cases and drafts', () async {
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 22, 9),
+    );
+    await store.load(seed: false);
+    final t = TestRun(store, loadCases: () async => '{"cases":[]}');
+    await Future<void>.delayed(Duration.zero);
+    await t.setDraft('idea', 'Half-typed idea');
+    expect(
+      TestRun(store, loadCases: () async => '{"cases":[]}').draft('idea'),
+      'Half-typed idea',
+    );
+    final c = await t.saveCase(
+      area: 'Food',
+      title: 'Scan with flashlight',
+      what: '1. Open Food\n2. Scan',
+      expect: 'Torch works',
+    );
+    expect(t.cases.single.mine, isTrue);
+    await t.mark(c.id, Verdict.problem);
+    await t.note(c.id, 'Torch stayed off');
+    final r = caseReport(t.cases, t.results);
+    expect(r, contains('Steps: 1. Open Food'));
+    expect(r, contains('Expected: Torch works'));
+    await t.saveCase(
+      id: c.id,
+      area: 'Food',
+      title: 'Renamed',
+      what: '',
+      expect: '',
+    );
+    expect(t.cases.single.title, 'Renamed');
+    await t.deleteCase(c.id);
+    expect(t.cases, isEmpty);
+    expect(t.resultOf(c.id).verdict, isNull);
+  });
+
+  testWidgets('writing a case: kept when you leave, Enter adds an idea', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 22, 9),
+    );
+    await store.load(seed: true);
+    await tester.pumpWidget(
+      CalmTasksApp(
+        store: store,
+        widgets: HomeWidgetBridge(),
+        updater: AppUpdater(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Test run'));
+    await tester.pumpAndSettle();
+
+    // Enter adds the idea.
+    await tester.enterText(find.byType(TextField), 'Dark widgets');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(TestRun.of(store).suggestions.single.text, 'Dark widgets');
+
+    // Half-typed idea survives leaving.
+    await tester.enterText(find.byType(TextField), 'Half an idea');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Test run'));
+    await tester.pumpAndSettle();
+    expect(find.text('Half an idea'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Testing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Write a test case'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'What to test'),
+      'Scan with flashlight',
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Write a test case'));
+    await tester.pumpAndSettle();
+    expect(find.text('Scan with flashlight'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Steps'),
+      '1. Open Food\n2. Tap scan',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Scan with flashlight'), findsOneWidget);
+    expect(TestRun.of(store).mine.single.what, '1. Open Food\n2. Tap scan');
+  });
 }

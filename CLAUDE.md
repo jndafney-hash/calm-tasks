@@ -383,7 +383,10 @@ the user).
   Android's share sheet (`Links.share`, copies if it can't open), then marks
   it sent. Prefs: `testrun_ideas`, `testrun_sent`, `testrun_results`.
 - **Testing:** `assets/testrun/cases.json` (`id`, `build`, `area`, `title`,
-  `do`, `expect`); ✓ / ✗ plus notes per case; "Send report to Claude".
+  `do`, `expect`) plus the user's own cases (pref `testrun_my_cases`,
+  "Write a test case", editable, steps included in the report); ✓ / ✗
+  plus notes per case; "Send report to Claude". Typed text is kept as a
+  draft (prefs `testrun_draft_*`) when leaving; Enter adds an idea.
 - **Every build that adds or changes a feature must add its cases** to
   cases.json (ids `b<build>-...`, plain American English, one action and
   one expected result each). When building from #testrun ideas the user

@@ -13,16 +13,28 @@ class TestCase {
     required this.title,
     required this.what,
     required this.expect,
+    this.mine = false,
   });
 
   final String id;
+
+  /// Written by the user (editable), not shipped with a build.
+  final bool mine;
   final int build;
   final String area;
   final String title;
   final String what;
   final String expect;
 
-  static TestCase? fromJson(Object? j) {
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'area': area,
+    'title': title,
+    'do': what,
+    'expect': expect,
+  };
+
+  static TestCase? fromJson(Object? j, {bool mine = false}) {
     if (j is! Map) return null;
     final id = j['id'], title = j['title'];
     if (id is! String || title is! String) return null;
@@ -33,15 +45,18 @@ class TestCase {
       title: title,
       what: j['do'] as String? ?? '',
       expect: j['expect'] as String? ?? '',
+      mine: mine,
     );
   }
 }
 
-List<TestCase> parseCases(String raw) {
+List<TestCase> parseCases(String raw, {bool mine = false}) {
   try {
     final j = jsonDecode(raw);
     final l = j is Map ? j['cases'] : null;
-    return l is List ? [for (final c in l) ?TestCase.fromJson(c)] : [];
+    return l is List
+        ? [for (final c in l) ?TestCase.fromJson(c, mine: mine)]
+        : [];
   } on FormatException {
     return [];
   }
@@ -138,6 +153,12 @@ String caseReport(
     for (final c in bad) {
       final n = results[c.id]!.note.trim();
       b.writeln('✗ ${c.area} › ${c.title}: ${n.isEmpty ? '(no note)' : n}');
+      if (c.mine && c.what.trim().isNotEmpty) {
+        b.writeln('   Steps: ${c.what.trim().replaceAll('\n', '\n   ')}');
+        if (c.expect.trim().isNotEmpty) {
+          b.writeln('   Expected: ${c.expect.trim()}');
+        }
+      }
     }
   }
   if (notes.isNotEmpty) {

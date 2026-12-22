@@ -1,6 +1,38 @@
 {
  "cases": [
   {
+   "id": "b52-k1",
+   "build": 52,
+   "area": "Today",
+   "title": "Half-screen bug",
+   "do": "Type somewhere (e.g. quick add), close it, switch to another app or take a call, come back to Today.",
+   "expect": "Today fills the whole screen and + stays in the bottom bar."
+  },
+  {
+   "id": "b52-t1",
+   "build": 52,
+   "area": "Test run",
+   "title": "Enter adds an idea; drafts are kept",
+   "do": "Settings › Test run › Ideas: type an idea and press Enter. Type another, leave the screen without adding, come back.",
+   "expect": "Enter adds the first one. The half-typed one is still in the box."
+  },
+  {
+   "id": "b52-t2",
+   "build": 52,
+   "area": "Test run",
+   "title": "Write your own case",
+   "do": "Testing › Write a test case: area (or tap one), what to test, numbered steps on separate lines, what should happen. Leave halfway, come back, then Save.",
+   "expect": "Your text was kept; the case shows at the top under its area with your steps, and ⋯ edits or deletes it."
+  },
+  {
+   "id": "b52-t3",
+   "build": 52,
+   "area": "Test run",
+   "title": "Your cases in the report",
+   "do": "Mark your case ✗ with a note › Send report to Claude.",
+   "expect": "The report includes your note plus the case's steps and what should happen."
+  },
+  {
    "id": "b51-p1",
    "build": 51,
    "area": "Projects",

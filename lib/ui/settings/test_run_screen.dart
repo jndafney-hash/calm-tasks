@@ -72,7 +72,16 @@ class _Ideas extends StatefulWidget {
 }
 
 class _IdeasState extends State<_Ideas> {
-  final _add = TextEditingController();
+  late final _add = TextEditingController(text: widget.run.draft('idea'));
+
+  Future<void> _addIdea() async {
+    final t = _add.text;
+    if (t.trim().isEmpty) return;
+    _add.clear();
+    await widget.run.addIdea(t);
+    await widget.run.setDraft('idea', '');
+  }
+
   final _picked = <String>{};
   bool _showSent = false;
 
@@ -149,16 +158,17 @@ class _IdeasState extends State<_Ideas> {
                 controller: _add,
                 minLines: 1,
                 maxLines: 4,
+                // Enter adds it; what's typed is kept if you leave.
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _addIdea(),
+                onChanged: (v) => widget.run.setDraft('idea', v),
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   hintText: 'A new idea…',
                   suffixIcon: IconButton(
                     tooltip: 'Add',
-                    onPressed: () async {
-                      await widget.run.addIdea(_add.text);
-                      _add.clear();
-                    },
+                    onPressed: _addIdea,
                     icon: Icon(Icons.add_circle_rounded, color: scheme.primary),
                   ),
                 ),
@@ -316,6 +326,16 @@ class _Cases extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
         children: [
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(CaseEditor.route()),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              shape: const StadiumBorder(),
+            ),
+            icon: const Icon(Icons.add_task_rounded),
+            label: const Text('Write a test case'),
+          ),
+          const SizedBox(height: 14),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: SizedBox(
@@ -451,14 +471,51 @@ class _CaseCardState extends State<_CaseCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(c.title, style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 4),
-              Text(c.what),
-              const SizedBox(height: 4),
-              Text(
-                'Expect: ${c.expect}',
-                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      c.title,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                  if (c.mine)
+                    PopupMenuButton<String>(
+                      tooltip: 'Case options',
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
+                        Icons.more_horiz_rounded,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      onSelected: (v) async {
+                        if (v == 'edit') {
+                          Navigator.of(context).push(CaseEditor.route(c));
+                        } else {
+                          await widget.run.deleteCase(c.id);
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'edit', child: Text('Edit case')),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text('Delete case'),
+                        ),
+                      ],
+                    ),
+                ],
               ),
+              const SizedBox(height: 4),
+              if (c.what.isNotEmpty) Text(c.what),
+              const SizedBox(height: 4),
+              if (c.expect.isNotEmpty)
+                Text(
+                  'Expect: ${c.expect}',
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
+                ),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -512,6 +569,175 @@ class _CaseCardState extends State<_CaseCard> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Write or edit your own test case: area, name, steps (as many lines as
+/// you like), what should happen. A new case's text is kept as a draft
+/// if you leave before saving.
+class CaseEditor extends StatefulWidget {
+  const CaseEditor({super.key, this.existing});
+  final TestCase? existing;
+
+  static Route<void> route([TestCase? c]) =>
+      MaterialPageRoute(builder: (_) => CaseEditor(existing: c));
+
+  @override
+  State<CaseEditor> createState() => _CaseEditorState();
+}
+
+class _CaseEditorState extends State<CaseEditor> {
+  late final TestRun _run = TestRun.of(StoreScope.read(context));
+  late final _area = _field('area', widget.existing?.area);
+  late final _title = _field('title', widget.existing?.title);
+  late final _steps = _field('steps', widget.existing?.what);
+  late final _expect = _field('expect', widget.existing?.expect);
+  final _titleFocus = FocusNode();
+  final _stepsFocus = FocusNode();
+  final _expectFocus = FocusNode();
+
+  bool get _isNew => widget.existing == null;
+
+  TextEditingController _field(String key, String? value) {
+    final c = TextEditingController(text: value ?? _run.draft('case_$key'));
+    if (_isNew) c.addListener(() => _run.setDraft('case_$key', c.text));
+    return c;
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_area, _title, _steps, _expect]) {
+      c.dispose();
+    }
+    _titleFocus.dispose();
+    _stepsFocus.dispose();
+    _expectFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_title.text.trim().isEmpty) return;
+    final nav = Navigator.of(context);
+    await _run.saveCase(
+      id: widget.existing?.id,
+      area: _area.text,
+      title: _title.text,
+      what: _steps.text,
+      expect: _expect.text,
+    );
+    if (_isNew) {
+      for (final k in ['area', 'title', 'steps', 'expect']) {
+        await _run.setDraft('case_$k', '');
+      }
+    }
+    nav.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final areas = {for (final c in _run.cases) c.area}.toList();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_isNew ? 'New test case' : 'Edit test case'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: ListenableBuilder(
+              listenable: _title,
+              builder: (context, _) => FilledButton(
+                onPressed: _title.text.trim().isEmpty ? null : _save,
+                child: const Text('Save'),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+        children: [
+          if (_isNew)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'What you type is kept if you leave, until you save.',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          TextField(
+            controller: _area,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            onSubmitted: (_) => _titleFocus.requestFocus(),
+            decoration: const InputDecoration(
+              labelText: 'Area',
+              hintText: 'Food journal, Widgets…',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final a in areas)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ActionChip(
+                      label: Text(a),
+                      onPressed: () => setState(() => _area.text = a),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _title,
+            focusNode: _titleFocus,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            onSubmitted: (_) => _stepsFocus.requestFocus(),
+            decoration: const InputDecoration(
+              labelText: 'What to test',
+              hintText: 'Scan a barcode with the flashlight on',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _steps,
+            focusNode: _stepsFocus,
+            minLines: 5,
+            maxLines: 14,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Steps',
+              hintText:
+                  '1. Open Food journal\n2. Tap + on Breakfast\n3. Tap the '
+                  'scan button…',
+              alignLabelWithHint: true,
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _expect,
+            focusNode: _expectFocus,
+            minLines: 2,
+            maxLines: 8,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'What should happen',
+              alignLabelWithHint: true,
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
       ),
     );
   }

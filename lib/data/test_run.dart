@@ -16,7 +16,7 @@ class TestRun extends ChangeNotifier {
     _store.addListener(notifyListeners);
     (loadCases ?? () => rootBundle.loadString('assets/testrun/cases.json'))()
         .then((raw) {
-          cases = parseCases(raw);
+          _bundled = parseCases(raw);
           notifyListeners();
         })
         .catchError((Object _) {});
@@ -26,7 +26,62 @@ class TestRun extends ChangeNotifier {
   static TestRun of(TaskStore store) => _forStore[store] ??= TestRun(store);
 
   final TaskStore _store;
-  List<TestCase> cases = const [];
+  List<TestCase> _bundled = const [];
+
+  /// Your own cases first, then the ones each build ships with.
+  List<TestCase> get cases => [...mine, ..._bundled];
+
+  /// Cases you wrote (pref `testrun_my_cases`).
+  List<TestCase> get mine =>
+      parseCases(_store.pref('testrun_my_cases') ?? '', mine: true);
+
+  Future<void> _saveMine(List<TestCase> l) => _store.setPref(
+    'testrun_my_cases',
+    jsonEncode({
+      'cases': [for (final c in l) c.toJson()],
+    }),
+  );
+
+  /// Adds or replaces (same id) one of your cases.
+  Future<TestCase> saveCase({
+    String? id,
+    required String area,
+    required String title,
+    required String what,
+    required String expect,
+  }) async {
+    final c = TestCase(
+      id: id ?? 'my-${_store.now.microsecondsSinceEpoch}',
+      build: 0,
+      area: area.trim().isEmpty ? 'My cases' : area.trim(),
+      title: title.trim(),
+      what: what.trim(),
+      expect: expect.trim(),
+      mine: true,
+    );
+    final l = mine;
+    final i = l.indexWhere((x) => x.id == c.id);
+    if (i >= 0) {
+      l[i] = c;
+    } else {
+      l.insert(0, c);
+    }
+    await _saveMine(l);
+    return c;
+  }
+
+  Future<void> deleteCase(String id) async {
+    await _saveMine([
+      for (final c in mine)
+        if (c.id != id) c,
+    ]);
+    await setResult(id, const CaseResult());
+  }
+
+  /// Text typed but not yet added (kept when you leave the screen).
+  String draft(String key) => _store.pref('testrun_draft_$key') ?? '';
+  Future<void> setDraft(String key, String v) =>
+      _store.setPref('testrun_draft_$key', v);
 
   Map<String, Object?> _map(String key) {
     final raw = _store.pref(key);
