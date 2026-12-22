@@ -294,6 +294,7 @@ class MainActivity : FlutterFragmentActivity() {
             ACTION_OPEN_CALENDAR -> "calendar:${day ?: ""}"
             ACTION_OPEN_HABITS -> "habits"
             ACTION_OPEN_FOOD -> "food"
+            ACTION_OPEN_PLANTS -> "plants"
             ACTION_WATER_AMOUNTS -> "water_amounts"
             Focus.ACTION_OPEN_FOCUS -> "focus"
             ACTION_LOG_HABIT -> intent.getLongExtra(HabitsWidgetProvider.EXTRA_HABIT, -1L)
@@ -312,6 +313,7 @@ class MainActivity : FlutterFragmentActivity() {
         const val ACTION_OPEN_CALENDAR = "com.calmtasks.calm_tasks.OPEN_CALENDAR"
         const val ACTION_OPEN_HABITS = "com.calmtasks.calm_tasks.OPEN_HABITS"
         const val ACTION_OPEN_FOOD = "com.calmtasks.calm_tasks.OPEN_FOOD"
+        const val ACTION_OPEN_PLANTS = "com.calmtasks.calm_tasks.OPEN_PLANTS"
         const val ACTION_WATER_AMOUNTS = "com.calmtasks.calm_tasks.WATER_AMOUNTS"
         const val ACTION_LOG_HABIT = "com.calmtasks.calm_tasks.LOG_HABIT"
         const val LINKS_CHANNEL = "calm_tasks/links"

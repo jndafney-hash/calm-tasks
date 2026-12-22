@@ -846,13 +846,19 @@ class _ProjectCard extends StatelessWidget {
                             : logoPathOf(StoreScope.of(context), l.id),
                         size: 28,
                         fallback: Icon(
-                          l == null
-                              ? Icons.inbox_rounded
-                              : l.isProject
-                              ? Icons.work_outline_rounded
-                              : l.isFolder
-                              ? Icons.folder_rounded
-                              : Icons.checklist_rounded,
+                          (l == null
+                                  ? null
+                                  : projectIconOf(
+                                      StoreScope.of(context),
+                                      l.id,
+                                    )) ??
+                              (l == null
+                                  ? Icons.inbox_rounded
+                                  : l.isProject
+                                  ? Icons.work_outline_rounded
+                                  : l.isFolder
+                                  ? Icons.folder_rounded
+                                  : Icons.checklist_rounded),
                           size: 20,
                           color: color,
                         ),

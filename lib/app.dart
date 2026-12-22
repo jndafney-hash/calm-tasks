@@ -15,6 +15,7 @@ import 'ui/notes/notes_screen.dart';
 import 'ui/habits/edit_habit_screen.dart';
 import 'ui/habits/habits_screen.dart';
 import 'ui/habits/log_sheet.dart';
+import 'ui/plants/plants_screen.dart';
 import 'ui/store_scope.dart';
 import 'ui/task/task_detail_screen.dart';
 import 'ui/theme.dart';
@@ -157,6 +158,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       nav.popUntil((r) => r.isFirst);
       setState(() => _tab = 0);
       editQuickAmounts(nav.context);
+    } else if (action == 'plants') {
+      nav.popUntil((r) => r.isFirst);
+      nav.push(PlantsScreen.route());
     } else if (action == 'food') {
       nav.popUntil((r) => r.isFirst);
       nav.push(FoodJournalScreen.route());

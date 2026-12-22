@@ -7,6 +7,7 @@ import 'package:calm_tasks/data/task_store.dart';
 import 'package:calm_tasks/platform/app_updater.dart';
 import 'package:calm_tasks/platform/home_widget_bridge.dart';
 import 'package:calm_tasks/ui/projects/project_logo.dart';
+import 'package:calm_tasks/ui/projects/project_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,5 +55,43 @@ void main() {
     await tester.runAsync(() => removeProjectLogo(store, p.id));
     expect(logoPathOf(store, p.id), isNull);
     expect(f.existsSync(), isFalse);
+  });
+
+  testWidgets('change the icon of a project from its menu', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 22, 9),
+    );
+    await store.load(seed: false);
+    final p = await store.addList(
+      'Emulation',
+      color: 0xFF7B61C9,
+      kind: ListKind.project,
+    );
+    await tester.pumpWidget(
+      CalmTasksApp(
+        store: store,
+        widgets: HomeWidgetBridge(),
+        updater: AppUpdater(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+      MaterialPageRoute<void>(builder: (_) => ProjectScreen(listId: p.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add files'), findsOneWidget);
+    await tester.tap(find.text('Change icon or picture'));
+    await tester.pumpAndSettle();
+    expect(find.text('Use my own picture'), findsOneWidget);
+    await tester.tap(find.byTooltip('game'));
+    await tester.pumpAndSettle();
+    expect(projectIconOf(store, p.id), Icons.sports_esports_outlined);
+    expect(find.byIcon(Icons.sports_esports_outlined), findsWidgets);
   });
 }

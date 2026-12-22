@@ -36,6 +36,9 @@
     <string name="reminder_done">Done</string>
     <string name="reminder_snooze">Snooze %d min</string>
     <string name="habit_reminder_text">Time for this habit</string>
+    <string name="plant_title">Plants</string>
+    <string name="plant_watered">Watered</string>
+    <string name="plant_description">Your thirstiest plant with its photo. Tap Watered and watch it perk up.</string>
     <string name="food_title">Food</string>
     <string name="food_description">Calories left today and the nutrients you pin. Tap to open the food journal.</string>
     <string name="water_title">Water</string>

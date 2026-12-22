@@ -157,6 +157,17 @@ class TaskStore extends ChangeNotifier {
   }
 
   bool get loaded => _loaded;
+
+  /// Redraws the home screen widgets (for changes kept in prefs, which
+  /// don't trigger one by themselves).
+  Future<void> refreshWidgets() async {
+    try {
+      await onChanged?.call();
+    } catch (e) {
+      debugPrint('onChanged failed: $e');
+    }
+  }
+
   TaskIndex get index => _index;
   DateTime get now => _clock();
 

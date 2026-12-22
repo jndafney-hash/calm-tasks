@@ -76,6 +76,7 @@ flutter:
   # What to test in each build (Settings › Test run).
   assets:
     - assets/testrun/cases.json
+    - assets/plants/guide.json
 
   fonts:
     - family: Inter

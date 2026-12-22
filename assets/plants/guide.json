@@ -1,0 +1,1308 @@
+{
+"plants": [
+{
+"k": "pothos",
+"name": "Pothos",
+"latin": "Epipremnum aureum",
+"light": "Low to bright indirect light",
+"water": 7,
+"waterTip": "Water when the top 2 inches of soil are dry.",
+"humidity": "Average home humidity is fine",
+"temp": "60–85°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Leaves curling or drooping mean it is thirsty.",
+"Trim long vines to make it bushier; the cuttings root in water.",
+"Yellow leaves usually mean too much water."
+],
+"about": "A trailing vine with heart-shaped leaves, one of the toughest houseplants there is.",
+"also": [
+"devil's ivy",
+"golden pothos",
+"marble queen"
+]
+},
+{
+"k": "snake",
+"name": "Snake plant",
+"latin": "Dracaena trifasciata",
+"light": "Low to bright indirect light; some sun is fine",
+"water": 14,
+"waterTip": "Let the soil dry out completely; water less in winter (about monthly).",
+"humidity": "Low humidity is fine",
+"temp": "55–85°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Overwatering is the main way to kill it.",
+"Use a fast-draining cactus or succulent mix.",
+"Wipe dust off the leaves now and then."
+],
+"about": "Stiff, upright sword leaves. Very drought tolerant and happy to be ignored.",
+"also": [
+"sansevieria",
+"mother-in-law's tongue"
+]
+},
+{
+"k": "zz",
+"name": "ZZ plant",
+"latin": "Zamioculcas zamiifolia",
+"light": "Low to bright indirect light",
+"water": 14,
+"waterTip": "Water only when the soil is fully dry.",
+"humidity": "Average",
+"temp": "60–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Its thick roots store water, so it handles missed waterings.",
+"Yellowing stems mean too much water.",
+"Grows slowly; repot every 2–3 years."
+],
+"about": "Glossy, waxy leaves on upright stems. Ideal for darker rooms and busy people.",
+"also": [
+"zamioculcas"
+]
+},
+{
+"k": "monstera",
+"name": "Monstera",
+"latin": "Monstera deliciosa",
+"light": "Bright indirect light",
+"water": 7,
+"waterTip": "Water when the top 2 inches are dry.",
+"humidity": "Likes 50%+ humidity",
+"temp": "65–85°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"More light means more leaf splits (fenestrations).",
+"Give it a moss pole to climb as it grows.",
+"Brown crispy edges: too dry air or underwatering."
+],
+"about": "The swiss cheese plant: big split leaves and a fast grower in good light.",
+"also": [
+"swiss cheese plant"
+]
+},
+{
+"k": "fiddle",
+"name": "Fiddle leaf fig",
+"latin": "Ficus lyrata",
+"light": "Bright indirect light, some morning sun",
+"water": 7,
+"waterTip": "Water when the top inch or two is dry; water thoroughly.",
+"humidity": "Average to high",
+"temp": "65–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Hard",
+"tips": [
+"Hates being moved: pick a bright spot and leave it.",
+"Turn it a quarter every few weeks so it grows straight.",
+"Brown spots in the middle of leaves often mean overwatering."
+],
+"about": "Large violin-shaped leaves. Stunning but fussy about light and change.",
+"also": [
+"fiddle leaf",
+"ficus lyrata"
+]
+},
+{
+"k": "peace",
+"name": "Peace lily",
+"latin": "Spathiphyllum",
+"light": "Low to medium indirect light",
+"water": 5,
+"waterTip": "Keep the soil lightly moist; it droops dramatically when thirsty.",
+"humidity": "Likes humidity",
+"temp": "65–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"It droops when it needs water and perks up within hours.",
+"Brown leaf tips can come from tap water; try filtered.",
+"More light means more white flowers."
+],
+"about": "Dark green leaves and white spathe flowers; tells you when it is thirsty.",
+"also": [
+"spathiphyllum"
+]
+},
+{
+"k": "spider",
+"name": "Spider plant",
+"latin": "Chlorophytum comosum",
+"light": "Bright indirect light",
+"water": 7,
+"waterTip": "Water when the top inch is dry.",
+"humidity": "Average",
+"temp": "60–80°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"Baby plantlets on runners root easily in water or soil.",
+"Brown tips: often fluoride in tap water or dry air.",
+"Pet safe, though cats love to chew it."
+],
+"about": "Arching striped leaves and dangling babies. Pet safe and very forgiving.",
+"also": []
+},
+{
+"k": "aloe",
+"name": "Aloe vera",
+"latin": "Aloe barbadensis miller",
+"light": "Bright light, some direct sun",
+"water": 21,
+"waterTip": "Soak, then let the soil dry completely.",
+"humidity": "Low",
+"temp": "55–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Use a terracotta pot and cactus mix.",
+"Mushy leaves mean too much water.",
+"Water about monthly in winter."
+],
+"about": "A succulent with thick gel-filled leaves.",
+"also": [
+"aloe"
+]
+},
+{
+"k": "jade",
+"name": "Jade plant",
+"latin": "Crassula ovata",
+"light": "Bright light, a few hours of direct sun",
+"water": 14,
+"waterTip": "Let the soil dry out between waterings.",
+"humidity": "Low",
+"temp": "55–75°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Wrinkled leaves mean thirsty; soft leaves mean too much water.",
+"Can live for decades and be passed down.",
+"Red leaf edges show it gets plenty of sun."
+],
+"about": "A tree-like succulent with thick round leaves.",
+"also": [
+"money tree succulent",
+"crassula"
+]
+},
+{
+"k": "rubber",
+"name": "Rubber plant",
+"latin": "Ficus elastica",
+"light": "Bright indirect light",
+"water": 10,
+"waterTip": "Water when the top 2 inches are dry.",
+"humidity": "Average",
+"temp": "60–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Wipe the big glossy leaves to keep them shiny.",
+"Dropping leaves: sudden change, cold drafts or overwatering.",
+"Prune the top to make it branch."
+],
+"about": "Thick, glossy leaves, from deep burgundy to variegated.",
+"also": [
+"ficus elastica"
+]
+},
+{
+"k": "philodendron",
+"name": "Heartleaf philodendron",
+"latin": "Philodendron hederaceum",
+"light": "Medium to bright indirect light",
+"water": 7,
+"waterTip": "Water when the top inch or two is dry.",
+"humidity": "Average to high",
+"temp": "65–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Like pothos, but with softer, thinner leaves.",
+"Pale leaves: needs more light.",
+"Pinch tips to keep it full."
+],
+"about": "A fast trailing vine with heart-shaped leaves.",
+"also": [
+"philodendron",
+"brasil philodendron"
+]
+},
+{
+"k": "chinese_evergreen",
+"name": "Chinese evergreen",
+"latin": "Aglaonema",
+"light": "Low to medium indirect light",
+"water": 10,
+"waterTip": "Water when the top inch or two is dry.",
+"humidity": "Average to high",
+"temp": "65–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Brighter colored types need more light.",
+"Keep away from cold drafts below 60°F.",
+"Slow growing and long lived."
+],
+"about": "Patterned leaves in greens, silvers and pinks; handles low light.",
+"also": [
+"aglaonema"
+]
+},
+{
+"k": "dracaena",
+"name": "Dracaena",
+"latin": "Dracaena fragrans / marginata",
+"light": "Medium to bright indirect light",
+"water": 10,
+"waterTip": "Water when the top half of the soil is dry.",
+"humidity": "Average",
+"temp": "65–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Brown tips: fluoride or salts in tap water.",
+"Lower leaves naturally drop as it grows taller.",
+"Cut the cane to make it sprout new heads."
+],
+"about": "Upright cane plants with strappy leaves; includes corn plant and dragon tree.",
+"also": [
+"corn plant",
+"dragon tree"
+]
+},
+{
+"k": "calathea",
+"name": "Calathea",
+"latin": "Goeppertia",
+"light": "Medium indirect light, no direct sun",
+"water": 5,
+"waterTip": "Keep the soil evenly moist, never soggy; use filtered water.",
+"humidity": "High humidity (60%+)",
+"temp": "65–80°F",
+"pets": "safe for cats and dogs",
+"level": "Hard",
+"tips": [
+"Leaves fold up at night (\"prayer plant\" family).",
+"Crispy edges: dry air or tap water.",
+"Group with other plants or use a humidifier."
+],
+"about": "Patterned leaves that move with the light. Pet safe but fussy.",
+"also": [
+"prayer plant",
+"rattlesnake plant",
+"goeppertia"
+]
+},
+{
+"k": "maranta",
+"name": "Prayer plant",
+"latin": "Maranta leuconeura",
+"light": "Medium indirect light",
+"water": 5,
+"waterTip": "Keep lightly moist.",
+"humidity": "High",
+"temp": "65–80°F",
+"pets": "safe for cats and dogs",
+"level": "Medium",
+"tips": [
+"Leaves fold up at night like praying hands.",
+"Use filtered or rain water if tips brown.",
+"Likes a bathroom with a window."
+],
+"about": "Low spreading plant with red-veined, patterned leaves.",
+"also": []
+},
+{
+"k": "boston_fern",
+"name": "Boston fern",
+"latin": "Nephrolepis exaltata",
+"light": "Bright indirect light",
+"water": 3,
+"waterTip": "Keep soil consistently moist.",
+"humidity": "High (bathrooms are perfect)",
+"temp": "60–75°F",
+"pets": "safe for cats and dogs",
+"level": "Medium",
+"tips": [
+"Dry air makes the fronds drop little leaflets.",
+"Mist or use a pebble tray.",
+"Great in hanging baskets."
+],
+"about": "Lush arching fronds; pet safe; loves humidity.",
+"also": [
+"fern"
+]
+},
+{
+"k": "bird_nest_fern",
+"name": "Bird's nest fern",
+"latin": "Asplenium nidus",
+"light": "Medium indirect light",
+"water": 5,
+"waterTip": "Water around the soil, not into the center rosette.",
+"humidity": "High",
+"temp": "60–80°F",
+"pets": "safe for cats and dogs",
+"level": "Medium",
+"tips": [
+"Do not touch new fronds: they bruise easily.",
+"Wavy leaves come from brighter light.",
+"Avoid leaf-shine products."
+],
+"about": "Wide, wavy fronds growing from a central nest.",
+"also": []
+},
+{
+"k": "english_ivy",
+"name": "English ivy",
+"latin": "Hedera helix",
+"light": "Bright indirect light",
+"water": 5,
+"waterTip": "Keep the soil slightly moist.",
+"humidity": "Average to high",
+"temp": "50–70°F",
+"pets": "toxic to cats and dogs",
+"level": "Medium",
+"tips": [
+"Likes cooler rooms.",
+"Spider mites love dry air: rinse leaves monthly.",
+"Train it up a hoop or let it trail."
+],
+"about": "Classic trailing ivy with lobed leaves.",
+"also": [
+"ivy"
+]
+},
+{
+"k": "string_of_pearls",
+"name": "String of pearls",
+"latin": "Curio rowleyanus",
+"light": "Bright light, some direct sun",
+"water": 14,
+"waterTip": "Water when the pearls look slightly wrinkled and soil is dry.",
+"humidity": "Low",
+"temp": "60–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Medium",
+"tips": [
+"Shallow pots and gritty soil.",
+"Shriveled pearls: thirsty; mushy pearls: too much water.",
+"Cuttings root on top of dry soil."
+],
+"about": "A trailing succulent with bead-like leaves.",
+"also": [
+"senecio"
+]
+},
+{
+"k": "succulent",
+"name": "Succulents (echeveria etc.)",
+"latin": "Echeveria and friends",
+"light": "Direct sun, 4+ hours",
+"water": 14,
+"waterTip": "Soak then let dry completely.",
+"humidity": "Low",
+"temp": "50–85°F",
+"pets": "mostly safe; check the kind",
+"level": "Easy",
+"tips": [
+"Stretching tall means it needs more sun.",
+"Never let it sit in water.",
+"Water at the soil, not into the rosette."
+],
+"about": "Rosette succulents in many colors.",
+"also": [
+"echeveria",
+"hens and chicks"
+]
+},
+{
+"k": "cactus",
+"name": "Cactus",
+"latin": "Cactaceae",
+"light": "Direct sun",
+"water": 21,
+"waterTip": "Water thoroughly, then wait until completely dry; barely water in winter.",
+"humidity": "Low",
+"temp": "50–90°F",
+"pets": "mostly safe (watch the spines)",
+"level": "Easy",
+"tips": [
+"A winter rest with little water helps them bloom.",
+"Use cactus mix in terracotta.",
+"Turn it so it doesn't lean to the window."
+],
+"about": "Spiny desert plants; the less fuss the better.",
+"also": [
+"cacti"
+]
+},
+{
+"k": "orchid",
+"name": "Phalaenopsis orchid",
+"latin": "Phalaenopsis",
+"light": "Bright indirect light",
+"water": 7,
+"waterTip": "Water when the bark is dry and roots look silvery; soak then drain.",
+"humidity": "Average to high",
+"temp": "65–80°F",
+"pets": "safe for cats and dogs",
+"level": "Medium",
+"tips": [
+"Green roots = watered, silver = thirsty.",
+"After blooms drop, cut the spike above a node to rebloom.",
+"A cooler night (around 60°F) helps it bloom."
+],
+"about": "The moth orchid: long-lasting flowers, grows in bark not soil.",
+"also": [
+"moth orchid",
+"phalaenopsis"
+]
+},
+{
+"k": "african_violet",
+"name": "African violet",
+"latin": "Streptocarpus ionanthus",
+"light": "Bright indirect light",
+"water": 5,
+"waterTip": "Water from the bottom with room-temperature water; keep leaves dry.",
+"humidity": "Average to high",
+"temp": "65–80°F",
+"pets": "safe for cats and dogs",
+"level": "Medium",
+"tips": [
+"Water on the leaves leaves spots.",
+"Small pots make them bloom more.",
+"Remove spent flowers."
+],
+"about": "Fuzzy leaves and purple, pink or white blooms all year.",
+"also": [
+"violet",
+"saintpaulia"
+]
+},
+{
+"k": "money_tree",
+"name": "Money tree",
+"latin": "Pachira aquatica",
+"light": "Bright indirect light",
+"water": 10,
+"waterTip": "Water when the top 2–3 inches are dry.",
+"humidity": "Average to high",
+"temp": "65–80°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"Often sold with braided trunks.",
+"Yellow leaves: overwatering.",
+"Turn it regularly for even growth."
+],
+"about": "Hand-shaped leaves on braided trunks; pet safe.",
+"also": [
+"pachira"
+]
+},
+{
+"k": "parlor_palm",
+"name": "Parlor palm",
+"latin": "Chamaedorea elegans",
+"light": "Low to medium indirect light",
+"water": 7,
+"waterTip": "Keep the soil lightly moist.",
+"humidity": "Average",
+"temp": "65–80°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"One of the best palms for low light.",
+"Brown tips: dry air.",
+"Pet safe."
+],
+"about": "A small feathery palm that copes with low light.",
+"also": [
+"palm"
+]
+},
+{
+"k": "areca",
+"name": "Areca palm",
+"latin": "Dypsis lutescens",
+"light": "Bright indirect light",
+"water": 7,
+"waterTip": "Water when the top inch is dry.",
+"humidity": "Average to high",
+"temp": "65–80°F",
+"pets": "safe for cats and dogs",
+"level": "Medium",
+"tips": [
+"Use filtered water if tips brown.",
+"Do not let it sit in water.",
+"Likes a lot of light."
+],
+"about": "Feathery, arching palm fronds; pet safe.",
+"also": [
+"butterfly palm"
+]
+},
+{
+"k": "bird_of_paradise",
+"name": "Bird of paradise",
+"latin": "Strelitzia reginae / nicolai",
+"light": "Bright light, some direct sun",
+"water": 7,
+"waterTip": "Water when the top 2 inches are dry.",
+"humidity": "Average to high",
+"temp": "65–85°F",
+"pets": "toxic to cats and dogs",
+"level": "Medium",
+"tips": [
+"Split leaves are normal, from wind or handling.",
+"Needs lots of light to grow and bloom.",
+"Wipe the big leaves."
+],
+"about": "Huge paddle leaves; outdoors it gets crane-like flowers.",
+"also": [
+"strelitzia"
+]
+},
+{
+"k": "anthurium",
+"name": "Anthurium",
+"latin": "Anthurium andraeanum",
+"light": "Bright indirect light",
+"water": 7,
+"waterTip": "Water when the top inch is dry.",
+"humidity": "High",
+"temp": "65–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Medium",
+"tips": [
+"Shiny red \"flowers\" are really leaf-like spathes.",
+"Use chunky, airy soil.",
+"Brighter light means more blooms."
+],
+"about": "Glossy leaves and waxy red, pink or white blooms.",
+"also": []
+},
+{
+"k": "alocasia",
+"name": "Alocasia (elephant ear)",
+"latin": "Alocasia",
+"light": "Bright indirect light",
+"water": 5,
+"waterTip": "Keep lightly moist, never soggy.",
+"humidity": "High",
+"temp": "65–85°F",
+"pets": "toxic to cats and dogs",
+"level": "Hard",
+"tips": [
+"Can go dormant in winter and drop leaves; keep it barely moist.",
+"Watch for spider mites.",
+"Likes being snug in its pot."
+],
+"about": "Dramatic arrow-shaped leaves with bold veins.",
+"also": [
+"elephant ear"
+]
+},
+{
+"k": "croton",
+"name": "Croton",
+"latin": "Codiaeum variegatum",
+"light": "Bright light, some direct sun",
+"water": 5,
+"waterTip": "Keep the soil lightly moist.",
+"humidity": "High",
+"temp": "65–85°F",
+"pets": "toxic to cats and dogs",
+"level": "Medium",
+"tips": [
+"More sun = more color.",
+"Drops leaves when moved; it recovers.",
+"Mist or keep humidity up."
+],
+"about": "Bright red, orange and yellow leaves.",
+"also": []
+},
+{
+"k": "hoya",
+"name": "Hoya (wax plant)",
+"latin": "Hoya carnosa",
+"light": "Bright indirect light",
+"water": 10,
+"waterTip": "Let the soil dry out between waterings.",
+"humidity": "Average",
+"temp": "60–85°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"Do not cut off old flower stalks: it reblooms from them.",
+"Likes being root-bound.",
+"Sweet-scented star flowers."
+],
+"about": "Waxy leaves and clusters of star-shaped flowers.",
+"also": [
+"wax plant"
+]
+},
+{
+"k": "tradescantia",
+"name": "Tradescantia (wandering dude)",
+"latin": "Tradescantia zebrina",
+"light": "Bright indirect light",
+"water": 5,
+"waterTip": "Keep the soil lightly moist.",
+"humidity": "Average",
+"temp": "60–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Pinch back to keep it full.",
+"Cuttings root in days.",
+"More light gives brighter purple stripes."
+],
+"about": "Fast trailing plant with purple and silver striped leaves.",
+"also": [
+"wandering jew",
+"inch plant"
+]
+},
+{
+"k": "pilea",
+"name": "Chinese money plant",
+"latin": "Pilea peperomioides",
+"light": "Bright indirect light",
+"water": 7,
+"waterTip": "Water when the top inch is dry.",
+"humidity": "Average",
+"temp": "60–80°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"Turn it weekly; it leans hard toward light.",
+"Makes pups you can pot and share.",
+"Drooping leaves: thirsty."
+],
+"about": "Round pancake leaves on long stems; pet safe.",
+"also": [
+"pilea",
+"pancake plant"
+]
+},
+{
+"k": "peperomia",
+"name": "Peperomia",
+"latin": "Peperomia",
+"light": "Medium to bright indirect light",
+"water": 10,
+"waterTip": "Let the top half of the soil dry.",
+"humidity": "Average",
+"temp": "65–80°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"Thick leaves hold water; err on dry.",
+"Many shapes: watermelon, ripple, baby rubber.",
+"Pet safe."
+],
+"about": "Compact plants with thick, often patterned leaves.",
+"also": [
+"radiator plant"
+]
+},
+{
+"k": "dieffenbachia",
+"name": "Dumb cane",
+"latin": "Dieffenbachia",
+"light": "Medium to bright indirect light",
+"water": 7,
+"waterTip": "Water when the top inch or two is dry.",
+"humidity": "Average to high",
+"temp": "65–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Sap irritates mouth and skin: wear gloves to prune.",
+"Turn for even growth.",
+"Yellow lower leaves are normal as it ages."
+],
+"about": "Big patterned leaves; grows fast indoors.",
+"also": [
+"dieffenbachia"
+]
+},
+{
+"k": "schefflera",
+"name": "Umbrella plant",
+"latin": "Schefflera arboricola",
+"light": "Bright indirect light",
+"water": 7,
+"waterTip": "Water when the top inch is dry.",
+"humidity": "Average",
+"temp": "60–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Leggy growth means more light needed.",
+"Prune to shape any time.",
+"Dropping leaves: over or underwatering."
+],
+"about": "Leaflets arranged like an umbrella; easy and fast.",
+"also": [
+"schefflera"
+]
+},
+{
+"k": "lucky_bamboo",
+"name": "Lucky bamboo",
+"latin": "Dracaena sanderiana",
+"light": "Low to medium indirect light",
+"water": 7,
+"waterTip": "In water: keep roots covered, change the water weekly. In soil: keep moist.",
+"humidity": "Average",
+"temp": "65–90°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Use filtered or distilled water.",
+"Yellow stalks will not turn green again; remove them.",
+"Not a real bamboo."
+],
+"about": "Stalks grown in water or soil, often twisted into shapes.",
+"also": [
+"bamboo"
+]
+},
+{
+"k": "air_plant",
+"name": "Air plant",
+"latin": "Tillandsia",
+"light": "Bright indirect light",
+"water": 7,
+"waterTip": "Soak 20–30 min weekly, then dry upside down within 4 hours.",
+"humidity": "Average to high",
+"temp": "50–90°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"Needs no soil.",
+"Never leave water in the base.",
+"Curled leaves mean thirsty."
+],
+"about": "Spiky plants that live on air; mount or display anywhere.",
+"also": [
+"tillandsia"
+]
+},
+{
+"k": "bromeliad",
+"name": "Bromeliad",
+"latin": "Bromeliaceae",
+"light": "Bright indirect light",
+"water": 7,
+"waterTip": "Keep a little water in the central cup; change it weekly.",
+"humidity": "Average to high",
+"temp": "60–80°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"The mother plant blooms once, then makes pups.",
+"Use rain or filtered water.",
+"Soil should just be lightly moist."
+],
+"about": "Rosettes with a bright, long-lasting flower bract.",
+"also": []
+},
+{
+"k": "christmas_cactus",
+"name": "Christmas cactus",
+"latin": "Schlumbergera",
+"light": "Bright indirect light",
+"water": 10,
+"waterTip": "Water when the top inch is dry; more while blooming.",
+"humidity": "Average to high",
+"temp": "60–75°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"Long nights and cool temps in fall trigger buds.",
+"Don't move it once it has buds or they drop.",
+"It's a forest cactus: likes more water than desert ones."
+],
+"about": "Segmented stems with pink, red or white winter flowers.",
+"also": [
+"holiday cactus",
+"thanksgiving cactus"
+]
+},
+{
+"k": "poinsettia",
+"name": "Poinsettia",
+"latin": "Euphorbia pulcherrima",
+"light": "Bright indirect light",
+"water": 5,
+"waterTip": "Water when the surface is dry; remove foil wrap so it drains.",
+"humidity": "Average",
+"temp": "60–70°F",
+"pets": "mildly toxic to pets",
+"level": "Medium",
+"tips": [
+"Keep away from cold drafts and hot vents.",
+"Reblooming needs 14 hours of darkness a night in fall.",
+"Red parts are leaves (bracts)."
+],
+"about": "The holiday plant with red bracts.",
+"also": []
+},
+{
+"k": "kalanchoe",
+"name": "Kalanchoe",
+"latin": "Kalanchoe blossfeldiana",
+"light": "Bright light, some direct sun",
+"water": 14,
+"waterTip": "Let the soil dry between waterings.",
+"humidity": "Low",
+"temp": "60–85°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Pinch off spent flower heads.",
+"Short days trigger new flowers.",
+"Succulent: easy to overwater."
+],
+"about": "Succulent with clusters of bright little flowers.",
+"also": []
+},
+{
+"k": "basil",
+"name": "Basil",
+"latin": "Ocimum basilicum",
+"light": "Full sun, 6+ hours",
+"water": 2,
+"waterTip": "Keep soil evenly moist; water at the base.",
+"humidity": "Average",
+"temp": "70–90°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"Pinch flower buds off to keep leaves coming.",
+"Harvest from the top, above a leaf pair.",
+"Hates cold below 50°F."
+],
+"about": "The classic summer herb.",
+"also": [
+"herb"
+]
+},
+{
+"k": "mint",
+"name": "Mint",
+"latin": "Mentha",
+"light": "Full sun to part shade",
+"water": 2,
+"waterTip": "Keep the soil moist.",
+"humidity": "Average",
+"temp": "55–85°F",
+"pets": "toxic to cats and dogs in quantity",
+"level": "Easy",
+"tips": [
+"Grow it in a pot: it spreads aggressively.",
+"Cut back hard to keep it bushy.",
+"Comes back every year."
+],
+"about": "Fast, fragrant herb for tea and cooking.",
+"also": [
+"spearmint",
+"peppermint"
+]
+},
+{
+"k": "rosemary",
+"name": "Rosemary",
+"latin": "Salvia rosmarinus",
+"light": "Full sun",
+"water": 7,
+"waterTip": "Let the top inch dry; dislikes soggy roots.",
+"humidity": "Low",
+"temp": "50–85°F",
+"pets": "safe for cats and dogs",
+"level": "Medium",
+"tips": [
+"Indoors it needs your sunniest window.",
+"Powdery mildew: improve air flow.",
+"Woody herb; harvest the soft tips."
+],
+"about": "Evergreen, needle-leaf herb.",
+"also": []
+},
+{
+"k": "tomato",
+"name": "Tomato",
+"latin": "Solanum lycopersicum",
+"light": "Full sun, 8 hours",
+"water": 2,
+"waterTip": "Water deeply and evenly; daily in summer heat for pots.",
+"humidity": "Average",
+"temp": "65–90°F",
+"pets": "leaves and stems toxic to pets",
+"level": "Medium",
+"tips": [
+"Uneven watering causes blossom end rot and splitting.",
+"Stake or cage early.",
+"Mulch to keep moisture even."
+],
+"about": "The garden favorite. Heavy feeder that loves heat.",
+"also": [
+"tomatoes"
+]
+},
+{
+"k": "pepper",
+"name": "Pepper",
+"latin": "Capsicum annuum",
+"light": "Full sun",
+"water": 3,
+"waterTip": "Keep evenly moist, not soggy.",
+"humidity": "Average",
+"temp": "70–90°F",
+"pets": "leaves toxic to pets",
+"level": "Medium",
+"tips": [
+"Let the soil warm before planting out.",
+"Pick often to keep it producing.",
+"Hot peppers get hotter with a little drought stress."
+],
+"about": "Sweet or hot peppers; great in containers.",
+"also": [
+"jalapeno",
+"bell pepper"
+]
+},
+{
+"k": "lavender",
+"name": "Lavender",
+"latin": "Lavandula",
+"light": "Full sun",
+"water": 10,
+"waterTip": "Let the soil dry out; very drought tolerant once settled.",
+"humidity": "Low",
+"temp": "50–90°F",
+"pets": "mildly toxic to pets",
+"level": "Medium",
+"tips": [
+"Needs excellent drainage; gritty soil.",
+"Prune after flowering, not into old wood.",
+"Humid Texas summers: give it airflow."
+],
+"about": "Fragrant purple flower spikes.",
+"also": []
+},
+{
+"k": "rose",
+"name": "Rose",
+"latin": "Rosa",
+"light": "Full sun, 6+ hours",
+"water": 3,
+"waterTip": "Water deeply at the base 2–3 times a week in summer.",
+"humidity": "Average",
+"temp": "varies by type",
+"pets": "safe (watch the thorns)",
+"level": "Medium",
+"tips": [
+"Water the soil, not the leaves, to avoid black spot.",
+"Deadhead for more flowers.",
+"Prune in late winter."
+],
+"about": "Classic flowering shrub.",
+"also": [
+"roses"
+]
+},
+{
+"k": "hibiscus",
+"name": "Tropical hibiscus",
+"latin": "Hibiscus rosa-sinensis",
+"light": "Full sun",
+"water": 3,
+"waterTip": "Keep evenly moist; water daily in heat for pots.",
+"humidity": "Average to high",
+"temp": "60–90°F",
+"pets": "safe for cats and dogs",
+"level": "Medium",
+"tips": [
+"Yellow leaves: inconsistent water.",
+"Bring inside below 50°F.",
+"Each flower lasts a day; more come."
+],
+"about": "Big tropical flowers in red, pink, orange, yellow.",
+"also": [
+"hibiscus"
+]
+},
+{
+"k": "bougainvillea",
+"name": "Bougainvillea",
+"latin": "Bougainvillea",
+"light": "Full sun",
+"water": 7,
+"waterTip": "Let it dry between waterings; it blooms more when slightly dry.",
+"humidity": "Low to average",
+"temp": "60–95°F",
+"pets": "mildly toxic to pets",
+"level": "Medium",
+"tips": [
+"Too much water and fertilizer = leaves, no color.",
+"Thorny: wear gloves.",
+"Bring indoors or protect below 30°F."
+],
+"about": "Vine with brilliant papery bracts in hot pink, orange, white.",
+"also": []
+},
+{
+"k": "fern_asparagus",
+"name": "Asparagus fern",
+"latin": "Asparagus setaceus / densiflorus",
+"light": "Bright indirect light",
+"water": 5,
+"waterTip": "Keep lightly moist.",
+"humidity": "Average to high",
+"temp": "60–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Not a true fern.",
+"Yellowing: too dry or too dark.",
+"Berries are toxic."
+],
+"about": "Feathery, airy foliage.",
+"also": []
+},
+{
+"k": "ponytail_palm",
+"name": "Ponytail palm",
+"latin": "Beaucarnea recurvata",
+"light": "Bright light, some sun",
+"water": 21,
+"waterTip": "Let the soil dry completely; the trunk stores water.",
+"humidity": "Low",
+"temp": "60–85°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"Actually a succulent, not a palm.",
+"Very slow growing.",
+"Pet safe."
+],
+"about": "Swollen trunk with a fountain of thin leaves.",
+"also": []
+},
+{
+"k": "yucca",
+"name": "Yucca",
+"latin": "Yucca elephantipes",
+"light": "Bright light, some direct sun",
+"water": 14,
+"waterTip": "Let the soil dry well between waterings.",
+"humidity": "Low",
+"temp": "60–85°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Drought tolerant; overwatering rots the cane.",
+"Lower leaves browning is normal.",
+"Sharp leaf tips."
+],
+"about": "Spiky leaves on a woody cane; tough and architectural.",
+"also": []
+},
+{
+"k": "nerve",
+"name": "Nerve plant",
+"latin": "Fittonia albivenis",
+"light": "Medium indirect light",
+"water": 3,
+"waterTip": "Keep the soil moist; it faints dramatically when dry.",
+"humidity": "High",
+"temp": "65–80°F",
+"pets": "safe for cats and dogs",
+"level": "Medium",
+"tips": [
+"Collapses when thirsty, recovers within an hour of watering.",
+"Great for terrariums.",
+"Pet safe."
+],
+"about": "Small plant with bright white or pink veined leaves.",
+"also": [
+"fittonia"
+]
+},
+{
+"k": "polka_dot",
+"name": "Polka dot plant",
+"latin": "Hypoestes phyllostachya",
+"light": "Bright indirect light",
+"water": 4,
+"waterTip": "Keep lightly moist.",
+"humidity": "Average to high",
+"temp": "65–80°F",
+"pets": "safe for cats and dogs",
+"level": "Easy",
+"tips": [
+"Pinch tips to stop it getting leggy.",
+"More light keeps the spots bright.",
+"Often grown as an annual."
+],
+"about": "Leaves splashed with pink, red or white dots.",
+"also": []
+},
+{
+"k": "begonia",
+"name": "Begonia",
+"latin": "Begonia",
+"light": "Bright indirect light",
+"water": 5,
+"waterTip": "Water when the top inch is dry; keep leaves dry.",
+"humidity": "Average to high",
+"temp": "65–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Medium",
+"tips": [
+"Powdery mildew: improve air flow and water at the soil.",
+"Rex and cane types have stunning leaves.",
+"Don't overpot."
+],
+"about": "Patterned leaves and pretty flowers in many kinds.",
+"also": []
+},
+{
+"k": "coleus",
+"name": "Coleus",
+"latin": "Coleus scutellarioides",
+"light": "Part shade to bright light",
+"water": 3,
+"waterTip": "Keep evenly moist.",
+"humidity": "Average",
+"temp": "65–85°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Pinch off flower spikes to keep leaf color.",
+"Cuttings root easily in water.",
+"More sun-tolerant varieties exist."
+],
+"about": "Grown for bold, multicolored leaves.",
+"also": []
+},
+{
+"k": "geranium",
+"name": "Geranium",
+"latin": "Pelargonium",
+"light": "Full sun",
+"water": 5,
+"waterTip": "Let the top inch dry between waterings.",
+"humidity": "Low to average",
+"temp": "55–80°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Deadhead for nonstop blooms.",
+"Bring inside over winter.",
+"Leggy: more sun and pinching."
+],
+"about": "Clusters of bright flowers; a balcony classic.",
+"also": [
+"pelargonium"
+]
+},
+{
+"k": "marigold",
+"name": "Marigold",
+"latin": "Tagetes",
+"light": "Full sun",
+"water": 3,
+"waterTip": "Water at the base when the top inch dries.",
+"humidity": "Average",
+"temp": "60–90°F",
+"pets": "mildly toxic to pets",
+"level": "Easy",
+"tips": [
+"Deadhead to keep flowers coming.",
+"Said to deter some garden pests.",
+"Easy from seed."
+],
+"about": "Cheerful orange and yellow flowers.",
+"also": []
+},
+{
+"k": "lemon",
+"name": "Lemon tree (Meyer)",
+"latin": "Citrus × meyeri",
+"light": "Full sun, 8 hours",
+"water": 5,
+"waterTip": "Water when the top 2 inches are dry; drains well.",
+"humidity": "Average to high",
+"temp": "55–85°F",
+"pets": "toxic to cats and dogs",
+"level": "Hard",
+"tips": [
+"Bring inside below 40°F.",
+"Yellow leaves: often needs citrus fertilizer.",
+"Hand-pollinate indoor flowers with a brush."
+],
+"about": "Compact citrus tree with fragrant flowers and sweet lemons.",
+"also": [
+"citrus",
+"meyer lemon"
+]
+},
+{
+"k": "olive",
+"name": "Olive tree",
+"latin": "Olea europaea",
+"light": "Full sun",
+"water": 10,
+"waterTip": "Let the soil dry between waterings.",
+"humidity": "Low",
+"temp": "50–90°F",
+"pets": "safe for cats and dogs",
+"level": "Medium",
+"tips": [
+"Needs lots of light indoors.",
+"Hates wet feet.",
+"Can handle light frost outdoors."
+],
+"about": "Silvery leaves on a slender trunk.",
+"also": []
+},
+{
+"k": "dieffenbachia_compacta",
+"name": "Arrowhead plant",
+"latin": "Syngonium podophyllum",
+"light": "Medium to bright indirect light",
+"water": 7,
+"waterTip": "Water when the top inch is dry.",
+"humidity": "Average to high",
+"temp": "60–85°F",
+"pets": "toxic to cats and dogs",
+"level": "Easy",
+"tips": [
+"Young leaves are arrow-shaped, older ones lobed.",
+"Pinch to keep compact.",
+"Pink varieties need more light."
+],
+"about": "Arrow-shaped leaves in green, cream or pink.",
+"also": [
+"syngonium",
+"arrowhead"
+]
+}
+]
+}

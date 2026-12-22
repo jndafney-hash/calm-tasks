@@ -429,3 +429,13 @@ the user).
   no price API). `ShopItem.optionId`; last pick remembered. List: Compare /
   At H-E-B / At Walmart (pref `shop_store`, store modes sort by aisle),
   totals per store. Picking an option with a Walmart id links the item.
+- **Plants** (`core/plants.dart`, `data/plants.dart`, `ui/plants/`): pref
+  `plants` (name, guide key, photo under `<files>/plant_photos/`, water
+  every N days, waterings). Built-in guide `assets/plants/guide.json` (63
+  plants, editable schedule). Tools pill "Plants / N thirsty".
+  `PlantWidgetProvider.kt`: thirstiest plant, round photo + water ring,
+  leans/fades when thirsty; Watered writes pref `plants_watered`
+  (id → times, folded in by `mergeWidgetWaterings`) and plays a 16-frame
+  one-off animation. `TaskStore.refreshWidgets()` redraws after pref edits.
+- **Project icons**: ⋯ › Change icon or picture: `projectIcons` (const
+  list, pref `icon.<id>`) or own picture (logo). ⋯ › Add files.

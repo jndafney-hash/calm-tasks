@@ -9,6 +9,8 @@ import '../focus/focus_screen.dart';
 import '../store_scope.dart';
 import '../widgets/bouncy.dart';
 import 'packages_screen.dart';
+import '../../data/plants.dart';
+import '../plants/plants_screen.dart';
 import 'shopping_screen.dart';
 import '../../core/nutrition.dart';
 import '../../data/nutrition_store.dart';
@@ -39,8 +41,9 @@ class ToolsBar extends StatelessWidget {
     final parcels = ParcelTracker.of(store);
     final focus = focusTimer;
     final food = NutritionStore.of(store);
+    final plants = PlantStore.of(store);
     return ListenableBuilder(
-      listenable: Listenable.merge([shop, parcels, food, ?focus]),
+      listenable: Listenable.merge([shop, parcels, food, plants, ?focus]),
       builder: (context, _) {
         final scheme = Theme.of(context).colorScheme;
         final active = parcels.active;
@@ -90,6 +93,16 @@ class ToolsBar extends StatelessWidget {
             }(),
             foodColor,
             (c) => Navigator.of(c).push(FoodJournalScreen.route()),
+          ),
+          ToolPill(
+            Icons.local_florist_outlined,
+            plants.plants.isEmpty
+                ? 'Plants'
+                : plants.thirsty == 0
+                ? 'Plants · ${plants.plants.length}'
+                : '${plants.thirsty} thirsty',
+            plants.thirsty > 0 ? waterBlue : plantGreen,
+            (c) => Navigator.of(c).push(PlantsScreen.route()),
           ),
           for (final e in extra) e(context),
         ];

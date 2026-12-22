@@ -279,12 +279,17 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   switch (v) {
                     case 'edit':
                       await showEditList(context, list: project);
-                    case 'logo':
-                      await pickProjectLogo(store, project.id, vault: _vault);
+                    case 'icon':
+                      await showProjectIconSheet(
+                        context,
+                        store,
+                        project.id,
+                        color: color,
+                        vault: _vault,
+                      );
                       if (mounted) setState(() {});
-                    case 'nologo':
-                      await removeProjectLogo(store, project.id);
-                      if (mounted) setState(() {});
+                    case 'files':
+                      await _attach();
                     case 'area':
                       await moveToArea(context, project);
                     case 'archive':
@@ -299,19 +304,11 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     value: 'edit',
                     child: Text('Name and color'),
                   ),
-                  PopupMenuItem(
-                    value: 'logo',
-                    child: Text(
-                      logoPathOf(store, project.id) == null
-                          ? 'Add a logo'
-                          : 'Change logo',
-                    ),
+                  const PopupMenuItem(
+                    value: 'icon',
+                    child: Text('Change icon or picture'),
                   ),
-                  if (logoPathOf(store, project.id) != null)
-                    const PopupMenuItem(
-                      value: 'nologo',
-                      child: Text('Remove logo'),
-                    ),
+                  const PopupMenuItem(value: 'files', child: Text('Add files')),
                   const PopupMenuItem(
                     value: 'area',
                     child: Text('Move to another area'),
@@ -342,6 +339,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     total: total,
                     color: color,
                     logo: logoPathOf(store, project.id),
+                    icon: projectIconOf(store, project.id),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -644,10 +642,12 @@ class _ProgressRing extends StatelessWidget {
     required this.total,
     required this.color,
     this.logo,
+    this.icon,
   });
 
   static const size = 56.0;
   final String? logo;
+  final IconData? icon;
   final int done;
   final int total;
   final Color color;
@@ -678,9 +678,9 @@ class _ProgressRing extends StatelessWidget {
             path: logo,
             size: size * 0.62,
             fallback: Icon(
-              Icons.rocket_launch_outlined,
+              icon ?? Icons.rocket_launch_outlined,
               size: size * 0.4,
-              color: scheme.onSurfaceVariant,
+              color: icon == null ? scheme.onSurfaceVariant : color,
             ),
           ),
         ],

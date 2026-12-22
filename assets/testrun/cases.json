@@ -1,6 +1,38 @@
 {
  "cases": [
   {
+   "id": "b57-p1",
+   "build": 57,
+   "area": "Plants",
+   "title": "Add plants",
+   "do": "Today › Plants pill › Add a plant: tap the photo to pick a picture, search the guide (e.g. pothos), name it, set where it lives › Save. Add one that isn't in the guide too.",
+   "expect": "Cards with your photos, sorted thirstiest first; each shows when to water and a water bar."
+  },
+  {
+   "id": "b57-p2",
+   "build": 57,
+   "area": "Plants",
+   "title": "Water and care info",
+   "do": "Tap the drop on a card. Then open a plant.",
+   "expect": "A drop falls and the button bounces; Undo works. The plant page shows light, water, humidity, temperature, pets, care level, tips, about and your notes (kept when you leave)."
+  },
+  {
+   "id": "b57-p3",
+   "build": 57,
+   "area": "Plants",
+   "title": "Plant widget",
+   "do": "Add the Plants widget to your home screen. Tap Watered on it.",
+   "expect": "It shows your thirstiest plant's photo in a ring (leaning and faded when thirsty). Watered plays a short drop + perk-up animation, then shows the next plant. The app shows the watering next time you open it."
+  },
+  {
+   "id": "b57-i1",
+   "build": 57,
+   "area": "Projects",
+   "title": "Project icon and files",
+   "do": "Open a project › ⋯ › Change icon or picture: pick an icon, then try Use my own picture. ⋯ › Add files.",
+   "expect": "The icon or picture shows in the ring on the project page and the Today card. Added files appear in the Files block."
+  },
+  {
    "id": "b57-s1",
    "build": 57,
    "area": "Shopping",
