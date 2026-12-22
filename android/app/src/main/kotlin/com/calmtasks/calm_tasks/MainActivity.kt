@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.webkit.MimeTypeMap
@@ -44,6 +45,13 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(messenger, LINKS_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "open" -> result.success(openLink(call.argument<String>("uri")))
                 else -> result.notImplemented()
             }
         }
@@ -135,6 +143,36 @@ class MainActivity : FlutterActivity() {
         actionOf(intent)?.let { channel?.invokeMethod("launchAction", it) }
     }
 
+    /** Phone (dialer, never calls by itself), text, email, website or map. */
+    private fun openLink(raw: String?): Boolean {
+        val uri = raw?.let { Uri.parse(it) } ?: return false
+        val action = when (uri.scheme?.lowercase()) {
+            "tel" -> Intent.ACTION_DIAL
+            "smsto", "sms", "mailto" -> Intent.ACTION_SENDTO
+            "http", "https", "geo" -> Intent.ACTION_VIEW
+            else -> return false
+        }
+        return try {
+            startActivity(Intent(action, uri))
+            true
+        } catch (e: ActivityNotFoundException) {
+            if (uri.scheme == "geo") {
+                // No maps app: try the web.
+                val q = uri.getQueryParameter("q") ?: return false
+                try {
+                    startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com/?q=" + Uri.encode(q))),
+                    )
+                    true
+                } catch (_: ActivityNotFoundException) {
+                    false
+                }
+            } else {
+                false
+            }
+        }
+    }
+
     /** Opens a stored attachment in whatever app handles its type. */
     private fun openFile(file: File): Boolean {
         if (!file.exists()) return false
@@ -171,6 +209,7 @@ class MainActivity : FlutterActivity() {
             ACTION_OPEN_TASK -> intent.getLongExtra(ReminderReceiver.EXTRA_TASK_ID, -1L)
                 .takeIf { it >= 0 }?.let { "open_task:$it" }
             ACTION_OPEN_CALENDAR -> "calendar:${day ?: ""}"
+            ACTION_OPEN_HABITS -> "habits"
             else -> null
         }
     }
@@ -183,6 +222,8 @@ class MainActivity : FlutterActivity() {
         const val ACTION_QUICK_ADD = "com.calmtasks.calm_tasks.QUICK_ADD"
         const val ACTION_OPEN_TASK = "com.calmtasks.calm_tasks.OPEN_TASK"
         const val ACTION_OPEN_CALENDAR = "com.calmtasks.calm_tasks.OPEN_CALENDAR"
+        const val ACTION_OPEN_HABITS = "com.calmtasks.calm_tasks.OPEN_HABITS"
+        const val LINKS_CHANNEL = "calm_tasks/links"
         private const val PERMISSION_REQUEST = 41
     }
 }

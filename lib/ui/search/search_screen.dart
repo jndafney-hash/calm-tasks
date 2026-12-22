@@ -21,7 +21,10 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
-    final results = store.index.search(_query);
+    final results = store.index.search(
+      _query,
+      extra: store.tasksWithFieldMatching(_query),
+    );
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
@@ -31,7 +34,9 @@ class _SearchScreenState extends State<SearchScreen> {
           textInputAction: TextInputAction.search,
           onChanged: (q) => setState(() => _query = q),
           style: Theme.of(context).textTheme.titleMedium,
-          decoration: const InputDecoration(hintText: 'Search tasks and notes'),
+          decoration: const InputDecoration(
+            hintText: 'Search tasks, notes and details',
+          ),
         ),
       ),
       body: _query.trim().isEmpty

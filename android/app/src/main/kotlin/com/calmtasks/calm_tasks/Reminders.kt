@@ -18,6 +18,9 @@ object Reminders {
     const val CHANNEL_ID = "reminders"
     private const val PREFS = "reminders"
     private const val KEY_IDS = "scheduled"
+    private const val KEY_HABITS = "scheduled_habits"
+    /** Notification and alarm ids for habits sit above any task id. */
+    const val HABIT_BASE = 900_000_000
     private const val SNOOZE = "snooze_"
     private const val MAX = 60
     const val SNOOZE_MINUTES = 10
@@ -44,8 +47,70 @@ object Reminders {
         return PendingIntent.getBroadcast(context, taskId.toInt(), intent, flags or PendingIntent.FLAG_IMMUTABLE)
     }
 
+    /** A habit's alarm: one per habit, for the next day it's due and not done. */
+    private fun habitIntent(context: Context, habitId: Long, flags: Int, dayKey: String = ""): PendingIntent? {
+        val intent = Intent(context, ReminderReceiver::class.java)
+            .setAction(ReminderReceiver.ACTION_HABIT)
+            .setData(Uri.parse("calmtasks://habit/$habitId"))
+            .putExtra(ReminderReceiver.EXTRA_HABIT_ID, habitId)
+            .putExtra(ReminderReceiver.EXTRA_DAY, dayKey)
+        return PendingIntent.getBroadcast(
+            context, HABIT_BASE + habitId.toInt(), intent, flags or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun setAlarm(am: AlarmManager, at: Long, pi: PendingIntent) {
+        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        try {
+            if (exact) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } catch (e: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
+
     @Synchronized
     fun schedule(context: Context) {
+        scheduleTasks(context)
+        scheduleHabits(context)
+    }
+
+    private fun scheduleHabits(context: Context) {
+        val app = context.applicationContext
+        val am = app.getSystemService(AlarmManager::class.java) ?: return
+        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        for (id in prefs.getStringSet(KEY_HABITS, emptySet()) ?: emptySet()) {
+            val habitId = id.toLongOrNull() ?: continue
+            habitIntent(app, habitId, PendingIntent.FLAG_NO_CREATE)?.let {
+                am.cancel(it)
+                it.cancel()
+            }
+        }
+        val now = System.currentTimeMillis()
+        val today = Dates.today()
+        val set = mutableSetOf<String>()
+        for (h in HabitDb.withReminders(app)) {
+            val minutes = h.reminderMinutes ?: continue
+            for (d in 0..7) {
+                val day = Dates.addDays(today, d)
+                val key = Dates.key(day)
+                if (!h.dueOn(day) || h.doneOn(key)) continue
+                val at = (day.clone() as java.util.Calendar)
+                    .apply { add(java.util.Calendar.MINUTE, minutes) }.timeInMillis
+                if (at <= now) continue
+                val pi = habitIntent(app, h.id, PendingIntent.FLAG_UPDATE_CURRENT, key) ?: break
+                setAlarm(am, at, pi)
+                set += h.id.toString()
+                break
+            }
+        }
+        prefs.edit().putStringSet(KEY_HABITS, set).apply()
+    }
+
+    private fun scheduleTasks(context: Context) {
         val app = context.applicationContext
         val am = app.getSystemService(AlarmManager::class.java) ?: return
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -80,18 +145,9 @@ object Reminders {
         }
 
         val next = times.entries.sortedBy { it.value }.take(MAX)
-        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
         for ((taskId, at) in next) {
             val pi = alarmIntent(app, taskId, PendingIntent.FLAG_UPDATE_CURRENT) ?: continue
-            try {
-                if (exact) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                } else {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                }
-            } catch (e: SecurityException) {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            }
+            setAlarm(am, at, pi)
         }
         edit.putStringSet(KEY_IDS, next.map { it.key.toString() }.toSet()).apply()
     }

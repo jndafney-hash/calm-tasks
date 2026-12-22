@@ -35,4 +35,6 @@
     <string name="reminder_tomorrow">Tomorrow</string>
     <string name="reminder_done">Done</string>
     <string name="reminder_snooze">Snooze %d min</string>
+    <string name="habit_reminder_text">Time for this habit</string>
+    <string name="habit_plus_one">+1</string>
 </resources>

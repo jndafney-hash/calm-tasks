@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
 import '../../core/models.dart';
+import '../../core/task_fields.dart';
 import '../../core/task_logic.dart';
 import '../store_scope.dart';
 import '../task/task_detail_screen.dart';
+import '../task/task_fields_card.dart';
 import '../theme.dart';
 import 'check_circle.dart';
 
@@ -60,6 +62,13 @@ class TaskTile extends StatelessWidget {
           label: list.isSection
               ? '${index.list(list.parentId)?.name ?? ''} › ${list.name}'
               : list.name,
+        ),
+      for (final k in store.fieldKinds(task.id))
+        Icon(
+          fieldIcon(k),
+          size: 14,
+          color: scheme.onSurfaceVariant,
+          semanticLabel: 'Has ${k.label.toLowerCase()}',
         ),
       if (task.reminder != null && !task.isDone)
         Icon(

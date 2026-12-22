@@ -2,16 +2,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
 import '../../core/task_logic.dart';
+import '../habits/habit_widgets.dart';
 import '../settings/settings_screen.dart';
 import '../store_scope.dart';
 import '../widgets/check_circle.dart';
+import '../widgets/search_button.dart';
 import '../widgets/task_tile.dart';
 import '../widgets/update_card.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Someday.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.onHabits});
+
+  /// Opens the Habits tab.
+  final VoidCallback? onHabits;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -32,6 +37,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final groups = index.home(now, listId: _filter);
     final left = index.leftToday(now);
     final topLists = index.subLists(null);
+    final today = dayOf(now);
+    final (habitsDone, habitsDue) = store.habits.dayProgress(
+      today,
+      firstWeekday: firstWeekdayOf(context),
+    );
+    // Today's ring: tasks due today (done or not) plus today's habits.
+    final todayTasks = index.home(now)[Bucket.today] ?? const [];
+    final tasksDone = todayTasks.where((t) => t.isDone).length;
+    final ringTotal = todayTasks.length + habitsDue;
+    final ringDone = tasksDone + habitsDone;
 
     return CustomScrollView(
       slivers: [
@@ -57,17 +72,37 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 4),
                         Text(greeting(now), style: text.displaySmall),
                         const SizedBox(height: 4),
-                        Text(
-                          left == 0
-                              ? 'Nothing left for today · enjoy it'
-                              : '$left task${left == 1 ? '' : 's'} left today · take it easy',
-                          style: text.bodyLarge?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
+                        Row(
+                          children: [
+                            if (ringTotal > 0) ...[
+                              ProgressRing(
+                                value: ringDone / ringTotal,
+                                color: scheme.secondary,
+                                size: 22,
+                                stroke: 3.5,
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(
+                              child: Text(
+                                ringTotal > 0
+                                    ? '$ringDone of $ringTotal done'
+                                          '${left > 0 ? ' · $left task${left == 1 ? '' : 's'} left' : ' · enjoy it'}'
+                                    : left == 0
+                                    ? 'Nothing left for today · enjoy it'
+                                    : '$left task${left == 1 ? '' : 's'} left today · take it easy',
+                                style: text.bodyLarge?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
+                  const SearchButton(),
+                  const SizedBox(width: 8),
                   IconButton.filledTonal(
                     tooltip: 'Settings',
                     style: IconButton.styleFrom(
@@ -85,6 +120,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SliverToBoxAdapter(child: UpdateCard()),
+        SliverToBoxAdapter(
+          child: HabitStrip(day: today, onSeeAll: widget.onHabits),
+        ),
         if (topLists.isNotEmpty)
           SliverToBoxAdapter(
             child: SizedBox(
@@ -114,7 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-        if (groups.isEmpty)
+        if (groups.isEmpty && habitsDue == 0)
           const SliverFillRemaining(hasScrollBody: false, child: _Empty())
         else
           for (final MapEntry(key: bucket, value: tasks) in groups.entries) ...[

@@ -18,6 +18,10 @@ import androidx.core.content.ContextCompat
 class ReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action in HABIT_ACTIONS) {
+            onHabit(context, intent)
+            return
+        }
         val taskId = intent.getLongExtra(EXTRA_TASK_ID, -1L)
         if (taskId < 0) return
         val pending = goAsync()
@@ -99,6 +103,95 @@ class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
+    private fun onHabit(context: Context, intent: Intent) {
+        val habitId = intent.getLongExtra(EXTRA_HABIT_ID, -1L)
+        val day = intent.getStringExtra(EXTRA_DAY)?.takeIf { it.isNotEmpty() } ?: WidgetDb.todayKey()
+        if (habitId < 0) return
+        val pending = goAsync()
+        Thread {
+            try {
+                val notifyId = Reminders.HABIT_BASE + habitId.toInt()
+                when (intent.action) {
+                    ACTION_HABIT -> {
+                        HabitDb.habit(context, habitId)?.let { showHabit(context, it, day) }
+                        Reminders.schedule(context)
+                    }
+                    ACTION_HABIT_DONE, ACTION_HABIT_PLUS -> {
+                        val h = HabitDb.habit(context, habitId)
+                        if (h != null) {
+                            HabitDb.log(context, h, day, plusOne = intent.action == ACTION_HABIT_PLUS)
+                        }
+                        val after = HabitDb.habit(context, habitId)
+                        if (after != null && !after.doneOn(day)) {
+                            showHabit(context, after, day, quiet = true)
+                        } else {
+                            NotificationManagerCompat.from(context).cancel(notifyId)
+                        }
+                        Widgets.refreshAll(context)
+                    }
+                }
+            } finally {
+                pending.finish()
+            }
+        }.start()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun showHabit(context: Context, h: HabitRow, day: String, quiet: Boolean = false) {
+        if (h.doneOn(day)) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        Reminders.ensureChannel(context)
+        val notifyId = Reminders.HABIT_BASE + h.id.toInt()
+        val text = if (h.amount) {
+            val unit = if (h.unit.isEmpty()) "" else " ${h.unit}"
+            "${formatAmount(h.valueOn(day))} of ${formatAmount(h.target)}$unit so far"
+        } else {
+            context.getString(R.string.habit_reminder_text)
+        }
+        val open = Intent(context, MainActivity::class.java)
+            .setAction(MainActivity.ACTION_OPEN_HABITS)
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val b = NotificationCompat.Builder(context, Reminders.CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(ContextCompat.getColor(context, R.color.notification_accent))
+            .setContentTitle(h.name)
+            .setContentText(text)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setOnlyAlertOnce(quiet)
+            .setAutoCancel(true)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context, notifyId, open,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
+        if (h.amount) {
+            b.addAction(0, context.getString(R.string.habit_plus_one), habitButton(context, ACTION_HABIT_PLUS, h.id, day))
+        }
+        b.addAction(0, context.getString(R.string.reminder_done), habitButton(context, ACTION_HABIT_DONE, h.id, day))
+        try {
+            NotificationManagerCompat.from(context).notify(notifyId, b.build())
+        } catch (e: SecurityException) {
+            // Notifications turned off: nothing to show.
+        }
+    }
+
+    private fun habitButton(context: Context, action: String, habitId: Long, day: String): PendingIntent {
+        val i = Intent(context, ReminderReceiver::class.java)
+            .setAction(action)
+            .setData(Uri.parse("calmtasks://habit/$habitId/$action"))
+            .putExtra(EXTRA_HABIT_ID, habitId)
+            .putExtra(EXTRA_DAY, day)
+        return PendingIntent.getBroadcast(
+            context, Reminders.HABIT_BASE + habitId.toInt(), i,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
     private fun button(context: Context, action: String, taskId: Long): PendingIntent {
         val i = Intent(context, ReminderReceiver::class.java)
             .setAction(action)
@@ -115,5 +208,11 @@ class ReminderReceiver : BroadcastReceiver() {
         const val ACTION_DONE = "com.calmtasks.calm_tasks.REMINDER_DONE"
         const val ACTION_SNOOZE = "com.calmtasks.calm_tasks.REMINDER_SNOOZE"
         const val EXTRA_TASK_ID = "task_id"
+        const val ACTION_HABIT = "com.calmtasks.calm_tasks.HABIT_REMINDER"
+        const val ACTION_HABIT_DONE = "com.calmtasks.calm_tasks.HABIT_DONE"
+        const val ACTION_HABIT_PLUS = "com.calmtasks.calm_tasks.HABIT_PLUS"
+        const val EXTRA_HABIT_ID = "habit_id"
+        const val EXTRA_DAY = "day"
+        private val HABIT_ACTIONS = setOf(ACTION_HABIT, ACTION_HABIT_DONE, ACTION_HABIT_PLUS)
     }
 }

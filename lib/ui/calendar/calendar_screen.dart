@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/calendar.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
+import '../habits/habit_widgets.dart';
 import '../store_scope.dart';
 import '../widgets/quick_add_sheet.dart';
+import '../widgets/search_button.dart';
 import '../widgets/task_tile.dart';
+import 'week_grid.dart';
 
 /// Calendar with a Day / Week / Month switch. [selected] is shared with the
 /// shell so its + button adds tasks on the day being looked at.
@@ -59,10 +62,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
         byDay: byDay,
         onSelect: _select,
       ),
-      CalendarView.week => _WeekBody(
-        day: _day,
+      CalendarView.week => WeekGrid(
+        days: weekDays(_day, firstWeekday),
         today: today,
-        firstWeekday: firstWeekday,
         byDay: byDay,
         onOpenDay: (d) => setState(() {
           widget.selected.value = d;
@@ -104,6 +106,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   onPressed: () => _step(1),
                   icon: const Icon(Icons.chevron_right_rounded),
                 ),
+                const SizedBox(width: 4),
+                const SearchButton(),
+                const SizedBox(width: 8),
               ],
             ),
           ),
@@ -326,15 +331,19 @@ class _DayCell extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final index = StoreScope.of(context).index;
     final open = tasks.where((t) => !t.isDone).toList();
-    // One dot per list with open tasks that day (up to 3).
-    final colors = <Color>[];
-    for (final t in open) {
-      final l = index.list(t.listId);
-      final c = l == null ? scheme.outline : Color(l.color);
-      if (!colors.contains(c)) colors.add(c);
-      if (colors.length == 3) break;
-    }
+    // A bar per open task in its list's colour (up to 3).
+    final colors = [
+      for (final t in open.take(3))
+        index.list(t.listId) == null
+            ? scheme.primary
+            : Color(index.list(t.listId)!.color),
+    ];
     final allDone = tasks.isNotEmpty && open.isEmpty;
+    // Habits ring: how much of the day's habits got done (up to today).
+    final store = StoreScope.of(context);
+    final (hDone, hDue) = day.isAfter(dayOf(store.now))
+        ? (0, 0)
+        : store.habits.dayProgress(day, firstWeekday: firstWeekdayOf(context));
 
     final numberColor = selected
         ? scheme.onPrimary
@@ -353,208 +362,65 @@ class _DayCell extends StatelessWidget {
         onTap: onTap,
         radius: 26,
         child: SizedBox(
-          height: 54,
+          height: 62,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected
-                      ? scheme.primary
-                      : today
-                      ? scheme.primaryContainer
-                      : Colors.transparent,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '${day.day}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: today || selected
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    color: numberColor,
+              ProgressRing(
+                value: hDue == 0 ? 0 : hDone / hDue,
+                color: scheme.secondary,
+                track: hDue == 0
+                    ? Colors.transparent
+                    : scheme.secondary.withValues(alpha: 0.18),
+                size: 40,
+                stroke: 2.5,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected
+                        ? scheme.primary
+                        : today
+                        ? scheme.primaryContainer
+                        : Colors.transparent,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '${day.day}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: today || selected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: numberColor,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 3),
               SizedBox(
-                height: 6,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (allDone)
-                      Icon(
+                height: 14,
+                child: allDone
+                    ? Icon(
                         Icons.check_rounded,
-                        size: 9,
+                        size: 11,
                         color: scheme.secondary,
                       )
-                    else
-                      for (final c in colors)
-                        Container(
-                          width: 5,
-                          height: 5,
-                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                          decoration: BoxDecoration(
-                            color: inMonth ? c : c.withValues(alpha: 0.4),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ------------------------------------------------------------------- week
-
-class _WeekBody extends StatelessWidget {
-  const _WeekBody({
-    required this.day,
-    required this.today,
-    required this.firstWeekday,
-    required this.byDay,
-    required this.onOpenDay,
-  });
-
-  final DateTime day;
-  final DateTime today;
-  final int firstWeekday;
-  final Map<String, List<TaskItem>> byDay;
-  final ValueChanged<DateTime> onOpenDay;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final days = weekDays(day, firstWeekday);
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          sliver: SliverToBoxAdapter(
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    for (final d in days)
-                      Expanded(
-                        child: _WeekStripDay(
-                          day: d,
-                          today: daysBetween(d, today) == 0,
-                          open: (byDay[dateKey(d)] ?? const [])
-                              .where((t) => !t.isDone)
-                              .length,
-                          onTap: () => onOpenDay(d),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        for (final d in days) ...[
-          _DayHeader(
-            day: d,
-            today: today,
-            count: (byDay[dateKey(d)] ?? const []).length,
-            onAdd: () => showQuickAdd(context, day: d),
-          ),
-          if ((byDay[dateKey(d)] ?? const []).isEmpty)
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
-              sliver: SliverToBoxAdapter(
-                child: Text(
-                  'Nothing planned',
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
-                  ),
-                ),
-              ),
-            )
-          else
-            _TaskList(tasks: byDay[dateKey(d)]!),
-        ],
-        const SliverToBoxAdapter(child: SizedBox(height: 120)),
-      ],
-    );
-  }
-}
-
-class _WeekStripDay extends StatelessWidget {
-  const _WeekStripDay({
-    required this.day,
-    required this.today,
-    required this.open,
-    required this.onTap,
-  });
-
-  final DateTime day;
-  final bool today;
-  final int open;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label: '${weekdayName(day)} ${day.day}, $open open',
-      child: InkResponse(
-        onTap: onTap,
-        radius: 28,
-        child: SizedBox(
-          height: 72,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                weekdayShort(day),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Container(
-                width: 34,
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: today ? scheme.primary : Colors.transparent,
-                ),
-                child: Text(
-                  '${day.day}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: today ? scheme.onPrimary : scheme.onSurface,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              SizedBox(
-                height: 12,
-                child: open == 0
-                    ? null
-                    : Text(
-                        '$open',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.primary,
-                        ),
+                    : Column(
+                        children: [
+                          for (final c in colors)
+                            Container(
+                              width: 20,
+                              height: 3,
+                              margin: const EdgeInsets.only(bottom: 1.5),
+                              decoration: BoxDecoration(
+                                color: inMonth ? c : c.withValues(alpha: 0.4),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                        ],
                       ),
               ),
             ],
@@ -592,9 +458,13 @@ class _DayBody extends StatelessWidget {
       child: Text(s.toUpperCase(), style: text.titleSmall),
     );
 
+    final hasHabits = StoreScope.of(context).habits
+        .dueList(day, firstWeekday: firstWeekdayOf(context))
+        .isNotEmpty;
     return CustomScrollView(
       slivers: [
-        if (tasks.isEmpty)
+        SliverToBoxAdapter(child: HabitStrip(day: day)),
+        if (tasks.isEmpty && !hasHabits)
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(40, 48, 40, 16),
@@ -714,13 +584,11 @@ class _DayHeader extends StatelessWidget {
     required this.day,
     required this.today,
     required this.count,
-    this.onAdd,
   });
 
   final DateTime day;
   final DateTime today;
   final int count;
-  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -729,7 +597,7 @@ class _DayHeader extends StatelessWidget {
     final rel = relativeDay(day, today);
     final isNamed = rel == 'Today' || rel == 'Tomorrow' || rel == 'Yesterday';
     return SliverPadding(
-      padding: EdgeInsets.fromLTRB(24, 18, onAdd == null ? 24 : 12, 8),
+      padding: EdgeInsets.fromLTRB(24, 18, 24, 8),
       sliver: SliverToBoxAdapter(
         child: Row(
           children: [
@@ -757,18 +625,10 @@ class _DayHeader extends StatelessWidget {
               ),
             ],
             const Spacer(),
-            if (count > 0 && onAdd == null)
+            if (count > 0)
               Text(
                 '$count task${count == 1 ? '' : 's'}',
                 style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            if (onAdd != null)
-              IconButton(
-                tooltip: 'Add task on this day',
-                visualDensity: VisualDensity.compact,
-                color: scheme.primary,
-                onPressed: onAdd,
-                icon: const Icon(Icons.add_rounded),
               ),
           ],
         ),

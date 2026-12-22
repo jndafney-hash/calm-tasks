@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/dates.dart';
+import '../core/habits.dart';
 import '../core/models.dart';
 import '../core/palette.dart';
+import '../core/task_fields.dart';
 import '../core/task_logic.dart';
 import 'task_repository.dart';
 
@@ -24,6 +26,14 @@ class TaskStore extends ChangeNotifier {
   TaskIndex _index = TaskIndex(const [], const []);
   List<ProjectNote> _notes = const [];
   List<Attachment> _files = const [];
+  List<TaskField> _fields = const [];
+
+  /// Details of deleted tasks, kept so Undo can put them back.
+  final _trashFields = <int, List<TaskField>>{};
+  HabitIndex _habits = HabitIndex(const [], const []);
+  List<HabitLog> _habitLogs = const [];
+
+  HabitIndex get habits => _habits;
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -35,6 +45,9 @@ class TaskStore extends ChangeNotifier {
     _rebuild(await _repo.loadLists(), await _repo.loadTasks());
     _notes = await _repo.loadNotes();
     _files = await _repo.loadAttachments();
+    _fields = await _repo.loadFields();
+    _habitLogs = await _repo.loadHabitLogs();
+    _habits = HabitIndex(await _repo.loadHabits(), _habitLogs);
     _loaded = true;
     notifyListeners();
   }
@@ -134,6 +147,12 @@ class TaskStore extends ChangeNotifier {
     if (t == null) return const [];
     final gone = [t, ..._index.descendantsOf(id)];
     final ids = gone.map((x) => x.id).toSet();
+    final fields = _fields.where((f) => ids.contains(f.taskId)).toList();
+    for (final f in fields) {
+      (_trashFields[f.taskId] ??= []).add(f);
+    }
+    await _repo.deleteFields(fields.map((f) => f.id));
+    _fields = _fields.where((f) => !ids.contains(f.taskId)).toList();
     await _repo.deleteTasks(ids);
     _rebuild(
       _index.lists,
@@ -147,6 +166,13 @@ class TaskStore extends ChangeNotifier {
   Future<void> restore(List<TaskItem> tasks) async {
     if (tasks.isEmpty) return;
     final saved = await _repo.insertTasks(tasks);
+    final back = <TaskField>[];
+    for (final t in tasks) {
+      for (final f in _trashFields.remove(t.id) ?? const <TaskField>[]) {
+        back.add(await _repo.insertField(f));
+      }
+    }
+    _fields = [..._fields, ...back];
     _rebuild(_index.lists, [..._index.tasks, ...saved]);
     await _saved();
   }
@@ -203,6 +229,10 @@ class TaskStore extends ChangeNotifier {
     final notes = _notes.where((n) => listIds.contains(n.listId)).toList();
     final files = _files.where((f) => listIds.contains(f.listId)).toList();
     await _repo.deleteTasks(taskIds);
+    await _repo.deleteFields(
+      _fields.where((f) => taskIds.contains(f.taskId)).map((f) => f.id),
+    );
+    _fields = _fields.where((f) => !taskIds.contains(f.taskId)).toList();
     await _repo.deleteNotes(notes.map((n) => n.id));
     await _repo.deleteAttachments(files.map((f) => f.id));
     await _repo.deleteLists(listIds);
@@ -214,6 +244,119 @@ class TaskStore extends ChangeNotifier {
       _index.tasks.where((t) => !taskIds.contains(t.id)).toList(),
     );
     await _saved();
+  }
+
+  // --------------------------------------------------------- task details
+
+  /// A task's details, in order.
+  /// Tasks whose details (label or value) contain [query].
+  Set<int> tasksWithFieldMatching(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return const {};
+    return {
+      for (final f in _fields)
+        if (f.value.toLowerCase().contains(q) ||
+            f.label.toLowerCase().contains(q))
+          f.taskId,
+    };
+  }
+
+  List<TaskField> fieldsFor(int taskId) =>
+      _fields.where((f) => f.taskId == taskId).toList()..sort(
+        (a, b) => a.sortOrder != b.sortOrder
+            ? a.sortOrder.compareTo(b.sortOrder)
+            : a.id.compareTo(b.id),
+      );
+
+  /// Kinds of detail each task has (for the icons on task rows).
+  Set<FieldKind> fieldKinds(int taskId) => {
+    for (final f in _fields)
+      if (f.taskId == taskId) f.kind,
+  };
+
+  Future<TaskField> addField(
+    int taskId,
+    FieldKind kind,
+    String value, {
+    String label = '',
+  }) async {
+    final saved = await _repo.insertField(
+      TaskField(
+        id: 0,
+        taskId: taskId,
+        kind: kind,
+        label: label.trim(),
+        value: value.trim(),
+        sortOrder: _nextSort(fieldsFor(taskId).map((f) => f.sortOrder)),
+      ),
+    );
+    _fields = [..._fields, saved];
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> updateField(TaskField f) async {
+    await _repo.updateField(f);
+    _fields = [for (final x in _fields) x.id == f.id ? f : x];
+    notifyListeners();
+  }
+
+  Future<void> deleteField(int id) async {
+    await _repo.deleteFields([id]);
+    _fields = _fields.where((f) => f.id != id).toList();
+    notifyListeners();
+  }
+
+  // --------------------------------------------------------------- habits
+
+  void _rebuildHabits(List<Habit> habits) =>
+      _habits = HabitIndex(habits, _habitLogs);
+
+  Future<Habit> addHabit(Habit draft) async {
+    final saved = await _repo.insertHabit(
+      draft.copyWith(
+        id: 0,
+        sortOrder: _nextSort(_habits.habits.map((h) => h.sortOrder)),
+      ),
+    );
+    _rebuildHabits([..._habits.habits, saved]);
+    await _saved();
+    return saved;
+  }
+
+  Future<void> updateHabit(Habit h) async {
+    await _repo.updateHabit(h);
+    _rebuildHabits([for (final x in _habits.habits) x.id == h.id ? h : x]);
+    await _saved();
+  }
+
+  Future<void> deleteHabit(int id) async {
+    await _repo.deleteHabit(id);
+    _habitLogs = _habitLogs.where((l) => l.habitId != id).toList();
+    _rebuildHabits(_habits.habits.where((h) => h.id != id).toList());
+    await _saved();
+  }
+
+  /// Sets how much of [habitId] was done on [day] (0 clears it).
+  Future<void> setHabitValue(int habitId, DateTime day, double value) async {
+    final log = HabitLog(habitId, dayOf(day), value < 0 ? 0 : value);
+    await _repo.setHabitLog(log);
+    final key = dateKey(day);
+    _habitLogs = [
+      for (final l in _habitLogs)
+        if (!(l.habitId == habitId && dateKey(l.day) == key)) l,
+      if (log.value > 0) log,
+    ];
+    _rebuildHabits(_habits.habits);
+    await _saved();
+  }
+
+  /// One tap: a check habit flips; an amount habit goes up by one, and back
+  /// to zero once it has reached its goal.
+  Future<void> tapHabit(Habit h, DateTime day) {
+    final v = _habits.valueOn(h.id, day);
+    if (!h.isAmount) return setHabitValue(h.id, day, v >= 1 ? 0 : 1);
+    return setHabitValue(h.id, day, v >= h.goal ? 0 : v + 1);
   }
 
   // ---------------------------------------------------------------- notes

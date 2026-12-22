@@ -1,0 +1,342 @@
+/// Habits: models and rules (what's due on a day, done, streaks, day
+/// progress). Pure Dart. The Android reminder code (Reminders.kt /
+/// WidgetDb.kt) repeats [HabitIndex.dueOn]: change both together.
+library;
+
+import 'calendar.dart';
+import 'dates.dart';
+
+/// Stored as its index: only append.
+enum HabitKind {
+  /// Done or not ("Meditate").
+  check,
+
+  /// Reach an amount ("Drink 8 glasses").
+  amount,
+}
+
+/// Stored as its index: only append.
+enum HabitRepeat {
+  daily,
+
+  /// On chosen weekdays ([Habit.weekdays]).
+  weekdays,
+
+  /// [Habit.times] times a week, any days.
+  perWeek,
+
+  /// [Habit.times] times a month, any days.
+  perMonth,
+}
+
+/// Icons a habit can wear (index stored: only append). The UI maps them.
+const habitIconCount = 16;
+
+class Habit {
+  const Habit({
+    required this.id,
+    required this.name,
+    required this.color,
+    required this.createdAt,
+    this.icon = 0,
+    this.kind = HabitKind.check,
+    this.target = 1,
+    this.unit = '',
+    this.repeat = HabitRepeat.daily,
+    this.weekdays = 0x7F,
+    this.times = 3,
+    this.reminderMinutes,
+    this.sortOrder = 0,
+    this.archived = false,
+  });
+
+  final int id;
+  final String name;
+  final int color;
+  final int icon;
+  final HabitKind kind;
+
+  /// Amount that counts as done (1 for check habits).
+  final double target;
+  final String unit;
+  final HabitRepeat repeat;
+
+  /// Bit 0 = Monday … bit 6 = Sunday (for [HabitRepeat.weekdays]).
+  final int weekdays;
+
+  /// For [HabitRepeat.perWeek] / [HabitRepeat.perMonth].
+  final int times;
+
+  /// Reminder time of day in minutes, or null for none.
+  final int? reminderMinutes;
+  final int sortOrder;
+  final bool archived;
+  final DateTime createdAt;
+
+  bool get isAmount => kind == HabitKind.amount;
+  double get goal => isAmount ? target : 1;
+
+  bool onWeekday(int weekday) => weekdays & (1 << (weekday - 1)) != 0;
+
+  Habit copyWith({
+    int? id,
+    String? name,
+    int? color,
+    int? icon,
+    HabitKind? kind,
+    double? target,
+    String? unit,
+    HabitRepeat? repeat,
+    int? weekdays,
+    int? times,
+    Object? reminderMinutes = _keep,
+    int? sortOrder,
+    bool? archived,
+  }) => Habit(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    color: color ?? this.color,
+    icon: icon ?? this.icon,
+    kind: kind ?? this.kind,
+    target: target ?? this.target,
+    unit: unit ?? this.unit,
+    repeat: repeat ?? this.repeat,
+    weekdays: weekdays ?? this.weekdays,
+    times: times ?? this.times,
+    reminderMinutes: identical(reminderMinutes, _keep)
+        ? this.reminderMinutes
+        : reminderMinutes as int?,
+    sortOrder: sortOrder ?? this.sortOrder,
+    archived: archived ?? this.archived,
+    createdAt: createdAt,
+  );
+
+  Map<String, Object?> toRow() => {
+    if (id != 0) 'id': id,
+    'name': name,
+    'color': color,
+    'icon': icon,
+    'kind': kind.index,
+    'target': target,
+    'unit': unit,
+    'repeat': repeat.index,
+    'weekdays': weekdays,
+    'times': times,
+    'reminder_minutes': reminderMinutes,
+    'sort_order': sortOrder,
+    'archived': archived ? 1 : 0,
+    'created_at': createdAt.millisecondsSinceEpoch,
+  };
+
+  static Habit fromRow(Map<String, Object?> r) => Habit(
+    id: r['id']! as int,
+    name: r['name']! as String,
+    color: r['color']! as int,
+    icon: (r['icon'] as int?) ?? 0,
+    kind: HabitKind.values[(r['kind'] as int?) ?? 0],
+    target: ((r['target'] as num?) ?? 1).toDouble(),
+    unit: (r['unit'] as String?) ?? '',
+    repeat: HabitRepeat.values[(r['repeat'] as int?) ?? 0],
+    weekdays: (r['weekdays'] as int?) ?? 0x7F,
+    times: (r['times'] as int?) ?? 3,
+    reminderMinutes: r['reminder_minutes'] as int?,
+    sortOrder: (r['sort_order'] as int?) ?? 0,
+    archived: (r['archived'] as int?) == 1,
+    createdAt: DateTime.fromMillisecondsSinceEpoch(r['created_at']! as int),
+  );
+}
+
+const Object _keep = Object();
+
+/// How much of a habit was done on a day.
+class HabitLog {
+  const HabitLog(this.habitId, this.day, this.value);
+  final int habitId;
+  final DateTime day;
+  final double value;
+
+  Map<String, Object?> toRow() => {
+    'habit_id': habitId,
+    'day': dateKey(day),
+    'value': value,
+  };
+
+  static HabitLog fromRow(Map<String, Object?> r) => HabitLog(
+    r['habit_id']! as int,
+    parseDateKey(r['day']! as String) ?? DateTime(2000),
+    ((r['value'] as num?) ?? 0).toDouble(),
+  );
+}
+
+/// "Every day", "Mon, Wed, Fri", "3 times a week"…
+String repeatLabel(Habit h) => switch (h.repeat) {
+  HabitRepeat.daily => 'Every day',
+  HabitRepeat.weekdays => switch (h.weekdays & 0x7F) {
+    0x7F => 'Every day',
+    0x1F => 'Weekdays',
+    0x60 => 'Weekends',
+    final m => [
+      for (var d = 1; d <= 7; d++)
+        if (m & (1 << (d - 1)) != 0) weekdayShort(DateTime(2024, 1, d)),
+    ].join(', '),
+  },
+  HabitRepeat.perWeek => '${h.times} time${h.times == 1 ? '' : 's'} a week',
+  HabitRepeat.perMonth => '${h.times} time${h.times == 1 ? '' : 's'} a month',
+};
+
+/// "3", "2.5": amounts without a pointless ".0".
+String formatAmount(double v) =>
+    v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+
+/// Lookups over every habit and log.
+class HabitIndex {
+  HabitIndex(this.habits, List<HabitLog> logs) {
+    for (final l in logs) {
+      (_logs[l.habitId] ??= {})[dateKey(l.day)] = l.value;
+    }
+  }
+
+  final List<Habit> habits;
+  final _logs = <int, Map<String, double>>{};
+
+  /// Active habits, in order.
+  List<Habit> get active => habits.where((h) => !h.archived).toList()
+    ..sort(
+      (a, b) => a.sortOrder != b.sortOrder
+          ? a.sortOrder.compareTo(b.sortOrder)
+          : a.id.compareTo(b.id),
+    );
+
+  Habit? habit(int id) {
+    for (final h in habits) {
+      if (h.id == id) return h;
+    }
+    return null;
+  }
+
+  double valueOn(int habitId, DateTime day) =>
+      _logs[habitId]?[dateKey(day)] ?? 0;
+
+  bool doneOn(Habit h, DateTime day) => valueOn(h.id, day) >= h.goal;
+
+  /// Days done in [from]..[to] (inclusive).
+  int doneBetween(Habit h, DateTime from, DateTime to) {
+    final m = _logs[h.id];
+    if (m == null) return 0;
+    final a = dateKey(from), b = dateKey(to);
+    var n = 0;
+    for (final MapEntry(:key, :value) in m.entries) {
+      if (key.compareTo(a) >= 0 && key.compareTo(b) <= 0 && value >= h.goal) {
+        n++;
+      }
+    }
+    return n;
+  }
+
+  /// Whether [h] belongs on [day]'s list. Weekly / monthly habits show
+  /// every day until the period's count is reached (and on the days they
+  /// were done). Nothing before the habit was made.
+  bool dueOn(Habit h, DateTime day, {int firstWeekday = DateTime.monday}) {
+    if (h.archived || daysBetween(h.createdAt, day) < 0) return false;
+    switch (h.repeat) {
+      case HabitRepeat.daily:
+        return true;
+      case HabitRepeat.weekdays:
+        return h.onWeekday(day.weekday);
+      case HabitRepeat.perWeek:
+      case HabitRepeat.perMonth:
+        if (doneOn(h, day)) return true;
+        final (from, to) = _period(h, day, firstWeekday);
+        return doneBetween(h, from, to) < h.times;
+    }
+  }
+
+  (DateTime, DateTime) _period(Habit h, DateTime day, int firstWeekday) {
+    if (h.repeat == HabitRepeat.perMonth) {
+      return (
+        DateTime(day.year, day.month, 1),
+        DateTime(day.year, day.month + 1, 0),
+      );
+    }
+    final s = weekStart(day, firstWeekday);
+    return (s, s.add(const Duration(days: 6)));
+  }
+
+  /// Habits for [day], in order.
+  List<Habit> dueList(DateTime day, {int firstWeekday = DateTime.monday}) => [
+    for (final h in active)
+      if (dueOn(h, day, firstWeekday: firstWeekday)) h,
+  ];
+
+  /// (done, due) for [day]'s habits.
+  (int, int) dayProgress(DateTime day, {int firstWeekday = DateTime.monday}) {
+    final due = dueList(day, firstWeekday: firstWeekday);
+    return (due.where((h) => doneOn(h, day)).length, due.length);
+  }
+
+  /// Current streak: days in a row (daily / weekday habits, counting only
+  /// scheduled days) or periods in a row (weekly / monthly). Today, or the
+  /// current period, counts once done but doesn't break the streak yet.
+  int streak(Habit h, DateTime today, {int firstWeekday = DateTime.monday}) {
+    final start = dayOf(h.createdAt);
+    switch (h.repeat) {
+      case HabitRepeat.daily:
+      case HabitRepeat.weekdays:
+        var n = 0;
+        var d = dayOf(today);
+        if (!doneOn(h, d)) d = d.subtract(const Duration(days: 1));
+        for (var guard = 0; guard < 3660; guard++) {
+          if (daysBetween(start, d) < 0) break;
+          final scheduled =
+              h.repeat == HabitRepeat.daily || h.onWeekday(d.weekday);
+          if (scheduled) {
+            if (!doneOn(h, d)) break;
+            n++;
+          } else if (doneOn(h, d)) {
+            n++;
+          }
+          d = DateTime(d.year, d.month, d.day - 1);
+        }
+        return n;
+      case HabitRepeat.perWeek:
+      case HabitRepeat.perMonth:
+        var n = 0;
+        var (from, to) = _period(h, dayOf(today), firstWeekday);
+        if (doneBetween(h, from, to) < h.times) {
+          (from, to) = _period(
+            h,
+            from.subtract(const Duration(days: 1)),
+            firstWeekday,
+          );
+        }
+        for (var guard = 0; guard < 600; guard++) {
+          if (daysBetween(start, to) < 0) break;
+          if (doneBetween(h, from, to) < h.times) break;
+          n++;
+          (from, to) = _period(
+            h,
+            from.subtract(const Duration(days: 1)),
+            firstWeekday,
+          );
+        }
+        return n;
+    }
+  }
+
+  /// "day", "week" or "month": what a streak counts.
+  String streakUnit(Habit h) => switch (h.repeat) {
+    HabitRepeat.perWeek => 'week',
+    HabitRepeat.perMonth => 'month',
+    _ => 'day',
+  };
+
+  /// "12 days", "3 weeks"…
+  String streakLabel(Habit h, int n) {
+    final unit = switch (h.repeat) {
+      HabitRepeat.perWeek => 'week',
+      HabitRepeat.perMonth => 'month',
+      _ => 'day',
+    };
+    return '$n $unit${n == 1 ? '' : 's'}';
+  }
+}

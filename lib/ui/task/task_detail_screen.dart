@@ -11,6 +11,7 @@ import '../widgets/check_circle.dart';
 import '../widgets/pickers.dart';
 import '../widgets/reminder_permission.dart';
 import '../widgets/task_tile.dart';
+import 'task_fields_card.dart';
 
 /// One task: title, when / list / priority, subtasks (each opens its own
 /// page, to any depth) and a note. Edits save as you type.
@@ -407,6 +408,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 14),
+          TaskFieldsCard(taskId: task.id),
           const SizedBox(height: 14),
           Card(
             child: Padding(

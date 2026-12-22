@@ -1,14 +1,16 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../core/habits.dart';
 import '../core/models.dart';
+import '../core/task_fields.dart';
 import 'task_repository.dart';
 
 /// The database file. The Android widget opens the same file
 /// (WidgetDb.kt): keep the name and the columns in step.
 const databaseName = 'calm_tasks.db';
 
-const _schemaVersion = 2;
+const _schemaVersion = 3;
 
 class SqliteTaskRepository implements TaskRepository {
   SqliteTaskRepository._(this._db, {required this.isNew});
@@ -65,30 +67,70 @@ CREATE TABLE tasks(
 
   /// Schema changes after version 1. Never drops user data.
   static Future<void> _upgrade(Database db, int from) async {
-    if (from < 2) {
-      await db.execute(
-        'ALTER TABLE lists ADD COLUMN kind INTEGER NOT NULL DEFAULT 0',
-      );
-      await db.execute('ALTER TABLE tasks ADD COLUMN reminder INTEGER');
-      await db.execute('''
-CREATE TABLE notes(
+    if (from < 3) await _upgradeTo3(db, from);
+  }
+
+  static Future<void> _upgradeTo3(Database db, int from) async {
+    if (from < 2) await _upgradeTo2(db);
+    await db.execute('''
+CREATE TABLE task_fields(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  list_id INTEGER NOT NULL,
-  title TEXT NOT NULL DEFAULT '',
-  body TEXT NOT NULL DEFAULT '',
-  pinned INTEGER NOT NULL DEFAULT 0,
-  updated_at INTEGER NOT NULL
+  task_id INTEGER NOT NULL,
+  kind INTEGER NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  value TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0
 )''');
-      await db.execute('''
-CREATE TABLE attachments(
+    await db.execute('CREATE INDEX task_fields_task ON task_fields(task_id)');
+    await db.execute('''
+CREATE TABLE habits(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  list_id INTEGER NOT NULL,
   name TEXT NOT NULL,
-  path TEXT NOT NULL,
-  size INTEGER NOT NULL DEFAULT 0,
-  added_at INTEGER NOT NULL
+  color INTEGER NOT NULL,
+  icon INTEGER NOT NULL DEFAULT 0,
+  kind INTEGER NOT NULL DEFAULT 0,
+  target REAL NOT NULL DEFAULT 1,
+  unit TEXT NOT NULL DEFAULT '',
+  repeat INTEGER NOT NULL DEFAULT 0,
+  weekdays INTEGER NOT NULL DEFAULT 127,
+  times INTEGER NOT NULL DEFAULT 3,
+  reminder_minutes INTEGER,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  archived INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
 )''');
-    }
+    await db.execute('''
+CREATE TABLE habit_logs(
+  habit_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  value REAL NOT NULL,
+  PRIMARY KEY(habit_id, day)
+)''');
+  }
+
+  static Future<void> _upgradeTo2(Database db) async {
+    await db.execute(
+      'ALTER TABLE lists ADD COLUMN kind INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute('ALTER TABLE tasks ADD COLUMN reminder INTEGER');
+    await db.execute('''
+CREATE TABLE notes(
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+list_id INTEGER NOT NULL,
+title TEXT NOT NULL DEFAULT '',
+body TEXT NOT NULL DEFAULT '',
+pinned INTEGER NOT NULL DEFAULT 0,
+updated_at INTEGER NOT NULL
+)''');
+    await db.execute('''
+CREATE TABLE attachments(
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+list_id INTEGER NOT NULL,
+name TEXT NOT NULL,
+path TEXT NOT NULL,
+size INTEGER NOT NULL DEFAULT 0,
+added_at INTEGER NOT NULL
+)''');
   }
 
   Future<void> close() => _db.close();
@@ -123,6 +165,65 @@ CREATE TABLE attachments(
   @override
   Future<void> deleteAttachments(Iterable<int> ids) =>
       _deleteIds('attachments', ids);
+
+  @override
+  Future<List<TaskField>> loadFields() async =>
+      (await _db.query('task_fields')).map(TaskField.fromRow).toList();
+
+  @override
+  Future<TaskField> insertField(TaskField f) async {
+    final id = await _db.insert('task_fields', f.toRow());
+    return f.copyWith(id: id);
+  }
+
+  @override
+  Future<void> updateField(TaskField f) =>
+      _db.update('task_fields', f.toRow(), where: 'id = ?', whereArgs: [f.id]);
+
+  @override
+  Future<void> deleteFields(Iterable<int> ids) =>
+      _deleteIds('task_fields', ids);
+
+  @override
+  Future<List<Habit>> loadHabits() async =>
+      (await _db.query('habits')).map(Habit.fromRow).toList();
+
+  @override
+  Future<List<HabitLog>> loadHabitLogs() async =>
+      (await _db.query('habit_logs')).map(HabitLog.fromRow).toList();
+
+  @override
+  Future<Habit> insertHabit(Habit h) async {
+    final id = await _db.insert('habits', h.toRow());
+    return h.copyWith(id: id);
+  }
+
+  @override
+  Future<void> updateHabit(Habit h) =>
+      _db.update('habits', h.toRow(), where: 'id = ?', whereArgs: [h.id]);
+
+  @override
+  Future<void> deleteHabit(int id) async {
+    await _db.delete('habit_logs', where: 'habit_id = ?', whereArgs: [id]);
+    await _db.delete('habits', where: 'id = ?', whereArgs: [id]);
+  }
+
+  @override
+  Future<void> setHabitLog(HabitLog log) async {
+    if (log.value <= 0) {
+      await _db.delete(
+        'habit_logs',
+        where: 'habit_id = ? AND day = ?',
+        whereArgs: [log.habitId, log.toRow()['day']],
+      );
+    } else {
+      await _db.insert(
+        'habit_logs',
+        log.toRow(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+  }
 
   Future<void> _deleteIds(String table, Iterable<int> ids) async {
     final batch = _db.batch();

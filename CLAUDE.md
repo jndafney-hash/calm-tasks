@@ -22,21 +22,26 @@ Flutter version split it out of the SDK).
 ```
 lib/
   core/        pure Dart, unit-tested: models, dates, task_logic (buckets,
-               ordering, list/subtask trees, search), palette
+               ordering, list/subtask trees, search), palette,
+               habits.dart (Habit, HabitLog, HabitIndex: dueOn, streaks),
+               task_fields.dart (phone/email/website/address/custom)
   data/        TaskRepository (+ MemoryTaskRepository for tests),
                SqliteTaskRepository, TaskStore (ChangeNotifier, all data
                in memory, writes through)
   platform/    home_widget_bridge.dart (channel `calm_tasks/widget`),
                app_updater.dart (channel `calm_tasks/update`),
                file_vault.dart (`calm_tasks/files`: copy in, open, delete),
-               notifications.dart (`calm_tasks/notifications`: permission)
+               notifications.dart (`calm_tasks/notifications`: permission),
+               links.dart (`calm_tasks/links`: dial, text, mail, web, map)
   ui/          theme.dart (Calm colours), screens, widgets/;
                calendar/ (Day / Week / Month, maths in core/calendar.dart;
                shows every dated task, subtasks too; week starts per locale);
-               projects/ (Tasks in sections / Notes / Files tabs)
+               projects/ (Tasks in sections / Notes / Files tabs);
+               habits/ (list, editor, detail, HabitStrip + ProgressRing);
+               calendar/week_grid.dart (time grid + habit dots)
 android/app/src/main/kotlin/.../
   MainActivity.kt          channels; launch actions quick_add[:day],
-                           open_task:<id>, calendar:<day>
+                           open_task:<id>, calendar:<day>, habits
   Widgets.kt               refreshAll = both widgets + reminders + midnight
   TodayWidgetProvider.kt   widget: header, + button, list, tap = toggle
   TodayWidgetService.kt    list rows
@@ -45,7 +50,9 @@ android/app/src/main/kotlin/.../
                            ids generated with widget_calendar.xml
                            (CalendarIds.kt: regenerate both together)
   CalendarWidgetService.kt day/week list rows
-  Reminders.kt / ReminderReceiver.kt  alarms + notification (Done, Snooze)
+  Reminders.kt / ReminderReceiver.kt  alarms + notification (Done, Snooze);
+                           habit reminders too (Done, +1 for amounts)
+  Habits.kt                HabitDb + HabitRow.dueOn (mirrors Dart dueOn)
   SystemReceiver.kt        boot / update / clock change / midnight
   WidgetDb.kt              reads/ticks tasks straight from calm_tasks.db
   Dates.kt                 day maths on java.util.Calendar (no java.time)
@@ -71,6 +78,17 @@ android/app/src/main/kotlin/.../
   database is the truth: every change calls `Widgets.refreshAll`, which
   cancels and re-sets the next 60 alarms. A new due time gets an on-time
   reminder; clearing the date clears it.
+- **Habits** (tables `habits`, `habit_logs(habit_id, day, value)`, schema
+  v3). Kind (yes/no, amount) and repeat (daily, weekdays bitmask bit0 = Mon,
+  N per week, N per month) are stored as indexes: only append. A day is
+  done when value ≥ goal. `dueOn` decides what Today / calendar show (a
+  Monday-only habit isn't on Tuesday; N-per-week ones drop off once met)
+  and is repeated in `Habits.kt` for reminders: change both. A habit
+  reminder fires on the next due, not-done day (≤ 7 days ahead), id
+  900 000 000 + habit id.
+- **Task details** (`task_fields`, schema v3): several per task, optional
+  label. Tap opens via `Links` (phone opens the dialer, never calls);
+  search matches them. Deleted with the task, back with Undo.
 - The app reloads from the database on resume (the widget may have ticked
   tasks off). After every saved change `TaskStore` calls `onChanged`, which
   refreshes the widget.
@@ -95,8 +113,21 @@ android/app/src/main/kotlin/.../
 
 ## Roadmap
 
-Bottom bar: Today, Calendar, (+), Lists, Search (Search pushes a page).
-The + adds on the calendar's chosen day while Calendar is open.
+Bottom bar: Today, Calendar, (+), Habits, Lists. Search is a magnifier
+button on every main screen. The + adds on the calendar's chosen day while
+Calendar is open, a habit on Habits. Agreed plan:
+
+- Update 1 ✅: Today (habits due today as round buttons, progress ring,
+  tasks), habits, calendar shows tasks + habits, task details.
+- Update 2: habit stats page (streaks, strength, year heatmap, weekly /
+  monthly bars, best weekdays), habits home screen widget, habit rings in
+  the calendar widget.
+- Update 3: Notes (Samsung Notes-like): coloured folders + subfolders,
+  pinned, grid/list, rich text (flutter_quill), checklists, photos, search.
+  Bar becomes Today, Calendar, (+), Notes, Habits; Lists move to a button
+  at the top of Today.
+- Update 4: handwriting/drawing (in-house), voice notes (record,
+  just_audio), locked notes (local_auth), PDFs (pdfrx). Packages approved.
 
 1. ✅ Projects (folders, sections, notes, files). ✅ Reminders.
    ✅ Calendar widget.

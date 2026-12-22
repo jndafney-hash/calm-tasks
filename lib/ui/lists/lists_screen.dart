@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models.dart';
 import '../projects/project_screen.dart';
 import '../store_scope.dart';
+import '../widgets/search_button.dart';
 import 'edit_list_sheet.dart';
 import 'list_detail_screen.dart';
 
@@ -34,6 +35,8 @@ class ListsScreen extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(child: Text('Lists', style: text.displaySmall)),
+                  const SearchButton(),
+                  const SizedBox(width: 8),
                   IconButton.filledTonal(
                     tooltip: 'New list',
                     style: IconButton.styleFrom(

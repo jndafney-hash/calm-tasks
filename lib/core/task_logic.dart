@@ -248,7 +248,8 @@ class TaskIndex {
   }
 
   /// Case-insensitive search over titles and notes, subtasks included.
-  List<TaskItem> search(String query) {
+  /// [extra] adds tasks matched elsewhere (e.g. by their details).
+  List<TaskItem> search(String query, {Set<int> extra = const {}}) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return const [];
     final out =
@@ -256,7 +257,8 @@ class TaskIndex {
             .where(
               (t) =>
                   t.title.toLowerCase().contains(q) ||
-                  t.note.toLowerCase().contains(q),
+                  t.note.toLowerCase().contains(q) ||
+                  extra.contains(t.id),
             )
             .toList()
           ..sort(compareTasks);

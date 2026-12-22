@@ -10,7 +10,8 @@ import 'platform/home_widget_bridge.dart';
 import 'ui/calendar/calendar_screen.dart';
 import 'ui/home/home_screen.dart';
 import 'ui/lists/lists_screen.dart';
-import 'ui/search/search_screen.dart';
+import 'ui/habits/edit_habit_screen.dart';
+import 'ui/habits/habits_screen.dart';
 import 'ui/store_scope.dart';
 import 'ui/task/task_detail_screen.dart';
 import 'ui/theme.dart';
@@ -47,7 +48,8 @@ class CalmTasksApp extends StatelessWidget {
   }
 }
 
-/// Bottom bar (Today, Calendar, + , Lists, Search).
+/// Bottom bar (Today, Calendar, +, Habits, Lists). Search is a magnifier
+/// at the top of each screen.
 class RootShell extends StatefulWidget {
   const RootShell({super.key, required this.widgets, required this.updater});
 
@@ -116,6 +118,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       final day = parseDateKey(arg);
       if (day != null) _calendarDay.value = day;
       setState(() => _tab = 1);
+    } else if (action == 'habits') {
+      nav.popUntil((r) => r.isFirst);
+      setState(() => _tab = 2);
     }
   }
 
@@ -135,8 +140,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
             : IndexedStack(
                 index: _tab,
                 children: [
-                  const HomeScreen(),
+                  HomeScreen(onHabits: () => setState(() => _tab = 2)),
                   CalendarScreen(selected: _calendarDay),
+                  const HabitsScreen(),
                   const ListsScreen(),
                 ],
               ),
@@ -145,12 +151,14 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           width: 64,
           height: 64,
           child: FloatingActionButton(
-            tooltip: 'Add task',
+            tooltip: _tab == 2 ? 'New habit' : 'Add task',
             elevation: 6,
-            onPressed: () => showQuickAdd(
-              context,
-              day: _tab == 1 ? _calendarDay.value : null,
-            ),
+            onPressed: () => _tab == 2
+                ? Navigator.of(context).push(EditHabitScreen.route())
+                : showQuickAdd(
+                    context,
+                    day: _tab == 1 ? _calendarDay.value : null,
+                  ),
             child: const Icon(Icons.add_rounded, size: 30),
           ),
         ),
@@ -181,18 +189,18 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
               ),
               const SizedBox(width: 80),
               _Tab(
-                icon: Icons.format_list_bulleted_rounded,
-                activeIcon: Icons.format_list_bulleted_rounded,
-                label: 'Lists',
+                icon: Icons.eco_outlined,
+                activeIcon: Icons.eco_rounded,
+                label: 'Habits',
                 selected: _tab == 2,
                 onTap: () => setState(() => _tab = 2),
               ),
               _Tab(
-                icon: Icons.search_rounded,
-                activeIcon: Icons.search_rounded,
-                label: 'Search',
-                selected: false,
-                onTap: () => Navigator.of(context).push(SearchScreen.route()),
+                icon: Icons.format_list_bulleted_rounded,
+                activeIcon: Icons.format_list_bulleted_rounded,
+                label: 'Lists',
+                selected: _tab == 3,
+                onTap: () => setState(() => _tab = 3),
               ),
             ],
           ),

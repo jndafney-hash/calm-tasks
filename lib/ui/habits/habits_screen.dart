@@ -1,0 +1,343 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/dates.dart';
+import '../../core/habits.dart';
+import '../store_scope.dart';
+import '../widgets/search_button.dart';
+import 'amount_dialog.dart';
+import 'edit_habit_screen.dart';
+import 'habit_detail_screen.dart';
+import 'habit_style.dart';
+import 'habit_widgets.dart';
+
+/// The Habits tab: today's progress, then a card per habit with its last
+/// seven days. Tap a day to tick it; tap the card for its page.
+class HabitsScreen extends StatelessWidget {
+  const HabitsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final today = dayOf(store.now);
+    final fw = firstWeekdayOf(context);
+    final habits = store.habits.active;
+    final (done, due) = store.habits.dayProgress(today, firstWeekday: fw);
+    final days = [
+      for (var i = 6; i >= 0; i--)
+        DateTime(today.year, today.month, today.day - i),
+    ];
+
+    return CustomScrollView(
+      slivers: [
+        SliverSafeArea(
+          bottom: false,
+          sliver: SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 16, 8),
+            sliver: SliverToBoxAdapter(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Habits', style: text.displaySmall),
+                        if (due > 0) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            done == due
+                                ? 'All $due done today · lovely'
+                                : '$done of $due done today',
+                            style: text.bodyLarge?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (due > 0)
+                    ProgressRing(
+                      value: done / due,
+                      color: scheme.secondary,
+                      size: 48,
+                      stroke: 5,
+                      child: Text(
+                        '${(done * 100 / due).round()}%',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(width: 8),
+                  const SearchButton(),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (habits.isEmpty)
+          const SliverFillRemaining(hasScrollBody: false, child: _Empty())
+        else ...[
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverList.separated(
+              itemCount: habits.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (_, i) =>
+                  _HabitCard(habit: habits[i], days: days, today: today),
+            ),
+          ),
+        ],
+        const SliverToBoxAdapter(child: SizedBox(height: 120)),
+      ],
+    );
+  }
+}
+
+class _HabitCard extends StatelessWidget {
+  const _HabitCard({
+    required this.habit,
+    required this.days,
+    required this.today,
+  });
+
+  final Habit habit;
+  final List<DateTime> days;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final color = Color(habit.color);
+    final fw = firstWeekdayOf(context);
+    final streak = store.habits.streak(habit, today, firstWeekday: fw);
+    final value = store.habits.valueOn(habit.id, today);
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () =>
+            Navigator.of(context).push(HabitDetailScreen.route(habit.id)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(habitIcon(habit), color: color, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          habit.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            if (habit.isAmount)
+                              '${formatAmount(value)}/${formatAmount(habit.goal)} ${habit.unit}'
+                                  .trim()
+                            else
+                              repeatLabel(habit),
+                            if (streak > 0)
+                              '$streak-${store.habits.streakUnit(habit)} streak',
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: streak > 0 ? color : scheme.onSurfaceVariant,
+                            fontWeight: streak > 0 ? FontWeight.w600 : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, size: 20),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (final d in days)
+                    Expanded(
+                      child: _DayDot(
+                        habit: habit,
+                        day: d,
+                        today: today,
+                        firstWeekday: fw,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One of the seven days on a card. Faint when the habit wasn't due.
+class _DayDot extends StatelessWidget {
+  const _DayDot({
+    required this.habit,
+    required this.day,
+    required this.today,
+    required this.firstWeekday,
+  });
+
+  final Habit habit;
+  final DateTime day;
+  final DateTime today;
+  final int firstWeekday;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final color = Color(habit.color);
+    final value = store.habits.valueOn(habit.id, day);
+    final done = value >= habit.goal;
+    final due = store.habits.dueOn(habit, day, firstWeekday: firstWeekday);
+    final partial = habit.isAmount && value > 0 && !done;
+    final before = daysBetween(habit.createdAt, day) < 0;
+
+    final isToday = daysBetween(day, today) == 0;
+    return Column(
+      children: [
+        Text(
+          isToday ? 'Today' : weekdayShort(day).substring(0, 2),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+            color: isToday ? scheme.primary : scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 36,
+          child: Center(
+            child: GestureDetector(
+              onTap: before ? null : () => store.tapHabit(habit, day),
+              onLongPress: before || !habit.isAmount
+                  ? null
+                  : () => showAmountDialog(context, habit, day),
+              child: Semantics(
+                button: true,
+                label:
+                    '${habit.name}, ${weekdayName(day)}, ${done ? 'done' : 'not done'}',
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: done
+                        ? color
+                        : partial
+                        ? color.withValues(alpha: 0.35)
+                        : Colors.transparent,
+                    border: done
+                        ? null
+                        : Border.all(
+                            width: 2,
+                            color: before
+                                ? Colors.transparent
+                                : due
+                                ? color.withValues(alpha: 0.55)
+                                : scheme.outlineVariant.withValues(alpha: 0.6),
+                          ),
+                  ),
+                  child: done
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 24, 32, 140),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.eco_outlined, size: 44, color: scheme.primary),
+          ),
+          const SizedBox(height: 20),
+          Text('Small things, every day', style: text.headlineSmall),
+          const SizedBox(height: 6),
+          Text(
+            'Start with one. Tap + or pick an idea.',
+            textAlign: TextAlign.center,
+            style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 20),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final idea in habitIdeas)
+                ActionChip(
+                  avatar: Icon(
+                    habitIcons[idea.icon],
+                    size: 18,
+                    color: Color(idea.color),
+                  ),
+                  label: Text(idea.name),
+                  onPressed: () =>
+                      Navigator.of(context)
+                          .push(EditHabitScreen.route(idea: idea)),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
