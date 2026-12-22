@@ -9,7 +9,11 @@ import 'focus_screen.dart';
 /// On Today: the focus timer while it runs (tap to open), else a small
 /// "Focus" button.
 class FocusBar extends StatelessWidget {
-  const FocusBar({super.key});
+  const FocusBar({super.key, this.chip = true});
+
+  /// Show the "Focus timer" chip when nothing runs (off in [ToolsBar],
+  /// which has its own pill).
+  final bool chip;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +29,7 @@ class FocusBar extends StatelessWidget {
           final text = Theme.of(context).textTheme;
           final store = StoreScope.of(context);
           void open() => Navigator.of(context).push(FocusScreen.route());
+          if (run == null && !chip) return const SizedBox.shrink();
           if (run == null) {
             final today = store.focusOnDay(store.now);
             return Padding(

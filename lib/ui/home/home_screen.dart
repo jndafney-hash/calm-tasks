@@ -16,7 +16,8 @@ import '../lists/list_detail_screen.dart';
 import '../lists/lists_screen.dart';
 import '../projects/project_screen.dart';
 import '../widgets/bouncy.dart';
-import '../focus/focus_bar.dart';
+import '../tools/tools_bar.dart';
+import '../../platform/parcel_tracker.dart';
 import '../../platform/weather_service.dart';
 import '../weather/weather_effects.dart';
 import '../weather/weather_widgets.dart';
@@ -46,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _weather?.removeListener(_weatherChanged);
       _weather = w..addListener(_weatherChanged);
       w.refresh();
+      ParcelTracker.of(StoreScope.read(context)).refresh();
     }
   }
 
@@ -238,7 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SliverToBoxAdapter(child: UpdateCard()),
-            const SliverToBoxAdapter(child: FocusBar()),
+            const SliverToBoxAdapter(child: ToolsBar()),
             SliverToBoxAdapter(
               child: HabitStrip(
                 day: today,

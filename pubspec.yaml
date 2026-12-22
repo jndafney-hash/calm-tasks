@@ -46,6 +46,9 @@ dependencies:
   just_audio: ^0.10.6
   local_auth: ^3.0.4
   pdfrx: ^3.8.1
+  # Barcode scanning (food labels, package labels). Camera only while
+  # the scan screen is open.
+  mobile_scanner: ^7.0.0
 
 dev_dependencies:
   flutter_test:
