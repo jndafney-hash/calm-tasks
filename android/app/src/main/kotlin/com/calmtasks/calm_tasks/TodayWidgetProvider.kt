@@ -91,13 +91,13 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 ),
             )
 
-            val open = Intent(context, MainActivity::class.java)
+            val open = LaunchKey.open(context)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             views.setOnClickPendingIntent(
                 R.id.widget_header,
                 PendingIntent.getActivity(context, 1, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
             )
-            val add = Intent(context, MainActivity::class.java)
+            val add = LaunchKey.open(context)
                 .setAction(MainActivity.ACTION_QUICK_ADD)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             views.setOnClickPendingIntent(

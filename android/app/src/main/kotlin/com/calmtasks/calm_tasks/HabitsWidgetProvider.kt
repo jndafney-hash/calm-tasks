@@ -87,7 +87,7 @@ class HabitsWidgetProvider : AppWidgetProvider() {
         }
 
         private fun openApp(context: Context, code: Int, action: String, habitId: Long? = null): PendingIntent {
-            val i = Intent(context, MainActivity::class.java)
+            val i = LaunchKey.open(context)
                 .setAction(action)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             if (habitId != null) {

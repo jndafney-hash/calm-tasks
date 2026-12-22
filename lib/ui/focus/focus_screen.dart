@@ -34,7 +34,16 @@ class _FocusScreenState extends State<FocusScreen>
     vsync: this,
     duration: const Duration(seconds: 4),
     animationBehavior: AnimationBehavior.preserve,
-  )..repeat(reverse: true);
+  );
+
+  /// Breathes only while the timer runs.
+  void _breathe(bool on) {
+    if (on && !_breath.isAnimating) {
+      _breath.repeat(reverse: true);
+    } else if (!on && _breath.isAnimating) {
+      _breath.stop();
+    }
+  }
 
   @override
   void initState() {
@@ -69,6 +78,7 @@ class _FocusScreenState extends State<FocusScreen>
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final run = c.run;
+    _breathe(run != null && !run.paused);
     final rest = run?.phase == FocusPhase.rest;
     final taskId = run?.taskId ?? c.nextTaskId;
     final task = taskId == null ? null : store.index.task(taskId);

@@ -160,7 +160,7 @@ class WaterWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.water_goal, style.subtle)
             views.setTextColor(R.id.water_add_label, style.onAccent)
 
-            val open = Intent(context, MainActivity::class.java)
+            val open = LaunchKey.open(context)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val openPi = PendingIntent.getActivity(
                 context, 30, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

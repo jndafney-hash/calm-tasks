@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../core/update_info.dart';
 
+import 'package:crypto/crypto.dart';
+
 enum UpdateStatus {
   idle,
   checking,
@@ -122,6 +124,11 @@ class AppUpdater extends ChangeNotifier {
         await sink.close();
       }
       if (total > 0 && got != total) throw StateError('download incomplete');
+      // Exactly the file CI built, or nothing.
+      final digest = await sha256.bind(part.openRead()).first;
+      if (digest.toString() != info.sha256) {
+        throw StateError('checksum mismatch');
+      }
       if (await apk.exists()) await apk.delete();
       await part.rename(apk.path);
       progress = 1;

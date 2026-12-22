@@ -479,7 +479,8 @@ class _WaterGlassState extends State<WaterGlass> with TickerProviderStateMixin {
     animationBehavior: AnimationBehavior.preserve,
   );
 
-  // The slow sway, forever (not under tests: pumpAndSettle would wait).
+  // A slow sway when the glass appears or changes, then it rests (a
+  // forever-running animation would keep the screen redrawing).
   late final _sway = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 4),
@@ -493,9 +494,13 @@ class _WaterGlassState extends State<WaterGlass> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = _testing;
-    if (still && _sway.isAnimating) _sway.stop();
-    if (!still && !_sway.isAnimating) _sway.repeat();
+    _swayAgain();
+  }
+
+  void _swayAgain() {
+    if (_testing || _sway.isAnimating) return;
+    // Whole cycles, so it ends where it began.
+    _sway.repeat(count: 3);
   }
 
   @override
@@ -505,6 +510,7 @@ class _WaterGlassState extends State<WaterGlass> with TickerProviderStateMixin {
       _from = _level(old.fraction);
       _rising = widget.fraction > old.fraction;
       _splash.forward(from: 0);
+      _swayAgain();
     }
   }
 

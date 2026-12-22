@@ -132,6 +132,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       StoreScope.read(context).load().then((_) => focusTimer?.catchUp());
       widget.updater.check();
+    } else if (state == AppLifecycleState.hidden) {
+      // Leaving: draw the widgets now, not after the app is asleep.
+      widget.widgets.flush();
     }
   }
 
@@ -195,10 +198,14 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
             : IndexedStack(
                 index: _tab,
                 children: [
-                  HomeScreen(onHabits: () => setState(() => _tab = 3)),
-                  CalendarScreen(selected: _calendarDay),
-                  const NotesScreen(),
-                  const HabitsScreen(),
+                  for (final (i, tab) in [
+                    HomeScreen(onHabits: () => setState(() => _tab = 3)),
+                    CalendarScreen(selected: _calendarDay),
+                    const NotesScreen(),
+                    const HabitsScreen(),
+                  ].indexed)
+                    // Hidden tabs stay built but stop animating.
+                    TickerMode(enabled: i == _tab, child: tab),
                 ],
               ),
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,

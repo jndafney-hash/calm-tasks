@@ -47,7 +47,7 @@ object Focus {
         PackageManager.PERMISSION_GRANTED
 
     private fun openApp(context: Context): PendingIntent {
-        val i = Intent(context, MainActivity::class.java)
+        val i = LaunchKey.open(context)
             .setAction(ACTION_OPEN_FOCUS)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return PendingIntent.getActivity(

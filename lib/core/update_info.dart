@@ -12,10 +12,18 @@ const releaseBase =
     'https://github.com/jndafney-hash/calm-tasks/releases/download/latest';
 
 class UpdateInfo {
-  const UpdateInfo({required this.build, required this.apkUrl, this.commit});
+  const UpdateInfo({
+    required this.build,
+    required this.apkUrl,
+    required this.sha256,
+    this.commit,
+  });
 
   final int build;
   final String apkUrl;
+
+  /// The APK's SHA-256 (hex): the download must match it exactly.
+  final String sha256;
   final String? commit;
 
   /// Null if the JSON isn't what CI writes.
@@ -25,13 +33,21 @@ class UpdateInfo {
       if (j is! Map) return null;
       final build = j['build'];
       final apk = j['apk'];
-      if (build is! int || apk is! String || !apk.startsWith('https://')) {
+      final sha = j['sha256'];
+      // Only APKs from this app's own releases, with a checksum.
+      if (build is! int ||
+          apk is! String ||
+          !apk.startsWith('$releaseBase/') ||
+          apk.contains('..') ||
+          sha is! String ||
+          !RegExp(r'^[0-9a-f]{64}$').hasMatch(sha)) {
         return null;
       }
       final commit = j['commit'];
       return UpdateInfo(
         build: build,
         apkUrl: apk,
+        sha256: sha,
         commit: commit is String ? commit : null,
       );
     } on FormatException {

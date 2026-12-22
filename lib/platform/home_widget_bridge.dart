@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'dart:io';
+
 /// Talks to the native home screen widget (Android: TodayWidgetProvider).
 /// On platforms without a widget every call quietly does nothing.
 class HomeWidgetBridge {
@@ -21,8 +23,26 @@ class HomeWidgetBridge {
   /// (e.g. `quick_add`).
   Stream<String> get actions => _actions.stream;
 
-  /// Redraws the widget from the database.
+  Timer? _pending;
+  static final _testing = Platform.environment.containsKey('FLUTTER_TEST');
+
+  /// Redraws the widgets (and resets reminders) from the database. Changes
+  /// in quick succession (typing, several ticks) share one redraw, a
+  /// moment later: each redraw reads the database and wakes the launcher.
   Future<void> refresh() async {
+    if (_testing) return refreshNow();
+    _pending?.cancel();
+    _pending = Timer(const Duration(milliseconds: 1200), refreshNow);
+  }
+
+  /// Runs a waiting redraw now (the app is going to the background).
+  Future<void> flush() async {
+    if (_pending?.isActive ?? false) await refreshNow();
+  }
+
+  Future<void> refreshNow() async {
+    _pending?.cancel();
+    _pending = null;
     try {
       await _channel.invokeMethod<void>('refresh');
     } on MissingPluginException {

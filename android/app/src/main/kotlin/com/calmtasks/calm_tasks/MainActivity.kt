@@ -61,6 +61,12 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(messenger, FILES_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "filesDir" -> result.success(filesDir.path)
+                "secure" -> {
+                    // Locked notes: no screenshots, blank in Recents.
+                    val flag = android.view.WindowManager.LayoutParams.FLAG_SECURE
+                    if (call.argument<Boolean>("on") == true) window.addFlags(flag) else window.clearFlags(flag)
+                    result.success(null)
+                }
                 "open" -> {
                     val path = call.argument<String>("path")
                     result.success(path != null && openFile(File(path)))
@@ -211,8 +217,21 @@ class MainActivity : FlutterFragmentActivity() {
 
     /** Opens a stored attachment in whatever app handles its type. */
     private fun openFile(file: File): Boolean {
-        if (!file.exists()) return false
-        val uri = FileProvider.getUriForFile(this, "$packageName.updates", file)
+        // Only the app's own attachments and note PDFs are ever shared.
+        val inside = try {
+            val path = file.canonicalPath
+            listOf("attachments", "note_pdfs").any {
+                path.startsWith(File(filesDir, it).canonicalPath + File.separator)
+            }
+        } catch (_: java.io.IOException) {
+            false
+        }
+        if (!inside || !file.exists()) return false
+        val uri = try {
+            FileProvider.getUriForFile(this, "$packageName.updates", file)
+        } catch (_: IllegalArgumentException) {
+            return false
+        }
         val ext = file.extension.lowercase()
         val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: when (ext) {
             "log", "md", "txt" -> "text/plain"
@@ -231,6 +250,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     /** Hands a downloaded APK to Android's package installer. */
     private fun installApk(apk: File) {
+        val dir = File(cacheDir, "updates").canonicalPath + File.separator
+        require(apk.canonicalPath.startsWith(dir) && apk.name.endsWith(".apk")) { "not an update" }
         val uri = FileProvider.getUriForFile(this, "$packageName.updates", apk)
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, "application/vnd.android.package-archive")
@@ -238,7 +259,13 @@ class MainActivity : FlutterFragmentActivity() {
         startActivity(intent)
     }
 
-    private fun actionOf(intent: Intent?): String? {
+    private fun actionOf(intent: Intent?): String? = try {
+        if (LaunchKey.trusted(this, intent)) readAction(intent) else null
+    } catch (_: RuntimeException) {
+        null
+    }
+
+    private fun readAction(intent: Intent?): String? {
         val day = intent?.getStringExtra(CalendarWidgetProvider.EXTRA_DAY)
         return when (intent?.action) {
             ACTION_QUICK_ADD -> if (day != null) "quick_add:$day" else "quick_add"

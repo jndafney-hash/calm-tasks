@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Files the app hands to other apps: downloaded updates (installer) and
-     project attachments (viewers). -->
+     project attachments and note PDFs (viewers). -->
 <paths>
     <cache-path name="updates" path="updates/" />
     <files-path name="attachments" path="attachments/" />
+    <files-path name="note_pdfs" path="note_pdfs/" />
 </paths>

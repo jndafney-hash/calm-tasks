@@ -60,6 +60,32 @@ android/app/src/main/kotlin/.../
 
 ## Rules
 
+### Security and battery (user's request: "no hackers", battery considerate)
+
+- Everything stays on the phone; the only network call is the update
+  check. Updates: `version.json` must point into this repo's release
+  (`releaseBase`) and carry `sha256` (CI writes it); the download must
+  match it before the installer opens. Android also refuses an APK
+  signed with another key.
+- Intents that open the app with an action (widgets, notifications) are
+  made with `LaunchKey.open(context)`: a random per-install key; actions
+  without it are ignored (MainActivity is exported for the launcher).
+  Never add an exported component without a reason; `SystemReceiver`
+  only accepts system broadcasts, midnight uses `MidnightReceiver`.
+- Paths from the database are untrusted (restored backups): delete only
+  inside the files folder (`FileVault.isInside`); share only
+  `attachments/` and `note_pdfs/` through the FileProvider.
+- Restores: path checks, size limits, one `db`, and
+  `SqliteTaskRepository.looksValid` before staging.
+- Locked notes hold `SecureWindow` (FLAG_SECURE: no screenshots, blank in
+  Recents). Release builds drop `debugPrint`.
+- Battery: widget redraws are coalesced (`HomeWidgetBridge.refresh`,
+  1.2 s, flushed when the app hides); widgets' own wakeups every 6 h
+  only (midnight alarm + changes do the rest); hidden tabs get
+  `TickerMode(false)`; no endless animations (water sways 3 times after
+  a change; focus ring breathes only while running); timers tick only
+  while a screen shows them.
+
 - `core/` has no Flutter imports. Logic goes there, with tests.
 - **The widget reads the app's SQLite file directly** (`WidgetDb.kt`). Any
   change to the `tasks` / `lists` columns, the date format (`yyyy-MM-dd`

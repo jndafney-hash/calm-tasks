@@ -70,7 +70,7 @@ class ReminderReceiver : BroadcastReceiver() {
         }
         val text = listOfNotNull(whenText, task.listName).joinToString("  ·  ")
 
-        val open = Intent(context, MainActivity::class.java)
+        val open = LaunchKey.open(context)
             .setAction(MainActivity.ACTION_OPEN_TASK)
             .setData(Uri.parse("calmtasks://task/$taskId"))
             .putExtra(EXTRA_TASK_ID, taskId)
@@ -151,7 +151,7 @@ class ReminderReceiver : BroadcastReceiver() {
         } else {
             context.getString(R.string.habit_reminder_text)
         }
-        val open = Intent(context, MainActivity::class.java)
+        val open = LaunchKey.open(context)
             .setAction(MainActivity.ACTION_OPEN_HABITS)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val b = NotificationCompat.Builder(context, Reminders.CHANNEL_ID)

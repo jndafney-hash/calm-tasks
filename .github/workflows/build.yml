@@ -49,8 +49,9 @@ jobs:
       # The app reads this to offer in-app updates (repo must stay public).
       - name: version.json
         run: |
-          printf '{"build": %s, "commit": "%s", "apk": "https://github.com/%s/releases/download/latest/CalmTasks.apk"}\n' \
-            "${{ github.run_number }}" "$(git rev-parse --short HEAD)" "${{ github.repository }}" > version.json
+          printf '{"build": %s, "commit": "%s", "apk": "https://github.com/%s/releases/download/latest/CalmTasks.apk", "sha256": "%s"}\n' \
+            "${{ github.run_number }}" "$(git rev-parse --short HEAD)" "${{ github.repository }}" \
+            "$(sha256sum CalmTasks.apk | cut -d' ' -f1)" > version.json
           cat version.json
 
       - uses: actions/upload-artifact@v5

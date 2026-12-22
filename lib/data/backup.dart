@@ -220,6 +220,10 @@ Future<BackupManifest> readBackupManifest(File f) async {
 
 /// Unpacks [f]: the database to [dbOut], files under [filesOut] (by their
 /// path below the files folder). Nothing outside those is written.
+/// Limits for restoring (far above any real backup).
+const maxBackupEntries = 200000;
+const maxBackupBytes = 16 * 1024 * 1024 * 1024;
+
 Future<BackupManifest> unpackBackup(
   File f, {
   required File dbOut,
@@ -228,6 +232,20 @@ Future<BackupManifest> unpackBackup(
   final r = _Reader(_open(f));
   try {
     final m = await _head(r);
+    // A real backup has one database and sane sizes; anything else could
+    // be built to fill the phone.
+    var total = 0;
+    for (final e in m.entries) {
+      if (e.size < 0) {
+        throw const BackupException('The backup file is damaged.');
+      }
+      total += e.size;
+    }
+    if (m.entries.where((e) => e.path == 'db').length != 1 ||
+        m.entries.length > maxBackupEntries ||
+        total > maxBackupBytes) {
+      throw const BackupException('The backup file is damaged.');
+    }
     for (final e in m.entries) {
       final File target;
       if (e.path == 'db') {

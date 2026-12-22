@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -15,6 +16,8 @@ import 'ui/habits/habit_style.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Release builds keep nothing in the phone's shared log.
+  if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
   // PDFs in notes.
   unawaited(pdfrxFlutterInitialize());
   final widgets = HomeWidgetBridge();
@@ -31,7 +34,7 @@ Future<void> main() async {
   await repo.saveSettings({
     'habit_icon_codes': jsonEncode([for (final i in habitIcons) i.codePoint]),
   });
-  if (repo.isNew) await widgets.refresh();
+  if (repo.isNew) await widgets.refreshNow();
   final updater = AppUpdater();
   runApp(CalmTasksApp(store: store, widgets: widgets, updater: updater));
   updater.check();

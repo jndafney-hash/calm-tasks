@@ -97,6 +97,9 @@
             android:name=".FocusReceiver"
             android:exported="false" />
         <receiver
+            android:name=".MidnightReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".SystemReceiver"
             android:exported="true">
             <intent-filter>

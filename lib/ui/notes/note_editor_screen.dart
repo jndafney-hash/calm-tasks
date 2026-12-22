@@ -23,6 +23,7 @@ import 'folder_widgets.dart';
 import 'note_style.dart';
 import 'pdf_note.dart';
 import 'voice.dart';
+import '../../platform/secure_window.dart';
 
 /// A note, full screen: title, then rich text (headings, bold, colors,
 /// bullet / numbered lists, checklists, photos). Saves as you type. Pin,
@@ -63,6 +64,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// A locked note shows nothing until the phone's lock says yes.
   var _unlocked = false;
   var _asked = false;
+
+  /// Whether this screen holds [SecureWindow] (while the note is locked).
+  var _secure = false;
+
+  void _syncSecure(bool locked) {
+    if (locked == _secure) return;
+    _secure = locked;
+    locked ? SecureWindow.hold() : SecureWindow.release();
+  }
 
   Future<void> _unlock() async {
     final ok = await NoteLock.instance.unlock(
@@ -174,6 +184,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   void dispose() {
+    _syncSecure(false);
     if (!_deleted) {
       final n = _store.note(widget.noteId);
       if (n != null && widget.isNew && _isEmpty) {
@@ -493,6 +504,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     if (n == null) return Scaffold(appBar: AppBar());
+    _syncSecure(n.locked);
     if (n.locked && !_unlocked) return _lockedView(n);
     final project = n.inProject ? store.index.list(n.listId) : null;
     final path = store.folders.pathTo(n.folderId);

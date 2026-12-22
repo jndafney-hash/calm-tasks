@@ -178,6 +178,14 @@ class FileVault {
     return m != null && keep.contains(m.group(1));
   }
 
+  /// Whether [path] is inside folder [root] (no `..` tricks).
+  static bool isInside(String path, String root) {
+    final parts = path.split('/');
+    if (parts.contains('..') || parts.contains('.')) return false;
+    final r = root.endsWith('/') ? root : '$root/';
+    return path.startsWith(r) && path.length > r.length;
+  }
+
   /// Opens the file with whatever app the phone uses for it. False if none.
   Future<bool> open(String path) async {
     try {
@@ -191,8 +199,12 @@ class FileVault {
   }
 
   Future<void> deleteAll(List<String> paths) async {
+    final root = (await filesRoot()).absolute.path;
     for (final p in paths) {
       try {
+        // Paths come from the database (maybe a restored backup): only
+        // ever touch the app's own files.
+        if (!isInside(p, root)) continue;
         final f = File(p);
         if (await f.exists()) await f.delete();
       } catch (e) {

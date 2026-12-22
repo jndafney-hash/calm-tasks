@@ -192,7 +192,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
                 if (showsToday(mode, anchor)) {
                     PendingIntent.getActivity(
                         context, widgetId,
-                        Intent(context, MainActivity::class.java)
+                        LaunchKey.open(context)
                             .setAction(MainActivity.ACTION_OPEN_CALENDAR)
                             .setData(Uri.parse("calmtasks://calendar-open/$widgetId"))
                             .putExtra(EXTRA_DAY, Dates.key(today))
@@ -212,7 +212,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
                 R.id.cal_add,
                 PendingIntent.getActivity(
                     context, widgetId,
-                    Intent(context, MainActivity::class.java)
+                    LaunchKey.open(context)
                         .setAction(MainActivity.ACTION_QUICK_ADD)
                         .setData(Uri.parse("calmtasks://add/$addDay"))
                         .putExtra(EXTRA_DAY, addDay)

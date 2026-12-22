@@ -181,6 +181,9 @@ class Backups extends ChangeNotifier {
     final dbPart = File('${SqliteTaskRepository.stagedPath(_repo.path)}.part');
     try {
       final m = await unpackBackup(f, dbOut: dbPart, filesOut: staging);
+      if (!await SqliteTaskRepository.looksValid(dbPart.path)) {
+        throw const BackupException('The backup file is damaged.');
+      }
       // All unpacked: now swap the files.
       for (final name in FileVault.userFolders) {
         final live = Directory('${root.path}/$name');

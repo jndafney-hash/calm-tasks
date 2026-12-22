@@ -58,6 +58,36 @@ class SqliteTaskRepository implements TaskRepository {
     return old;
   }
 
+  /// Whether [file] is a sound Calm Tasks database this version can open
+  /// (checked before a restore is staged, so a bad file can't stop the
+  /// app from starting).
+  static Future<bool> looksValid(
+    String file, {
+    DatabaseFactory? factory,
+  }) async {
+    Database? db;
+    try {
+      db = await (factory ?? databaseFactory).openDatabase(
+        file,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      final ok = await db.rawQuery('PRAGMA quick_check');
+      if (ok.isEmpty || ok.first.values.first != 'ok') return false;
+      final v = await db.rawQuery('PRAGMA user_version');
+      final version = v.first.values.first as int? ?? 0;
+      if (version < 1 || version > _schemaVersion) return false;
+      final t = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' "
+        "AND name IN ('lists', 'tasks', 'settings')",
+      );
+      return t.length == 3;
+    } catch (_) {
+      return false;
+    } finally {
+      await db?.close();
+    }
+  }
+
   /// A consistent copy of the database at [out] (for backups).
   Future<void> snapshot(String out) async {
     final f = File(out);
