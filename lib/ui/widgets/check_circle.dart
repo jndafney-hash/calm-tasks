@@ -26,7 +26,7 @@ class CheckCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fill = color ?? Calm.lagoon;
+    final fill = color ?? doneColor(context);
     final radius = square ? size * 0.3 : size / 2;
     return Semantics(
       checked: done,

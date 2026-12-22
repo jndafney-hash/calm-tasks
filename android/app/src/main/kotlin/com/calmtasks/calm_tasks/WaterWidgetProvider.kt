@@ -16,8 +16,10 @@ import android.graphics.Shader
 import android.widget.RemoteViews
 
 /**
- * Water widget: the first "glass" habit as a glass that fills up, with
- * + (one step, logged like the app's + Glass) and undo. Tapping the glass
+ * Water widget: the first "glass" habit as a big glass that fills up, with
+ * + (one step, logged like the app's + Glass) and undo. On + or undo the
+ * water rises or falls with a wave and bubbles for about a second (Android
+ * lets widgets move only as a short burst of frames). Tapping the glass
  * opens the app on Today.
  */
 class WaterWidgetProvider : AppWidgetProvider() {
@@ -35,13 +37,19 @@ class WaterWidgetProvider : AppWidgetProvider() {
                     val h = HabitDb.glassHabit(context)
                     if (h != null) {
                         val day = WidgetDb.todayKey()
-                        if (intent.action == ACTION_ADD) {
+                        val before = h.valueOn(day)
+                        val adding = intent.action == ACTION_ADD
+                        if (adding) {
                             HabitDb.addAmount(context, h, day, h.step)
                         } else {
                             HabitDb.undoAmount(context, h, day)
                         }
+                        val after = HabitDb.glassHabit(context)?.valueOn(day) ?: before
+                        animate(context, h, before, after)
                     }
                     Widgets.refreshAll(context)
+                } catch (_: Exception) {
+                    // The next redraw shows the real state.
                 } finally {
                     pending.finish()
                 }
@@ -55,42 +63,79 @@ class WaterWidgetProvider : AppWidgetProvider() {
         const val ACTION_ADD = "com.calmtasks.calm_tasks.WATER_ADD"
         const val ACTION_UNDO = "com.calmtasks.calm_tasks.WATER_UNDO"
 
+        private const val FRAMES = 14
+        private const val FRAME_MS = 55L
+
+        /** Glass picture size: tall, like the app's (74 x 104). */
+        private const val GLASS_W = 92f
+        private const val GLASS_H = 130f
+
+        private fun ids(context: Context): IntArray =
+            AppWidgetManager.getInstance(context)
+                .getAppWidgetIds(ComponentName(context, WaterWidgetProvider::class.java))
+
         fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, WaterWidgetProvider::class.java))
+            val ids = ids(context)
             if (ids.isEmpty()) return
             val views = build(context)
             for (id in ids) manager.updateAppWidget(id, views)
         }
 
-        private fun build(context: Context): RemoteViews {
-            val views = RemoteViews(context.packageName, R.layout.widget_water)
-            val h = HabitDb.glassHabit(context)
-            val density = context.resources.displayMetrics.density
+        /** Pixels per dp for the glass: capped so frames stay small. */
+        private fun scale(context: Context) =
+            minOf(context.resources.displayMetrics.density, 2.25f)
 
-            val open = Intent(context, MainActivity::class.java)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            val openPi = PendingIntent.getActivity(
-                context, 30, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-            views.setOnClickPendingIntent(R.id.water_open, openPi)
+        private fun marks(h: HabitRow): Int =
+            if (h.goal / h.step <= 12) Math.round(h.goal / h.step).toInt() else 0
 
-            if (h == null) {
-                views.setTextViewText(R.id.water_name, context.getString(R.string.water_title))
-                views.setTextViewText(R.id.water_count, "–")
-                views.setTextViewText(R.id.water_status, context.getString(R.string.water_setup))
-                views.setTextViewText(R.id.water_add, context.getString(R.string.water_setup_count))
-                views.setImageViewBitmap(R.id.water_glass, glass(0.0, 0, 0xFF5B8DB8.toInt(), density))
-                views.setOnClickPendingIntent(R.id.water_add, openPi)
-                return views
+        /** The water moving from [from] to [to], then settling. */
+        private fun animate(context: Context, h: HabitRow, from: Double, to: Double) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = ids(context)
+            if (ids.isEmpty() || h.goal <= 0) return
+            val s = scale(context)
+            val a = (from / h.goal).coerceIn(0.0, 1.0)
+            val b = (to / h.goal).coerceIn(0.0, 1.0)
+            val rising = to >= from
+            // Count first, so the number changes with the tap.
+            val head = RemoteViews(context.packageName, R.layout.widget_water)
+            fillText(context, head, h, to, WidgetStyle.load(context))
+            manager.partiallyUpdateAppWidget(ids, head)
+            for (f in 1..FRAMES) {
+                val t = f.toDouble() / FRAMES
+                // Ease out, with a small overshoot on the way up.
+                val e = 1 - Math.pow(1 - t, 3.0)
+                val over = if (rising) Math.sin(t * Math.PI) * 0.035 * (1 - t) else 0.0
+                val level = a + (b - a) * e + over
+                val views = RemoteViews(context.packageName, R.layout.widget_water)
+                views.setImageViewBitmap(
+                    R.id.water_glass,
+                    glass(
+                        level, marks(h), h.color, s,
+                        wave = (1 - t).toFloat() * 3.2f + 0.8f,
+                        phase = t.toFloat() * 2.4f,
+                        bubbles = if (rising) t.toFloat() else -1f,
+                    ),
+                )
+                manager.partiallyUpdateAppWidget(ids, views)
+                try {
+                    Thread.sleep(FRAME_MS)
+                } catch (_: InterruptedException) {
+                    return
+                }
             }
+        }
 
-            val day = WidgetDb.todayKey()
-            val value = h.valueOn(day)
+        private fun fillText(context: Context, views: RemoteViews, h: HabitRow, value: Double, style: WidgetStyle) {
             val goal = h.goal
             val unit = if (h.unit.isEmpty()) "glasses" else h.unit
             views.setTextViewText(R.id.water_name, h.name)
-            views.setTextViewText(R.id.water_count, "${formatAmount(value)} / ${formatAmount(goal)}")
+            views.setTextViewText(R.id.water_count, formatAmount(value))
+            views.setTextViewText(
+                R.id.water_goal,
+                context.getString(R.string.water_goal, "${formatAmount(goal)} $unit"),
+            )
             views.setTextViewText(
                 R.id.water_status,
                 if (value >= goal) {
@@ -99,16 +144,62 @@ class WaterWidgetProvider : AppWidgetProvider() {
                     context.getString(R.string.water_left, "${formatAmount(goal - value)} $unit")
                 },
             )
-            val stepLabel = if (h.unit.isEmpty() || h.unit.startsWith("glass")) {
-                "+ Glass"
-            } else {
-                "+ ${formatAmount(h.step)} ${h.unit}"
+            views.setTextColor(R.id.water_status, if (value >= goal) style.done else style.subtle)
+        }
+
+        private fun build(context: Context): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_water)
+            val style = WidgetStyle.load(context)
+            val h = HabitDb.glassHabit(context)
+            val s = scale(context)
+
+            style.background(views)
+            style.paint(views, R.id.water_undo_bg, style.row, style.rowAlpha)
+            views.setInt(R.id.water_undo_icon, "setColorFilter", style.subtle)
+            views.setTextColor(R.id.water_count, style.ink)
+            views.setTextColor(R.id.water_goal, style.subtle)
+            views.setTextColor(R.id.water_add_label, style.onAccent)
+
+            val open = Intent(context, MainActivity::class.java)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val openPi = PendingIntent.getActivity(
+                context, 30, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            views.setOnClickPendingIntent(R.id.water_glass, openPi)
+            views.setOnClickPendingIntent(R.id.water_text, openPi)
+
+            if (h == null) {
+                val blue = 0xFF5B8DB8.toInt()
+                views.setTextColor(R.id.water_name, style.accent)
+                views.setTextViewText(R.id.water_name, context.getString(R.string.water_title))
+                views.setTextViewText(R.id.water_count, "–")
+                views.setTextViewText(R.id.water_goal, "")
+                views.setTextViewText(R.id.water_status, context.getString(R.string.water_setup))
+                views.setTextColor(R.id.water_status, style.subtle)
+                views.setTextViewText(R.id.water_add_label, context.getString(R.string.water_setup_count))
+                style.paint(views, R.id.water_add_bg, style.accent, 255)
+                views.setImageViewBitmap(R.id.water_glass, glass(0.0, 0, blue, s))
+                views.setOnClickPendingIntent(R.id.water_add, openPi)
+                views.setOnClickPendingIntent(R.id.water_undo, openPi)
+                return views
             }
-            views.setTextViewText(R.id.water_add, stepLabel)
-            val marks = if (goal / h.step <= 12) Math.round(goal / h.step).toInt() else 0
+
+            val day = WidgetDb.todayKey()
+            val value = h.valueOn(day)
+            // The habit's own colour for its name and button, like the app.
+            views.setTextColor(R.id.water_name, h.color)
+            style.paint(views, R.id.water_add_bg, h.color, 255)
+            views.setTextColor(R.id.water_add_label, Color.WHITE)
+            fillText(context, views, h, value, style)
+            val stepLabel = if (h.unit.isEmpty() || h.unit.startsWith("glass")) {
+                "+  Glass"
+            } else {
+                "+  ${formatAmount(h.step)} ${h.unit}"
+            }
+            views.setTextViewText(R.id.water_add_label, stepLabel)
             views.setImageViewBitmap(
                 R.id.water_glass,
-                glass(if (goal > 0) value / goal else 0.0, marks, h.color, density),
+                glass(if (h.goal > 0) value / h.goal else 0.0, marks(h), h.color, s),
             )
             views.setOnClickPendingIntent(R.id.water_add, broadcast(context, ACTION_ADD, 31))
             views.setOnClickPendingIntent(R.id.water_undo, broadcast(context, ACTION_UNDO, 32))
@@ -122,18 +213,31 @@ class WaterWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 
-        /** The same glass the app draws (lib/ui/habits/water_card.dart). */
-        private fun glass(fraction: Double, marks: Int, color: Int, density: Float): Bitmap {
-            val w = 48f * density
-            val h = 68f * density
+        /**
+         * The same glass the app draws (lib/ui/habits/water_card.dart):
+         * tapered, level marks, a wave on top ([wave] dp high, moved by
+         * [phase]), rising [bubbles] (0–1 through the animation; < 0 none)
+         * and a highlight.
+         */
+        private fun glass(
+            fraction: Double,
+            marks: Int,
+            color: Int,
+            density: Float,
+            wave: Float = 1.2f,
+            phase: Float = 0f,
+            bubbles: Float = -1f,
+        ): Bitmap {
+            val w = GLASS_W * density
+            val h = GLASS_H * density
             val bmp = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
-            val inset = 2f * density
+            val inset = 3f * density
             val top = inset
             val bottom = h - inset
             val botL = w * 0.17f
             val botR = w * 0.83f
-            val r = 6f * density
+            val r = 10f * density
             val glass = Path().apply {
                 moveTo(inset, top)
                 lineTo(botL, bottom - r)
@@ -142,60 +246,87 @@ class WaterWidgetProvider : AppWidgetProvider() {
                 quadTo(botR - 1, bottom, botR, bottom - r)
                 lineTo(w - inset, top)
             }
-            val level = fraction.coerceIn(0.0, 1.0).toFloat()
-            val inner = top + 4f * density
+            val clip = Path(glass).apply { close() }
+
+            // A faint tint inside, so an empty glass still reads as a glass.
+            c.drawPath(clip, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = withAlpha(color, 22) })
+
+            val level = fraction.coerceIn(0.0, 1.08).toFloat()
+            val inner = top + 7f * density
             val surface = bottom - (bottom - inner) * level
             if (level > 0.001f) {
                 c.save()
-                c.clipPath(Path(glass).apply { close() })
-                val water = Path().apply {
+                c.clipPath(clip)
+                val amp = wave * density
+                fun waterPath(shift: Float, scale: Float) = Path().apply {
                     moveTo(0f, surface)
                     var x = 0f
                     while (x <= w) {
-                        lineTo(x, surface + Math.sin(x / w * Math.PI * 2).toFloat() * 1.4f * density)
+                        val y = surface + Math.sin((x / w * 2 + phase + shift) * Math.PI).toFloat() * amp * scale
+                        lineTo(x, y)
                         x += 2f
                     }
                     lineTo(w, h)
                     lineTo(0f, h)
                     close()
                 }
-                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    shader = LinearGradient(
-                        0f, surface, 0f, h,
-                        withAlpha(color, 140), withAlpha(color, 230), Shader.TileMode.CLAMP,
-                    )
+                // A paler back wave, then the water.
+                c.drawPath(waterPath(0.5f, 0.8f), Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = withAlpha(color, 70) })
+                c.drawPath(
+                    waterPath(0f, 1f),
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        shader = LinearGradient(
+                            0f, surface, 0f, h,
+                            withAlpha(color, 150), withAlpha(color, 235), Shader.TileMode.CLAMP,
+                        )
+                    },
+                )
+                if (bubbles >= 0f) {
+                    val bp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        this.color = Color.argb((170 * (1 - bubbles)).toInt().coerceIn(0, 255), 255, 255, 255)
+                        style = Paint.Style.STROKE
+                        strokeWidth = 1.3f * density
+                    }
+                    for (i in 0 until 6) {
+                        val x = w * (0.28f + 0.09f * i + if (i % 2 == 0) 0.02f else -0.03f)
+                        val start = bottom - 6 * density - i * 7 * density
+                        val rise = ((bubbles * 1.4f + i * 0.13f) % 1f) * (start - surface)
+                        val y = start - rise
+                        if (y > surface + 3 * density) {
+                            c.drawCircle(x, y, (1.6f + (i % 3)) * density, bp)
+                        }
+                    }
                 }
-                c.drawPath(water, p)
                 c.restore()
             }
             if (marks > 1) {
                 val mp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.color = withAlpha(color, 90)
-                    strokeWidth = 1.2f * density
+                    this.color = withAlpha(color, 100)
+                    strokeWidth = 1.6f * density
                     strokeCap = Paint.Cap.ROUND
                 }
                 for (i in 1 until marks) {
                     val y = bottom - (bottom - inner) * i / marks
                     val t = (y - top) / (bottom - top)
                     val left = inset + (botL - inset) * t
-                    c.drawLine(left + 3 * density, y, left + 8 * density, y, mp)
+                    c.drawLine(left + 4 * density, y, left + 11 * density, y, mp)
                 }
             }
             c.drawPath(
                 glass,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.color = withAlpha(color, 190)
+                    this.color = withAlpha(color, 200)
                     style = Paint.Style.STROKE
-                    strokeWidth = 2.5f * density
+                    strokeWidth = 3.2f * density
                     strokeJoin = Paint.Join.ROUND
                     strokeCap = Paint.Cap.ROUND
                 },
             )
             c.drawLine(
-                w * 0.74f, top + 8 * density, w * 0.69f, bottom - 14 * density,
+                w * 0.75f, top + 12 * density, w * 0.70f, bottom - 22 * density,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     this.color = Color.argb(150, 255, 255, 255)
-                    strokeWidth = 2.5f * density
+                    strokeWidth = 3.2f * density
                     strokeCap = Paint.Cap.ROUND
                 },
             )

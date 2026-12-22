@@ -141,7 +141,10 @@ Calendar is open, a habit on Habits. Agreed plan:
   by the Kotlin widgets), #hashtag tags everywhere (typed inline, become tags), habit
   stats page (year heatmap, strength, best weekdays), habits home screen
   widget, habit rings in the calendar widget.
-- Update 3: Notes (Samsung Notes-like): coloured folders + subfolders,
+- Update 3 (user's must-haves): subtasks fully editable like tasks (open
+  one: rename, notes, date/time, reminder, details, its own subtasks);
+  the Notes section must not take anything away from tasks (task notes,
+  meeting-style tasks with time + details stay). Then Notes (Samsung Notes-like): coloured folders + subfolders,
   pinned, grid/list, rich text (flutter_quill), checklists, photos, search.
   Bar becomes Today, Calendar, (+), Notes, Habits; Lists move to a button
   at the top of Today.

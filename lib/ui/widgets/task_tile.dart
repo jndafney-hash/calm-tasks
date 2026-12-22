@@ -97,7 +97,7 @@ class TaskTile extends StatelessWidget {
         Text(
           when,
           style: text.bodySmall?.copyWith(
-            color: overdue ? Calm.overdue : scheme.primary,
+            color: overdue ? overdueColor(context) : scheme.primary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -166,12 +166,12 @@ class TaskTile extends StatelessWidget {
     return Dismissible(
       key: ValueKey('task-${task.id}'),
       background: _SwipeBg(
-        color: Calm.lagoon,
+        color: doneColor(context),
         icon: task.isDone ? Icons.undo_rounded : Icons.check_rounded,
         alignment: Alignment.centerLeft,
       ),
-      secondaryBackground: const _SwipeBg(
-        color: Calm.overdue,
+      secondaryBackground: _SwipeBg(
+        color: overdueColor(context),
         icon: Icons.delete_outline_rounded,
         alignment: Alignment.centerRight,
       ),

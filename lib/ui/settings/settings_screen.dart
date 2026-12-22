@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/update_info.dart';
 import '../../platform/app_updater.dart';
 import '../../platform/notifications.dart';
+import '../store_scope.dart';
 import '../update_scope.dart';
+import 'appearance_screen.dart';
 
-/// Version and updates (more settings later).
+/// Version, updates, appearance, reminders.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -92,6 +94,20 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
               ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: Icon(Icons.palette_outlined, color: scheme.primary),
+              title: const Text('Appearance'),
+              subtitle: Text(
+                '${StoreScope.of(context).settings.preset.name} · '
+                'themes, dark mode, widget colours',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(AppearanceScreen.route()),
             ),
           ),
           const SizedBox(height: 14),

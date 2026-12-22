@@ -152,6 +152,16 @@ class CalendarWidgetProvider : AppWidgetProvider() {
             val (mode, anchor) = state(context, widgetId)
             val views = RemoteViews(context.packageName, R.layout.widget_calendar)
             val today = Dates.today()
+            val style = WidgetStyle.load(context)
+            val density = context.resources.displayMetrics.density
+            style.background(views)
+            style.paint(views, R.id.cal_track, style.track, style.rowAlpha)
+            views.setTextColor(R.id.cal_title, style.ink)
+            views.setTextColor(R.id.cal_empty, style.subtle)
+            views.setInt(R.id.cal_prev, "setColorFilter", style.subtle)
+            views.setInt(R.id.cal_next, "setColorFilter", style.subtle)
+            views.setInt(R.id.cal_add, "setBackgroundResource", 0)
+            views.setImageViewBitmap(R.id.cal_add, WidgetArt.add(style, 36f, density))
 
             // Title.
             val title = when (mode) {
@@ -212,21 +222,23 @@ class CalendarWidgetProvider : AppWidgetProvider() {
             )
 
             // Day / Week / Month switch.
-            for ((id, m) in listOf(
-                R.id.cal_mode_day to MODE_DAY,
-                R.id.cal_mode_week to MODE_WEEK,
-                R.id.cal_mode_month to MODE_MONTH,
+            for ((ids, m) in listOf(
+                (R.id.cal_mode_day to R.id.cal_seg_day) to MODE_DAY,
+                (R.id.cal_mode_week to R.id.cal_seg_week) to MODE_WEEK,
+                (R.id.cal_mode_month to R.id.cal_seg_month) to MODE_MONTH,
             )) {
+                val (id, bg) = ids
                 val on = m == mode
-                views.setInt(id, "setBackgroundResource", if (on) R.drawable.widget_seg_selected else 0)
-                views.setTextColor(id, context.getColor(if (on) R.color.widget_accent else R.color.widget_subtle))
+                views.setViewVisibility(bg, if (on) View.VISIBLE else View.INVISIBLE)
+                style.paint(views, bg, style.row, 255)
+                views.setTextColor(id, if (on) style.accent else style.subtle)
                 views.setOnClickPendingIntent(id, broadcast(context, widgetId, "mode_$m", ACTION_MODE) { putExtra(EXTRA_MODE, m) })
             }
 
             if (mode == MODE_MONTH) {
                 views.setViewVisibility(R.id.cal_month, View.VISIBLE)
                 views.setViewVisibility(R.id.cal_list_box, View.GONE)
-                fillMonth(context, views, widgetId, anchor, today)
+                fillMonth(context, views, widgetId, anchor, today, style, density)
             } else {
                 views.setViewVisibility(R.id.cal_month, View.GONE)
                 views.setViewVisibility(R.id.cal_list_box, View.VISIBLE)
@@ -253,7 +265,15 @@ class CalendarWidgetProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun fillMonth(context: Context, views: RemoteViews, widgetId: Int, anchor: Calendar, today: Calendar) {
+        private fun fillMonth(
+            context: Context,
+            views: RemoteViews,
+            widgetId: Int,
+            anchor: Calendar,
+            today: Calendar,
+            style: WidgetStyle,
+            density: Float,
+        ) {
             val first = Dates.monthStart(anchor)
             val start = Dates.weekStart(first)
             val month = first.get(Calendar.MONTH)
@@ -261,7 +281,12 @@ class CalendarWidgetProvider : AppWidgetProvider() {
 
             for (c in 0 until 7) {
                 views.setTextViewText(CalendarIds.HEAD[c], Dates.format("EEEEE", Dates.addDays(start, c)))
+                views.setTextColor(CalendarIds.HEAD[c], style.subtle)
             }
+
+            // Habit rings: share of each day's due habits done (past and today).
+            val habits = HabitDb.all(context, Dates.key(Dates.addDays(start, -31)))
+            val todayKey0 = Dates.key(today)
 
             // Open / done counts per day.
             val end = Dates.addDays(start, 41)
@@ -290,16 +315,19 @@ class CalendarWidgetProvider : AppWidgetProvider() {
                 val inMonth = day.get(Calendar.MONTH) == month
                 val isToday = key == todayKey
                 views.setTextViewText(CalendarIds.DAY[i], day.get(Calendar.DAY_OF_MONTH).toString())
-                views.setInt(CalendarIds.DAY[i], "setBackgroundResource", if (isToday) R.drawable.widget_today_circle else 0)
+                val due = if (key > todayKey0 || habits.isEmpty()) emptyList() else habits.filter { it.dueOn(day) }
+                val fraction = if (due.isEmpty()) null else due.count { it.doneOn(key) }.toDouble() / due.size
+                views.setImageViewBitmap(
+                    CalendarIds.RING[i],
+                    WidgetArt.dayRing(if (inMonth) fraction else null, isToday, style, 26f, density),
+                )
                 views.setTextColor(
                     CalendarIds.DAY[i],
-                    context.getColor(
-                        when {
-                            isToday -> R.color.widget_on_accent
-                            inMonth -> R.color.widget_ink
-                            else -> R.color.widget_muted
-                        },
-                    ),
+                    when {
+                        isToday -> style.onAccent
+                        inMonth -> style.ink
+                        else -> style.muted
+                    },
                 )
                 val o = open[key] ?: 0
                 val dn = done[key] ?: 0
@@ -313,13 +341,11 @@ class CalendarWidgetProvider : AppWidgetProvider() {
                 )
                 views.setTextColor(
                     CalendarIds.DOT[i],
-                    context.getColor(
-                        when {
-                            o == 0 -> R.color.widget_done
-                            key < todayKey -> R.color.widget_overdue
-                            else -> R.color.widget_accent
-                        },
-                    ),
+                    when {
+                        o == 0 -> style.done
+                        key < todayKey -> style.overdue
+                        else -> style.accent
+                    },
                 )
                 views.setOnClickPendingIntent(
                     CalendarIds.CELL[i],

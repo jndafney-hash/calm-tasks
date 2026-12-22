@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Calm blues. Light colours match the design mockup.
+import '../core/theme_palette.dart';
+
+export '../core/theme_palette.dart' show ThemePreset, LightDark;
+
+/// Fixed colours (the design's blues; themes change the ColorScheme, so
+/// screens should prefer `Theme.of(context).colorScheme`).
 abstract final class Calm {
   static const ground = Color(0xFFEEF3F8);
   static const ink = Color(0xFF12263F);
@@ -18,51 +23,35 @@ abstract final class Calm {
   static const darkCard = Color(0xFF172536);
 }
 
-ThemeData buildTheme(Brightness brightness) {
+/// The theme for [preset] (the design's blue unless chosen otherwise).
+ThemeData buildTheme(
+  Brightness brightness, {
+  ThemePreset preset = ThemePreset.ocean,
+  bool black = false,
+}) {
   final dark = brightness == Brightness.dark;
-  final scheme = dark
-      ? const ColorScheme(
-          brightness: Brightness.dark,
-          primary: Color(0xFF8FB8E0),
-          onPrimary: Color(0xFF0F2740),
-          primaryContainer: Color(0xFF23476C),
-          onPrimaryContainer: Color(0xFFDCE8F5),
-          secondary: Color(0xFF6CC2C2),
-          onSecondary: Color(0xFF062A2A),
-          error: Color(0xFFE59A92),
-          onError: Color(0xFF3B0A06),
-          surface: Calm.darkGround,
-          onSurface: Color(0xFFE3ECF5),
-          onSurfaceVariant: Color(0xFFA3B5C9),
-          surfaceContainerLowest: Calm.darkCard,
-          surfaceContainerLow: Color(0xFF15222F),
-          surfaceContainer: Color(0xFF1B2B3E),
-          surfaceContainerHigh: Color(0xFF213347),
-          surfaceContainerHighest: Color(0xFF283B51),
-          outline: Color(0xFF5A7290),
-          outlineVariant: Color(0xFF2A3D53),
-        )
-      : const ColorScheme(
-          brightness: Brightness.light,
-          primary: Calm.harbour,
-          onPrimary: Colors.white,
-          primaryContainer: Calm.soft,
-          onPrimaryContainer: Calm.deep,
-          secondary: Calm.lagoon,
-          onSecondary: Colors.white,
-          error: Color(0xFFB3261E),
-          onError: Colors.white,
-          surface: Calm.ground,
-          onSurface: Calm.ink,
-          onSurfaceVariant: Calm.muted,
-          surfaceContainerLowest: Colors.white,
-          surfaceContainerLow: Color(0xFFF6F9FC),
-          surfaceContainer: Colors.white,
-          surfaceContainerHigh: Color(0xFFF3F7FB),
-          surfaceContainerHighest: Color(0xFFE6EEF6),
-          outline: Calm.ring,
-          outlineVariant: Calm.line,
-        );
+  final p = preset.palette(dark: dark, black: black);
+  final scheme = ColorScheme(
+    brightness: brightness,
+    primary: Color(p.primary),
+    onPrimary: Color(p.onPrimary),
+    primaryContainer: Color(p.primaryContainer),
+    onPrimaryContainer: Color(p.onPrimaryContainer),
+    secondary: Color(p.secondary),
+    onSecondary: Color(p.onSecondary),
+    error: dark ? const Color(0xFFE59A92) : const Color(0xFFB3261E),
+    onError: dark ? const Color(0xFF3B0A06) : Colors.white,
+    surface: Color(p.ground),
+    onSurface: Color(p.ink),
+    onSurfaceVariant: Color(p.muted),
+    surfaceContainerLowest: Color(p.card),
+    surfaceContainerLow: Color(p.low),
+    surfaceContainer: Color(p.container),
+    surfaceContainerHigh: Color(p.high),
+    surfaceContainerHighest: Color(p.highest),
+    outline: Color(p.ring),
+    outlineVariant: Color(p.line),
+  );
 
   const display = 'Manrope';
   final base = ThemeData(
@@ -143,12 +132,12 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: dark ? const Color(0xFF283B51) : Calm.deep,
+      backgroundColor: Color(p.snack),
       contentTextStyle: const TextStyle(
         fontFamily: 'Inter',
         color: Colors.white,
       ),
-      actionTextColor: dark ? const Color(0xFF8FB8E0) : const Color(0xFFBFD6EC),
+      actionTextColor: Color(p.snackAction),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
@@ -163,3 +152,13 @@ Color? priorityColor(int index, ColorScheme scheme) => switch (index) {
   1 => scheme.outline,
   _ => null,
 };
+
+/// "Done" green-teal (the theme's secondary colour).
+Color doneColor(BuildContext context) =>
+    Theme.of(context).colorScheme.secondary;
+
+/// Overdue red, readable on light and dark.
+Color overdueColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(Palette.overdueDark)
+    : Calm.overdue;

@@ -5,7 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 
-/** Everything that follows the database: both widgets and the reminders. */
+/** Everything that follows the database: all widgets and the reminders. */
 object Widgets {
     const val ACTION_MIDNIGHT = "com.calmtasks.calm_tasks.MIDNIGHT"
 
@@ -14,6 +14,7 @@ object Widgets {
         TodayWidgetProvider.refreshAll(app)
         CalendarWidgetProvider.refreshAll(app)
         WaterWidgetProvider.refreshAll(app)
+        HabitsWidgetProvider.refreshAll(app)
         Reminders.schedule(app)
         scheduleMidnight(app)
     }

@@ -23,6 +23,10 @@ data class HabitRow(
     val step: Double = 1.0,
     /** Shown as a glass (water). */
     val glass: Boolean = false,
+    /** Index into the app's habitIcons (lib/ui/habits/habit_style.dart). */
+    val icon: Int = 0,
+    /** Has fields to fill in (distance, time…): logging opens the app. */
+    val hasFields: Boolean = false,
 ) {
     val goal: Double get() = if (amount) target else 1.0
 
@@ -87,6 +91,10 @@ object HabitDb {
 
     fun habit(context: Context, id: Long): HabitRow? = withReminders(context, id).firstOrNull()
 
+    /** Every active habit, with logs from [sinceKey] (yyyy-MM-dd) on. */
+    fun all(context: Context, sinceKey: String? = null): List<HabitRow> =
+        query(context, "1 = 1", sinceKey = sinceKey)
+
     /** The habit the water widget shows: the first glass habit. */
     fun glassHabit(context: Context): HabitRow? =
         query(context, "glass = 1 AND kind = 1", "sort_order, id", limit = 1).firstOrNull()
@@ -96,16 +104,18 @@ object HabitDb {
         where: String,
         order: String = "sort_order, id",
         limit: Int? = null,
+        sinceKey: String? = null,
     ): List<HabitRow> {
         val db = open(context, false) ?: return emptyList()
         val out = mutableListOf<HabitRow>()
         try {
-            val since = Dates.key(Dates.addDays(Dates.today(), -42))
+            val fortyTwo = Dates.key(Dates.addDays(Dates.today(), -42))
+            val since = if (sinceKey != null && sinceKey < fortyTwo) sinceKey else fortyTwo
             // step / glass / color arrive with schema v4; older files fail here.
             db.rawQuery(
                 """
                 SELECT id, name, kind, target, unit, repeat, weekdays, times,
-                  reminder_minutes, created_at, color, step, glass
+                  reminder_minutes, created_at, color, step, glass, icon, measures
                 FROM habits WHERE archived = 0 AND $where ORDER BY $order
                 ${if (limit != null) "LIMIT $limit" else ""}
                 """.trimIndent(),
@@ -134,6 +144,8 @@ object HabitDb {
                         color = c.getInt(10),
                         step = if (c.isNull(11)) 1.0 else c.getDouble(11).takeIf { it > 0 } ?: 1.0,
                         glass = c.getInt(12) == 1,
+                        icon = c.getInt(13),
+                        hasFields = (c.getString(14) ?: "").let { it.length > 2 && it.contains("{") },
                     )
                 }
             }
@@ -207,6 +219,17 @@ object HabitDb {
                 "INSERT OR REPLACE INTO habit_logs(habit_id, day, value) VALUES(?, ?, ?)",
                 arrayOf<Any>(habitId, dayKey, value),
             )
+        }
+    }
+
+    /** Not done any more (a ticked yes/no habit tapped again). */
+    fun clear(context: Context, habit: HabitRow, dayKey: String) {
+        val db = open(context, true) ?: return
+        try {
+            setValue(db, habit.id, dayKey, 0.0)
+        } catch (_: Exception) {
+        } finally {
+            db.close()
         }
     }
 

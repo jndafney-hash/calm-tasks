@@ -215,3 +215,10 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
     );
   }
 }
+
+/// The colour-wheel style dialog on its own (themes use it).
+Future<int?> pickCustomColor(BuildContext context, int initial) =>
+    showDialog<int>(
+      context: context,
+      builder: (_) => _CustomColorDialog(initial: initial),
+    );

@@ -54,6 +54,14 @@ class TodayWidgetProvider : AppWidgetProvider() {
             val left = tasks.count { !it.done }
             val done = tasks.size - left
             val views = RemoteViews(context.packageName, R.layout.widget_today)
+            val style = WidgetStyle.load(context)
+            val density = context.resources.displayMetrics.density
+            style.background(views)
+            views.setTextColor(R.id.widget_title, style.ink)
+            views.setTextColor(R.id.widget_subtitle, style.subtle)
+            views.setTextColor(R.id.widget_empty, style.subtle)
+            views.setInt(R.id.widget_add, "setBackgroundResource", 0)
+            views.setImageViewBitmap(R.id.widget_add, WidgetArt.add(style, 44f, density))
 
             views.setTextViewText(
                 R.id.widget_subtitle,

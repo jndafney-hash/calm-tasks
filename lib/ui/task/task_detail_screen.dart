@@ -372,7 +372,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           builder: (_, v, _) => LinearProgressIndicator(
                             value: v,
                             minHeight: 6,
-                            color: Calm.lagoon,
+                            color: doneColor(context),
                             backgroundColor: scheme.surfaceContainerHighest,
                           ),
                         ),
@@ -470,7 +470,7 @@ class _SubtaskRow extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 16),
         decoration: BoxDecoration(
-          color: Calm.overdue,
+          color: overdueColor(context),
           borderRadius: BorderRadius.circular(12),
         ),
         child: const Icon(Icons.delete_outline_rounded, color: Colors.white),

@@ -24,6 +24,10 @@ class CalendarWidgetService : RemoteViewsService() {
 
     private class Factory(private val context: Context, private val widgetId: Int) : RemoteViewsFactory {
         private var rows: List<Row> = emptyList()
+        private var style: WidgetStyle? = null
+        private val density = context.resources.displayMetrics.density
+
+        private fun s(): WidgetStyle = style ?: WidgetStyle.load(context).also { style = it }
 
         override fun onCreate() {}
         override fun onDestroy() {}
@@ -34,6 +38,7 @@ class CalendarWidgetService : RemoteViewsService() {
         override fun getItemId(position: Int) = position.toLong()
 
         override fun onDataSetChanged() {
+            style = WidgetStyle.load(context)
             val (mode, anchor) = CalendarWidgetProvider.state(context, widgetId)
             val todayKey = Dates.key(Dates.today())
             if (mode == CalendarWidgetProvider.MODE_DAY) {
@@ -70,7 +75,8 @@ class CalendarWidgetService : RemoteViewsService() {
             val isToday = key == Dates.key(Dates.today())
             val label = Dates.format("EEE d", row.day).uppercase()
             v.setTextViewText(R.id.head_title, if (isToday) "$label · " + context.getString(R.string.cal_today).uppercase() else label)
-            v.setTextColor(R.id.head_title, context.getColor(if (isToday) R.color.widget_accent else R.color.widget_subtle))
+            v.setTextColor(R.id.head_title, if (isToday) s().accent else s().subtle)
+            v.setTextColor(R.id.head_note, s().muted)
             v.setTextViewText(
                 R.id.head_note,
                 if (row.open == 0) context.getString(R.string.cal_free)
@@ -83,13 +89,14 @@ class CalendarWidgetService : RemoteViewsService() {
         private fun task(row: Row.Task): RemoteViews {
             val t = row.task
             val v = RemoteViews(context.packageName, R.layout.widget_task_row)
+            s().rowBackground(v, R.id.row_bg)
             v.setTextViewText(R.id.row_title, t.title)
             v.setInt(
                 R.id.row_title, "setPaintFlags",
                 if (t.done) Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG else Paint.ANTI_ALIAS_FLAG,
             )
-            v.setTextColor(R.id.row_title, context.getColor(if (t.done) R.color.widget_muted else R.color.widget_ink))
-            v.setImageViewResource(R.id.row_check, if (t.done) R.drawable.widget_check_done else R.drawable.widget_check_empty)
+            v.setTextColor(R.id.row_title, if (t.done) s().muted else s().ink)
+            v.setImageViewBitmap(R.id.row_check, WidgetArt.check(t.done, s(), density))
             v.setContentDescription(
                 R.id.row_check,
                 context.getString(if (t.done) R.string.widget_mark_not_done else R.string.widget_mark_done),
@@ -100,7 +107,7 @@ class CalendarWidgetService : RemoteViewsService() {
             }
             v.setTextViewText(R.id.row_time, time ?: "")
             v.setViewVisibility(R.id.row_time, if (time == null || t.done) View.GONE else View.VISIBLE)
-            v.setTextColor(R.id.row_time, context.getColor(if (t.overdue) R.color.widget_overdue else R.color.widget_accent))
+            v.setTextColor(R.id.row_time, if (t.overdue) s().overdue else s().accent)
             if (t.color != null) {
                 v.setViewVisibility(R.id.row_dot, View.VISIBLE)
                 v.setInt(R.id.row_dot, "setColorFilter", t.color)

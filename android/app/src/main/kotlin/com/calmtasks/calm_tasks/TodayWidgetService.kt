@@ -12,10 +12,15 @@ class TodayWidgetService : RemoteViewsService() {
 
     private class Factory(private val context: Context) : RemoteViewsFactory {
         private var tasks: List<WidgetTask> = emptyList()
+        private var style: WidgetStyle? = null
+        private val density = context.resources.displayMetrics.density
 
         override fun onCreate() {}
         override fun onDestroy() {}
-        override fun onDataSetChanged() { tasks = WidgetDb.today(context) }
+        override fun onDataSetChanged() {
+            tasks = WidgetDb.today(context)
+            style = WidgetStyle.load(context)
+        }
         override fun getCount() = tasks.size
         override fun getLoadingView(): RemoteViews? = null
         override fun getViewTypeCount() = 1
@@ -25,6 +30,8 @@ class TodayWidgetService : RemoteViewsService() {
         override fun getViewAt(position: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_task_row)
             val t = tasks.getOrNull(position) ?: return views
+            val s = style ?: WidgetStyle.load(context).also { style = it }
+            s.rowBackground(views, R.id.row_bg)
 
             views.setTextViewText(R.id.row_title, t.title)
             views.setInt(
@@ -33,12 +40,9 @@ class TodayWidgetService : RemoteViewsService() {
             )
             views.setTextColor(
                 R.id.row_title,
-                context.getColor(if (t.done) R.color.widget_muted else R.color.widget_ink),
+                if (t.done) s.muted else s.ink,
             )
-            views.setImageViewResource(
-                R.id.row_check,
-                if (t.done) R.drawable.widget_check_done else R.drawable.widget_check_empty,
-            )
+            views.setImageViewBitmap(R.id.row_check, WidgetArt.check(t.done, s, density))
             views.setContentDescription(
                 R.id.row_check,
                 context.getString(if (t.done) R.string.widget_mark_not_done else R.string.widget_mark_done),
@@ -53,7 +57,7 @@ class TodayWidgetService : RemoteViewsService() {
             views.setViewVisibility(R.id.row_time, if (time == null || t.done) android.view.View.GONE else android.view.View.VISIBLE)
             views.setTextColor(
                 R.id.row_time,
-                context.getColor(if (t.overdue) R.color.widget_overdue else R.color.widget_accent),
+                if (t.overdue) s.overdue else s.accent,
             )
 
             if (t.color != null) {

@@ -44,4 +44,12 @@
     <string name="water_setup_count">Tap to set up</string>
     <string name="water_done">Goal reached</string>
     <string name="water_left">%s to go</string>
+    <string name="water_goal">/ %1$s</string>
+    <string name="habits_title">Habits</string>
+    <string name="habits_description">Today\'s habits as round buttons. Tap to tick, or add a glass.</string>
+    <string name="habits_empty">No habits today. Tap to add one.</string>
+    <string name="habits_progress">%1$d of %2$d done</string>
+    <string name="habits_all_done">All done today</string>
+    <string name="habits_more">+%d more</string>
+    <string name="habits_log">Log</string>
 </resources>

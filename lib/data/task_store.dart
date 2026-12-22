@@ -7,6 +7,7 @@ import '../core/models.dart';
 import '../core/palette.dart';
 import '../core/task_fields.dart';
 import '../core/task_logic.dart';
+import '../core/theme_palette.dart';
 import 'task_repository.dart';
 
 /// App state: every list and task, held in memory (a to-do set is small)
@@ -57,6 +58,24 @@ class TaskStore extends ChangeNotifier {
 
   bool _loaded = false;
 
+  AppSettings _settings = const AppSettings();
+
+  /// Appearance and tag colours.
+  AppSettings get settings => _settings;
+
+  /// Saves [s] (the widgets' colours too) and redraws the app and widgets.
+  Future<void> updateSettings(AppSettings s) async {
+    final gone = _settings.tagColors.keys.where(
+      (k) => !s.tagColors.containsKey(k),
+    );
+    _settings = s;
+    await _repo.saveSettings(s.toMap());
+    if (gone.isNotEmpty) {
+      await _repo.deleteSettings([for (final k in gone) 'tag_color.$k']);
+    }
+    await _saved();
+  }
+
   bool get loaded => _loaded;
   TaskIndex get index => _index;
   DateTime get now => _clock();
@@ -71,6 +90,13 @@ class TaskStore extends ChangeNotifier {
     _habits = HabitIndex(await _repo.loadHabits(), _habitLogs);
     _categories = await _repo.loadCategories();
     _entries = await _repo.loadEntries();
+    final stored = await _repo.loadSettings();
+    _settings = AppSettings.fromMap(stored);
+    // Keep the widgets' colours in step with this version's themes.
+    final style = _settings.widgetStyleJson();
+    if (stored['widget_style'] != style) {
+      await _repo.saveSettings({'widget_style': style});
+    }
     _loaded = true;
     notifyListeners();
   }

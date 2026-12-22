@@ -210,6 +210,8 @@ class MainActivity : FlutterActivity() {
                 .takeIf { it >= 0 }?.let { "open_task:$it" }
             ACTION_OPEN_CALENDAR -> "calendar:${day ?: ""}"
             ACTION_OPEN_HABITS -> "habits"
+            ACTION_LOG_HABIT -> intent.getLongExtra(HabitsWidgetProvider.EXTRA_HABIT, -1L)
+                .takeIf { it >= 0 }?.let { "log_habit:$it" }
             else -> null
         }
     }
@@ -223,6 +225,7 @@ class MainActivity : FlutterActivity() {
         const val ACTION_OPEN_TASK = "com.calmtasks.calm_tasks.OPEN_TASK"
         const val ACTION_OPEN_CALENDAR = "com.calmtasks.calm_tasks.OPEN_CALENDAR"
         const val ACTION_OPEN_HABITS = "com.calmtasks.calm_tasks.OPEN_HABITS"
+        const val ACTION_LOG_HABIT = "com.calmtasks.calm_tasks.LOG_HABIT"
         const val LINKS_CHANNEL = "calm_tasks/links"
         private const val PERMISSION_REQUEST = 41
     }

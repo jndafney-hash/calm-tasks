@@ -48,6 +48,12 @@ abstract interface class TaskRepository {
   Future<void> deleteCategory(int id);
 
   Future<List<HabitEntry>> loadEntries();
+
+  /// Key / value settings (appearance, tag colours).
+  Future<Map<String, String>> loadSettings();
+  Future<void> saveSettings(Map<String, String> values);
+  Future<void> deleteSettings(Iterable<String> keys);
+
   Future<HabitEntry> insertEntry(HabitEntry entry);
   Future<void> updateEntry(HabitEntry entry);
   Future<void> deleteEntry(int id);
@@ -75,6 +81,18 @@ class MemoryTaskRepository implements TaskRepository {
       _nextCategory: c.copyWith(id: _nextCategory++),
   };
   final entries = <int, HabitEntry>{};
+  final settings = <String, String>{};
+
+  @override
+  Future<Map<String, String>> loadSettings() async => {...settings};
+
+  @override
+  Future<void> saveSettings(Map<String, String> values) async =>
+      settings.addAll(values);
+
+  @override
+  Future<void> deleteSettings(Iterable<String> keys) async =>
+      keys.forEach(settings.remove);
 
   @override
   Future<List<HabitCategory>> loadCategories() async =>

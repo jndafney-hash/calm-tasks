@@ -12,6 +12,7 @@ import 'ui/home/home_screen.dart';
 import 'ui/lists/lists_screen.dart';
 import 'ui/habits/edit_habit_screen.dart';
 import 'ui/habits/habits_screen.dart';
+import 'ui/habits/log_sheet.dart';
 import 'ui/store_scope.dart';
 import 'ui/task/task_detail_screen.dart';
 import 'ui/theme.dart';
@@ -36,11 +37,8 @@ class CalmTasksApp extends StatelessWidget {
       store: store,
       child: UpdateScope(
         updater: updater,
-        child: MaterialApp(
-          title: 'Calm Tasks',
-          debugShowCheckedModeBanner: false,
-          theme: buildTheme(Brightness.light),
-          darkTheme: buildTheme(Brightness.dark),
+        child: _ThemedApp(
+          store: store,
           home: RootShell(widgets: widgets, updater: updater),
         ),
       ),
@@ -121,6 +119,18 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     } else if (action == 'habits') {
       nav.popUntil((r) => r.isFirst);
       setState(() => _tab = 2);
+    } else if (action.startsWith('log_habit:')) {
+      // From the Habits widget: a habit with fields opens its log form.
+      final id = int.tryParse(arg);
+      final store = StoreScope.read(context);
+      store.load().then((_) {
+        if (!mounted || id == null) return;
+        final h = store.habits.habit(id);
+        if (h == null) return;
+        nav.popUntil((r) => r.isFirst);
+        setState(() => _tab = 0);
+        showLogSheet(context, h, dayOf(store.now));
+      });
     }
   }
 
@@ -268,4 +278,76 @@ class _Tab extends StatelessWidget {
       ),
     );
   }
+}
+
+/// MaterialApp in the chosen theme; rebuilds only when it changes.
+class _ThemedApp extends StatefulWidget {
+  const _ThemedApp({required this.store, required this.home});
+
+  final TaskStore store;
+  final Widget home;
+
+  @override
+  State<_ThemedApp> createState() => _ThemedAppState();
+}
+
+class _ThemedAppState extends State<_ThemedApp> {
+  late (ThemePreset, bool, LightDark) _key = _read();
+  late ThemeData _light;
+  late ThemeData _dark;
+
+  (ThemePreset, bool, LightDark) _read() {
+    final s = widget.store.settings;
+    return (s.preset, s.black, s.mode);
+  }
+
+  void _build() {
+    final (preset, black, _) = _key;
+    _light = buildTheme(Brightness.light, preset: preset);
+    _dark = buildTheme(Brightness.dark, preset: preset, black: black);
+  }
+
+  void _changed() {
+    final k = _read();
+    final (p, b, m) = k;
+    final (p0, b0, m0) = _key;
+    if (p.hue == p0.hue &&
+        p.saturation == p0.saturation &&
+        b == b0 &&
+        m == m0) {
+      return;
+    }
+    setState(() {
+      _key = k;
+      _build();
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _build();
+    widget.store.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_changed);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Calm Tasks',
+    debugShowCheckedModeBanner: false,
+    theme: _light,
+    darkTheme: _dark,
+    themeMode: switch (_key.$3) {
+      LightDark.light => ThemeMode.light,
+      LightDark.dark => ThemeMode.dark,
+      LightDark.system => ThemeMode.system,
+    },
+    themeAnimationDuration: const Duration(milliseconds: 350),
+    home: widget.home,
+  );
 }

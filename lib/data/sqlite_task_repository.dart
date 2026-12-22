@@ -11,7 +11,7 @@ import 'task_repository.dart';
 /// (WidgetDb.kt): keep the name and the columns in step.
 const databaseName = 'calm_tasks.db';
 
-const _schemaVersion = 4;
+const _schemaVersion = 5;
 
 class SqliteTaskRepository implements TaskRepository {
   SqliteTaskRepository._(this._db, {required this.isNew});
@@ -70,6 +70,37 @@ CREATE TABLE tasks(
   static Future<void> _upgrade(Database db, int from) async {
     if (from < 3) await _upgradeTo3(db, from);
     if (from < 4) await _upgradeTo4(db);
+    if (from < 5) {
+      // Appearance and other small settings (the widgets read them too).
+      await db.execute(
+        'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+      );
+    }
+  }
+
+  @override
+  Future<Map<String, String>> loadSettings() async => {
+    for (final r in await _db.query('settings'))
+      r['key'] as String: r['value'] as String,
+  };
+
+  @override
+  Future<void> saveSettings(Map<String, String> values) async {
+    final batch = _db.batch();
+    for (final e in values.entries) {
+      batch.insert('settings', {
+        'key': e.key,
+        'value': e.value,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
+  }
+
+  @override
+  Future<void> deleteSettings(Iterable<String> keys) async {
+    for (final k in keys) {
+      await _db.delete('settings', where: 'key = ?', whereArgs: [k]);
+    }
   }
 
   /// Habit categories (seeded), fields, step / glass, and log entries.
