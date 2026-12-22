@@ -25,6 +25,14 @@
    "expect": "Claude gets the counts, each problem with your note, and notes on working cases."
   },
   {
+   "id": "b42-s1",
+   "build": 42,
+   "area": "Tasks",
+   "title": "No swipe to tick",
+   "do": "Drag a task to the right, then to the left past halfway.",
+   "expect": "Right does nothing. Left deletes it with Undo; a short drag snaps back. Tick tasks with the circle."
+  },
+  {
    "id": "b40-a1",
    "build": 40,
    "area": "Start here",

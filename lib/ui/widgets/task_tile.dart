@@ -18,8 +18,8 @@ import 'bouncy.dart';
 import 'bubble_card.dart';
 
 /// A task card: tick box, title, and a quiet line of details (list,
-/// subtasks, note, date/time, priority). Swipe right = done,
-/// swipe left = delete (with undo).
+/// subtasks, note, date/time, priority). Swipe left past halfway =
+/// delete (with undo); there is no swipe to tick.
 class TaskTile extends StatelessWidget {
   const TaskTile({
     super.key,
@@ -217,37 +217,24 @@ class TaskTile extends StatelessWidget {
       ),
     );
 
-    // A swipe only counts when dragged past halfway: a quick flick
-    // doesn't tick or delete (user found it too easy). Buzz at the point.
+    // Swipe only deletes (ticking by swipe was removed: the user found it
+    // too easy to trigger; tap the circle instead). It counts only when
+    // dragged past halfway. Buzz at the point.
     var reached = false;
     return Dismissible(
       key: ValueKey('task-${task.id}'),
-      dismissThresholds: const {
-        DismissDirection.startToEnd: swipeThreshold,
-        DismissDirection.endToStart: swipeThreshold,
-      },
+      direction: DismissDirection.endToStart,
+      dismissThresholds: const {DismissDirection.endToStart: swipeThreshold},
       onUpdate: (d) {
         if (d.reached && !d.previousReached) HapticFeedback.mediumImpact();
         reached = d.progress >= swipeThreshold;
       },
       background: _SwipeBg(
-        color: doneColor(context),
-        icon: task.isDone ? Icons.undo_rounded : Icons.check_rounded,
-        alignment: Alignment.centerLeft,
-      ),
-      secondaryBackground: _SwipeBg(
         color: overdueColor(context),
         icon: Icons.delete_outline_rounded,
         alignment: Alignment.centerRight,
       ),
-      confirmDismiss: (dir) async {
-        if (!reached) return false;
-        if (dir == DismissDirection.startToEnd) {
-          await store.toggleDone(task.id);
-          return false;
-        }
-        return true;
-      },
+      confirmDismiss: (_) async => reached,
       onDismissed: (_) => deleteWithUndo(context, task.id),
       child: _popIfNew(
         task,
@@ -378,7 +365,7 @@ Future<void> taskCopyMenu(BuildContext context, TaskItem task) async {
   }
 }
 
-/// How far (of the row's width) a swipe must go to tick or delete.
+/// How far (of the row's width) a swipe must go to delete.
 const swipeThreshold = 0.5;
 
 /// A task made a moment ago pops into its list.
