@@ -6,7 +6,11 @@ import '../habits/habit_detail_screen.dart';
 import '../habits/habit_style.dart';
 import '../habits/habit_widgets.dart';
 import '../notes/note_editor_screen.dart';
+import '../../data/task_store.dart';
+import '../plants/plants_screen.dart';
 import '../store_scope.dart';
+import '../tools/packages_screen.dart';
+import '../tools/shopping_screen.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/task_tile.dart';
 import 'tag_text.dart';
@@ -199,6 +203,32 @@ class TagScreen extends StatelessWidget {
                             onTap: () =>
                                 Navigator.of(context)
                                     .push(NoteEditorScreen.route(n.id)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (hits.tools.isNotEmpty) ...[
+                  section('Plants, shopping, packages', hits.tools.length),
+                  Card(
+                    child: Column(
+                      children: [
+                        for (final o in hits.tools)
+                          ListTile(
+                            leading: Icon(switch (o.kind) {
+                              ToolKind.plant => Icons.local_florist_outlined,
+                              ToolKind.shopping => Icons.shopping_cart_outlined,
+                              ToolKind.package => Icons.local_shipping_outlined,
+                            }, color: scheme.primary),
+                            title: TagText(o.title),
+                            subtitle: Text(o.kindLabel),
+                            onTap: () => Navigator.of(context).push(
+                              switch (o.kind) {
+                                ToolKind.plant => PlantDetailScreen.route(o.id),
+                                ToolKind.shopping => ShoppingScreen.route(),
+                                ToolKind.package => PackagesScreen.route(),
+                              },
+                            ),
                           ),
                       ],
                     ),

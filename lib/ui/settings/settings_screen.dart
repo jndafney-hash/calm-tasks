@@ -228,7 +228,7 @@ class _TestRunCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: Icon(Icons.fact_check_outlined, color: scheme.primary),
-          title: const Text('Test run'),
+          title: const Text('Test Run'),
           subtitle: Text(
             [
               t.unsent == 0

@@ -5,6 +5,9 @@ import '../core/habit_log.dart';
 import '../core/habits.dart';
 import '../core/models.dart';
 import '../core/notes.dart';
+import '../core/parcels.dart';
+import '../core/plants.dart';
+import '../core/shopping.dart';
 import '../core/palette.dart';
 import '../core/task_fields.dart';
 import '../core/tags.dart';
@@ -83,7 +86,31 @@ class TaskStore extends ChangeNotifier {
     for (final n in _notes) {
       yield '${n.title}\n${n.body}';
     }
+    for (final o in toolThings) {
+      yield o.text;
+    }
   }
+
+  /// Plants, shopping items and packages (kept in prefs) as text, for
+  /// #tags and #testrun.
+  List<ToolThing> get toolThings => [
+    for (final p in parsePlants(pref('plants')))
+      ToolThing(
+        kind: ToolKind.plant,
+        id: p.id,
+        title: p.name,
+        text: [p.name, p.place, p.notes].where((x) => x.isNotEmpty).join('\n'),
+      ),
+    for (final i in parseShopList(pref('shopping')))
+      ToolThing(kind: ToolKind.shopping, id: i.id, title: i.name, text: i.name),
+    for (final p in parseParcels(pref('parcels')))
+      ToolThing(
+        kind: ToolKind.package,
+        id: p.id,
+        title: p.title,
+        text: p.label,
+      ),
+  ];
 
   /// Every tag in use, most used first, with how many things have it.
   List<(String, int)> get tags => rankTags(_taggable);
@@ -105,6 +132,10 @@ class TaskStore extends ChangeNotifier {
         for (final e in _entries)
           if (has(e.note)) e,
       ]..sort((a, b) => b.at.compareTo(a.at)),
+      tools: [
+        for (final o in toolThings)
+          if (has(o.text)) o,
+      ],
       notes: [
         for (final n in _notes)
           if (has('${n.title}\n${n.body}')) n,
@@ -852,6 +883,9 @@ class TaskStore extends ChangeNotifier {
   /// Every note, projects' too, pinned first then newest.
   List<ProjectNote> get allNotes => sortNotes(_notes);
 
+  /// Every habit log entry (any habit).
+  List<HabitEntry> get allEntries => _entries;
+
   /// Notes in [folderId] and its subfolders (null = all Notes notes,
   /// projects' included).
   List<ProjectNote> notesIn(int? folderId) {
@@ -1133,7 +1167,11 @@ class TagHits {
     this.habits = const [],
     this.entries = const [],
     this.notes = const [],
+    this.tools = const [],
   });
+
+  /// Plants, shopping items, packages.
+  final List<ToolThing> tools;
 
   final List<TaskItem> tasks;
   final List<Habit> habits;
@@ -1141,7 +1179,11 @@ class TagHits {
   final List<ProjectNote> notes;
 
   bool get isEmpty =>
-      tasks.isEmpty && habits.isEmpty && entries.isEmpty && notes.isEmpty;
+      tasks.isEmpty &&
+      habits.isEmpty &&
+      entries.isEmpty &&
+      notes.isEmpty &&
+      tools.isEmpty;
 }
 
 /// Soft colors tags start with (each tag gets one from its name).
@@ -1174,4 +1216,26 @@ class RepeatRoll {
   final int record;
   final DateTime next;
   final String title;
+}
+
+enum ToolKind { plant, shopping, package }
+
+/// A plant, shopping item or package, as text.
+class ToolThing {
+  const ToolThing({
+    required this.kind,
+    required this.id,
+    required this.title,
+    required this.text,
+  });
+  final ToolKind kind;
+  final String id;
+  final String title;
+  final String text;
+
+  String get kindLabel => switch (kind) {
+    ToolKind.plant => 'Plant',
+    ToolKind.shopping => 'Shopping',
+    ToolKind.package => 'Package',
+  };
 }

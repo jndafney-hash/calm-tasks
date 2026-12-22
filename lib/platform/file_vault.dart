@@ -26,6 +26,7 @@ class FileVault {
     'attachments',
     'logos',
     'plant_photos',
+    'testrun_files',
     ...noteFolders,
   ];
 
@@ -38,6 +39,16 @@ class FileVault {
     );
     return l.isEmpty ? null : l.first.path;
   }
+
+  /// Screenshots or files for a Test Run idea; their new paths.
+  Future<List<String>> pickTestRunFiles({bool photos = false}) async => [
+    for (final f in await _pickInto(
+      'testrun_files',
+      title: photos ? 'Add screenshots' : 'Attach files',
+      type: photos ? FileType.image : FileType.any,
+    ))
+      f.path,
+  ];
 
   /// Lets the user choose one picture for a project's logo; its new path,
   /// or null if they canceled.

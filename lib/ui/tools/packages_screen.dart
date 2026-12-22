@@ -6,6 +6,7 @@ import '../../core/parcels.dart';
 import '../../platform/links.dart';
 import '../../platform/parcel_tracker.dart';
 import '../store_scope.dart';
+import '../tags/tag_text.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/scanner.dart';
 import '../widgets/task_tile.dart' show swipeThreshold;
@@ -244,7 +245,7 @@ class _ParcelCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            TagText(
                               p.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -541,7 +542,7 @@ class _AddParcel extends StatefulWidget {
 
 class _AddParcelState extends State<_AddParcel> {
   final _number = TextEditingController();
-  final _label = TextEditingController();
+  final _label = TagTextController();
   String? _error;
 
   @override
@@ -635,6 +636,7 @@ class _AddParcelState extends State<_AddParcel> {
               hintText: 'New headphones',
             ),
           ),
+          TagSuggestions(controller: _label),
           const SizedBox(height: 16),
           FilledButton(onPressed: _save, child: const Text('Add')),
         ],

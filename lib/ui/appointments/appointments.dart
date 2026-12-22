@@ -7,7 +7,9 @@ import '../../core/task_fields.dart';
 import '../../data/task_store.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
+import '../tags/tag_text.dart';
 import '../task/task_detail_screen.dart';
+import '../widgets/big_add_button.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/check_circle.dart';
 
@@ -156,16 +158,11 @@ class _AppointmentsState extends State<_Appointments> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FilledButton.icon(
+          BigAddButton(
+            color: todayModeColor('appointments'),
+            icon: Icons.event_available_rounded,
+            label: 'New appointment',
             onPressed: () => showAppointmentSheet(context),
-            style: FilledButton.styleFrom(
-              backgroundColor: scheme.primary,
-              foregroundColor: scheme.onPrimary,
-              minimumSize: const Size(0, 48),
-              shape: const StadiumBorder(),
-            ),
-            icon: const Icon(Icons.event_available_rounded),
-            label: const Text('New appointment'),
           ),
           if (upcoming.isEmpty)
             Padding(
@@ -281,7 +278,7 @@ class _AppointmentCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        TagText(
                           task.title,
                           style: text.titleMedium?.copyWith(
                             decoration: task.isDone
@@ -440,11 +437,11 @@ class _AppointmentSheet extends StatefulWidget {
 }
 
 class _AppointmentSheetState extends State<_AppointmentSheet> {
-  final _title = TextEditingController();
+  final _title = TagTextController();
   final _place = TextEditingController();
   final _link = TextEditingController();
   bool _remote = false;
-  final _note = TextEditingController();
+  final _note = TagTextController();
   late DateTime _day;
   TimeOfDay? _time = const TimeOfDay(hour: 9, minute: 0);
   final Set<int> _reminders = {60};
@@ -527,6 +524,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
                 border: OutlineInputBorder(),
               ),
             ),
+            TagSuggestions(controller: _title),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -633,6 +631,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
                 border: OutlineInputBorder(),
               ),
             ),
+            TagSuggestions(controller: _note),
             const SizedBox(height: 12),
             Row(
               children: [

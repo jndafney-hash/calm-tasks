@@ -21,9 +21,16 @@ class Links {
 
   /// Android's share sheet with [text] (pick Claude, or Copy). False if
   /// it couldn't open.
-  static Future<bool> share(String text) async {
+  /// [files] (the app's own Test Run files) go along, e.g. screenshots.
+  static Future<bool> share(
+    String text, {
+    List<String> files = const [],
+  }) async {
     try {
-      return await _channel.invokeMethod<bool>('share', {'text': text}) ??
+      return await _channel.invokeMethod<bool>('share', {
+            'text': text,
+            if (files.isNotEmpty) 'files': files,
+          }) ??
           false;
     } on MissingPluginException {
       return false;

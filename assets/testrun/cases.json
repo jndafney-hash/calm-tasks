@@ -1,6 +1,83 @@
 {
  "cases": [
   {
+   "id": "b63-c1",
+   "build": 63,
+   "area": "Today",
+   "title": "Each view has its color",
+   "steps": [
+    "Today: tap Tasks",
+    "Tap Projects",
+    "Tap Appointments"
+   ],
+   "expect": "Tasks is blue, Projects purple, Appointments coral: the selected tab and its New button match."
+  },
+  {
+   "id": "b63-t1",
+   "build": 63,
+   "area": "Tags",
+   "title": "#tags in plants, shopping, packages, appointments",
+   "steps": [
+    "Add a plant note with #balcony",
+    "Add a shopping item \"milk #costco\"",
+    "Add a package named \"Shoes #gift\"",
+    "Add an appointment titled \"Dentist #health\"",
+    "Open the tags list (search › tags) and tap each tag"
+   ],
+   "expect": "Tags turn colored as you type (with suggestions), show colored on the cards, and each tag's page lists the plant / item / package."
+  },
+  {
+   "id": "b63-i1",
+   "build": 63,
+   "area": "Test Run",
+   "title": "#testrun from anywhere",
+   "steps": [
+    "Put #testrun in a plant note",
+    "Put #testrun in a shopping item",
+    "Put #testrun in a habit log note",
+    "Open Settings › Test Run › Ideas"
+   ],
+   "expect": "Each shows up as an idea, labeled From: Plant / Shopping / Habit log."
+  },
+  {
+   "id": "b63-i2",
+   "build": 63,
+   "area": "Test Run",
+   "title": "New idea with details, steps and a screenshot",
+   "steps": [
+    "Ideas › New idea",
+    "Type the idea, details and a few steps (one per line)",
+    "Tap Screenshot and pick one",
+    "Leave the page and come back: it's all still there",
+    "Tap Add idea",
+    "Tick it and Send 1 to Claude, pick Claude"
+   ],
+   "expect": "The idea card shows details · N steps · 1 file and a thumbnail; the share sheet sends the text with the screenshot attached."
+  },
+  {
+   "id": "b63-i3",
+   "build": 63,
+   "area": "Test Run",
+   "title": "Ideas become checklist cases",
+   "steps": [
+    "Open Testing",
+    "Find a case marked From your idea (once Claude has made some)",
+    "Tick its steps one by one",
+    "Mark Problem on one and send the report"
+   ],
+   "expect": "Steps tick off with a progress bar; the idea moves to Now test cases on the Ideas tab; the report shows which steps were ticked."
+  },
+  {
+   "id": "b63-n1",
+   "build": 63,
+   "area": "Test Run",
+   "title": "Test Run spelling",
+   "steps": [
+    "Open Settings"
+   ],
+   "expect": "It says Test Run (capital R) in Settings and on the page title."
+  },
+  {
    "id": "b59-a2",
    "build": 59,
    "area": "Appointments",

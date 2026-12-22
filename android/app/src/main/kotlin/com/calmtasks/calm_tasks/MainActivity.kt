@@ -55,7 +55,9 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(messenger, LINKS_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "open" -> result.success(openLink(call.argument<String>("uri")))
-                "share" -> result.success(shareText(call.argument<String>("text")))
+                "share" -> result.success(
+                    shareText(call.argument<String>("text"), call.argument<List<String>>("files") ?: emptyList()),
+                )
                 else -> result.notImplemented()
             }
         }
@@ -193,12 +195,37 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     /** Android's share sheet with plain text (Test run reports). */
-    private fun shareText(text: String?): Boolean {
+    private fun shareText(text: String?, files: List<String> = emptyList()): Boolean {
         if (text.isNullOrEmpty()) return false
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, text)
+        // Only Test Run attachments (screenshots, files) are ever shared.
+        val root = File(filesDir, "testrun_files").canonicalPath + File.separator
+        val uris = ArrayList<Uri>()
+        for (p in files) {
+            val f = File(p)
+            val ok = try { f.canonicalPath.startsWith(root) && f.exists() } catch (_: java.io.IOException) { false }
+            if (!ok) continue
+            try {
+                uris.add(FileProvider.getUriForFile(this, "$packageName.updates", f))
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+        val send = if (uris.isEmpty()) {
+            Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, text)
+        } else {
+            val images = files.all { it.substringAfterLast('.').lowercase() in setOf("png", "jpg", "jpeg", "webp", "gif", "heic") }
+            Intent(Intent.ACTION_SEND_MULTIPLE).setType(if (images) "image/*" else "*/*")
+                .putExtra(Intent.EXTRA_TEXT, text)
+                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                .also { i ->
+                    val clip = android.content.ClipData.newRawUri(null, uris[0])
+                    for (u in uris.drop(1)) clip.addItem(android.content.ClipData.Item(u))
+                    i.clipData = clip
+                }
+        }
         return try {
-            startActivity(Intent.createChooser(send, null))
+            startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
             true
         } catch (_: ActivityNotFoundException) {
             false
@@ -240,7 +267,7 @@ class MainActivity : FlutterFragmentActivity() {
         // Only the app's own attachments and note PDFs are ever shared.
         val inside = try {
             val path = file.canonicalPath
-            listOf("attachments", "note_pdfs").any {
+            listOf("attachments", "note_pdfs", "testrun_files").any {
                 path.startsWith(File(filesDir, it).canonicalPath + File.separator)
             }
         } catch (_: java.io.IOException) {

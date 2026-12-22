@@ -115,7 +115,13 @@ class TestRun extends ChangeNotifier {
     final r = resultOf(id);
     return setResult(
       id,
-      CaseResult(verdict: v, note: r.note, at: _store.now, sentAt: r.sentAt),
+      CaseResult(
+        verdict: v,
+        note: r.note,
+        at: _store.now,
+        sentAt: r.sentAt,
+        ticked: r.ticked,
+      ),
     );
   }
 
@@ -128,6 +134,24 @@ class TestRun extends ChangeNotifier {
         note: text,
         at: _store.now,
         sentAt: r.sentAt,
+        ticked: r.ticked,
+      ),
+    );
+  }
+
+  /// Ticks (or unticks) step [i] of a case's checklist.
+  Future<void> tickStep(String id, int i, bool on) {
+    final r = resultOf(id);
+    final t = {...r.ticked};
+    on ? t.add(i) : t.remove(i);
+    return setResult(
+      id,
+      CaseResult(
+        verdict: r.verdict,
+        note: r.note,
+        at: _store.now,
+        sentAt: r.sentAt,
+        ticked: t,
       ),
     );
   }
@@ -149,7 +173,51 @@ class TestRun extends ChangeNotifier {
 
   // ------------------------------------------------------- suggestions
 
-  List<Suggestion> get suggestions {
+  /// Details, steps and files added to an idea (pref `testrun_briefs`).
+  IdeaBrief brief(String key) =>
+      IdeaBrief.fromJson(_map('testrun_briefs')[key]);
+
+  Future<void> saveBrief(String key, IdeaBrief b) async {
+    final m = _map('testrun_briefs');
+    if (b.isEmpty) {
+      m.remove(key);
+    } else {
+      m[key] = b.toJson();
+    }
+    await _store.setPref('testrun_briefs', jsonEncode(m));
+  }
+
+  /// The idea's text (for typed ideas; tagged ones live in their task,
+  /// note, plant…).
+  Future<void> renameIdea(String key, String text) async {
+    final id = key.substring('idea:'.length);
+    await _store.setPref(
+      'testrun_ideas',
+      jsonEncode([
+        for (final i in _ideas())
+          if (i['id'] == id) {...i, 't': text.trim()} else i,
+      ]),
+    );
+  }
+
+  List<Suggestion> get suggestions => [
+    for (final s in _rawSuggestions)
+      Suggestion(
+        key: s.key,
+        text: s.text,
+        from: s.from,
+        sentAt: s.sentAt,
+        brief: brief(s.key),
+        caseId: _caseFor[s.key],
+      ),
+  ];
+
+  Map<String, String> get _caseFor => {
+    for (final c in cases)
+      if (c.idea != null) c.idea!: c.id,
+  };
+
+  List<Suggestion> get _rawSuggestions {
     final sent = _map('testrun_sent');
     DateTime? when(String k) => sent[k] is int
         ? DateTime.fromMillisecondsSinceEpoch(sent[k]! as int)
@@ -187,6 +255,45 @@ class TestRun extends ChangeNotifier {
         );
       }
     }
+    for (final o in _store.toolThings) {
+      if (tagsIn(o.text).contains(testrunTag)) {
+        final k = '${o.kind.name}:${o.id}';
+        out.add(
+          Suggestion(
+            key: k,
+            text: withoutTag(o.text),
+            from: o.kindLabel,
+            sentAt: when(k),
+          ),
+        );
+      }
+    }
+    for (final h in _store.habits.habits) {
+      if (tagsIn(h.name).contains(testrunTag)) {
+        final k = 'habit:${h.id}';
+        out.add(
+          Suggestion(
+            key: k,
+            text: withoutTag(h.name),
+            from: 'Habit',
+            sentAt: when(k),
+          ),
+        );
+      }
+    }
+    for (final e in _store.allEntries) {
+      if (tagsIn(e.note).contains(testrunTag)) {
+        final k = 'log:${e.id}';
+        out.add(
+          Suggestion(
+            key: k,
+            text: withoutTag(e.note),
+            from: 'Habit log',
+            sentAt: when(k),
+          ),
+        );
+      }
+    }
     final ideas = _store.pref('testrun_ideas');
     if (ideas != null && ideas.isNotEmpty) {
       try {
@@ -197,7 +304,7 @@ class TestRun extends ChangeNotifier {
             Suggestion(
               key: k,
               text: i['t'] as String,
-              from: 'Test run',
+              from: 'Test Run',
               sentAt: when(k),
             ),
           );
@@ -213,7 +320,8 @@ class TestRun extends ChangeNotifier {
     });
   }
 
-  int get unsent => suggestions.where((s) => s.sentAt == null).length;
+  int get unsent =>
+      suggestions.where((s) => s.sentAt == null && s.caseId == null).length;
 
   List<Map<String, Object?>> _ideas() {
     final raw = _store.pref('testrun_ideas');
@@ -228,22 +336,27 @@ class TestRun extends ChangeNotifier {
     }
   }
 
-  Future<void> addIdea(String text) async {
+  /// Adds a typed idea; its key (`idea:<id>`), or null if empty.
+  Future<String?> addIdea(String text, {IdeaBrief? brief}) async {
     final t = withoutTag(text);
-    if (t.isEmpty) return;
+    if (t.isEmpty) return null;
+    final id = '${_store.now.microsecondsSinceEpoch}';
     await _store.setPref(
       'testrun_ideas',
       jsonEncode([
         ..._ideas(),
-        {'id': '${_store.now.microsecondsSinceEpoch}', 't': t},
+        {'id': id, 't': t},
       ]),
     );
+    if (brief != null) await saveBrief('idea:$id', brief);
+    return 'idea:$id';
   }
 
   /// Typed ideas are deleted; tagged tasks and notes stay where they are
   /// (take the tag off to remove them).
   Future<void> removeIdea(String key) async {
     final id = key.substring('idea:'.length);
+    await saveBrief(key, const IdeaBrief());
     await _store.setPref(
       'testrun_ideas',
       jsonEncode([

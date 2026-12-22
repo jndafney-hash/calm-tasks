@@ -448,3 +448,18 @@ the user).
   (same look as New appointment).
 - Appointments are kept out of the Tasks view (`home(..., without:)`,
   `leftToday(without:)`, no filter chip); the calendar shows everything.
+- Today views have fixed colors (`todayModeColor`: tasks blue, projects
+  purple, appointments coral) used by the tab and `BigAddButton`
+  (`ui/widgets/big_add_button.dart`).
+- Tags also live in plants (name/place/notes), shopping item names,
+  package labels, appointment title/notes: `TaskStore.toolThings`
+  (read from prefs), `TagHits.tools`; #testrun there (and in habit
+  names / log notes) becomes an idea.
+- **Test Run ideas → cases.** Each idea has an `IdeaBrief` (pref
+  `testrun_briefs`: details, steps one per line, files in
+  `<files>/testrun_files`, shared with the report via ACTION_SEND_MULTIPLE).
+  The report ends with "(ref <key>)". When making cases from ideas, add
+  them to cases.json with `"steps": [...]` (the checklist) and
+  `"idea": "<ref>"`: the idea then moves to "Now test cases". Ticked
+  steps are `CaseResult.ticked` (json `s`). Own cases with 2+ lines of
+  steps also show as a checklist.

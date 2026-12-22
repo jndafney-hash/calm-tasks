@@ -69,12 +69,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Test run'));
+    await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Weekly review screen');
     await tester.tap(find.byTooltip('Add'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Weekly review screen'));
+    await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();
     expect(find.text('Send 1 to Claude'), findsOneWidget);
 
@@ -116,7 +116,8 @@ void main() {
     await t.mark(c.id, Verdict.problem);
     await t.note(c.id, 'Torch stayed off');
     final r = caseReport(t.cases, t.results);
-    expect(r, contains('Steps: 1. Open Food'));
+    expect(r, contains('☐ 1) Open Food'));
+    expect(t.cases.single.checklist, ['Open Food', 'Scan']);
     expect(r, contains('Expected: Torch works'));
     await t.saveCase(
       id: c.id,
@@ -152,7 +153,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Test run'));
+    await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
 
     // Enter adds the idea.
@@ -165,7 +166,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Half an idea');
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Test run'));
+    await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
     expect(find.text('Half an idea'), findsOneWidget);
 
@@ -190,5 +191,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Scan with flashlight'), findsOneWidget);
     expect(TestRun.of(store).mine.single.what, '1. Open Food\n2. Tap scan');
+  });
+
+  test('ideas: details, steps, files, #testrun from plants; cases from ideas', () async {
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 22, 9),
+    );
+    await store.load(seed: false);
+    await store.setPref(
+      'plants',
+      '[{"id":"p1","name":"Fern","notes":"Sort by room #testrun","every":7}]',
+    );
+    var cases = '{"cases":[]}';
+    final t = TestRun(store, loadCases: () async => cases);
+    await Future<void>.delayed(Duration.zero);
+    final key = await t.addIdea(
+      'Bigger plant photos',
+      brief: const IdeaBrief(
+        details: 'They look tiny',
+        steps: '1. Open Plants\n2. Tap Fern',
+        files: ['/x/testrun_files/123_shot.png'],
+      ),
+    );
+    final all = t.suggestions;
+    expect(all.map((s) => s.from), containsAll(['Plant', 'Test Run']));
+    final mine = all.firstWhere((s) => s.key == key);
+    expect(mine.brief.stepList, ['Open Plants', 'Tap Fern']);
+    final r = suggestionReport([mine]);
+    expect(r, contains('Details: They look tiny'));
+    expect(r, contains('2) Tap Fern'));
+    expect(r, contains('Attached: shot.png'));
+    expect(r, contains('(ref $key)'));
+    expect(store.tagged('testrun').tools.single.title, 'Fern');
+
+    // Claude ships a case made from it: the idea moves out of the list.
+    cases =
+        '{"cases":[{"id":"c1","area":"Plants","title":"Big photos",'
+        '"idea":"$key","steps":["Open Plants","Tap Fern","Photo fills the top"]}]}';
+    final t2 = TestRun(store, loadCases: () async => cases);
+    await Future<void>.delayed(Duration.zero);
+    expect(t2.suggestions.firstWhere((s) => s.key == key).caseId, 'c1');
+    expect(t2.unsent, 1); // only the plant one is left
+    await t2.tickStep('c1', 1, true);
+    await t2.mark('c1', Verdict.problem);
+    expect(t2.resultOf('c1').ticked, {1});
+    final rep = caseReport(t2.cases, t2.results);
+    expect(rep, contains('☐ 1) Open Plants'));
+    expect(rep, contains('☑ 2) Tap Fern'));
   });
 }

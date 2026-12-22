@@ -18,6 +18,7 @@ import '../lists/lists_screen.dart';
 import '../lists/edit_list_sheet.dart';
 import '../projects/project_logo.dart';
 import '../projects/project_screen.dart';
+import '../widgets/big_add_button.dart';
 import '../widgets/bouncy.dart';
 import '../tools/tools_bar.dart';
 import '../../platform/parcel_tracker.dart';
@@ -275,35 +276,53 @@ class _HomeScreenState extends State<HomeScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
-                child: SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  style: SegmentedButton.styleFrom(
-                    selectedBackgroundColor: scheme.primary,
-                    selectedForegroundColor: scheme.onPrimary,
-                    foregroundColor: scheme.onSurfaceVariant,
-                    backgroundColor: scheme.surfaceContainerLowest,
-                    side: BorderSide(color: scheme.outlineVariant),
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    textStyle: Theme.of(context).textTheme.labelLarge
-                        ?.copyWith(fontSize: 13.5),
-                  ),
-                  segments: const [
-                    ButtonSegment(value: 'tasks', label: Text('Tasks')),
-                    ButtonSegment(value: 'projects', label: Text('Projects')),
-                    ButtonSegment(
-                      value: 'appointments',
-                      label: Text('Appointments', maxLines: 1, softWrap: false),
-                    ),
-                  ],
-                  selected: {
-                    projects
+                child: Builder(
+                  builder: (context) {
+                    final mode = projects
                         ? 'projects'
                         : _appointments(context)
                         ? 'appointments'
-                        : 'tasks',
+                        : 'tasks';
+                    Widget label(String m, String text) => Text(
+                      text,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        color: m == mode ? Colors.white : todayModeColor(m),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    );
+                    return SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      style: SegmentedButton.styleFrom(
+                        selectedBackgroundColor: todayModeColor(mode),
+                        backgroundColor: scheme.surfaceContainerLowest,
+                        side: BorderSide(
+                          color: todayModeColor(mode).withValues(alpha: 0.45),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        textStyle: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(fontSize: 13.5),
+                      ),
+                      segments: [
+                        ButtonSegment(
+                          value: 'tasks',
+                          label: label('tasks', 'Tasks'),
+                        ),
+                        ButtonSegment(
+                          value: 'projects',
+                          label: label('projects', 'Projects'),
+                        ),
+                        ButtonSegment(
+                          value: 'appointments',
+                          label: label('appointments', 'Appointments'),
+                        ),
+                      ],
+                      selected: {mode},
+                      onSelectionChanged: (v) =>
+                          store.setPref('today_mode', v.first),
+                    );
                   },
-                  onSelectionChanged: (v) =>
-                      store.setPref('today_mode', v.first),
                 ),
               ),
             ),
@@ -316,6 +335,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                   child: BigAddButton(
+                    color: todayModeColor('tasks'),
                     icon: Icons.add_task_rounded,
                     label: 'New task',
                     onPressed: () => showQuickAdd(context, listId: _filter),
@@ -416,6 +436,7 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               BigAddButton(
+                color: todayModeColor('projects'),
                 icon: Icons.create_new_folder_rounded,
                 label: 'New hobby',
                 onPressed: () => newArea(context),
@@ -1277,38 +1298,6 @@ class _Empty extends StatelessWidget {
             style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// The big rounded "New …" button (same as New appointment).
-class BigAddButton extends StatelessWidget {
-  const BigAddButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Bouncy(
-      child: FilledButton.icon(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
-          minimumSize: const Size(0, 48),
-          shape: const StadiumBorder(),
-        ),
-        icon: Icon(icon),
-        label: Text(label),
       ),
     );
   }

@@ -7,6 +7,7 @@ import '../../core/plants.dart';
 import '../../data/plants.dart';
 import '../../platform/file_vault.dart';
 import '../store_scope.dart';
+import '../tags/tag_text.dart';
 import '../widgets/bouncy.dart';
 import '../widgets/bubble_card.dart';
 
@@ -149,7 +150,7 @@ class _PlantCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(
+                  child: TagText(
                     plant.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -331,7 +332,7 @@ class PlantDetailScreen extends StatefulWidget {
 
 class _PlantDetailScreenState extends State<PlantDetailScreen> {
   late final PlantStore _plants = PlantStore.of(StoreScope.read(context));
-  late final _notes = TextEditingController(
+  late final _notes = TagTextController(
     text: _plants.plant(widget.id)?.notes ?? '',
   );
 
@@ -414,7 +415,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                   ),
                 ],
                 flexibleSpace: FlexibleSpaceBar(
-                  title: Text(p.name),
+                  title: TagText(p.name),
                   background: Hero(
                     tag: 'plant-${p.id}',
                     child: PlantPhoto(plant: p, radius: 0),
@@ -519,6 +520,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                         border: OutlineInputBorder(),
                       ),
                     ),
+                    TagSuggestions(controller: _notes),
                     if (p.watered.length > 1) ...[
                       const SizedBox(height: 16),
                       Text(
@@ -673,7 +675,7 @@ class AddPlantScreen extends StatefulWidget {
 class _AddPlantScreenState extends State<AddPlantScreen> {
   late final PlantStore _plants = PlantStore.of(StoreScope.read(context));
   late final FileVault _vault = widget.vault ?? FileVault();
-  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _name = TagTextController(text: widget.existing?.name ?? '');
   late final _place = TextEditingController(text: widget.existing?.place ?? '');
   final _search = TextEditingController();
   late PlantGuide? _guide = widget.existing == null
@@ -866,6 +868,7 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
                   border: const OutlineInputBorder(),
                 ),
               ),
+              TagSuggestions(controller: _name),
               const SizedBox(height: 12),
               TextField(
                 controller: _place,

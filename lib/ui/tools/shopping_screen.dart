@@ -6,6 +6,7 @@ import '../../core/shopping.dart';
 import '../../data/shopping_list.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
+import '../tags/tag_text.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/check_circle.dart';
 import '../widgets/task_tile.dart' show swipeThreshold;
@@ -26,7 +27,7 @@ class ShoppingScreen extends StatefulWidget {
 }
 
 class _ShoppingScreenState extends State<ShoppingScreen> {
-  final _add = TextEditingController();
+  final _add = TagTextController();
   final _focus = FocusNode();
 
   @override
@@ -115,24 +116,29 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                 tint: walmartBlue,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
-                  child: TextField(
-                    controller: _add,
-                    focusNode: _focus,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _submit(list),
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      hintText: 'Add an item  (“2 milk”)',
-                      suffixIcon: IconButton(
-                        tooltip: 'Add',
-                        icon: Icon(
-                          Icons.add_circle_rounded,
-                          color: walmartBlue,
+                  child: Column(
+                    children: [
+                      TextField(
+                        controller: _add,
+                        focusNode: _focus,
+                        textCapitalization: TextCapitalization.sentences,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submit(list),
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          hintText: 'Add an item  (“2 milk”)',
+                          suffixIcon: IconButton(
+                            tooltip: 'Add',
+                            icon: Icon(
+                              Icons.add_circle_rounded,
+                              color: walmartBlue,
+                            ),
+                            onPressed: () => _submit(list),
+                          ),
                         ),
-                        onPressed: () => _submit(list),
                       ),
-                    ),
+                      TagSuggestions(controller: _add),
+                    ],
                   ),
                 ),
               ),
@@ -394,7 +400,7 @@ class _Row extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          TagText(
                             item.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -491,7 +497,7 @@ class _ItemSheet extends StatefulWidget {
 
 class _ItemSheetState extends State<_ItemSheet> {
   late final ShoppingList _list = ShoppingList.of(StoreScope.read(context));
-  late final _name = TextEditingController(text: _item?.name ?? '');
+  late final _name = TagTextController(text: _item?.name ?? '');
   final _link = TextEditingController();
   String? _linkError;
 
@@ -551,6 +557,7 @@ class _ItemSheetState extends State<_ItemSheet> {
                 onSubmitted: (v) => _list.rename(item.id, v),
                 onTapOutside: (_) => _list.rename(item.id, _name.text),
               ),
+              TagSuggestions(controller: _name),
               Row(
                 children: [
                   const Text('How many'),
