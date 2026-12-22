@@ -305,6 +305,16 @@ class _HomeScreenState extends State<HomeScreen> {
             else if (_appointments(context))
               ...appointmentSlivers(context)
             else ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: BigAddButton(
+                    icon: Icons.add_task_rounded,
+                    label: 'New task',
+                    onPressed: () => showQuickAdd(context, listId: _filter),
+                  ),
+                ),
+              ),
               if (topLists.isNotEmpty)
                 SliverToBoxAdapter(
                   child: SizedBox(
@@ -395,20 +405,23 @@ class _HomeScreenState extends State<HomeScreen> {
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
+              BigAddButton(
+                icon: Icons.create_new_folder_rounded,
+                label: 'New hobby',
+                onPressed: () => newArea(context),
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
                   areas.isEmpty
-                      ? 'Areas group your projects'
-                      : '${areas.length} area${areas.length == 1 ? '' : 's'}',
+                      ? 'Hobbies group your projects'
+                      : '${areas.length} ${areas.length == 1 ? 'hobby' : 'hobbies'}',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
-              ),
-              FilledButton.tonalIcon(
-                onPressed: () => newArea(context),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Area'),
               ),
             ],
           ),
@@ -448,12 +461,12 @@ class _AreasIntro extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Areas → projects',
+                'Hobbies → projects',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 6),
               Text(
-                'Make an area for each part of life (Video games, Clay, '
+                'Make a hobby for each thing you’re into (Video games, Clay, '
                 'Vibe coding…). Inside, add the projects you’re working on; '
                 'each project holds the task lists, shopping lists, notes '
                 'and files you add to it.',
@@ -521,9 +534,9 @@ class _AreaSection extends StatelessWidget {
         title: Text('Delete “${a.name}”?'),
         content: Text(
           inside.isEmpty
-              ? 'The area is empty.'
+              ? 'The hobby is empty.'
               : 'Its ${inside.length} project${inside.length == 1 ? '' : 's'} '
-                    'stay, under No area.',
+                    'stay, under No hobby.',
         ),
         actions: [
           TextButton(
@@ -532,7 +545,7 @@ class _AreaSection extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(d, true),
-            child: const Text('Delete area'),
+            child: const Text('Delete hobby'),
           ),
         ],
       ),
@@ -576,7 +589,7 @@ class _AreaSection extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  a?.name ?? 'No area',
+                  a?.name ?? 'No hobby',
                   style: text.titleLarge?.copyWith(
                     fontFamily: 'Manrope',
                     fontWeight: FontWeight.w800,
@@ -585,7 +598,7 @@ class _AreaSection extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'New project in ${a?.name ?? 'No area'}',
+                tooltip: 'New project in ${a?.name ?? 'No hobby'}',
                 onPressed: () => newProject(context, area: a),
                 icon: Icon(Icons.add_rounded, color: color),
               ),
@@ -622,7 +635,7 @@ class _AreaSection extends StatelessWidget {
                       ),
                     const PopupMenuItem(
                       value: 'delete',
-                      child: Text('Delete area'),
+                      child: Text('Delete hobby'),
                     ),
                   ],
                 ),
@@ -658,7 +671,7 @@ Future<void> newArea(BuildContext context) async {
   final store = StoreScope.read(context);
   final r = await _askNameAndColor(
     context,
-    title: 'New area',
+    title: 'New hobby',
     hint: 'e.g. Video games',
   );
   if (r == null) return;
@@ -1257,6 +1270,38 @@ class _Empty extends StatelessWidget {
             style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The big rounded "New …" button (same as New appointment).
+class BigAddButton extends StatelessWidget {
+  const BigAddButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Bouncy(
+      child: FilledButton.icon(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          minimumSize: const Size(0, 48),
+          shape: const StadiumBorder(),
+        ),
+        icon: Icon(icon),
+        label: Text(label),
       ),
     );
   }

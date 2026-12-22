@@ -42,6 +42,8 @@ void main() {
       200,
       scrollable: main,
     );
+    await tester.drag(main, const Offset(0, -150));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Video games'));
     await tester.pumpAndSettle();
     final area = store.index.subLists(null).single;

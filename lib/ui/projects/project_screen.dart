@@ -311,7 +311,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   const PopupMenuItem(value: 'files', child: Text('Add files')),
                   const PopupMenuItem(
                     value: 'area',
-                    child: Text('Move to another area'),
+                    child: Text('Move to another hobby'),
                   ),
                   PopupMenuItem(
                     value: 'archive',
@@ -621,7 +621,7 @@ Future<void> moveToArea(BuildContext context, TaskList project) async {
             ),
           ListTile(
             leading: const Icon(Icons.remove_circle_outline_rounded),
-            title: const Text('No area'),
+            title: const Text('No hobby'),
             onTap: () => Navigator.pop(context, -1),
           ),
         ],

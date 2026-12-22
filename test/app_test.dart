@@ -32,6 +32,16 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Buy flowers');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Buy flowers'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView).first,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text('Buy flowers'), findsOneWidget);
 
     // Details with subtasks and the note.

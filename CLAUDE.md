@@ -443,3 +443,6 @@ the user).
   minute ticks, a wedge for the time left (winds up with easeOutBack per
   phase/round), a second-hand dot that moves only while running. Stats as
   BubbleCards.
+- **Hobbies** = what the code calls areas (user renamed them; only the
+  visible words changed). "New hobby" / "New task" use `BigAddButton`
+  (same look as New appointment).

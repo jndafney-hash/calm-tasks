@@ -1,6 +1,14 @@
 {
  "cases": [
   {
+   "id": "b59-h1",
+   "build": 59,
+   "area": "Projects",
+   "title": "Hobbies and big New buttons",
+   "do": "Today › Projects. Then Today › Tasks.",
+   "expect": "Areas are now called Hobbies (New hobby, No hobby, Move to another hobby). New hobby and New task are big rounded buttons like New appointment; New task adds to the list you've filtered to."
+  },
+  {
    "id": "b59-f1",
    "build": 59,
    "area": "Focus",
