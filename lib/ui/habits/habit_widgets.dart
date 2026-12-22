@@ -157,7 +157,7 @@ class HabitButton extends StatelessWidget {
         onTap: enabled ? () => habitTap(context, habit, day) : null,
         onLongPress: enabled ? () => habitLongPress(context, habit, day) : null,
         child: SizedBox(
-          width: size + 20,
+          width: size + 30,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -207,13 +207,15 @@ class HabitButton extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
+              // Two lines, so names like "Morning stretch" read in full.
               Text(
                 habit.name,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
+                  height: 1.2,
                   fontWeight: FontWeight.w600,
                   color: scheme.onSurface,
                 ),
@@ -291,7 +293,7 @@ class HabitStrip extends StatelessWidget {
         for (final g in glasses) WaterCard(habit: g, day: day),
         if (row.isNotEmpty)
           SizedBox(
-            height: row.any((h) => h.isAmount) ? 112 : 98,
+            height: row.any((h) => h.isAmount) ? 128 : 114,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.fromLTRB(14, glasses.isEmpty ? 0 : 10, 14, 0),

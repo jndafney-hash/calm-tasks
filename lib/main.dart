@@ -25,5 +25,5 @@ Future<void> main() async {
   final updater = AppUpdater();
   runApp(CalmTasksApp(store: store, widgets: widgets, updater: updater));
   updater.check();
-  FileVault().tidyNotePhotos(store.notePhotos);
+  FileVault().tidyNoteFiles(store.noteFiles);
 }

@@ -203,6 +203,91 @@ class NoteContent {
     for (final o in ops)
       if (o['insert'] case {'image': final String p}) p,
   ];
+
+  /// Photos, drawings, voice recordings and PDFs, in order.
+  List<NoteAttachment> get attachments => [
+    for (final o in ops)
+      if (o['insert'] case final Map m when m.length == 1)
+        ?NoteAttachment.fromEmbed(m.keys.first as String, m.values.first),
+  ];
+
+  /// Every file the note needs kept.
+  Set<String> get files => {for (final a in attachments) ...a.files};
+}
+
+/// Something other than text in a note. In the Quill delta it is an
+/// embed `{type: data}`: a photo's data is its path, a drawing's the path
+/// of its strokes JSON, a recording's and a PDF's a small JSON object.
+class NoteAttachment {
+  const NoteAttachment({
+    required this.type,
+    required this.path,
+    this.name = '',
+    this.ms = 0,
+    this.pages = 0,
+  });
+
+  static const image = 'image';
+  static const ink = 'ink';
+  static const audio = 'audio';
+  static const pdf = 'pdf';
+
+  final String type;
+  final String path;
+
+  /// A PDF's file name.
+  final String name;
+
+  /// A recording's length.
+  final int ms;
+
+  /// A PDF's page count (0 if not known yet).
+  final int pages;
+
+  /// Where a PDF's handwriting is kept, next to it.
+  static String pdfInkPath(String pdfPath) => '$pdfPath.ink.json';
+
+  Set<String> get files => {path, if (type == pdf) pdfInkPath(path)};
+
+  /// The embed's data string, as the editor stores it.
+  String get data => switch (type) {
+    audio => jsonEncode({'path': path, 'ms': ms}),
+    pdf => jsonEncode({'path': path, 'name': name, 'pages': pages}),
+    _ => path,
+  };
+
+  static NoteAttachment? fromEmbed(String type, Object? data) {
+    if (data is! String || data.isEmpty) return null;
+    switch (type) {
+      case image:
+      case ink:
+        return NoteAttachment(type: type, path: data);
+      case audio:
+      case pdf:
+        try {
+          final j = jsonDecode(data);
+          if (j is! Map || j['path'] is! String) return null;
+          return NoteAttachment(
+            type: type,
+            path: j['path'] as String,
+            name: (j['name'] as String?) ?? '',
+            ms: (j['ms'] as num?)?.toInt() ?? 0,
+            pages: (j['pages'] as num?)?.toInt() ?? 0,
+          );
+        } on FormatException {
+          return null;
+        }
+    }
+    return null;
+  }
+}
+
+/// 0:42, 12:05, 1:02:03.
+String formatClock(Duration d) {
+  final s = d.inSeconds;
+  final h = s ~/ 3600, m = (s % 3600) ~/ 60, sec = s % 60;
+  final ss = sec.toString().padLeft(2, '0');
+  return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$ss' : '$m:$ss';
 }
 
 extension NoteText on ProjectNote {

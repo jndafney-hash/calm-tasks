@@ -151,6 +151,17 @@ android/app/src/main/kotlin/.../
   tap = rename in place, hold = drag (`TaskStore.reorderSubtasks`), ⋯ =
   date / reminder / priority / make a task (`makeTopLevel`) / delete, › =
   the subtask's own full page. `changeDue` is the shared date logic.
+- **Copy** (`ui/widgets/copy_text.dart`): hold a task row = Copy name /
+  Copy with notes and subtasks (`taskAsText`: "[x]"/"[ ]" checklist,
+  nested by two spaces), subtask ⋯ and note long-press menus have Copy text.
+- **Reorder lists**: ⇅ on the Lists screen → `ReorderListsScreen` (one
+  level at a time, tap a list with lists inside to go in;
+  `TaskStore.reorderLists`).
+- Update 4 setup: `MainActivity` is a `FlutterFragmentActivity` and the
+  launch themes are AppCompat (local_auth needs both); RECORD_AUDIO and
+  USE_BIOMETRIC in the manifest. Note files live in `files/note_photos`,
+  `note_ink`, `note_audio`, `note_pdfs`; `FileVault.tidyNoteFiles` keeps
+  what `TaskStore.noteFiles` lists (`NoteContent.attachments`).
 - **Notes** (schema v6): `notes` rows with `list_id` 0 are Notes-tab notes
   (`folder_id`, null = no folder); > 0 belong to a project (both show in
   Notes and search). `content` = Quill delta JSON, `body` = its plain text

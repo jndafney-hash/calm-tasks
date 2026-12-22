@@ -6,6 +6,7 @@ import '../store_scope.dart';
 import '../widgets/search_button.dart';
 import 'edit_list_sheet.dart';
 import 'list_detail_screen.dart';
+import 'reorder_lists_screen.dart';
 import '../tags/tag_text.dart';
 import '../tags/tags_screen.dart';
 
@@ -53,6 +54,12 @@ class ListsScreen extends StatelessWidget {
                       ),
                     ),
                   Expanded(child: Text('Lists', style: text.displaySmall)),
+                  IconButton(
+                    tooltip: 'Reorder lists',
+                    onPressed: () =>
+                        Navigator.of(context).push(ReorderListsScreen.route()),
+                    icon: const Icon(Icons.swap_vert_rounded),
+                  ),
                   const SearchButton(),
                   const SizedBox(width: 8),
                   IconButton.filledTonal(
@@ -176,7 +183,8 @@ class ListsScreen extends StatelessWidget {
           sliver: SliverToBoxAdapter(
             child: Text(
               'Long-press a list to edit it, add something inside it, or delete it. '
-              'Tap + at the top to make a list, folder or project.',
+              'Tap ⇅ at the top to put your lists in order, '
+              'and + to make a list, folder or project.',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),

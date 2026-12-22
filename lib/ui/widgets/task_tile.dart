@@ -12,6 +12,7 @@ import '../tags/tag_text.dart';
 import '../task/subtask_list.dart';
 import '../theme.dart';
 import 'check_circle.dart';
+import 'copy_text.dart';
 
 /// A task card: tick box, title, and a quiet line of details (list,
 /// subtasks, note, date/time, priority). Swipe right = done,
@@ -122,6 +123,7 @@ class TaskTile extends StatelessWidget {
       child: InkWell(
         onTap: () =>
             Navigator.of(context).push(TaskDetailScreen.route(task.id)),
+        onLongPress: () => taskCopyMenu(context, task),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 14, 4),
           child: Row(
@@ -213,6 +215,65 @@ class TaskTile extends StatelessWidget {
       onDismissed: (_) => deleteWithUndo(context, task.id),
       child: card,
     );
+  }
+}
+
+/// Hold a task: copy its name, or all of it (notes and subtasks too).
+Future<void> taskCopyMenu(BuildContext context, TaskItem task) async {
+  final store = StoreScope.read(context);
+  final full = taskAsText(store.index, task);
+  final pick = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(
+              task.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.copy_rounded),
+            title: const Text('Copy name'),
+            onTap: () => Navigator.pop(context, 'name'),
+          ),
+          if (full != task.title.trim())
+            ListTile(
+              leading: const Icon(Icons.content_copy_rounded),
+              title: const Text('Copy with notes and subtasks'),
+              onTap: () => Navigator.pop(context, 'all'),
+            ),
+          ListTile(
+            leading: const Icon(Icons.open_in_new_rounded),
+            title: const Text('Open'),
+            onTap: () => Navigator.pop(context, 'open'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline_rounded),
+            title: const Text('Delete'),
+            onTap: () => Navigator.pop(context, 'delete'),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+  if (!context.mounted || pick == null) return;
+  switch (pick) {
+    case 'name':
+      await copyText(context, task.title.trim(), what: 'the name');
+    case 'all':
+      await copyText(context, full, what: 'the task');
+    case 'open':
+      await Navigator.of(context).push(TaskDetailScreen.route(task.id));
+    case 'delete':
+      await deleteWithUndo(context, task.id);
   }
 }
 

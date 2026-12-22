@@ -54,22 +54,39 @@ class FileVault {
     return out;
   }
 
-  Future<Directory> _photos() async {
-    final d = Directory('${(await _root()).parent.path}/note_photos');
+  /// The folders notes keep their files in.
+  static const noteFolders = [
+    'note_photos',
+    'note_ink',
+    'note_audio',
+    'note_pdfs',
+  ];
+
+  Future<Directory> noteDir(String folder) async {
+    final d = Directory('${(await _root()).parent.path}/$folder');
     await d.create(recursive: true);
     return d;
   }
 
-  /// Lets the user choose photos for a note and keeps copies. Their
-  /// paths, empty if they cancelled.
-  Future<List<String>> pickNotePhotos() async {
+  /// A new, unused path in [folder] ending in [ext] (e.g. '.m4a').
+  Future<String> newNoteFile(String folder, String ext) async =>
+      '${(await noteDir(folder)).path}/${DateTime.now().microsecondsSinceEpoch}$ext';
+
+  Future<List<StoredFile>> _pickInto(
+    String folder, {
+    required String title,
+    FileType type = FileType.any,
+    List<String>? extensions,
+    bool multiple = true,
+  }) async {
     final picked = await FilePicker.pickFiles(
-      dialogTitle: 'Add photos',
-      type: FileType.image,
+      dialogTitle: title,
+      type: type,
+      allowedExtensions: extensions,
     );
     if (picked.isEmpty) return const [];
-    final dir = await _photos();
-    final out = <String>[];
+    final dir = await noteDir(folder);
+    final out = <StoredFile>[];
     for (final f in picked) {
       final safe = f.name.replaceAll(RegExp(r'[^\w.\- ]'), '_');
       final target = File(
@@ -81,21 +98,47 @@ class FileVault {
       } finally {
         await sink.close();
       }
-      out.add(target.path);
+      out.add(StoredFile(f.name, target.path, await target.length()));
     }
     return out;
   }
 
-  /// Deletes note photos no note uses any more (deleted notes keep theirs
-  /// until now, so Undo works).
-  Future<void> tidyNotePhotos(Set<String> keep) async {
-    try {
-      final dir = await _photos();
-      await for (final e in dir.list()) {
-        if (e is File && !keep.contains(e.path)) await e.delete();
+  /// Lets the user choose photos for a note and keeps copies. Their
+  /// paths, empty if they cancelled.
+  Future<List<String>> pickNotePhotos() async => [
+    for (final f in await _pickInto(
+      'note_photos',
+      title: 'Add photos',
+      type: FileType.image,
+    ))
+      f.path,
+  ];
+
+  /// Lets the user choose a PDF and keeps a copy; null if cancelled.
+  Future<StoredFile?> pickNotePdf() async {
+    final files = await _pickInto(
+      'note_pdfs',
+      title: 'Add a PDF',
+      type: FileType.custom,
+      extensions: const ['pdf'],
+      multiple: false,
+    );
+    return files.isEmpty ? null : files.first;
+  }
+
+  /// Deletes note files no note uses any more (deleted notes keep theirs
+  /// until now, so Undo works). A file is kept if a kept path starts it
+  /// (a PDF's handwriting sits next to it).
+  Future<void> tidyNoteFiles(Set<String> keep) async {
+    for (final folder in noteFolders) {
+      try {
+        final dir = await noteDir(folder);
+        await for (final e in dir.list()) {
+          if (e is File && !keep.contains(e.path)) await e.delete();
+        }
+      } catch (e) {
+        debugPrint('tidy $folder failed: $e');
       }
-    } catch (e) {
-      debugPrint('tidy photos failed: $e');
     }
   }
 

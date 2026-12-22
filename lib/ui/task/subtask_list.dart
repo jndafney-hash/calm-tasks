@@ -6,6 +6,7 @@ import '../../core/task_logic.dart';
 import '../store_scope.dart';
 import '../theme.dart';
 import '../widgets/check_circle.dart';
+import '../widgets/copy_text.dart';
 import '../widgets/pickers.dart';
 import '../widgets/reminder_permission.dart';
 import '../widgets/task_tile.dart';
@@ -154,6 +155,7 @@ class _SubtaskRowState extends State<SubtaskRow> {
                 'Open (notes, details, subtasks)',
               ),
               ('rename', Icons.edit_outlined, 'Rename'),
+              ('copy', Icons.copy_rounded, 'Copy text'),
               ('due', Icons.calendar_today_rounded, 'Date and time'),
               ('reminder', Icons.notifications_none_rounded, 'Reminder'),
               ('priority', Icons.flag_outlined, 'Priority'),
@@ -174,6 +176,12 @@ class _SubtaskRowState extends State<SubtaskRow> {
     switch (pick) {
       case 'open':
         _open();
+      case 'copy':
+        await copyText(
+          context,
+          taskAsText(StoreScope.read(context).index, t),
+          what: 'the subtask',
+        );
       case 'rename':
         _startEdit();
       case 'due':

@@ -364,6 +364,23 @@ class TaskStore extends ChangeNotifier {
     return saved;
   }
 
+  /// Puts [parentId]'s lists (null = top level) in the order of [ids].
+  Future<void> reorderLists(int? parentId, List<int> ids) async {
+    final changed = <TaskList>[];
+    for (final (i, id) in ids.indexed) {
+      final l = _index.list(id);
+      if (l == null || l.parentId != parentId) continue;
+      if (l.sortOrder != i) changed.add(l.copyWith(sortOrder: i));
+    }
+    if (changed.isEmpty) return;
+    for (final l in changed) {
+      await _repo.updateList(l);
+    }
+    final byId = {for (final l in changed) l.id: l};
+    _rebuild([for (final l in _index.lists) byId[l.id] ?? l], _index.tasks);
+    await _saved();
+  }
+
   /// Saves a list. A parent that would make a loop is refused.
   Future<bool> updateList(TaskList list) async {
     if (list.parentId != null &&
@@ -704,7 +721,7 @@ class TaskStore extends ChangeNotifier {
   }
 
   /// Deletes a note and returns it, for Undo ([restoreNote]). Its photos
-  /// stay until the next start ([notePhotos] tells what's still used).
+  /// stay until the next start ([noteFiles] tells what's still used).
   Future<ProjectNote?> deleteNote(int id) async {
     final n = note(id);
     await _repo.deleteNotes([id]);
@@ -734,8 +751,8 @@ class TaskStore extends ChangeNotifier {
     return sortNotes(_notes.where((n) => ids.contains(n.folderId)));
   }
 
-  /// Photos any note still shows.
-  Set<String> get notePhotos => {for (final n in _notes) ...n.rich.images};
+  /// Files (photos, drawings, recordings, PDFs) any note still uses.
+  Set<String> get noteFiles => {for (final n in _notes) ...n.rich.files};
 
   Future<ProjectNote> addNotebookNote({int? folderId, int? color}) async {
     final saved = await _repo.insertNote(

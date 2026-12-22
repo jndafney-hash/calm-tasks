@@ -6,6 +6,7 @@ import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../core/notes.dart';
 import '../store_scope.dart';
+import '../widgets/copy_text.dart';
 import '../widgets/search_button.dart';
 import 'folder_widgets.dart';
 import 'note_editor_screen.dart';
@@ -700,6 +701,11 @@ Future<void> noteActions(BuildContext context, ProjectNote note) async {
             onTap: () => Navigator.pop(context, 'pin'),
           ),
           ListTile(
+            leading: const Icon(Icons.copy_rounded),
+            title: const Text('Copy text'),
+            onTap: () => Navigator.pop(context, 'copy'),
+          ),
+          ListTile(
             leading: const Icon(Icons.palette_outlined),
             title: const Text('Colour'),
             onTap: () => Navigator.pop(context, 'color'),
@@ -722,6 +728,16 @@ Future<void> noteActions(BuildContext context, ProjectNote note) async {
   );
   if (!context.mounted || pick == null) return;
   switch (pick) {
+    case 'copy':
+      final text = note.rich.plainText.trim();
+      await copyText(
+        context,
+        [
+          if (note.title.trim().isNotEmpty) note.title.trim(),
+          if (text.isNotEmpty) text,
+        ].join('\n\n'),
+        what: 'the note',
+      );
     case 'pin':
       await store.updateNote(note.copyWith(pinned: !note.pinned), touch: false);
     case 'color':
