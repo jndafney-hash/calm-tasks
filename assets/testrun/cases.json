@@ -1,6 +1,31 @@
 {
  "cases": [
   {
+   "id": "b74-s1",
+   "build": 74,
+   "area": "Test Run",
+   "title": "Sent reports leave the list",
+   "steps": [
+    "Test Run › Testing: mark one case Works and one Problem",
+    "Tap Send report to Claude and send it",
+    "Look at the Testing list",
+    "Tap the box icon (Sent) top right",
+    "Tap Test again on one"
+   ],
+   "expect": "After sending, those two cases are gone from Testing (a note says they moved to Sent, with Undo). Sent shows them under the report's date and time with your notes. Test again puts that case back on Testing, unmarked."
+  },
+  {
+   "id": "b74-s2",
+   "build": 74,
+   "area": "Test Run",
+   "title": "Sent ideas leave the list",
+   "steps": [
+    "Ideas: tick an idea, Send to Claude",
+    "Open Sent (box icon)"
+   ],
+   "expect": "The idea leaves Ideas right away (Undo in the note) and is under Sent › Ideas, with Send again."
+  },
+  {
    "id": "b73-r1",
    "build": 73,
    "area": "Appointments",

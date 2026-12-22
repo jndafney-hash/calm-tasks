@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/dates.dart';
 import '../../core/testrun.dart';
 import '../../core/update_info.dart';
 import '../../data/test_run.dart';
@@ -35,10 +36,23 @@ class TestRunScreen extends StatelessWidget {
         child: Scaffold(
           appBar: AppBar(
             title: const Text('Test Run'),
+            actions: [
+              // Sent ideas and reports live here, out of the way.
+              IconButton(
+                tooltip: 'Sent',
+                onPressed: () => Navigator.of(context).push(SentScreen.route()),
+                icon: Badge(
+                  isLabelVisible: t.sentCases.isNotEmpty || t.sentIdeas > 0,
+                  label: Text('${t.sentCases.length + t.sentIdeas}'),
+                  child: const Icon(Icons.inventory_2_outlined),
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
             bottom: TabBar(
               tabs: [
                 Tab(text: 'Ideas${t.unsent == 0 ? '' : ' · ${t.unsent}'}'),
-                Tab(text: 'Testing · ${t.checked}/${t.cases.length}'),
+                Tab(text: 'Testing · ${t.checked}/${t.active.length}'),
               ],
             ),
           ),
@@ -97,7 +111,6 @@ class _IdeasState extends State<_Ideas> {
   }
 
   final _picked = <String>{};
-  bool _showSent = false;
   bool _showMade = false;
 
   @override
@@ -114,30 +127,23 @@ class _IdeasState extends State<_Ideas> {
       files: [for (final s in batch) ...s.brief.files],
     );
     if (!mounted) return;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sent?'),
-        content: Text(
-          'Mark ${batch.length == 1 ? 'this idea' : 'these ${batch.length} ideas'} '
-          'as sent to Claude?',
+    final keys = batch.map((s) => s.key).toList();
+    await widget.run.markSent(keys);
+    setState(_picked.clear);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Moved ${keys.length == 1 ? 'it' : 'them'} to Sent (box icon, top right)',
+          ),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => widget.run.markSent(keys, sent: false),
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Not yet'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Mark sent'),
-          ),
-        ],
-      ),
-    );
-    if (yes == true) {
-      await widget.run.markSent(batch.map((s) => s.key));
-      setState(_picked.clear);
-    }
+      );
   }
 
   @override
@@ -147,10 +153,6 @@ class _IdeasState extends State<_Ideas> {
     final fresh = [
       for (final s in all)
         if (s.sentAt == null && s.caseId == null) s,
-    ];
-    final sent = [
-      for (final s in all)
-        if (s.sentAt != null && s.caseId == null) s,
     ];
     final made = [
       for (final s in all)
@@ -275,27 +277,6 @@ class _IdeasState extends State<_Ideas> {
                   removeLabel: 'See the test case',
                 ),
           ],
-          if (sent.isNotEmpty) ...[
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-              title: Text('Sent · ${sent.length}'),
-              trailing: Icon(
-                _showSent
-                    ? Icons.expand_less_rounded
-                    : Icons.expand_more_rounded,
-              ),
-              onTap: () => setState(() => _showSent = !_showSent),
-            ),
-            if (_showSent)
-              for (final s in sent)
-                _IdeaTile(
-                  s: s,
-                  picked: false,
-                  onPick: null,
-                  onRemove: () => widget.run.markSent([s.key], sent: false),
-                  removeLabel: 'Send again',
-                ),
-          ],
         ],
       ),
     );
@@ -412,7 +393,7 @@ class _Cases extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final cases = run.cases;
+    final cases = run.active;
     final results = run.results;
     final areas = <String, List<TestCase>>{};
     for (final c in cases) {
@@ -426,11 +407,25 @@ class _Cases extends StatelessWidget {
           : FloatingActionButton.extended(
               shape: const StadiumBorder(),
               onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
                 await sendToClaude(
                   context,
                   caseReport(cases, results, build: appBuild),
                 );
-                await run.markReportSent();
+                final moved = await run.markReportSent();
+                messenger
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Moved ${moved.length} tested to Sent (box icon, top right)',
+                      ),
+                      action: SnackBarAction(
+                        label: 'Undo',
+                        onPressed: () => run.unsend(moved),
+                      ),
+                    ),
+                  );
               },
               icon: const Icon(Icons.send_rounded),
               label: const Text('Send report to Claude'),
@@ -495,7 +490,9 @@ class _Cases extends StatelessWidget {
                     context: context,
                     builder: (context) => AlertDialog(
                       title: const Text('Start over?'),
-                      content: const Text('Clears every ✓, ✗ and note.'),
+                      content: const Text(
+                        'Clears every ✓, ✗ and note on this list. Sent keeps its history.',
+                      ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(context, false),
@@ -1257,6 +1254,120 @@ class _Attachment extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Test Run › Sent (box icon): what already went to Claude, so the
+/// Testing and Ideas lists only hold what's new.
+class SentScreen extends StatelessWidget {
+  const SentScreen({super.key});
+
+  static Route<void> route() =>
+      MaterialPageRoute(builder: (_) => const SentScreen());
+
+  @override
+  Widget build(BuildContext context) {
+    final run = TestRun.of(StoreScope.of(context));
+    return ListenableBuilder(
+      listenable: run,
+      builder: (context, _) {
+        final scheme = Theme.of(context).colorScheme;
+        final text = Theme.of(context).textTheme;
+        final results = run.results;
+        String when(DateTime d) =>
+            '${weekdayShort(d)}, ${monthShort(d)} ${d.day} · '
+            '${formatMinutes(d.hour * 60 + d.minute)}';
+        // One group per report (same send time).
+        final reports = <DateTime, List<TestCase>>{};
+        for (final c in run.sentCases) {
+          (reports[results[c.id]!.sentAt!] ??= []).add(c);
+        }
+        final ideas = run.sentIdeaList;
+        Widget heading(String t) => Padding(
+          padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+          child: Text(t, style: text.titleMedium),
+        );
+        return Scaffold(
+          appBar: AppBar(title: const Text('Sent')),
+          body: reports.isEmpty && ideas.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Text(
+                      'Nothing sent yet. Reports and ideas you send to '
+                      'Claude move here.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                  children: [
+                    for (final e in reports.entries) ...[
+                      heading('Report · ${when(e.key)}'),
+                      BubbleCard(
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (final c in e.value)
+                              Builder(
+                                builder: (context) {
+                                  final r = results[c.id]!;
+                                  final ok = r.verdict == Verdict.works;
+                                  return ListTile(
+                                    leading: Icon(
+                                      ok
+                                          ? Icons.check_circle_rounded
+                                          : Icons.cancel_rounded,
+                                      color: ok ? _ok : scheme.error,
+                                    ),
+                                    title: Text('${c.area} › ${c.title}'),
+                                    subtitle: r.note.trim().isEmpty
+                                        ? null
+                                        : Text(r.note.trim()),
+                                    trailing: TextButton(
+                                      onPressed: () => run.testAgain(c.id),
+                                      child: const Text('Test again'),
+                                    ),
+                                  );
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (ideas.isNotEmpty) ...[
+                      heading('Ideas · ${ideas.length}'),
+                      BubbleCard(
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (final s in ideas)
+                              ListTile(
+                                leading: Icon(
+                                  Icons.lightbulb_outline_rounded,
+                                  color: scheme.primary,
+                                ),
+                                title: Text(s.text),
+                                subtitle: Text(
+                                  '${s.from} · ${when(s.sentAt!)}',
+                                ),
+                                trailing: TextButton(
+                                  onPressed: () =>
+                                      run.markSent([s.key], sent: false),
+                                  child: const Text('Send again'),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+        );
+      },
     );
   }
 }

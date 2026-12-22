@@ -237,7 +237,7 @@ class _TestRunCard extends StatelessWidget {
               t.unsent == 0
                   ? 'Ideas tagged #testrun'
                   : '${t.unsent} new idea${t.unsent == 1 ? '' : 's'} to send',
-              '${t.checked} of ${t.cases.length} tested'
+              '${t.checked} of ${t.active.length} tested'
                   '${t.problems == 0 ? '' : ' · ${t.problems} problem${t.problems == 1 ? '' : 's'}'}',
             ].join(' · '),
           ),

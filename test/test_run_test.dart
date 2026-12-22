@@ -5,6 +5,7 @@ import 'package:calm_tasks/data/task_store.dart';
 import 'package:calm_tasks/data/test_run.dart';
 import 'package:calm_tasks/platform/app_updater.dart';
 import 'package:calm_tasks/platform/home_widget_bridge.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -93,6 +94,40 @@ void main() {
     expect(t.problems, 1);
     expect(t.resultOf(t.cases.first.id).note, 'Save screen never opened');
     expect(find.text('Send report to Claude'), findsOneWidget);
+
+    // Sending moves the tested case to Sent; the list is just what's new.
+    final id = t.cases.first.id;
+    final before = t.active.length;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => null,
+    );
+    await tester.tap(find.text('Send report to Claude'));
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(t.active.length, before - 1);
+    expect(t.problems, 0);
+    expect(find.textContaining('Moved 1 tested to Sent'), findsOneWidget);
+    expect(find.text('Send report to Claude'), findsNothing);
+    // A second report can't repeat it.
+    expect(
+      caseReport(t.active, t.results),
+      isNot(contains('Save screen never opened')),
+    );
+
+    await tester.tap(find.byTooltip('Sent'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Report ·'), findsOneWidget);
+    expect(find.text('Save screen never opened'), findsOneWidget);
+    await tester.tap(find.text('Test again'));
+    await tester.pumpAndSettle();
+    expect(t.active.map((c) => c.id), contains(id));
+    expect(find.textContaining('Nothing sent yet'), findsOneWidget);
   });
 
   test('your own cases and drafts', () async {

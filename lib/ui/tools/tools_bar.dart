@@ -120,7 +120,7 @@ class ToolsBar extends StatelessWidget {
             Icons.fact_check_outlined,
             run.unsent > 0
                 ? 'Test Run · ${run.unsent} new'
-                : 'Test Run · ${run.checked}/${run.cases.length}',
+                : 'Test Run · ${run.checked}/${run.active.length}',
             const Color(0xFFCC8A2E),
             (c) => Navigator.of(c).push(TestRunScreen.route()),
             id: 'testrun',

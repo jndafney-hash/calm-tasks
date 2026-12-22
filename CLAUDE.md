@@ -502,3 +502,10 @@ the user).
   day, Weekdays, Every <weekday>, Monthly on the Nth, Every year,
   Custom… via `pickRepeat`); the appointment sheet uses it and the card
   shows the rule.
+- Test Run › Sent (box icon in the app bar, `SentScreen`): sending a
+  report stamps the tested (✓/✗) results (`markReportSent`, Undo =
+  `unsend`); they leave Testing (`TestRun.active`) and show in Sent by
+  report time, with "Test again" (`testAgain`). Sent ideas go there too
+  (no "Mark sent?" dialog any more; Undo in the snackbar). Reports only
+  ever contain `active` cases, so nothing is sent twice. Start over keeps
+  Sent.

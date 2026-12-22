@@ -156,20 +156,73 @@ class TestRun extends ChangeNotifier {
     );
   }
 
-  int get checked => cases.where((c) => results[c.id]?.verdict != null).length;
-  int get problems =>
-      cases.where((c) => results[c.id]?.verdict == Verdict.problem).length;
+  /// Tested (✓ or ✗) and already in a report sent to Claude: these leave
+  /// the Testing list and live under Sent, so nothing is reported twice.
+  bool isSent(TestCase c) {
+    final r = results[c.id];
+    return r != null && r.verdict != null && r.sentAt != null;
+  }
 
-  Future<void> markReportSent() async {
+  /// The Testing list: everything not yet sent.
+  List<TestCase> get active => [
+    for (final c in cases)
+      if (!isSent(c)) c,
+  ];
+
+  /// Sent results, newest report first.
+  List<TestCase> get sentCases {
+    final r = results;
+    return [
+      for (final c in cases)
+        if (isSent(c)) c,
+    ]..sort((a, b) => r[b.id]!.sentAt!.compareTo(r[a.id]!.sentAt!));
+  }
+
+  int get checked => active.where((c) => results[c.id]?.verdict != null).length;
+  int get problems =>
+      active.where((c) => results[c.id]?.verdict == Verdict.problem).length;
+
+  /// After a report: stamps the tested cases that were in it, which moves
+  /// them to Sent. Notes without a ✓/✗ stay.
+  Future<List<String>> markReportSent() async {
     final m = _map('testrun_results');
     final now = _store.now.millisecondsSinceEpoch;
+    final moved = <String>[];
     for (final e in m.entries) {
-      if (e.value is Map) (e.value as Map)['sent'] = now;
+      final v = e.value;
+      if (v is Map && v['v'] != null && v['sent'] == null) {
+        v['sent'] = now;
+        moved.add(e.key);
+      }
+    }
+    await _store.setPref('testrun_results', jsonEncode(m));
+    return moved;
+  }
+
+  /// Undo for [markReportSent]: back on the Testing list, results kept.
+  Future<void> unsend(Iterable<String> ids) async {
+    final m = _map('testrun_results');
+    for (final id in ids) {
+      final v = m[id];
+      if (v is Map) v.remove('sent');
     }
     await _store.setPref('testrun_results', jsonEncode(m));
   }
 
-  Future<void> clearResults() => _store.setPref('testrun_results', '');
+  /// Back from Sent to the Testing list, untested.
+  Future<void> testAgain(String id) async {
+    final m = _map('testrun_results')..remove(id);
+    await _store.setPref('testrun_results', jsonEncode(m));
+  }
+
+  /// Start over: clears the Testing list; Sent keeps its history.
+  Future<void> clearResults() async {
+    final m = _map('testrun_results')
+      ..removeWhere(
+        (_, v) => !(v is Map && v['v'] != null && v['sent'] != null),
+      );
+    await _store.setPref('testrun_results', jsonEncode(m));
+  }
 
   // ------------------------------------------------------- suggestions
 
@@ -319,6 +372,13 @@ class TestRun extends ChangeNotifier {
       return 0;
     });
   }
+
+  /// Ideas already sent to Claude (not yet a test case).
+  List<Suggestion> get sentIdeaList => [
+    for (final s in suggestions)
+      if (s.sentAt != null && s.caseId == null) s,
+  ]..sort((a, b) => b.sentAt!.compareTo(a.sentAt!));
+  int get sentIdeas => sentIdeaList.length;
 
   int get unsent =>
       suggestions.where((s) => s.sentAt == null && s.caseId == null).length;
