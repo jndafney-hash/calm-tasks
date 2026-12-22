@@ -34,8 +34,9 @@ void main() {
     // Quick add.
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Buy flowers');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.enterText(find.byType(TextField).first, 'Buy flowers');
+    await tester.pumpAndSettle();
+    await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Buy flowers'),

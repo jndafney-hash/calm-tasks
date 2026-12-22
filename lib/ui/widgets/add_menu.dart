@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../task/task_detail_screen.dart';
+
 import '../../core/dates.dart';
 import '../appointments/appointments.dart';
 import '../habits/edit_habit_screen.dart';
@@ -10,7 +12,6 @@ import '../settings/test_run_screen.dart';
 import '../store_scope.dart';
 import '../tools/shopping_screen.dart';
 import 'big_add_button.dart';
-import 'quick_add_sheet.dart';
 
 /// One choice in an add menu.
 class AddChoice {
@@ -40,7 +41,7 @@ Future<void> addForView(
             Icons.check_circle_outline_rounded,
             'Task',
             todayModeColor('tasks'),
-            (c) => showQuickAdd(c, day: day),
+            (c) => newTask(c, day: day),
           ),
           AddChoice(
             Icons.event_available_rounded,
@@ -59,7 +60,7 @@ Future<void> addForView(
   return switch (mode) {
     'appointments' => showAppointmentSheet(context),
     'projects' => showProjectRadial(context, anchor: anchor),
-    _ => showQuickAdd(context),
+    _ => newTask(context),
   };
 }
 
@@ -73,7 +74,7 @@ Future<void> showAddAnything(BuildContext context, {DateTime? day}) =>
           Icons.check_circle_outline_rounded,
           'Task',
           todayModeColor('tasks'),
-          (c) => showQuickAdd(c, day: day),
+          (c) => newTask(c, day: day),
         ),
         AddChoice(
           Icons.event_available_rounded,

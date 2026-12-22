@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../task/task_detail_screen.dart';
+
 import '../../core/models.dart';
 import '../store_scope.dart';
-import '../widgets/quick_add_sheet.dart';
 import '../widgets/task_tile.dart';
 import '../projects/project_screen.dart';
 import 'edit_list_sheet.dart';
@@ -66,8 +67,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         tooltip: 'Add task',
-        onPressed: () =>
-            showQuickAdd(context, listId: widget.listId, someday: true),
+        onPressed: () => newTask(context, listId: widget.listId, someday: true),
         child: const Icon(Icons.add_rounded, size: 28),
       ),
       body: CustomScrollView(

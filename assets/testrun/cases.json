@@ -1,6 +1,19 @@
 {
  "cases": [
   {
+   "id": "b77-n1",
+   "build": 77,
+   "area": "Tasks",
+   "title": "+ opens the full task",
+   "steps": [
+    "Today: tap +",
+    "Type “Call the dentist tomorrow 9am”, add a note and a subtask",
+    "Go back",
+    "Tap + again and go straight back"
+   ],
+   "expect": "The full task page opens (subtasks, details, files, notes). The sparkle line shows Tomorrow · 9:00 AM; going back saves it with that date and time and the note. An empty one isn't added. ✕ on the sparkle line keeps the words as typed."
+  },
+  {
    "id": "b76-t1",
    "build": 76,
    "area": "Test Run",

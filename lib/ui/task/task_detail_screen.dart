@@ -13,6 +13,7 @@ import '../widgets/reminder_permission.dart';
 import '../widgets/task_tile.dart';
 import 'subtask_list.dart';
 import 'task_fields_card.dart';
+import '../../core/smart_add.dart';
 import '../../core/tags.dart';
 import '../tags/tag_text.dart';
 import '../widgets/repeat_picker.dart';
@@ -23,12 +24,19 @@ import '../focus/focus_screen.dart';
 /// One task: title, when / list / priority, subtasks (renamed in place,
 /// dragged to reorder, each opens its own page, to any depth) and a note. Edits save as you type.
 class TaskDetailScreen extends StatefulWidget {
-  const TaskDetailScreen({super.key, required this.taskId});
+  const TaskDetailScreen({super.key, required this.taskId, this.isNew = false});
 
   final int taskId;
 
-  static Route<void> route(int taskId) =>
-      MaterialPageRoute(builder: (_) => TaskDetailScreen(taskId: taskId));
+  /// Just made by [newTask]: the name is focused, dates typed into it
+  /// ("call mom tomorrow 6pm") are picked up when you leave, and a task
+  /// left with no name, note or subtasks is dropped.
+  final bool isNew;
+
+  static Route<void> route(int taskId, {bool isNew = false}) =>
+      MaterialPageRoute(
+        builder: (_) => TaskDetailScreen(taskId: taskId, isNew: isNew),
+      );
 
   @override
   State<TaskDetailScreen> createState() => _TaskDetailScreenState();
@@ -40,6 +48,18 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   Timer? _debounce;
   var _ready = false;
   late TaskStore _store;
+
+  /// New tasks: dates / times / repeats typed into the name (smart add),
+  /// shown under it; ✕ keeps the words as typed.
+  SmartParse? _smart;
+  var _smartOff = false;
+
+  void _parse() {
+    if (!widget.isNew) return;
+    final p = _smartOff ? null : smartParse(_title.text, _store.now);
+    _smart = p != null && p.found ? p : null;
+    _title.highlights = _smart?.spans ?? const [];
+  }
 
   @override
   void didChangeDependencies() {
@@ -57,13 +77,55 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
   @override
   void dispose() {
-    _flush();
+    if (widget.isNew) {
+      _finishNew();
+    } else {
+      _flush();
+    }
     _title.dispose();
     _note.dispose();
     super.dispose();
   }
 
   TaskItem? get _task => _store.index.task(widget.taskId);
+
+  /// Leaving a new task: drop it if empty, else save it with what smart
+  /// add finds in the name (dates, times, repeats), like quick add did.
+  void _finishNew() {
+    _debounce?.cancel();
+    final t = _task;
+    if (t == null) return;
+    final title = _title.text.trim();
+    final empty =
+        title.isEmpty &&
+        _note.text.trim().isEmpty &&
+        _store.index.childrenOf(t.id).isEmpty;
+    if (empty) {
+      _store.deleteTask(t.id);
+      return;
+    }
+    final p = _smartOff ? null : smartParse(title, _store.now);
+    if (p == null || !p.found) {
+      _flush();
+      return;
+    }
+    final repeat = p.repeat ?? t.repeat;
+    var due = p.due ?? t.due;
+    if (repeat != null) due = repeat.firstOnOrAfter(due ?? _store.now);
+    final minutes = p.minutes ?? t.dueMinutes;
+    var next = t.copyWith(
+      title: p.title.trim().isEmpty ? title : p.title.trim(),
+      note: _note.text,
+      due: due,
+      dueMinutes: due == null ? null : minutes,
+      repeat: repeat,
+    );
+    // A task with a time reminds you at that time (unless you set one).
+    if (due != null && minutes != null && t.reminder == null) {
+      next = next.copyWith(reminder: 0);
+    }
+    _store.updateTask(next);
+  }
 
   void _scheduleSave() {
     _debounce?.cancel();
@@ -218,9 +280,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   padding: const EdgeInsets.only(top: 6),
                   child: TextField(
                     controller: _title,
+                    autofocus: widget.isNew,
                     maxLines: null,
                     textCapitalization: TextCapitalization.sentences,
-                    onChanged: (_) => _scheduleSave(),
+                    onChanged: (_) {
+                      if (widget.isNew) setState(_parse);
+                      _scheduleSave();
+                    },
                     onEditingComplete: _flush,
                     style: text.headlineMedium?.copyWith(
                       height: 1.2,
@@ -229,12 +295,56 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           : null,
                       color: task.isDone ? scheme.onSurfaceVariant : null,
                     ),
-                    decoration: const InputDecoration(hintText: 'Task name'),
+                    decoration: InputDecoration(
+                      hintText: widget.isNew
+                          ? 'What needs doing? Try "pay rent friday 9am"'
+                          : 'Task name',
+                    ),
                   ),
                 ),
               ),
             ],
           ),
+          if (_smart case final p?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(52, 4, 0, 0),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 16,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      [
+                        if (p.title.isNotEmpty) '"${p.title}"',
+                        ?(p.due == null
+                            ? null
+                            : relativeDay(p.due!, store.now)),
+                        ?(p.minutes == null
+                            ? null
+                            : formatMinutes(p.minutes!, use24h: use24h)),
+                        ?p.repeat?.label(due: p.due),
+                      ].join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: scheme.primary),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Keep the words as typed',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => setState(() {
+                      _smartOff = true;
+                      _parse();
+                    }),
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                  ),
+                ],
+              ),
+            ),
           TagSuggestions(
             controller: _title,
             padding: const EdgeInsets.fromLTRB(52, 4, 8, 0),
@@ -472,4 +582,23 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       ),
     );
   }
+}
+
+/// Makes a task and opens its full page (notes, subtasks, files,
+/// reminders…). Starts on [day] (else today, or no date with [someday])
+/// in [listId].
+Future<void> newTask(
+  BuildContext context, {
+  int? listId,
+  bool someday = false,
+  DateTime? day,
+}) async {
+  final store = StoreScope.read(context);
+  final nav = Navigator.of(context);
+  final t = await store.addTask(
+    title: '',
+    listId: listId,
+    due: day != null ? dayOf(day) : (someday ? null : dayOf(store.now)),
+  );
+  await nav.push(TaskDetailScreen.route(t.id, isNew: true));
 }

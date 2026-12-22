@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../task/task_detail_screen.dart';
+
 import '../../core/calendar.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../habits/habit_widgets.dart';
 import '../store_scope.dart';
-import '../widgets/quick_add_sheet.dart';
 import '../widgets/search_button.dart';
 import '../widgets/task_tile.dart';
 import 'week_grid.dart';
@@ -698,7 +699,7 @@ class _AddOn extends StatelessWidget {
         child: Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            onPressed: () => showQuickAdd(context, day: day),
+            onPressed: () => newTask(context, day: day),
             icon: const Icon(Icons.add_rounded),
             label: Text(
               rel == 'Today' || rel == 'Tomorrow'

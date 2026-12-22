@@ -528,3 +528,8 @@ the user).
   queue / A–Z / source) via `TestRun.ordered`; `test_run_bits.dart` has
   `QueueChip`, `SortButton`, `SourceLink` (`sourceRoute` opens an idea's
   task, appointment, note, habit…).
+- New tasks open the full task page (`newTask` in task_detail_screen.dart,
+  `TaskDetailScreen(isNew: true)`): name focused, smart-add hint with ✕
+  under it, parsed on leaving; empty (no name, note, subtasks) = dropped.
+  Used by the + / Add anything / New task / Calendar day / list adds; the
+  quick-add sheet is left only for the home widget's add link.

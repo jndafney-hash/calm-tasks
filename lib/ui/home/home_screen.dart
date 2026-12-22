@@ -7,7 +7,6 @@ import '../../core/task_logic.dart';
 import '../habits/habit_widgets.dart';
 import '../settings/settings_screen.dart';
 import '../task/task_detail_screen.dart';
-import '../widgets/quick_add_sheet.dart';
 import '../store_scope.dart';
 import 'all_screens.dart';
 import '../widgets/check_circle.dart';
@@ -412,7 +411,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: todayModeColor('tasks'),
                       icon: Icons.add_task_rounded,
                       label: 'New task',
-                      onPressed: () => showQuickAdd(context, listId: _filter),
+                      onPressed: () => newTask(context, listId: _filter),
                     ),
                   ),
                 ),
@@ -1191,7 +1190,7 @@ class _ProjectCard extends StatelessWidget {
                     IconButton(
                       tooltip: 'Add a task to ${l?.name ?? 'Inbox'}',
                       onPressed: () =>
-                          showQuickAdd(context, listId: l?.id, someday: true),
+                          newTask(context, listId: l?.id, someday: true),
                       icon: Icon(Icons.add_rounded, color: scheme.primary),
                     ),
                   ],

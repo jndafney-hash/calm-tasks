@@ -25,10 +25,15 @@ void main() {
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Stretch every weekday 9am');
+    await tester.enterText(
+      find.byType(TextField).first,
+      'Stretch every weekday 9am',
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('"Stretch"'), findsOneWidget);
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    // The full task page: notes are right there.
+    expect(find.text('Subtasks'), findsOneWidget);
+    await tester.pageBack();
     await tester.pumpAndSettle();
 
     final t = store.index.tasks.single;
@@ -48,15 +53,26 @@ void main() {
     // ✕ keeps the words as typed.
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Read Monday Night Fiction');
+    await tester.enterText(
+      find.byType(TextField).first,
+      'Read Monday Night Fiction',
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Keep the words as typed'));
     await tester.pumpAndSettle();
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(
       store.index.tasks.any((x) => x.title == 'Read Monday Night Fiction'),
       isTrue,
     );
+
+    // Left empty: nothing is added.
+    final n = store.index.tasks.length;
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(store.index.tasks.length, n);
   });
 }
