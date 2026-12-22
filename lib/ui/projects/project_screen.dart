@@ -9,7 +9,7 @@ import '../lists/edit_list_sheet.dart';
 import '../lists/lists_screen.dart';
 import '../store_scope.dart';
 import '../widgets/task_tile.dart';
-import 'note_editor_screen.dart';
+import '../notes/note_editor_screen.dart';
 
 /// A project: Tasks (in sections you name), Notes and Files.
 class ProjectScreen extends StatefulWidget {

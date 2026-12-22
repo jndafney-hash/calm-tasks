@@ -54,6 +54,51 @@ class FileVault {
     return out;
   }
 
+  Future<Directory> _photos() async {
+    final d = Directory('${(await _root()).parent.path}/note_photos');
+    await d.create(recursive: true);
+    return d;
+  }
+
+  /// Lets the user choose photos for a note and keeps copies. Their
+  /// paths, empty if they cancelled.
+  Future<List<String>> pickNotePhotos() async {
+    final picked = await FilePicker.pickFiles(
+      dialogTitle: 'Add photos',
+      type: FileType.image,
+    );
+    if (picked.isEmpty) return const [];
+    final dir = await _photos();
+    final out = <String>[];
+    for (final f in picked) {
+      final safe = f.name.replaceAll(RegExp(r'[^\w.\- ]'), '_');
+      final target = File(
+        '${dir.path}/${DateTime.now().microsecondsSinceEpoch}_$safe',
+      );
+      final sink = target.openWrite();
+      try {
+        await sink.addStream(f.readAsByteStream());
+      } finally {
+        await sink.close();
+      }
+      out.add(target.path);
+    }
+    return out;
+  }
+
+  /// Deletes note photos no note uses any more (deleted notes keep theirs
+  /// until now, so Undo works).
+  Future<void> tidyNotePhotos(Set<String> keep) async {
+    try {
+      final dir = await _photos();
+      await for (final e in dir.list()) {
+        if (e is File && !keep.contains(e.path)) await e.delete();
+      }
+    } catch (e) {
+      debugPrint('tidy photos failed: $e');
+    }
+  }
+
   /// Opens the file with whatever app the phone uses for it. False if none.
   Future<bool> open(String path) async {
     try {

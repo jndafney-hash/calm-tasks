@@ -11,12 +11,13 @@ import '../widgets/check_circle.dart';
 import '../widgets/pickers.dart';
 import '../widgets/reminder_permission.dart';
 import '../widgets/task_tile.dart';
+import 'subtask_list.dart';
 import 'task_fields_card.dart';
 import '../../core/tags.dart';
 import '../tags/tag_text.dart';
 
-/// One task: title, when / list / priority, subtasks (each opens its own
-/// page, to any depth) and a note. Edits save as you type.
+/// One task: title, when / list / priority, subtasks (renamed in place,
+/// dragged to reorder, each opens its own page, to any depth) and a note. Edits save as you type.
 class TaskDetailScreen extends StatefulWidget {
   const TaskDetailScreen({super.key, required this.taskId});
 
@@ -32,8 +33,6 @@ class TaskDetailScreen extends StatefulWidget {
 class _TaskDetailScreenState extends State<TaskDetailScreen> {
   final _title = TagTextController();
   final _note = TagTextController();
-  final _newSub = TextEditingController();
-  final _newSubFocus = FocusNode();
   Timer? _debounce;
   var _ready = false;
   late TaskStore _store;
@@ -57,8 +56,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     _flush();
     _title.dispose();
     _note.dispose();
-    _newSub.dispose();
-    _newSubFocus.dispose();
     super.dispose();
   }
 
@@ -80,14 +77,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     _store.updateTask(
       t.copyWith(title: title.isEmpty ? t.title : title, note: note),
     );
-  }
-
-  Future<void> _addSubtask() async {
-    final title = _newSub.text.trim();
-    if (title.isEmpty) return;
-    _newSub.clear();
-    await _store.addTask(title: title, parentId: widget.taskId);
-    _newSubFocus.requestFocus();
   }
 
   @override
@@ -266,35 +255,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 PropertyPill(
                   icon: Icons.calendar_today_rounded,
                   label: dueLabel,
-                  onTap: () async {
-                    final c = await pickDue(
-                      context,
-                      due: task.due,
-                      minutes: task.dueMinutes,
-                    );
-                    if (c != null) {
-                      // A new time gets an on-time reminder; no date, none.
-                      final reminder = c.due == null
-                          ? null
-                          : (c.minutes != null &&
-                                task.dueMinutes == null &&
-                                task.reminder == null)
-                          ? 0
-                          : task.reminder;
-                      await store.updateTask(
-                        task.copyWith(
-                          due: c.due,
-                          dueMinutes: c.minutes,
-                          reminder: reminder,
-                        ),
-                      );
-                      if (reminder != null &&
-                          task.reminder == null &&
-                          context.mounted) {
-                        await ensureReminderPermission(context);
-                      }
-                    }
-                  },
+                  onTap: () => changeDue(context, task),
                 ),
                 if (task.due != null && !task.isDone)
                   PropertyPill(
@@ -394,32 +355,18 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         ),
                       ),
                     ),
-                  for (final s in subs) _SubtaskRow(task: s),
-                  Row(
-                    children: [
-                      const SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Icon(Icons.add_rounded, size: 22),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          controller: _newSub,
-                          focusNode: _newSubFocus,
-                          textCapitalization: TextCapitalization.sentences,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _addSubtask(),
-                          decoration: InputDecoration(
-                            hintText: 'Add subtask',
-                            hintStyle: TextStyle(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                  SubtaskList(parentId: task.id),
+                  AddSubtaskField(parentId: task.id),
+                  if (subs.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+                      child: Text(
+                        'Tap a subtask to rename it, hold to drag it.',
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
                 ],
               ),
             ),
@@ -464,91 +411,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SubtaskRow extends StatelessWidget {
-  const _SubtaskRow({required this.task});
-
-  final TaskItem task;
-
-  @override
-  Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final (done, total) = store.index.progress(task.id);
-    final hasNote = task.note.trim().isNotEmpty;
-    return Dismissible(
-      key: ValueKey('sub-${task.id}'),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 16),
-        decoration: BoxDecoration(
-          color: overdueColor(context),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
-      ),
-      onDismissed: (_) => deleteWithUndo(context, task.id),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () =>
-            Navigator.of(context).push(TaskDetailScreen.route(task.id)),
-        child: Row(
-          children: [
-            CheckCircle(
-              done: task.isDone,
-              square: true,
-              size: 22,
-              onTap: () => store.toggleDone(task.id),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(
-                  task.title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: task.isDone
-                        ? scheme.onSurfaceVariant.withValues(alpha: 0.7)
-                        : scheme.onSurface,
-                    decoration: task.isDone ? TextDecoration.lineThrough : null,
-                    decorationColor: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
-            if (hasNote)
-              Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: Icon(
-                  Icons.sticky_note_2_outlined,
-                  size: 15,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            if (total > 0)
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: Text(
-                  '$done/$total',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
-            ),
-            const SizedBox(width: 6),
-          ],
-        ),
       ),
     );
   }

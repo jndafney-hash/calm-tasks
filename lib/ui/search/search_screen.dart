@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/models.dart';
+import '../../core/notes.dart';
+import '../notes/notes_screen.dart';
 import '../store_scope.dart';
 import '../tags/tag_text.dart';
 import '../tags/tags_screen.dart';
 import '../task/task_detail_screen.dart';
 import '../widgets/task_tile.dart';
 
-/// Search titles and notes, subtasks included. Empty: your #tags;
+/// Search tasks (titles, notes, details, subtasks) and Notes. Empty: your #tags;
 /// "#gym": tags starting that way.
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -28,6 +31,9 @@ class _SearchScreenState extends State<SearchScreen> {
       _query,
       extra: store.tasksWithFieldMatching(_query),
     );
+    final notes = _query.trim().isEmpty
+        ? const <ProjectNote>[]
+        : store.allNotes.where((n) => n.matches(_query)).toList();
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
@@ -44,7 +50,7 @@ class _SearchScreenState extends State<SearchScreen> {
           ? _TagCloud(tags: store.tags)
           : _query.trim().startsWith('#')
           ? _TagMatches(query: _query.trim().substring(1))
-          : results.isEmpty
+          : results.isEmpty && notes.isEmpty
           ? Center(
               child: Text(
                 'Nothing found',
@@ -53,9 +59,26 @@ class _SearchScreenState extends State<SearchScreen> {
             )
           : ListView.separated(
               padding: const EdgeInsets.all(16),
-              itemCount: results.length,
+              itemCount:
+                  results.length + (notes.isEmpty ? 0 : notes.length + 1),
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, i) {
+                if (i >= results.length) {
+                  final j = i - results.length;
+                  if (j == 0) {
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        top: results.isEmpty ? 0 : 12,
+                        left: 8,
+                      ),
+                      child: Text(
+                        'NOTES',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    );
+                  }
+                  return NoteCard(note: notes[j - 1], compact: true);
+                }
                 final t = results[i];
                 if (t.parentId == null) return TaskTile(task: t);
                 final parent = store.index.task(t.parentId!);

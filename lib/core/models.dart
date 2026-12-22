@@ -82,7 +82,10 @@ class TaskList {
   }
 }
 
-/// A note inside a project (several per project; pinned ones first).
+/// A note. [listId] > 0: it belongs to that project; 0: a Notes note,
+/// in [folderId] (null = no folder). [body] is the plain text (search,
+/// tags, previews); [content] the rich text as Quill delta JSON ('' = just
+/// [body]). [color] tints the card (null = plain).
 class ProjectNote {
   const ProjectNote({
     required this.id,
@@ -91,6 +94,9 @@ class ProjectNote {
     required this.body,
     required this.updatedAt,
     this.pinned = false,
+    this.folderId,
+    this.content = '',
+    this.color,
   });
 
   final int id;
@@ -99,20 +105,32 @@ class ProjectNote {
   final String body;
   final bool pinned;
   final DateTime updatedAt;
+  final int? folderId;
+  final String content;
+  final int? color;
+
+  bool get inProject => listId > 0;
 
   ProjectNote copyWith({
     int? id,
+    int? listId,
     String? title,
     String? body,
     bool? pinned,
     DateTime? updatedAt,
+    Object? folderId = _keepNote,
+    String? content,
+    Object? color = _keepNote,
   }) => ProjectNote(
     id: id ?? this.id,
-    listId: listId,
+    listId: listId ?? this.listId,
     title: title ?? this.title,
     body: body ?? this.body,
     pinned: pinned ?? this.pinned,
     updatedAt: updatedAt ?? this.updatedAt,
+    folderId: identical(folderId, _keepNote) ? this.folderId : folderId as int?,
+    content: content ?? this.content,
+    color: identical(color, _keepNote) ? this.color : color as int?,
   );
 
   Map<String, Object?> toRow() => {
@@ -122,6 +140,9 @@ class ProjectNote {
     'body': body,
     'pinned': pinned ? 1 : 0,
     'updated_at': updatedAt.millisecondsSinceEpoch,
+    'folder_id': folderId,
+    'content': content,
+    'color': color,
   };
 
   static ProjectNote fromRow(Map<String, Object?> r) => ProjectNote(
@@ -131,8 +152,13 @@ class ProjectNote {
     body: (r['body'] as String?) ?? '',
     pinned: (r['pinned'] as int?) == 1,
     updatedAt: DateTime.fromMillisecondsSinceEpoch(r['updated_at']! as int),
+    folderId: r['folder_id'] as int?,
+    content: (r['content'] as String?) ?? '',
+    color: r['color'] as int?,
   );
 }
+
+const _keepNote = Object();
 
 /// A file attached to a project. [path] is the app's own copy.
 class Attachment {

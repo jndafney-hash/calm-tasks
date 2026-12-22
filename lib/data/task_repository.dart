@@ -1,6 +1,7 @@
 import '../core/habit_log.dart';
 import '../core/habits.dart';
 import '../core/models.dart';
+import '../core/notes.dart';
 import '../core/task_fields.dart';
 
 /// Persistence for lists and tasks. A draft with id 0 gets a new id;
@@ -19,6 +20,10 @@ abstract interface class TaskRepository {
   Future<ProjectNote> insertNote(ProjectNote note);
   Future<void> updateNote(ProjectNote note);
   Future<void> deleteNotes(Iterable<int> ids);
+  Future<List<NoteFolder>> loadFolders();
+  Future<NoteFolder> insertFolder(NoteFolder folder);
+  Future<void> updateFolders(List<NoteFolder> folders);
+  Future<void> deleteFolders(Iterable<int> ids);
 
   Future<List<Attachment>> loadAttachments();
   Future<Attachment> insertAttachment(Attachment file);
@@ -64,6 +69,8 @@ class MemoryTaskRepository implements TaskRepository {
   final lists = <int, TaskList>{};
   final tasks = <int, TaskItem>{};
   final notes = <int, ProjectNote>{};
+  final folders = <int, NoteFolder>{};
+  var _nextFolder = 1;
   final files = <int, Attachment>{};
   var _nextList = 1;
   var _nextTask = 1;
@@ -197,6 +204,30 @@ class MemoryTaskRepository implements TaskRepository {
 
   @override
   Future<void> updateNote(ProjectNote note) async => notes[note.id] = note;
+
+  @override
+  Future<List<NoteFolder>> loadFolders() async => folders.values.toList();
+
+  @override
+  Future<NoteFolder> insertFolder(NoteFolder folder) async {
+    final saved = folder.id == 0 ? folder.copyWith(id: _nextFolder++) : folder;
+    folders[saved.id] = saved;
+    return saved;
+  }
+
+  @override
+  Future<void> updateFolders(List<NoteFolder> list) async {
+    for (final f in list) {
+      folders[f.id] = f;
+    }
+  }
+
+  @override
+  Future<void> deleteFolders(Iterable<int> ids) async {
+    for (final id in ids) {
+      folders.remove(id);
+    }
+  }
 
   @override
   Future<void> deleteNotes(Iterable<int> ids) async {

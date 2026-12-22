@@ -11,7 +11,14 @@ import '../tags/tags_screen.dart';
 
 /// Every list, nested under its parent, with open-task counts.
 class ListsScreen extends StatelessWidget {
-  const ListsScreen({super.key});
+  const ListsScreen({super.key, this.page = false});
+
+  /// Opened from Today's Lists button (has a back arrow), not a tab.
+  final bool page;
+
+  static Route<void> route() => MaterialPageRoute(
+    builder: (_) => const Scaffold(body: ListsScreen(page: true)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +43,15 @@ class ListsScreen extends StatelessWidget {
             sliver: SliverToBoxAdapter(
               child: Row(
                 children: [
+                  if (page)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: IconButton(
+                        tooltip: 'Back',
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.arrow_back_rounded),
+                      ),
+                    ),
                   Expanded(child: Text('Lists', style: text.displaySmall)),
                   const SearchButton(),
                   const SizedBox(width: 8),

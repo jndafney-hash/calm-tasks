@@ -5,7 +5,7 @@ import '../../core/habits.dart';
 import '../habits/habit_detail_screen.dart';
 import '../habits/habit_style.dart';
 import '../habits/habit_widgets.dart';
-import '../projects/note_editor_screen.dart';
+import '../notes/note_editor_screen.dart';
 import '../store_scope.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/task_tile.dart';

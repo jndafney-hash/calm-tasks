@@ -43,12 +43,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 of 3'), findsOneWidget);
 
-    // Lists tab shows the sub-list.
+    // Today's Lists button shows the sub-list.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lists'));
+    await tester.tap(find.byTooltip('Lists and projects'));
     await tester.pumpAndSettle();
     expect(find.text('Home'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    // Notes tab: + makes a note, typing saves it, it shows as a card.
+    await tester.tap(find.text('Notes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your notes live here'), findsOneWidget);
+    await tester.tap(find.byTooltip('New note'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Standup');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Standup'), findsOneWidget);
+    expect(store.allNotes.single.title, 'Standup');
   });
 
   testWidgets('calendar switches between month, week and day', (tester) async {

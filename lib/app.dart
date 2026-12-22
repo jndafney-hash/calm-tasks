@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_quill/flutter_quill.dart'
+    show FlutterQuillLocalizations;
 import 'package:material_ui/material_ui.dart';
 
 import 'core/dates.dart';
@@ -9,7 +11,7 @@ import 'platform/app_updater.dart';
 import 'platform/home_widget_bridge.dart';
 import 'ui/calendar/calendar_screen.dart';
 import 'ui/home/home_screen.dart';
-import 'ui/lists/lists_screen.dart';
+import 'ui/notes/notes_screen.dart';
 import 'ui/habits/edit_habit_screen.dart';
 import 'ui/habits/habits_screen.dart';
 import 'ui/habits/log_sheet.dart';
@@ -118,7 +120,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       setState(() => _tab = 1);
     } else if (action == 'habits') {
       nav.popUntil((r) => r.isFirst);
-      setState(() => _tab = 2);
+      setState(() => _tab = 3);
     } else if (action.startsWith('log_habit:')) {
       // From the Habits widget: a habit with fields opens its log form.
       final id = int.tryParse(arg);
@@ -150,10 +152,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
             : IndexedStack(
                 index: _tab,
                 children: [
-                  HomeScreen(onHabits: () => setState(() => _tab = 2)),
+                  HomeScreen(onHabits: () => setState(() => _tab = 3)),
                   CalendarScreen(selected: _calendarDay),
+                  const NotesScreen(),
                   const HabitsScreen(),
-                  const ListsScreen(),
                 ],
               ),
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
@@ -161,14 +163,20 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           width: 64,
           height: 64,
           child: FloatingActionButton(
-            tooltip: _tab == 2 ? 'New habit' : 'Add task',
+            tooltip: switch (_tab) {
+              2 => 'New note',
+              3 => 'New habit',
+              _ => 'Add task',
+            },
             elevation: 6,
-            onPressed: () => _tab == 2
-                ? Navigator.of(context).push(EditHabitScreen.route())
-                : showQuickAdd(
-                    context,
-                    day: _tab == 1 ? _calendarDay.value : null,
-                  ),
+            onPressed: () => switch (_tab) {
+              2 => newNote(context),
+              3 => Navigator.of(context).push(EditHabitScreen.route()),
+              _ => showQuickAdd(
+                context,
+                day: _tab == 1 ? _calendarDay.value : null,
+              ),
+            },
             child: const Icon(Icons.add_rounded, size: 30),
           ),
         ),
@@ -199,16 +207,16 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
               ),
               const SizedBox(width: 80),
               _Tab(
-                icon: Icons.eco_outlined,
-                activeIcon: Icons.eco_rounded,
-                label: 'Habits',
+                icon: Icons.sticky_note_2_outlined,
+                activeIcon: Icons.sticky_note_2_rounded,
+                label: 'Notes',
                 selected: _tab == 2,
                 onTap: () => setState(() => _tab = 2),
               ),
               _Tab(
-                icon: Icons.format_list_bulleted_rounded,
-                activeIcon: Icons.format_list_bulleted_rounded,
-                label: 'Lists',
+                icon: Icons.eco_outlined,
+                activeIcon: Icons.eco_rounded,
+                label: 'Habits',
                 selected: _tab == 3,
                 onTap: () => setState(() => _tab = 3),
               ),
@@ -348,6 +356,8 @@ class _ThemedAppState extends State<_ThemedApp> {
       LightDark.system => ThemeMode.system,
     },
     themeAnimationDuration: const Duration(milliseconds: 350),
+    // The note editor's menus need these.
+    localizationsDelegates: FlutterQuillLocalizations.localizationsDelegates,
     home: widget.home,
   );
 }

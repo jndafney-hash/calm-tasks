@@ -9,6 +9,7 @@ import '../widgets/check_circle.dart';
 import '../widgets/search_button.dart';
 import '../widgets/task_tile.dart';
 import '../widgets/update_card.dart';
+import '../lists/lists_screen.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Someday.
@@ -55,64 +56,75 @@ class _HomeScreenState extends State<HomeScreen> {
           sliver: SliverPadding(
             padding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
             sliver: SliverToBoxAdapter(
-              child: Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
                           headerDate(now),
                           style: text.labelMedium?.copyWith(
                             color: scheme.onSurfaceVariant,
                             letterSpacing: 0.6,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(greeting(now), style: text.displaySmall),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            if (ringTotal > 0) ...[
-                              ProgressRing(
-                                value: ringDone / ringTotal,
-                                color: scheme.secondary,
-                                size: 22,
-                                stroke: 3.5,
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            Flexible(
-                              child: Text(
-                                ringTotal > 0
-                                    ? '$ringDone of $ringTotal done'
-                                          '${left > 0 ? ' · $left task${left == 1 ? '' : 's'} left' : ' · enjoy it'}'
-                                    : left == 0
-                                    ? 'Nothing left for today · enjoy it'
-                                    : '$left task${left == 1 ? '' : 's'} left today · take it easy',
-                                style: text.bodyLarge?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ],
+                      ),
+                      IconButton.filledTonal(
+                        tooltip: 'Lists and projects',
+                        style: IconButton.styleFrom(
+                          backgroundColor: scheme.surfaceContainerLowest,
+                          foregroundColor: scheme.primary,
+                          minimumSize: const Size(48, 48),
                         ),
-                      ],
-                    ),
+                        onPressed: () =>
+                            Navigator.of(context).push(ListsScreen.route()),
+                        icon: const Icon(Icons.format_list_bulleted_rounded),
+                      ),
+                      const SizedBox(width: 8),
+                      const SearchButton(),
+                      const SizedBox(width: 8),
+                      IconButton.filledTonal(
+                        tooltip: 'Settings',
+                        style: IconButton.styleFrom(
+                          backgroundColor: scheme.surfaceContainerLowest,
+                          foregroundColor: scheme.primary,
+                          minimumSize: const Size(48, 48),
+                        ),
+                        onPressed: () =>
+                            Navigator.of(context).push(SettingsScreen.route()),
+                        icon: const Icon(Icons.settings_outlined),
+                      ),
+                    ],
                   ),
-                  const SearchButton(),
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    tooltip: 'Settings',
-                    style: IconButton.styleFrom(
-                      backgroundColor: scheme.surfaceContainerLowest,
-                      foregroundColor: scheme.primary,
-                      minimumSize: const Size(48, 48),
-                    ),
-                    onPressed: () =>
-                        Navigator.of(context).push(SettingsScreen.route()),
-                    icon: const Icon(Icons.settings_outlined),
+                  const SizedBox(height: 4),
+                  Text(greeting(now), style: text.displaySmall),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      if (ringTotal > 0) ...[
+                        ProgressRing(
+                          value: ringDone / ringTotal,
+                          color: scheme.secondary,
+                          size: 22,
+                          stroke: 3.5,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Flexible(
+                        child: Text(
+                          ringTotal > 0
+                              ? '$ringDone of $ringTotal done'
+                                    '${left > 0 ? ' · $left task${left == 1 ? '' : 's'} left' : ' · enjoy it'}'
+                              : left == 0
+                              ? 'Nothing left for today · enjoy it'
+                              : '$left task${left == 1 ? '' : 's'} left today · take it easy',
+                          style: text.bodyLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

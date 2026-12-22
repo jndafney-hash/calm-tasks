@@ -4,6 +4,7 @@ import '../core/dates.dart';
 import '../core/habit_log.dart';
 import '../core/habits.dart';
 import '../core/models.dart';
+import '../core/notes.dart';
 import '../core/palette.dart';
 import '../core/task_fields.dart';
 import '../core/tags.dart';
@@ -28,6 +29,7 @@ class TaskStore extends ChangeNotifier {
 
   TaskIndex _index = TaskIndex(const [], const []);
   List<ProjectNote> _notes = const [];
+  FolderTree _folders = FolderTree(const []);
   List<Attachment> _files = const [];
   List<TaskField> _fields = const [];
 
@@ -137,6 +139,17 @@ class TaskStore extends ChangeNotifier {
     await _saved();
   }
 
+  /// Small view choices (Notes grid or list…), by key.
+  Map<String, String> _prefs = const {};
+
+  String? pref(String key) => _prefs['pref.$key'];
+
+  Future<void> setPref(String key, String value) async {
+    _prefs = {..._prefs, 'pref.$key': value};
+    await _repo.saveSettings({'pref.$key': value});
+    notifyListeners();
+  }
+
   bool get loaded => _loaded;
   TaskIndex get index => _index;
   DateTime get now => _clock();
@@ -145,6 +158,7 @@ class TaskStore extends ChangeNotifier {
     if (seed) await _seed();
     _rebuild(await _repo.loadLists(), await _repo.loadTasks());
     _notes = await _repo.loadNotes();
+    _folders = FolderTree(await _repo.loadFolders());
     _files = await _repo.loadAttachments();
     _fields = await _repo.loadFields();
     _habitLogs = await _repo.loadHabitLogs();
@@ -153,6 +167,10 @@ class TaskStore extends ChangeNotifier {
     _entries = await _repo.loadEntries();
     final stored = await _repo.loadSettings();
     _settings = AppSettings.fromMap(stored);
+    _prefs = {
+      for (final e in stored.entries)
+        if (e.key.startsWith('pref.')) e.key: e.value,
+    };
     // Keep the widgets' colours in step with this version's themes.
     final style = _settings.widgetStyleJson();
     if (stored['widget_style'] != style) {
@@ -228,6 +246,37 @@ class TaskStore extends ChangeNotifier {
     final byId = {for (final t in changed) t.id: t};
     _rebuild(_index.lists, [for (final t in _index.tasks) byId[t.id] ?? t]);
     await _saved();
+  }
+
+  /// Puts [parentId]'s subtasks in the order of [ids] (drag to reorder).
+  Future<void> reorderSubtasks(int parentId, List<int> ids) async {
+    final changed = <TaskItem>[];
+    for (final (i, id) in ids.indexed) {
+      final t = _index.task(id);
+      if (t == null || t.parentId != parentId) continue;
+      if (t.sortOrder != i) changed.add(t.copyWith(sortOrder: i));
+    }
+    if (changed.isEmpty) return;
+    await _repo.updateTasks(changed);
+    final byId = {for (final t in changed) t.id: t};
+    _rebuild(_index.lists, [for (final t in _index.tasks) byId[t.id] ?? t]);
+    await _saved();
+  }
+
+  /// A subtask becomes a task of its own, in the same list, last there.
+  /// Its own subtasks come along.
+  Future<void> makeTopLevel(int id) async {
+    final t = _index.task(id);
+    if (t == null || t.parentId == null) return;
+    final siblings = _index.tasks.where(
+      (x) => x.parentId == null && x.listId == t.listId,
+    );
+    await updateTask(
+      t.copyWith(
+        parentId: null,
+        sortOrder: _nextSort(siblings.map((x) => x.sortOrder)),
+      ),
+    );
   }
 
   /// Finishing a task finishes its open subtasks too; reopening it leaves
@@ -637,10 +686,113 @@ class TaskStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> deleteNote(int id) async {
+  /// Deletes a note and returns it, for Undo ([restoreNote]). Its photos
+  /// stay until the next start ([notePhotos] tells what's still used).
+  Future<ProjectNote?> deleteNote(int id) async {
+    final n = note(id);
     await _repo.deleteNotes([id]);
     _notes = _notes.where((n) => n.id != id).toList();
     notifyListeners();
+    return n;
+  }
+
+  Future<void> restoreNote(ProjectNote n) async {
+    final saved = await _repo.insertNote(n);
+    _notes = [..._notes.where((x) => x.id != saved.id), saved];
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------- Notes tab
+
+  FolderTree get folders => _folders;
+
+  /// Every note, projects' too, pinned first then newest.
+  List<ProjectNote> get allNotes => sortNotes(_notes);
+
+  /// Notes in [folderId] and its subfolders (null = all Notes notes,
+  /// projects' included).
+  List<ProjectNote> notesIn(int? folderId) {
+    if (folderId == null) return allNotes;
+    final ids = _folders.withDescendants(folderId);
+    return sortNotes(_notes.where((n) => ids.contains(n.folderId)));
+  }
+
+  /// Photos any note still shows.
+  Set<String> get notePhotos => {for (final n in _notes) ...n.rich.images};
+
+  Future<ProjectNote> addNotebookNote({int? folderId, int? color}) async {
+    final saved = await _repo.insertNote(
+      ProjectNote(
+        id: 0,
+        listId: 0,
+        title: '',
+        body: '',
+        updatedAt: now,
+        folderId: folderId,
+        color: color,
+      ),
+    );
+    _notes = [..._notes, saved];
+    notifyListeners();
+    return saved;
+  }
+
+  Future<NoteFolder> addFolder(
+    String name, {
+    required int color,
+    int? parentId,
+  }) async {
+    final saved = await _repo.insertFolder(
+      NoteFolder(
+        id: 0,
+        name: name,
+        color: color,
+        parentId: parentId,
+        sortOrder: _nextSort(
+          _folders.childrenOf(parentId).map((f) => f.sortOrder),
+        ),
+      ),
+    );
+    _folders = FolderTree([..._folders.folders, saved]);
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> updateFolder(NoteFolder f) async {
+    // A folder can't go inside itself.
+    if (f.parentId != null &&
+        _folders.withDescendants(f.id).contains(f.parentId)) {
+      return;
+    }
+    await _repo.updateFolders([f]);
+    _folders = FolderTree([
+      for (final x in _folders.folders) x.id == f.id ? f : x,
+    ]);
+    notifyListeners();
+  }
+
+  /// Deletes a folder and its subfolders. Their notes are kept: they move
+  /// up to the deleted folder's parent (or no folder). Returns how many
+  /// notes moved.
+  Future<int> deleteFolder(int id) async {
+    final f = _folders.folder(id);
+    if (f == null) return 0;
+    final gone = _folders.withDescendants(id);
+    final moved = [
+      for (final n in _notes)
+        if (gone.contains(n.folderId)) n.copyWith(folderId: f.parentId),
+    ];
+    for (final n in moved) {
+      await _repo.updateNote(n);
+    }
+    await _repo.deleteFolders(gone);
+    final byId = {for (final n in moved) n.id: n};
+    _notes = [for (final n in _notes) byId[n.id] ?? n];
+    _folders = FolderTree(
+      _folders.folders.where((x) => !gone.contains(x.id)).toList(),
+    );
+    notifyListeners();
+    return moved.length;
   }
 
   // ---------------------------------------------------------------- files

@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import '../core/habit_log.dart';
 import '../core/habits.dart';
 import '../core/models.dart';
+import '../core/notes.dart';
 import '../core/task_fields.dart';
 import 'task_repository.dart';
 
@@ -11,7 +12,7 @@ import 'task_repository.dart';
 /// (WidgetDb.kt): keep the name and the columns in step.
 const databaseName = 'calm_tasks.db';
 
-const _schemaVersion = 5;
+const _schemaVersion = 6;
 
 class SqliteTaskRepository implements TaskRepository {
   SqliteTaskRepository._(this._db, {required this.isNew});
@@ -75,6 +76,22 @@ CREATE TABLE tasks(
       await db.execute(
         'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)',
       );
+    }
+    if (from < 6) {
+      // Notes: folders, rich text, card colours. list_id 0 = not a project's.
+      await db.execute('''
+CREATE TABLE note_folders(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  color INTEGER NOT NULL,
+  parent_id INTEGER,
+  sort_order INTEGER NOT NULL DEFAULT 0
+)''');
+      await db.execute('ALTER TABLE notes ADD COLUMN folder_id INTEGER');
+      await db.execute(
+        "ALTER TABLE notes ADD COLUMN content TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute('ALTER TABLE notes ADD COLUMN color INTEGER');
     }
   }
 
@@ -225,6 +242,34 @@ added_at INTEGER NOT NULL
 
   @override
   Future<void> deleteNotes(Iterable<int> ids) => _deleteIds('notes', ids);
+
+  @override
+  Future<List<NoteFolder>> loadFolders() async =>
+      (await _db.query('note_folders')).map(NoteFolder.fromRow).toList();
+
+  @override
+  Future<NoteFolder> insertFolder(NoteFolder folder) async {
+    final id = await _db.insert('note_folders', folder.toRow());
+    return folder.copyWith(id: id);
+  }
+
+  @override
+  Future<void> updateFolders(List<NoteFolder> folders) async {
+    final batch = _db.batch();
+    for (final f in folders) {
+      batch.update(
+        'note_folders',
+        f.toRow(),
+        where: 'id = ?',
+        whereArgs: [f.id],
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
+  @override
+  Future<void> deleteFolders(Iterable<int> ids) =>
+      _deleteIds('note_folders', ids);
 
   @override
   Future<List<Attachment>> loadAttachments() async =>

@@ -9,6 +9,7 @@ import '../task/task_detail_screen.dart';
 import '../task/task_fields_card.dart';
 import '../../core/tags.dart';
 import '../tags/tag_text.dart';
+import '../task/subtask_list.dart';
 import '../theme.dart';
 import 'check_circle.dart';
 
@@ -79,15 +80,7 @@ class TaskTile extends StatelessWidget {
           color: scheme.onSurfaceVariant,
           semanticLabel: 'Has a reminder',
         ),
-      if (total > 0)
-        _Meta(
-          leading: Icon(
-            Icons.subdirectory_arrow_right_rounded,
-            size: 14,
-            color: scheme.onSurfaceVariant,
-          ),
-          label: '$done/$total',
-        ),
+      if (total > 0) _SubsToggle(taskId: task.id, label: '$done/$total'),
       // Tags only in the note: show them here (the title colours its own).
       for (final t in tagsIn(
         task.note,
@@ -167,6 +160,27 @@ class TaskTile extends StatelessWidget {
                           children: meta,
                         ),
                       ],
+                      ValueListenableBuilder(
+                        valueListenable: openSubtasks,
+                        builder: (context, open, _) =>
+                            !open.contains(task.id) || task.isDone
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Column(
+                                  children: [
+                                    SubtaskList(
+                                      parentId: task.id,
+                                      compact: true,
+                                    ),
+                                    AddSubtaskField(
+                                      parentId: task.id,
+                                      compact: true,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                      ),
                     ],
                   ),
                 ),
@@ -223,6 +237,73 @@ Future<void> deleteWithUndo(BuildContext context, int taskId) async {
         ),
       ),
     );
+}
+
+/// Task rows whose subtasks are showing (this run of the app only).
+final openSubtasks = ValueNotifier<Set<int>>({});
+
+/// "↳ 2/5 ⌄": shows or hides the subtasks inside the row.
+class _SubsToggle extends StatelessWidget {
+  const _SubsToggle({required this.taskId, required this.label});
+
+  final int taskId;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ValueListenableBuilder(
+      valueListenable: openSubtasks,
+      builder: (context, open, _) {
+        final isOpen = open.contains(taskId);
+        return Semantics(
+          button: true,
+          label: isOpen ? 'Hide subtasks' : 'Show subtasks',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => openSubtasks.value = isOpen
+                ? ({...open}..remove(taskId))
+                : {...open, taskId},
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(6, 2, 4, 2),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.subdirectory_arrow_right_rounded,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: isOpen ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _Meta extends StatelessWidget {

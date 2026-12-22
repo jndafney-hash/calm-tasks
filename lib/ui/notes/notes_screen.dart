@@ -1,0 +1,762 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/dates.dart';
+import '../../core/models.dart';
+import '../../core/notes.dart';
+import '../store_scope.dart';
+import '../widgets/search_button.dart';
+import 'folder_widgets.dart';
+import 'note_editor_screen.dart';
+import 'note_style.dart';
+
+/// Which notes the Notes tab shows: all, one folder (and its subfolders),
+/// or the projects' notes. Shared so the + button adds to the open folder.
+final notesFolder = ValueNotifier<int?>(null);
+
+/// Folder id meaning "notes that belong to projects".
+const projectsFolder = -1;
+
+/// Makes a note in the open folder and opens it.
+Future<void> newNote(BuildContext context) async {
+  final store = StoreScope.read(context);
+  final nav = Navigator.of(context);
+  final f = notesFolder.value;
+  final n = await store.addNotebookNote(
+    folderId: f == null || f == projectsFolder ? null : f,
+  );
+  nav.push(NoteEditorScreen.route(n.id, isNew: true));
+}
+
+/// The Notes tab: folder chips (subfolders appear under a chosen folder),
+/// pinned notes first, a grid or a list, and a quick filter.
+class NotesScreen extends StatefulWidget {
+  const NotesScreen({super.key});
+
+  @override
+  State<NotesScreen> createState() => _NotesScreenState();
+}
+
+class _NotesScreenState extends State<NotesScreen> {
+  final _query = TextEditingController();
+  var _searching = false;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final grid = store.pref('notes_view') != 'list';
+
+    return ValueListenableBuilder(
+      valueListenable: notesFolder,
+      builder: (context, folderId, _) {
+        final tree = store.folders;
+        // A folder that was deleted: back to all.
+        final open = folderId == projectsFolder || tree.folder(folderId) != null
+            ? folderId
+            : null;
+        final path = tree.pathTo(open);
+        final top = path.isEmpty ? null : path.first.id;
+        final notes =
+            (open == projectsFolder
+                    ? store.allNotes.where((n) => n.inProject)
+                    : store.notesIn(open))
+                .where((n) => n.matches(_query.text))
+                .toList();
+        final pinned = notes.where((n) => n.pinned).toList();
+        final others = notes.where((n) => !n.pinned).toList();
+        final hasProjectNotes = store.allNotes.any((n) => n.inProject);
+
+        Widget chip(
+          String label,
+          bool selected,
+          VoidCallback onTap, {
+          Color? color,
+          IconData? icon,
+        }) {
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              selected: selected,
+              showCheckmark: false,
+              onSelected: (_) => onTap(),
+              avatar: icon == null
+                  ? null
+                  : Icon(
+                      icon,
+                      size: 18,
+                      color: selected ? scheme.onPrimary : color,
+                    ),
+              label: Text(label),
+              labelStyle: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: selected ? scheme.onPrimary : scheme.onSurface,
+              ),
+              selectedColor: color ?? scheme.primary,
+              backgroundColor: scheme.surfaceContainerLowest,
+              side: BorderSide(color: scheme.outlineVariant),
+              shape: const StadiumBorder(),
+            ),
+          );
+        }
+
+        final subRows = <Widget>[];
+        for (final (depth, f) in path.indexed) {
+          final kids = tree.childrenOf(f.id);
+          if (kids.isEmpty) continue;
+          final next = depth + 1 < path.length ? path[depth + 1].id : null;
+          subRows.add(
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.only(left: 24.0 + depth * 14, right: 16),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Icon(
+                      Icons.subdirectory_arrow_right_rounded,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  for (final k in kids)
+                    chip(
+                      k.name,
+                      next == k.id,
+                      () => notesFolder.value = next == k.id ? f.id : k.id,
+                      color: Color(k.color),
+                      icon: Icons.folder_rounded,
+                    ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return CustomScrollView(
+          slivers: [
+            SliverSafeArea(
+              bottom: false,
+              sliver: SliverPadding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 12, 8),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    children: [
+                      Expanded(child: Text('Notes', style: text.displaySmall)),
+                      IconButton(
+                        tooltip: _searching ? 'Close filter' : 'Filter notes',
+                        onPressed: () => setState(() {
+                          _searching = !_searching;
+                          if (!_searching) _query.clear();
+                        }),
+                        icon: Icon(
+                          _searching
+                              ? Icons.close_rounded
+                              : Icons.filter_list_rounded,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: grid ? 'Show as a list' : 'Show as a grid',
+                        onPressed: () =>
+                            store.setPref('notes_view', grid ? 'list' : 'grid'),
+                        icon: Icon(
+                          grid
+                              ? Icons.view_agenda_outlined
+                              : Icons.grid_view_rounded,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Folders',
+                        onPressed: () =>
+                            Navigator.of(context).push(FoldersScreen.route()),
+                        icon: const Icon(Icons.folder_copy_outlined),
+                      ),
+                      const SearchButton(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (_searching)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                sliver: SliverToBoxAdapter(
+                  child: TextField(
+                    controller: _query,
+                    autofocus: true,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: 'Filter these notes',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      filled: true,
+                      fillColor: scheme.surfaceContainerLowest,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(28),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    chip('All', open == null, () => notesFolder.value = null),
+                    for (final f in tree.childrenOf(null))
+                      chip(
+                        f.name,
+                        top == f.id,
+                        () => notesFolder.value = top == f.id ? null : f.id,
+                        color: Color(f.color),
+                        icon: Icons.folder_rounded,
+                      ),
+                    if (hasProjectNotes)
+                      chip(
+                        'Projects',
+                        open == projectsFolder,
+                        () => notesFolder.value = open == projectsFolder
+                            ? null
+                            : projectsFolder,
+                        icon: Icons.work_outline_rounded,
+                      ),
+                    ActionChip(
+                      avatar: Icon(
+                        Icons.add_rounded,
+                        size: 18,
+                        color: scheme.primary,
+                      ),
+                      label: Text(
+                        'Folder',
+                        style: TextStyle(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      backgroundColor: scheme.surfaceContainerLowest,
+                      side: BorderSide(color: scheme.outlineVariant),
+                      shape: const StadiumBorder(),
+                      onPressed: () async {
+                        final f = await showEditFolder(
+                          context,
+                          parentId: open == projectsFolder ? null : open,
+                        );
+                        if (f != null) notesFolder.value = f.id;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(child: Column(children: subRows)),
+            if (notes.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _Empty(
+                  filtered: _query.text.trim().isNotEmpty,
+                  inFolder: open != null,
+                ),
+              )
+            else ...[
+              if (pinned.isNotEmpty) ...[
+                _Header('PINNED', Icons.push_pin_rounded),
+                _NoteGroup(notes: pinned, grid: grid),
+                if (others.isNotEmpty) _Header('OTHERS', null),
+              ],
+              _NoteGroup(notes: others, grid: grid),
+            ],
+            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.label, this.icon);
+  final String label;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 8),
+      sliver: SliverToBoxAdapter(
+        child: Row(
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 14, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 6),
+            ],
+            Text(label, style: Theme.of(context).textTheme.titleSmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty({required this.filtered, required this.inFolder});
+  final bool filtered;
+  final bool inFolder;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(40, 40, 40, 120),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            filtered ? Icons.search_off_rounded : Icons.sticky_note_2_outlined,
+            size: 56,
+            color: scheme.primary.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            filtered
+                ? 'No notes match'
+                : inFolder
+                ? 'Nothing in this folder yet'
+                : 'Your notes live here',
+            style: text.titleMedium,
+          ),
+          const SizedBox(height: 6),
+          if (!filtered)
+            Text(
+              'Tap + for a note: meeting notes, lists with check boxes, '
+              'photos, ideas. Folders keep them tidy.',
+              textAlign: TextAlign.center,
+              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Notes as a two-column staggered grid or a list.
+class _NoteGroup extends StatelessWidget {
+  const _NoteGroup({required this.notes, required this.grid});
+
+  final List<ProjectNote> notes;
+  final bool grid;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!grid) {
+      return SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverList.separated(
+          itemCount: notes.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (_, i) => NoteCard(note: notes[i], compact: true),
+        ),
+      );
+    }
+    // Balance the columns by a rough height guess.
+    final cols = [<ProjectNote>[], <ProjectNote>[]];
+    final h = [0.0, 0.0];
+    for (final n in notes) {
+      final c = h[0] <= h[1] ? 0 : 1;
+      cols[c].add(n);
+      h[c] += _guess(n);
+    }
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      sliver: SliverToBoxAdapter(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, col) in cols.indexed) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (final n in col)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: NoteCard(note: n),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  static double _guess(ProjectNote n) {
+    final lines = n.rich.lines.where((l) => l.$1.trim().isNotEmpty).length;
+    return 60 + lines.clamp(0, 8) * 20 + (n.rich.images.isEmpty ? 0 : 120);
+  }
+}
+
+/// A note's card: photo, title, a preview (checklists show their boxes),
+/// folder or project, and when it was edited. Long-press for options.
+class NoteCard extends StatelessWidget {
+  const NoteCard({super.key, required this.note, this.compact = false});
+
+  final ProjectNote note;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final rich = note.rich;
+    final photo = rich.images.firstOrNull;
+    final (done, all) = rich.checklist;
+    final lines = rich.lines.where((l) => l.$1.trim().isNotEmpty).toList();
+    // The first line is the title when there's no title.
+    final body = note.title.trim().isEmpty && lines.isNotEmpty
+        ? lines.skip(1).toList()
+        : lines;
+    final folder = store.folders.folder(note.folderId);
+    final project = note.inProject ? store.index.list(note.listId) : null;
+    final where = project?.name ?? folder?.name;
+    final whereColor = project != null
+        ? Color(project.color)
+        : folder != null
+        ? Color(folder.color)
+        : null;
+
+    final preview = <Widget>[
+      for (final (line, style) in body.take(compact ? 2 : 7))
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (style == 'checked' || style == 'unchecked')
+                Padding(
+                  padding: const EdgeInsets.only(top: 1, right: 6),
+                  child: Icon(
+                    style == 'checked'
+                        ? Icons.check_box_rounded
+                        : Icons.check_box_outline_blank_rounded,
+                    size: 15,
+                    color: style == 'checked'
+                        ? scheme.primary
+                        : scheme.onSurfaceVariant,
+                  ),
+                )
+              else if (style == 'bullet')
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Text(
+                    '•',
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              Expanded(
+                child: Text(
+                  line,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(
+                    fontSize: 13,
+                    height: 1.35,
+                    color: scheme.onSurfaceVariant,
+                    decoration: style == 'checked'
+                        ? TextDecoration.lineThrough
+                        : null,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
+
+    return Semantics(
+      button: true,
+      label: note.displayTitle,
+      child: Material(
+        color: noteTint(context, note.color),
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () =>
+              Navigator.of(context).push(NoteEditorScreen.route(note.id)),
+          onLongPress: () => noteActions(context, note),
+          child: compact
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _TitleRow(note: note),
+                            ...preview,
+                            const SizedBox(height: 6),
+                            _Footer(
+                              where: where,
+                              whereColor: whereColor,
+                              note: note,
+                              checklist: all > 0 ? '$done/$all' : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (photo != null) ...[
+                        const SizedBox(width: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: _Photo(path: photo, width: 64, height: 64),
+                        ),
+                      ],
+                    ],
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (photo != null) _Photo(path: photo, height: 116),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _TitleRow(note: note),
+                          ...preview,
+                          const SizedBox(height: 8),
+                          _Footer(
+                            where: where,
+                            whereColor: whereColor,
+                            note: note,
+                            checklist: all > 0 ? '$done/$all' : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TitleRow extends StatelessWidget {
+  const _TitleRow({required this.note});
+  final ProjectNote note;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: Text(
+          note.displayTitle,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: Theme.of(context).colorScheme.onSurface,
+            letterSpacing: 0,
+          ),
+        ),
+      ),
+      if (note.pinned)
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Icon(
+            Icons.push_pin_rounded,
+            size: 14,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+    ],
+  );
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer({
+    required this.where,
+    required this.whereColor,
+    required this.note,
+    required this.checklist,
+  });
+
+  final String? where;
+  final Color? whereColor;
+  final ProjectNote note;
+  final String? checklist;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final style = TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (where != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                note.inProject
+                    ? Icons.work_outline_rounded
+                    : Icons.folder_rounded,
+                size: 12,
+                color: whereColor,
+              ),
+              const SizedBox(width: 3),
+              Text(where!, style: style),
+            ],
+          ),
+        if (checklist != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.checklist_rounded,
+                size: 13,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 3),
+              Text(checklist!, style: style),
+            ],
+          ),
+        Text(relativeDay(note.updatedAt, store.now), style: style),
+      ],
+    );
+  }
+}
+
+class _Photo extends StatelessWidget {
+  const _Photo({required this.path, this.width, required this.height});
+  final String path;
+  final double? width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Image.file(
+    File(path),
+    width: width ?? double.infinity,
+    height: height,
+    fit: BoxFit.cover,
+    cacheWidth: 600,
+    errorBuilder: (_, _, _) => Container(
+      width: width,
+      height: height,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    ),
+  );
+}
+
+/// Long-press options for a note: pin, colour, move, delete (with Undo).
+Future<void> noteActions(BuildContext context, ProjectNote note) async {
+  final store = StoreScope.read(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final pick = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(
+              note.displayTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          ListTile(
+            leading: Icon(
+              note.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+            ),
+            title: Text(note.pinned ? 'Unpin' : 'Pin to top'),
+            onTap: () => Navigator.pop(context, 'pin'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.palette_outlined),
+            title: const Text('Colour'),
+            onTap: () => Navigator.pop(context, 'color'),
+          ),
+          if (!note.inProject)
+            ListTile(
+              leading: const Icon(Icons.drive_file_move_outline),
+              title: const Text('Move to folder'),
+              onTap: () => Navigator.pop(context, 'move'),
+            ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline_rounded),
+            title: const Text('Delete'),
+            onTap: () => Navigator.pop(context, 'delete'),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+  if (!context.mounted || pick == null) return;
+  switch (pick) {
+    case 'pin':
+      await store.updateNote(note.copyWith(pinned: !note.pinned), touch: false);
+    case 'color':
+      final c = await pickNoteColor(context, note.color);
+      if (c != null) {
+        await store.updateNote(
+          store.note(note.id)!.copyWith(color: c == -1 ? null : c),
+          touch: false,
+        );
+      }
+    case 'move':
+      final c = await pickFolder(
+        context,
+        current: note.folderId,
+        title: 'Move to',
+      );
+      if (c != null) {
+        await store.updateNote(
+          store.note(note.id)!.copyWith(folderId: c.folderId),
+          touch: false,
+        );
+      }
+    case 'delete':
+      final gone = await store.deleteNote(note.id);
+      if (gone == null) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Deleted “${gone.displayTitle}”'),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () => store.restoreNote(gone),
+            ),
+          ),
+        );
+  }
+}
