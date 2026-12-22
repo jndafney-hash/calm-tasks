@@ -1,0 +1,420 @@
+{
+ "cases": [
+  {
+   "id": "b40-a1",
+   "build": 40,
+   "area": "Start here",
+   "title": "Back up before anything else",
+   "do": "Settings › Backup › Back up now, and save the file somewhere you can find it.",
+   "expect": "The Save screen opens; you see Backup saved."
+  },
+  {
+   "id": "b40-a2",
+   "build": 40,
+   "area": "Start here",
+   "title": "Install the update",
+   "do": "Settings › Updates: install the newest build.",
+   "expect": "It downloads, Android's installer opens, and the app comes back on the new build."
+  },
+  {
+   "id": "b40-a3",
+   "build": 40,
+   "area": "Start here",
+   "title": "Everything is still there",
+   "do": "Look through Today, a few notes (photos, voice, drawings), Habits and the water card.",
+   "expect": "Nothing missing. (The update adds new tables for the food journal.)"
+  },
+  {
+   "id": "b40-b1",
+   "build": 40,
+   "area": "Today tools bar",
+   "title": "Pills scroll sideways",
+   "do": "Swipe the pill row left.",
+   "expect": "Focus timer, Shopping, Packages and Food journal, each with its own color."
+  },
+  {
+   "id": "b40-b2",
+   "build": 40,
+   "area": "Today tools bar",
+   "title": "Focus timer still works",
+   "do": "Start a short timer, lock the phone and wait.",
+   "expect": "Countdown notification; alarm at the end; tapping the notification opens the timer."
+  },
+  {
+   "id": "b40-b3",
+   "build": 40,
+   "area": "Today tools bar",
+   "title": "Running timer card",
+   "do": "Start a timer and go back to Today.",
+   "expect": "A timer card shows above the pills with pause/resume; the Focus pill hides while it runs."
+  },
+  {
+   "id": "b40-c1",
+   "build": 40,
+   "area": "Shopping list",
+   "title": "Add with a number",
+   "do": "Type 2 milk and add. Then add milk again.",
+   "expect": "Shows milk ×2, then ×3 (no duplicate row)."
+  },
+  {
+   "id": "b40-c2",
+   "build": 40,
+   "area": "Shopping list",
+   "title": "Find on Walmart",
+   "do": "Tap an item › Find on Walmart.",
+   "expect": "The Walmart app (or site) opens with a search for it."
+  },
+  {
+   "id": "b40-c3",
+   "build": 40,
+   "area": "Shopping list",
+   "title": "Link a product",
+   "do": "In Walmart open a product › Share › Copy link. Back in Calm Tasks, tap the paste button in the item.",
+   "expect": "Says Linked to Walmart item …; the row shows a blue link icon."
+  },
+  {
+   "id": "b40-c4",
+   "build": 40,
+   "area": "Shopping list",
+   "title": "Send to Walmart cart",
+   "do": "Link two items, set one to ×2, tap Send N to Walmart cart.",
+   "expect": "Walmart opens with both in your cart at the right quantities. If Walmart shows an error or an empty cart, mark Problem and say what you saw."
+  },
+  {
+   "id": "b40-c5",
+   "build": 40,
+   "area": "Shopping list",
+   "title": "Tick, clear, delete",
+   "do": "Tick one off, tap Clear checked. Swipe another left past half the row.",
+   "expect": "Checked items move to Got it and clear away; swipe deletes with Undo; a short swipe does nothing."
+  },
+  {
+   "id": "b40-c6",
+   "build": 40,
+   "area": "Shopping list",
+   "title": "Links are remembered",
+   "do": "Clear a linked item, then add it again by name.",
+   "expect": "It comes back already linked."
+  },
+  {
+   "id": "b40-d1",
+   "build": 40,
+   "area": "Packages",
+   "title": "Add your Ship24 key",
+   "do": "Make a free account at ship24.com › Developers › API keys. In Packages, tap the key button and paste it.",
+   "expect": "Saved without errors."
+  },
+  {
+   "id": "b40-d2",
+   "build": 40,
+   "area": "Packages",
+   "title": "Add a real package",
+   "do": "Add a package › paste a real tracking number › give it a name.",
+   "expect": "Carrier guessed (\"Looks like UPS\"); within seconds the card shows a status and the last update."
+  },
+  {
+   "id": "b40-d3",
+   "build": 40,
+   "area": "Packages",
+   "title": "Scan a label",
+   "do": "Add a package › scan button › point at the label barcode.",
+   "expect": "Camera permission is asked once; the number fills in by itself."
+  },
+  {
+   "id": "b40-d4",
+   "build": 40,
+   "area": "Packages",
+   "title": "Package details",
+   "do": "Tap a package.",
+   "expect": "Timeline of updates; Open on UPS/USPS/FedEx opens the carrier page; Copy number works."
+  },
+  {
+   "id": "b40-d5",
+   "build": 40,
+   "area": "Packages",
+   "title": "Refresh and the pill",
+   "do": "Pull down on the list. Check the pill on Today on a delivery day.",
+   "expect": "Refreshes; the pill says 1 out for delivery when one is."
+  },
+  {
+   "id": "b40-d6",
+   "build": 40,
+   "area": "Packages",
+   "title": "Without a key",
+   "do": "Remove the key (key button › Remove key) and open a package.",
+   "expect": "Orange banner asks for a key; packages still open the carrier page."
+  },
+  {
+   "id": "b40-e1",
+   "build": 40,
+   "area": "Food journal",
+   "title": "Journal opens",
+   "do": "Tap Food journal.",
+   "expect": "Ring says 2,000 kcal left; Breakfast, Lunch, Dinner and Snacks are empty."
+  },
+  {
+   "id": "b40-e2",
+   "build": 40,
+   "area": "Food journal",
+   "title": "Search",
+   "do": "Breakfast + › search banana, then cheerios.",
+   "expect": "Results within a few seconds from USDA and Open Food Facts; plain foods and brands both show."
+  },
+  {
+   "id": "b40-e3",
+   "build": 40,
+   "area": "Food journal",
+   "title": "Scan a package",
+   "do": "Breakfast + › scan button › scan a cereal or snack barcode.",
+   "expect": "The product opens; calories per serving match the label."
+  },
+  {
+   "id": "b40-e4",
+   "build": 40,
+   "area": "Food journal",
+   "title": "Unknown barcode",
+   "do": "Scan something unusual (a store brand).",
+   "expect": "If not found: Enter it opens a form. Save it, scan again: now it's found."
+  },
+  {
+   "id": "b40-e5",
+   "build": 40,
+   "area": "Food journal",
+   "title": "Servings or grams",
+   "do": "Open a food, switch Servings ↔ Grams, try ½ and 2.",
+   "expect": "Calories and nutrients change with the amount."
+  },
+  {
+   "id": "b40-e6",
+   "build": 40,
+   "area": "Food journal",
+   "title": "Favorites and Recent",
+   "do": "Tap ☆ on a food. Open the Favorites and Recent tabs.",
+   "expect": "The starred food is in Favorites; what you added is in Recent."
+  },
+  {
+   "id": "b40-e7",
+   "build": 40,
+   "area": "Food journal",
+   "title": "Quick calories",
+   "do": "Add › Quick calories › 250.",
+   "expect": "A Quick add row with 250 kcal."
+  },
+  {
+   "id": "b40-e8",
+   "build": 40,
+   "area": "Food journal",
+   "title": "Make a recipe",
+   "do": "Book icon › New recipe › add 2–3 ingredients › makes 4 › Save. Log one serving.",
+   "expect": "Per-serving numbers look right (about the total ÷ 4); the logged serving matches."
+  },
+  {
+   "id": "b40-e9",
+   "build": 40,
+   "area": "Food journal",
+   "title": "Goals and pins",
+   "do": "Flag icon › change Protein goal › pin Fiber.",
+   "expect": "New goal shows on the journal and the Today card; Fiber bar appears (max 4 pins)."
+  },
+  {
+   "id": "b40-e10",
+   "build": 40,
+   "area": "Food journal",
+   "title": "All nutrients",
+   "do": "Expand All nutrients at the bottom.",
+   "expect": "Vitamins and minerals with goals; foods that list them fill in."
+  },
+  {
+   "id": "b40-e11",
+   "build": 40,
+   "area": "Food journal",
+   "title": "Change a logged food",
+   "do": "Tap a logged row: change servings, move it to Dinner. Swipe one left past half.",
+   "expect": "Updates; swipe deletes with Undo. On an empty meal the clock button copies yesterday's."
+  },
+  {
+   "id": "b40-e12",
+   "build": 40,
+   "area": "Food journal",
+   "title": "Other days",
+   "do": "Use ‹ to go back a day.",
+   "expect": "That day's log; › stops at today."
+  },
+  {
+   "id": "b40-e13",
+   "build": 40,
+   "area": "Food journal",
+   "title": "USDA key (optional)",
+   "do": "Only if searches start failing: Goals › USDA food search key (free at api.data.gov/signup).",
+   "expect": "Searches work again."
+  },
+  {
+   "id": "b40-f1",
+   "build": 40,
+   "area": "Home screen widgets",
+   "title": "Food widget",
+   "do": "Add the Food widget. Log something in the app, then go home.",
+   "expect": "Calorie ring and pinned bars update within a few seconds; tapping anywhere opens the Food journal."
+  },
+  {
+   "id": "b40-f2",
+   "build": 40,
+   "area": "Home screen widgets",
+   "title": "Habits widget",
+   "do": "Tap a habit circle, then tap the title or empty space.",
+   "expect": "The circle ticks; anything else opens the Habits tab."
+  },
+  {
+   "id": "b40-f3",
+   "build": 40,
+   "area": "Home screen widgets",
+   "title": "Other widgets still open",
+   "do": "Tap Today, Calendar and Water widgets (rows, +, days).",
+   "expect": "Each opens the right screen (these links were made tamper-proof)."
+  },
+  {
+   "id": "b40-f4",
+   "build": 40,
+   "area": "Home screen widgets",
+   "title": "Notification taps",
+   "do": "Let a task reminder fire and tap it.",
+   "expect": "Opens that task."
+  },
+  {
+   "id": "b40-g1",
+   "build": 40,
+   "area": "Backups with a password",
+   "title": "Turn on a password",
+   "do": "Settings › Backup › Protect with a password › enter it twice › Back up now.",
+   "expect": "Saved. The switch explains it can't be recovered if forgotten."
+  },
+  {
+   "id": "b40-g2",
+   "build": 40,
+   "area": "Backups with a password",
+   "title": "Restore a locked backup",
+   "do": "Restore from a backup › pick that file. Try a wrong password first.",
+   "expect": "Wrong: That password doesn't match. Right: shows what's inside, restores, restarts with everything (food log included)."
+  },
+  {
+   "id": "b40-g3",
+   "build": 40,
+   "area": "Backups with a password",
+   "title": "Weekly backup",
+   "do": "Turn on Back up every week › choose a folder (Drive works).",
+   "expect": "A file appears in the folder; with a password set it's locked too."
+  },
+  {
+   "id": "b40-g4",
+   "build": 40,
+   "area": "Backups with a password",
+   "title": "Password off",
+   "do": "Turn the password off, back up, restore that file.",
+   "expect": "No password asked."
+  },
+  {
+   "id": "b40-h1",
+   "build": 40,
+   "area": "Hygiene card and weather",
+   "title": "Hygiene card",
+   "do": "Today › Add a hygiene routine › pick steps › Add to Today. Tap bubbles.",
+   "expect": "Bubbles pop; Brush teeth needs 2 taps; tapping a done step undoes it; all done says Squeaky clean ✨."
+  },
+  {
+   "id": "b40-h2",
+   "build": 40,
+   "area": "Hygiene card and weather",
+   "title": "Card menu",
+   "do": "⋯ on the card: Choose steps, Add your own step, Remove card.",
+   "expect": "Each works; removing keeps the habits."
+  },
+  {
+   "id": "b40-h3",
+   "build": 40,
+   "area": "Hygiene card and weather",
+   "title": "Weather with location",
+   "do": "Settings › Weather on › Use my location.",
+   "expect": "Permission prompt; a temperature pill under the greeting; the sky effect matches outside and settles after about 14 seconds."
+  },
+  {
+   "id": "b40-h4",
+   "build": 40,
+   "area": "Hygiene card and weather",
+   "title": "Weather by city",
+   "do": "Deny location, search your city instead. Switch °F/°C.",
+   "expect": "Works with the typed city; units change."
+  },
+  {
+   "id": "b40-h5",
+   "build": 40,
+   "area": "Hygiene card and weather",
+   "title": "Forecast and calendar",
+   "do": "Tap the weather pill. Open the calendar month.",
+   "expect": "Hourly and 10-day forecast; day cells show weather icons for the next two weeks."
+  },
+  {
+   "id": "b40-i1",
+   "build": 40,
+   "area": "Tasks (update 5)",
+   "title": "Smart add",
+   "do": "Quick add: Water plants every Monday 6pm.",
+   "expect": "The date and repeat words highlight; the task repeats Mondays at 6 PM."
+  },
+  {
+   "id": "b40-i2",
+   "build": 40,
+   "area": "Tasks (update 5)",
+   "title": "Tick a repeating task",
+   "do": "Tick it off.",
+   "expect": "It moves to the next date; the snackbar's Undo works."
+  },
+  {
+   "id": "b40-i3",
+   "build": 40,
+   "area": "Tasks (update 5)",
+   "title": "Archive a project",
+   "do": "Archive a project, then unarchive it from Lists › Archived.",
+   "expect": "Gone from Today, calendar and widgets while archived; comes back."
+  },
+  {
+   "id": "b40-i4",
+   "build": 40,
+   "area": "Tasks (update 5)",
+   "title": "Files on a task",
+   "do": "Attach a photo to a task.",
+   "expect": "It shows on the task and in the project's Files tab."
+  },
+  {
+   "id": "b40-i5",
+   "build": 40,
+   "area": "Tasks (update 5)",
+   "title": "Reminders after restart",
+   "do": "Set a reminder 10 minutes out, restart the phone.",
+   "expect": "It still fires."
+  },
+  {
+   "id": "b40-j1",
+   "build": 40,
+   "area": "Look, privacy and battery",
+   "title": "Bubbly cards",
+   "do": "Browse Today, Habits, Notes and Calendar in light and dark mode and two color themes.",
+   "expect": "Soft tinted cards with a shine; everything readable."
+  },
+  {
+   "id": "b40-j2",
+   "build": 40,
+   "area": "Look, privacy and battery",
+   "title": "Locked note privacy",
+   "do": "Open a locked note, try a screenshot, open recent apps.",
+   "expect": "Screenshot blocked; recent-apps preview is blank."
+  },
+  {
+   "id": "b40-j3",
+   "build": 40,
+   "area": "Look, privacy and battery",
+   "title": "Battery",
+   "do": "After a normal day: phone Settings › Battery.",
+   "expect": "Calm Tasks uses very little."
+  }
+ ]
+}

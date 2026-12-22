@@ -55,6 +55,7 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(messenger, LINKS_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "open" -> result.success(openLink(call.argument<String>("uri")))
+                "share" -> result.success(shareText(call.argument<String>("text")))
                 else -> result.notImplemented()
             }
         }
@@ -189,6 +190,19 @@ class MainActivity : FlutterFragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         actionOf(intent)?.let { channel?.invokeMethod("launchAction", it) }
+    }
+
+    /** Android's share sheet with plain text (Test run reports). */
+    private fun shareText(text: String?): Boolean {
+        if (text.isNullOrEmpty()) return false
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+        return try {
+            startActivity(Intent.createChooser(send, null))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
     }
 
     /** Phone (dialer, never calls by itself), text, email, website or map. */

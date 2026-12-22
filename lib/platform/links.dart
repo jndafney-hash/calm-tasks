@@ -18,4 +18,17 @@ class Links {
       return false;
     }
   }
+
+  /// Android's share sheet with [text] (pick Claude, or Copy). False if
+  /// it couldn't open.
+  static Future<bool> share(String text) async {
+    try {
+      return await _channel.invokeMethod<bool>('share', {'text': text}) ??
+          false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
 }

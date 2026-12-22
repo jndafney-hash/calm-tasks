@@ -8,6 +8,8 @@ import '../update_scope.dart';
 import 'appearance_screen.dart';
 import 'backup_card.dart';
 import '../weather/weather_widgets.dart';
+import '../../data/test_run.dart';
+import 'test_run_screen.dart';
 
 /// Version, updates, appearance, reminders.
 class SettingsScreen extends StatelessWidget {
@@ -113,6 +115,8 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
+          const _TestRunCard(),
+          const SizedBox(height: 14),
           const _RemindersCard(),
           const SizedBox(height: 14),
           const WeatherCard(),
@@ -205,6 +209,38 @@ class _RemindersCardState extends State<_RemindersCard>
         title: const Text('Reminders'),
         subtitle: subtitle.isEmpty ? null : Text(subtitle),
         trailing: action,
+      ),
+    );
+  }
+}
+
+/// Settings › Test run: ideas (#testrun) and each build's test cases.
+class _TestRunCard extends StatelessWidget {
+  const _TestRunCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final t = TestRun.of(StoreScope.of(context));
+    return ListenableBuilder(
+      listenable: t,
+      builder: (context, _) => Card(
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: Icon(Icons.fact_check_outlined, color: scheme.primary),
+          title: const Text('Test run'),
+          subtitle: Text(
+            [
+              t.unsent == 0
+                  ? 'Ideas tagged #testrun'
+                  : '${t.unsent} new idea${t.unsent == 1 ? '' : 's'} to send',
+              '${t.checked} of ${t.cases.length} tested'
+                  '${t.problems == 0 ? '' : ' · ${t.problems} problem${t.problems == 1 ? '' : 's'}'}',
+            ].join(' · '),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.of(context).push(TestRunScreen.route()),
+        ),
       ),
     );
   }

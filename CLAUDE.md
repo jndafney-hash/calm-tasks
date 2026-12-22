@@ -371,3 +371,16 @@ the user).
    rich-text notes / checklists in notes, attachments.
 4. Settings (theme, first day of week), backup/export.
 5. Sync and other platforms.
+
+## Test run (Settings › Test run): the user's case log
+
+- **Ideas:** anything tagged `#testrun` (tasks, unlocked notes) or typed on
+  the screen. The user ticks a batch and sends it to Claude through
+  Android's share sheet (`Links.share`, copies if it can't open), then marks
+  it sent. Prefs: `testrun_ideas`, `testrun_sent`, `testrun_results`.
+- **Testing:** `assets/testrun/cases.json` (`id`, `build`, `area`, `title`,
+  `do`, `expect`); ✓ / ✗ plus notes per case; "Send report to Claude".
+- **Every build that adds or changes a feature must add its cases** to
+  cases.json (ids `b<build>-...`, plain American English, one action and
+  one expected result each). When building from #testrun ideas the user
+  sent, add a case for each one. Drop cases for removed features.
