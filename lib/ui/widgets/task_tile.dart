@@ -15,6 +15,7 @@ import '../theme.dart';
 import 'check_circle.dart';
 import 'copy_text.dart';
 import 'bouncy.dart';
+import 'bubble_card.dart';
 
 /// A task card: tick box, title, and a quiet line of details (list,
 /// subtasks, note, date/time, priority). Swipe right = done,
@@ -139,8 +140,10 @@ class TaskTile extends StatelessWidget {
         ),
     ];
 
-    final card = Card(
-      clipBehavior: Clip.antiAlias,
+    final card = BubbleCard(
+      tint: list == null ? null : Color(list.color),
+      strength: 0.7,
+      radius: 20,
       child: InkWell(
         onTap: () =>
             Navigator.of(context).push(TaskDetailScreen.route(task.id)),

@@ -14,6 +14,7 @@ import 'folder_widgets.dart';
 import 'note_editor_screen.dart';
 import 'note_style.dart';
 import '../widgets/bouncy.dart';
+import '../widgets/bubble_card.dart';
 
 /// Which notes the Notes tab shows: all, one folder (and its subfolders),
 /// or the projects' notes. Shared so the + button adds to the open folder.
@@ -534,10 +535,10 @@ class NoteCard extends StatelessWidget {
       button: true,
       label: note.displayTitle,
       child: Bouncy(
-        child: Material(
-          color: noteTint(context, note.color),
-          borderRadius: BorderRadius.circular(18),
-          clipBehavior: Clip.antiAlias,
+        child: BubbleCard(
+          base: noteTint(context, note.color),
+          tint: note.color == null ? null : Color(note.color!),
+          strength: 0.8,
           child: InkWell(
             onTap: () =>
                 Navigator.of(context).push(NoteEditorScreen.route(note.id)),

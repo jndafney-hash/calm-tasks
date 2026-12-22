@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../core/update_info.dart';
 import '../data/backup.dart';
+import '../data/backup_crypto.dart';
 import '../data/sqlite_task_repository.dart';
 import '../data/task_store.dart';
 import 'file_vault.dart';
@@ -41,6 +42,26 @@ class Backups extends ChangeNotifier {
     return e == null || e.isEmpty ? null : e;
   }
 
+  /// Backups are locked with a password (its key is kept on the phone
+  /// so the weekly backup can lock itself).
+  bool get hasPassword => BackupKey.decode(_store.pref('backup_key')) != null;
+
+  /// Sets (or, with null, removes) the backup password.
+  Future<void> setPassword(String? password) async {
+    if (password == null) {
+      await _store.setPref('backup_key', '');
+    } else {
+      _busy('Securing…');
+      try {
+        final key = await BackupKey.fromPassword(password);
+        await _store.setPref('backup_key', key.encode());
+      } finally {
+        _busy(null);
+      }
+    }
+    notifyListeners();
+  }
+
   DateTime? _time(String key) {
     final ms = int.tryParse(_store.pref(key) ?? '');
     return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
@@ -71,7 +92,12 @@ class Backups extends ChangeNotifier {
       counts: await _repo.counts(),
     );
     await snap.delete();
-    return out;
+    final key = BackupKey.decode(_store.pref('backup_key'));
+    if (key == null) return out;
+    final locked = File('${tmp.path}/locked');
+    await lockBackup(out, locked, key);
+    await out.delete();
+    return locked.rename(out.path);
   }
 
   /// "Back up now": Android's Save screen. True if saved.
@@ -150,9 +176,10 @@ class Backups extends ChangeNotifier {
     }
   }
 
-  /// Picks a backup file; returns it with what's inside, or null if none
-  /// was chosen. Throws [BackupException] for files that aren't backups.
-  Future<(File, BackupManifest)?> pickBackup() async {
+  /// Picks a backup file; returns it with what's inside (null manifest =
+  /// password-protected: call [unlock]), or null if none was chosen.
+  /// Throws [BackupException] for files that aren't backups.
+  Future<(File, BackupManifest?)?> pickBackup() async {
     final picked = await FilePicker.pickFiles(dialogTitle: 'Choose a backup');
     if (picked.isEmpty) return null;
     final tmp = await Directory.systemTemp.createTemp('restore');
@@ -164,10 +191,25 @@ class Backups extends ChangeNotifier {
       await sink.close();
     }
     try {
+      if (await isLockedBackup(f)) return (f, null);
       return (f, await readBackupManifest(f));
     } catch (_) {
       await tmp.delete(recursive: true);
       rethrow;
+    }
+  }
+
+  /// Opens a password-protected backup picked by [pickBackup]: [f] then
+  /// holds the plain backup. Throws [BackupException] (wrong password…).
+  Future<BackupManifest> unlock(File f, String password) async {
+    _busy('Unlocking…');
+    try {
+      final plain = File('${f.path}.plain');
+      await unlockBackup(f, plain, password);
+      await plain.rename(f.path);
+      return await readBackupManifest(f);
+    } finally {
+      _busy(null);
     }
   }
 

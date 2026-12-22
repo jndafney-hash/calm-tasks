@@ -10,6 +10,7 @@ import '../widgets/search_button.dart';
 import '../widgets/task_tile.dart';
 import 'week_grid.dart';
 import '../weather/weather_widgets.dart';
+import '../widgets/bubble_card.dart';
 
 /// Calendar with a Day / Week / Month switch. [selected] is shared with the
 /// shell so its + button adds tasks on the day being looked at.
@@ -256,7 +257,7 @@ class _MonthBody extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           sliver: SliverToBoxAdapter(
-            child: Card(
+            child: BubbleCard(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
                 child: Column(

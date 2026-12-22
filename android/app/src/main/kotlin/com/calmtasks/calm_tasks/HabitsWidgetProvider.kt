@@ -107,6 +107,8 @@ class HabitsWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.habits_subtitle, style.subtle)
             views.setTextColor(R.id.habits_empty, style.subtle)
             val openHabits = openApp(context, 40, MainActivity.ACTION_OPEN_HABITS)
+            // Circles tick; a tap anywhere else opens Habits.
+            views.setOnClickPendingIntent(android.R.id.background, openHabits)
             views.setOnClickPendingIntent(R.id.habits_header, openHabits)
             views.setOnClickPendingIntent(R.id.habits_empty, openHabits)
 

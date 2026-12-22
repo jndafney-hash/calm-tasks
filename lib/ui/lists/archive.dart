@@ -4,6 +4,7 @@ import '../../core/models.dart';
 import '../projects/project_screen.dart';
 import '../store_scope.dart';
 import 'list_detail_screen.dart';
+import '../widgets/bubble_card.dart';
 
 /// Archives [list] (with Undo) or brings it back.
 Future<void> toggleArchive(BuildContext context, TaskList list) async {
@@ -53,7 +54,7 @@ class ArchivedScreen extends StatelessWidget {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Card(
+                BubbleCard(
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [

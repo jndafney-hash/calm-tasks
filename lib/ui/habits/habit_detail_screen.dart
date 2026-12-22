@@ -10,6 +10,7 @@ import 'habit_stats.dart';
 import 'habit_style.dart';
 import 'habit_widgets.dart';
 import '../tags/tag_text.dart';
+import '../widgets/bubble_card.dart';
 
 /// One habit: streak, this month at a glance (tap a day to fix it), edit,
 /// delete; progress charts and the log for habits with fields or amounts.
@@ -178,7 +179,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
             HabitProgress(habit: h),
           ],
           const SizedBox(height: 16),
-          Card(
+          BubbleCard(
             margin: EdgeInsets.zero,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),

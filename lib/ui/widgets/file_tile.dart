@@ -6,6 +6,7 @@ import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../platform/file_vault.dart';
 import '../store_scope.dart';
+import '../widgets/bubble_card.dart';
 
 /// One attached file: thumbnail or type icon, name, size; tap opens it in
 /// the phone's viewer, the bin removes it (after asking). [onTask] names
@@ -100,7 +101,7 @@ class FileTile extends StatelessWidget {
       ),
     );
     if (flat) return tile;
-    return Card(clipBehavior: Clip.antiAlias, child: tile);
+    return BubbleCard(clipBehavior: Clip.antiAlias, child: tile);
   }
 }
 

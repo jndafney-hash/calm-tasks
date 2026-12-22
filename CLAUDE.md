@@ -294,6 +294,16 @@ note on Notes (in the open folder), a habit on Habits. Agreed plan:
     weekly automatic backup into a chosen folder when the app opens (keeps
     4); restore stages the db (`<db>.restore`), swaps it in at next start,
     rewrites file paths if the files folder differs, restarts the app.
+    Optional password (`data/backup_crypto.dart`, package `cryptography`):
+    file wrapped as `CALMTASKS-LOCKED` = PBKDF2-SHA256 (310k) + AES-256-GCM
+    in 1 MiB chunks (AAD = chunk no. + last flag). The derived key (not
+    the password) is kept in pref `backup_key` so weekly backups lock
+    themselves. Restore asks for the password.
+  - **Bubbly cards** (`ui/widgets/bubble_card.dart`, user loves the water /
+    hygiene card look): `BubbleCard` (tint wash, shine, colored shadow) is
+    the card everywhere (tasks, habits, notes, calendar, projects, lists);
+    `BubbleIcon` for round icons. Use them for new cards.
+  - Habits widget: circles tick, any other tap opens Habits.
   - **Project extras** (schema 9): `lists.archived` (archived lists and
     their sections leave Today, calendar, widgets, reminders; Lists ›
     Archived); `attachments.task_id` (files/photos on tasks, also in the

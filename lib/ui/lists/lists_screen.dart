@@ -10,6 +10,7 @@ import 'reorder_lists_screen.dart';
 import '../tags/tag_text.dart';
 import '../tags/tags_screen.dart';
 import 'archive.dart';
+import '../widgets/bubble_card.dart';
 
 /// Every list, nested under its parent, with open-task counts.
 class ListsScreen extends StatelessWidget {
@@ -123,7 +124,7 @@ class ListsScreen extends StatelessWidget {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
             sliver: SliverToBoxAdapter(
-              child: Card(
+              child: BubbleCard(
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
@@ -146,7 +147,7 @@ class ListsScreen extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverToBoxAdapter(
-            child: Card(
+            child: BubbleCard(
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
@@ -183,7 +184,7 @@ class ListsScreen extends StatelessWidget {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
             sliver: SliverToBoxAdapter(
-              child: Card(
+              child: BubbleCard(
                 clipBehavior: Clip.antiAlias,
                 child: ListTile(
                   leading: Icon(

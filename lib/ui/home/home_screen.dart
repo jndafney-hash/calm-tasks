@@ -20,6 +20,7 @@ import '../focus/focus_bar.dart';
 import '../../platform/weather_service.dart';
 import '../weather/weather_effects.dart';
 import '../weather/weather_widgets.dart';
+import '../widgets/bubble_card.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Anytime (grouped by project / list).
@@ -415,7 +416,8 @@ class _ProjectCard extends StatelessWidget {
     ];
 
     return Bouncy(
-      child: Card(
+      child: BubbleCard(
+        tint: color,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: InkWell(

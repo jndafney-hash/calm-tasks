@@ -12,6 +12,7 @@ import '../notes/note_editor_screen.dart';
 import '../lists/archive.dart';
 import '../widgets/file_tile.dart';
 import '../../core/focus.dart';
+import '../widgets/bubble_card.dart';
 
 /// A project: Tasks (in sections you name), Notes and Files.
 class ProjectScreen extends StatefulWidget {
@@ -704,7 +705,7 @@ class _NotesTab extends StatelessWidget {
       itemBuilder: (context, i) {
         final n = notes[i];
         final preview = n.locked ? '🔒 Locked' : n.body.trim();
-        return Card(
+        return BubbleCard(
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () =>

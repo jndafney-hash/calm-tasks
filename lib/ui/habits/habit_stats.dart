@@ -6,6 +6,7 @@ import '../../core/dates.dart';
 import '../../core/habits.dart';
 import '../store_scope.dart';
 import 'habit_widgets.dart';
+import '../widgets/bubble_card.dart';
 
 /// A habit's stats: strength score and best streak, the year as a
 /// heatmap, the last 12 weeks, and which weekdays go best.
@@ -36,7 +37,7 @@ class HabitStats extends StatelessWidget {
       _ => ('Rock solid', 'It’s a real habit now.'),
     };
 
-    Widget card(String title, Widget child, {Widget? trailing}) => Card(
+    Widget card(String title, Widget child, {Widget? trailing}) => BubbleCard(
       margin: const EdgeInsets.only(top: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),

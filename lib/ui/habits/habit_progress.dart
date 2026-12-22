@@ -9,6 +9,7 @@ import '../store_scope.dart';
 import 'habit_widgets.dart';
 import 'log_sheet.dart';
 import '../tags/tag_text.dart';
+import '../widgets/bubble_card.dart';
 
 /// Progress for a habit with fields: pick a field (or pace), see it over
 /// the last logs, with best / average / total. Amount habits get daily
@@ -86,7 +87,7 @@ class _HabitProgressState extends State<HabitProgress> {
       }
     }
 
-    return Card(
+    return BubbleCard(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -203,7 +204,7 @@ class _HabitProgressState extends State<HabitProgress> {
     ];
     final values = [for (final d in days) store.habits.valueOn(h.id, d)];
     final avg = values.reduce((a, b) => a + b) / values.length;
-    return Card(
+    return BubbleCard(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -495,7 +496,7 @@ class _HabitLogListState extends State<HabitLogList> {
       );
     }
 
-    return Card(
+    return BubbleCard(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.only(top: 6, bottom: 8),

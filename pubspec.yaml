@@ -32,6 +32,8 @@ dependencies:
     sdk: flutter
   # Checks downloaded updates (SHA-256).
   crypto: ^3.0.6
+  # Password-protected backups (AES-GCM, PBKDF2).
+  cryptography: ^2.7.0
   material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.

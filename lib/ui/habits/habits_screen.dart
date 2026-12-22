@@ -11,6 +11,7 @@ import 'habit_detail_screen.dart';
 import 'habit_style.dart';
 import 'habit_widgets.dart';
 import '../tags/tag_text.dart';
+import '../widgets/bubble_card.dart';
 
 /// The Habits tab: today's progress, then a card per habit with its last
 /// seven days. Tap a day to tick it; tap the card for its page.
@@ -199,8 +200,8 @@ class _HabitCard extends StatelessWidget {
     final value = store.habits.valueOn(habit.id, today);
     final last = habit.hasMeasures ? store.entriesFor(habit.id) : const [];
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return BubbleCard(
+      tint: color,
       child: InkWell(
         onTap: () =>
             Navigator.of(context).push(HabitDetailScreen.route(habit.id)),
@@ -210,15 +211,7 @@ class _HabitCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Icon(habitIcon(habit), color: color, size: 22),
-                  ),
+                  BubbleIcon(icon: habitIcon(habit), color: color, size: 42),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

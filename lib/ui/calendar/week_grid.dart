@@ -8,6 +8,7 @@ import '../habits/habit_widgets.dart';
 import '../store_scope.dart';
 import '../task/task_detail_screen.dart';
 import '../weather/weather_widgets.dart';
+import '../widgets/bubble_card.dart';
 
 /// Week view: day headers with each day's habit dots, an "all day" row of
 /// untimed tasks, then a time grid with timed tasks as colored blocks
@@ -60,7 +61,7 @@ class WeekGrid extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           sliver: SliverToBoxAdapter(
-            child: Card(
+            child: BubbleCard(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(0, 8, 4, 10),
                 child: Column(
