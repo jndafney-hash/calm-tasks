@@ -2,6 +2,189 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-problem-decide",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Problem: send now or pick a build",
+   "why": "Marking a case Problem no longer drops it in the cart by itself. It stays in Testing with Send now and Add to build (▾ for later builds) until you choose.",
+   "steps": [
+    "Open Test Run › Testing, mark a case Problem",
+    "Leave it: it's still in Testing next time",
+    "Tap Add to build (or ▾ › a later build)",
+    "Mark another Problem and tap Send now"
+   ],
+   "expect": "Undecided problems stay in Testing; once sent or put in a build they leave Testing (Undo on the toast) and show on Home.",
+   "idea": "idea:1798006379396913"
+  },
+  {
+   "id": "c-later-builds",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Queue for later builds",
+   "why": "Every idea and case card has ▾ next to Add to build: the next build and the three after it (builds go up by 2: e.g. 129, 131, 133, 135).",
+   "steps": [
+    "Open a suggestion, tap ▾ next to Add to build, pick the third choice",
+    "Go to Home",
+    "Open LATER BUILDS › that build"
+   ],
+   "expect": "Home shows LATER BUILDS grouped by build with what's in each; the card says For build N. When that build is next it moves into the cart.",
+   "idea": "idea:1798006658851536"
+  },
+  {
+   "id": "c-queue-fix",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Change queue order: drag or tap the number",
+   "why": "The grip was too small to catch a drag. Now: long-press anywhere on a card and drag, or tap its number to type a new place.",
+   "steps": [
+    "Suggestions: long-press a card, drag it up",
+    "Tap a card's number, type 1, Move",
+    "Testing tab: same on a case",
+    "Home › Queued suggestions: drag a row or tap its number"
+   ],
+   "expect": "The order changes on all three tabs and stays changed."
+  },
+  {
+   "id": "c-retry-menu",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Try again: next build, later, or send now",
+   "why": "Each Try again line in the Changelog has a ⋯ menu.",
+   "steps": [
+    "Home › Changelog › Try again",
+    "Tap ⋯ on one: pick the next build, a later build, or Send now"
+   ],
+   "expect": "The line shows where it went (in build N / for build N); Send now opens the share sheet with just that one."
+  },
+  {
+   "id": "c-goals-panel",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 2,
+   "title": "Goals stand out from habits",
+   "why": "Goals now sit in their own green panel with a big 'Your goals' header; habits below get a HABITS label.",
+   "steps": [
+    "Open Habits"
+   ],
+   "expect": "Goals look clearly different from habits and come first.",
+   "idea": "idea:1798005798535337"
+  },
+  {
+   "id": "c-tags-notes",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Tasks",
+   "priority": 2,
+   "title": "Tags next to Notes",
+   "why": "On a task, the tags row now sits inside the Notes card, right under the notes (tapping a tag adds #tag to the notes).",
+   "steps": [
+    "Open a task",
+    "Scroll to Notes, tap a tag pill"
+   ],
+   "expect": "The tag pills are right under the notes field and #tag appears in the notes."
+  },
+  {
+   "id": "c-address-near",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Appointments",
+   "priority": 2,
+   "title": "Addresses near you first",
+   "why": "Where suggestions now favor places near you: your rough location (about 10 km) if location is allowed, else your weather city.",
+   "steps": [
+    "New appointment › Where, type a business near you (e.g. a pharmacy name)"
+   ],
+   "expect": "Nearby matches come first instead of far-away ones."
+  },
+  {
+   "id": "c-drafts",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Everywhere",
+   "priority": 1,
+   "title": "Unsent text comes back",
+   "why": "Unsent text is saved when you close. Next time a small pop-up asks: Yes puts it back; × keeps it in Drafts and starts fresh.",
+   "steps": [
+    "Start a new appointment, type a title, close it",
+    "Open New appointment again: tap Yes",
+    "Close it again, reopen, tap ×",
+    "Hold the big + › Drafts (also in Trash can and Test Run top bars)",
+    "Filter by source; tap Continue on the draft"
+   ],
+   "expect": "Yes fills the text; × leaves the field empty and the words show in Drafts; Continue opens the editor filled in."
+  },
+  {
+   "id": "c-round-crop",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Round crop for project icons",
+   "why": "Project icons are circles now, and the cropper's frame is a circle, so what you crop is exactly what shows.",
+   "steps": [
+    "Open a project › ⋯ › Icon › Use my own picture"
+   ],
+   "expect": "A round frame; the saved icon is round with nothing cut off differently.",
+   "idea": "idea:1798007694901177"
+  },
+  {
+   "id": "c-low-priority",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Low priority sticks; bug reports",
+   "why": "Low was being saved as Bug. Fixed. New Bug reports have a red Add button, and each suggestion has a Feature / Bug report switch.",
+   "steps": [
+    "Open a suggestion, set priority Low, go back and reopen",
+    "Tap Bug report on the switch",
+    "Send it (or check Home): it's under Bugs"
+   ],
+   "expect": "Low stays Low (white dot). Marked bugs are listed under Bugs.",
+   "idea": "idea:1798007872268212"
+  },
+  {
+   "id": "c-typing-fast",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Typing doesn't lag",
+   "why": "Test Run saved on every key, redrawing the app each time. Now it saves once you pause.",
+   "steps": [
+    "Type a long suggestion and a long case note quickly",
+    "Leave and come back"
+   ],
+   "expect": "Letters appear right away; what you typed is kept.",
+   "idea": "idea:1798008100851663"
+  },
+  {
+   "id": "c-project-card",
+   "build": 127,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Project cards: +, arrow, more sections",
+   "why": "On Today › Projects each project shows its icon bigger, a + to add things and an arrow to open it. Projects can have Research, Budget and Progress log sections.",
+   "steps": [
+    "Today › Projects, tap + on a project: Task, Note, Research, Cost, Update",
+    "Add a cost",
+    "Tap the arrow",
+    "In the project, tap + Add: Research, Budget, Progress log"
+   ],
+   "expect": "What you add shows in its section; Budget totals costs (and a limit if you set one).",
+   "idea": "idea:1798008744034264"
+  },
+  {
    "id": "c-app-icon",
    "build": 125,
    "added": "2026-12-23",
@@ -181,7 +364,7 @@
    "idea": "idea:1797991229847785"
   },
   {
-   "id": "c-low-priority",
+   "id": "c-low-priority-old",
    "build": 119,
    "added": "2026-12-23",
    "area": "Test Run",
@@ -765,12 +948,12 @@
    "expect": "Each page opens where you left it. Each Today view (Tasks, Projects, Appointments) keeps its own spot."
   },
   {
-   "id": "c-drafts",
+   "id": "c-drafts-old",
    "build": 98,
    "added": "2026-12-23",
    "area": "Everywhere",
    "priority": 1,
-   "title": "Unsent text comes back",
+   "title": "Unsent text comes back, selected",
    "why": "Text you typed but didn't save used to be lost.",
    "steps": [
     "Start a new appointment (or quick add, shopping item, plant, list, habit), type a few words",

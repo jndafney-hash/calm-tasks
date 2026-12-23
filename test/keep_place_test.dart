@@ -1,9 +1,11 @@
 import 'package:calm_tasks/app.dart';
+import 'package:calm_tasks/data/drafts.dart';
 import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
 import 'package:calm_tasks/platform/app_updater.dart';
 import 'package:calm_tasks/platform/home_widget_bridge.dart';
 import 'package:calm_tasks/ui/appointments/appointments.dart';
+import 'package:calm_tasks/ui/drafts/drafts.dart';
 import 'package:calm_tasks/ui/settings/settings_screen.dart';
 import 'package:calm_tasks/ui/store_scope.dart';
 import 'package:calm_tasks/ui/widgets/keep_place.dart';
@@ -52,7 +54,7 @@ void main() {
     expect(now, closeTo(was, 1));
   });
 
-  testWidgets('unsent text comes back, selected', (tester) async {
+  testWidgets('unsent text: pick up where you left off?', (tester) async {
     final store = await app(tester);
     final home = tester.element(find.byType(Scaffold).first);
     showAppointmentSheet(home);
@@ -65,10 +67,15 @@ void main() {
 
     showAppointmentSheet(home);
     await tester.pumpAndSettle();
-    final field = tester.widget<TextField>(find.byType(TextField).first);
+    // It asks first; the field stays empty until you say yes.
+    var field = tester.widget<TextField>(find.byType(TextField).first);
+    expect(field.controller!.text, '');
+    expect(find.text('Pick up where you left off?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('draft-yes')));
+    await tester.pumpAndSettle();
+    field = tester.widget<TextField>(find.byType(TextField).first);
     expect(field.controller!.text, 'Dentist at noon');
-    final sel = field.controller!.selection;
-    expect((sel.start, sel.end), (0, 'Dentist at noon'.length));
+    expect(find.text('Pick up where you left off?'), findsNothing);
     // Saving it clears the draft.
     await tester.ensureVisible(find.text('Add appointment'));
     await tester.tap(find.text('Add appointment'));
@@ -80,6 +87,42 @@ void main() {
       tester.widget<TextField>(find.byType(TextField).first).controller!.text,
       '',
     );
+  });
+
+  testWidgets('× keeps the words in Drafts; Continue brings them back', (
+    tester,
+  ) async {
+    final store = await app(tester);
+    final home = tester.element(find.byType(Scaffold).first);
+    await store.setQuietPref('draft.appt.title', 'Haircut Friday');
+    showAppointmentSheet(home);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('draft-no')));
+    await tester.pumpAndSettle();
+    // Fresh start; the words are in the Drafts box.
+    expect(store.pref('draft.appt.title'), '');
+    final box = DraftBox(store).all;
+    expect(box.single.text, 'Haircut Friday');
+    expect(box.single.source, 'appt');
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+
+    // Drafts: filtered by where they came from; Continue opens it filled.
+    Navigator.of(home).push(DraftsScreen.route());
+    await tester.pumpAndSettle();
+    expect(find.text('Haircut Friday'), findsOneWidget);
+    expect(find.byKey(const ValueKey('drafts-filter-appt')), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('draft-continue-${box.single.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick up where you left off?'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.widgetWithText(TextField, 'Haircut Friday'),
+      ),
+      findsOneWidget,
+    );
+    expect(DraftBox(store).all, isEmpty);
   });
 
   testWidgets('a page that fills in late still goes back to its spot', (

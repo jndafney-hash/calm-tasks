@@ -7,13 +7,16 @@ library;
 
 import 'dart:convert';
 
-enum BlockKind { tasks, shopping, notes, files }
+enum BlockKind { tasks, shopping, notes, files, research, budget, log }
 
 String blockKindLabel(BlockKind k) => switch (k) {
   BlockKind.tasks => 'Task list',
   BlockKind.shopping => 'Shopping list',
   BlockKind.notes => 'Notes',
   BlockKind.files => 'Files',
+  BlockKind.research => 'Research',
+  BlockKind.budget => 'Budget',
+  BlockKind.log => 'Progress log',
 };
 
 class ProjectBlock {

@@ -106,6 +106,31 @@ class HabitsScreen extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
           sliver: SliverToBoxAdapter(child: GoalsSection()),
         ),
+        if (habits.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 14, 16, 4),
+            sliver: SliverToBoxAdapter(
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.repeat_rounded,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'HABITS',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (habits.isEmpty)
           const SliverFillRemaining(hasScrollBody: false, child: _Empty())
         else ...[

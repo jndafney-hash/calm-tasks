@@ -77,10 +77,13 @@ void main() {
         f.image.height,
         px!.getUint8(i),
         px.getUint8(i + 2),
+        px.getUint8(3), // top-left corner's alpha
       );
     });
     expect((size!.$1, size.$2), (512, 512));
     expect(size.$3, greaterThan(200));
     expect(size.$4, lessThan(100));
+    // Round: the corners are clear.
+    expect(size.$5, 0);
   });
 }

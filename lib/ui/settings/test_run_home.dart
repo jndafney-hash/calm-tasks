@@ -35,9 +35,13 @@ Future<void> refreshNextBuild() async {
   if (r != null) buildsFromRuns.value = nextBuildFromRuns(r);
 }
 
+/// Tests set this to act like an installed build.
+@visibleForTesting
+int? debugAppBuild;
+
 /// The build the cart will come in.
 int nextBuildNumber(TestRun run) =>
-    run.nextBuild(appBuild, fromRuns: buildsFromRuns.value);
+    run.nextBuild(debugAppBuild ?? appBuild, fromRuns: buildsFromRuns.value);
 
 String nextBuildLabel(TestRun run) {
   final n = nextBuildNumber(run);
@@ -69,7 +73,7 @@ Future<void> checkout(
     results: results,
     build: appBuild,
     next: nextBuildNumber(run),
-    isBug: (s) => s.bug || run.ideaPriority(s) == 4,
+    isBug: run.isBugIdea,
     about: (x) => [
       priorityName(run.ideaPriority(x)),
       run.ideaSection(x),
@@ -109,7 +113,14 @@ Future<void> checkout(
 }
 
 /// Under every idea and case card: put it in the next build, or send
-/// it on its own right now.
+/// The next build and the three after it (builds go up by two).
+List<int> buildChoices(TestRun run) {
+  final n = nextBuildNumber(run);
+  return n == 0 ? const [] : [n, n + 2, n + 4, n + 6];
+}
+
+/// Under every idea and case card: put it in the next build (or a later
+/// one, from ▾), or send it now. [onDecided] runs after either.
 class BatchButtons extends StatelessWidget {
   const BatchButtons({
     super.key,
@@ -117,24 +128,64 @@ class BatchButtons extends StatelessWidget {
     required this.itemKey,
     required this.onSendNow,
     this.sent = false,
+    this.onDecided,
   });
   final TestRun run;
   final String itemKey;
   final VoidCallback onSendNow;
+  final void Function(String where)? onDecided;
 
   /// Already sent: Send now becomes "Sent · unsend".
   final bool sent;
+
+  Future<void> _put(int? build, {bool next = false}) async {
+    if (next) {
+      await run.setInBatch(itemKey, true);
+    } else {
+      await run.planFor(itemKey, build);
+      if (build == null) await run.setInBatch(itemKey, false);
+    }
+    if (build != null || next) {
+      onDecided?.call(next ? nextBuildLabel(run) : 'build $build');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final inIt = run.inBatch(itemKey);
-    final label = nextBuildLabel(run);
+    final later = run.plannedFor(itemKey);
+    final label = nextBuildLabel(run).replaceFirst('the ', '');
+    final choices = buildChoices(run);
     final small = TextButton.styleFrom(
       visualDensity: VisualDensity.compact,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       shape: const StadiumBorder(),
     );
+    final main = sent
+        ? const SizedBox.shrink()
+        : inIt || later != null
+        ? FilledButton.tonalIcon(
+            key: ValueKey('in-$later'),
+            style: small,
+            onPressed: () => _put(null),
+            icon: Icon(
+              later == null
+                  ? Icons.playlist_add_check_rounded
+                  : Icons.event_repeat_rounded,
+            ),
+            label: Text(
+              later == null ? 'In $label' : 'For build $later',
+              overflow: TextOverflow.ellipsis,
+            ),
+          )
+        : OutlinedButton.icon(
+            key: const ValueKey('out'),
+            style: small,
+            onPressed: () => _put(null, next: true),
+            icon: const Icon(Icons.playlist_add_rounded),
+            label: Text('Add to $label', overflow: TextOverflow.ellipsis),
+          );
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Row(
@@ -146,32 +197,33 @@ class BatchButtons extends StatelessWidget {
                 scale: Tween(begin: 0.92, end: 1.0).animate(a),
                 child: FadeTransition(opacity: a, child: c),
               ),
-              child: sent
-                  ? const SizedBox.shrink()
-                  : inIt
-                  ? FilledButton.tonalIcon(
-                      key: const ValueKey('in'),
-                      style: small,
-                      onPressed: () => run.setInBatch(itemKey, false),
-                      icon: const Icon(Icons.playlist_add_check_rounded),
-                      label: Text(
-                        'In ${label.replaceFirst('the ', '')}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    )
-                  : OutlinedButton.icon(
-                      key: const ValueKey('out'),
-                      style: small,
-                      onPressed: () => run.setInBatch(itemKey, true),
-                      icon: const Icon(Icons.playlist_add_rounded),
-                      label: Text(
-                        'Add to ${label.replaceFirst('the ', '')}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+              child: main,
             ),
           ),
-          const SizedBox(width: 8),
+          if (!sent && choices.length > 1)
+            PopupMenuButton<int>(
+              key: ValueKey('later-$itemKey'),
+              tooltip: 'Pick a build',
+              icon: const Icon(Icons.arrow_drop_down_rounded),
+              onSelected: (b) => b == 0
+                  ? _put(null)
+                  : b == choices.first
+                  ? _put(null, next: true)
+                  : _put(b),
+              itemBuilder: (_) => [
+                for (final (i, b) in choices.indexed)
+                  CheckedPopupMenuItem(
+                    value: b,
+                    checked: i == 0 ? inIt : later == b,
+                    child: Text(i == 0 ? 'Build $b · next' : 'Build $b'),
+                  ),
+                if (inIt || later != null) ...[
+                  const PopupMenuDivider(),
+                  const PopupMenuItem(value: 0, child: Text('Take it out')),
+                ],
+              ],
+            ),
+          const SizedBox(width: 4),
           sent
               ? TextButton.icon(
                   style: small,
@@ -392,6 +444,10 @@ class TestRunHome extends StatelessWidget {
           color: _ok,
           rows: [for (final c in ok) caseRow(c, note: true)],
         ),
+        if (run.later.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          _Later(run: run),
+        ],
         const SizedBox(height: 22),
         _Queue(run: run),
         const SizedBox(height: 22),
@@ -483,6 +539,108 @@ class _CartSection extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// LATER BUILDS: what's saved for the builds after the next one, one
+/// small folding group per build. Each joins the cart when its build is
+/// next.
+class _Later extends StatelessWidget {
+  const _Later({required this.run});
+  final TestRun run;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final later = run.later;
+    return Column(
+      key: const ValueKey('later-builds'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Row(
+            children: [
+              Icon(Icons.event_repeat_rounded, size: 18, color: scheme.primary),
+              const SizedBox(width: 6),
+              Text(
+                'LATER BUILDS',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
+        for (final e in later.entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: BubbleCard(
+              tint: scheme.primary,
+              strength: 0.3,
+              child: Theme(
+                data: theme.copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  key: ValueKey('later-${e.key}'),
+                  shape: const Border(),
+                  leading: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: scheme.primaryContainer,
+                    child: Text(
+                      '${e.key}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  title: Text(
+                    'Build ${e.key}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    [
+                      if (e.value.ideas.isNotEmpty)
+                        '${e.value.ideas.length} suggestion${e.value.ideas.length == 1 ? '' : 's'}',
+                      if (e.value.cases.isNotEmpty)
+                        '${e.value.cases.length} case${e.value.cases.length == 1 ? '' : 's'}',
+                    ].join(' · '),
+                  ),
+                  childrenPadding: const EdgeInsets.only(bottom: 6),
+                  children: [
+                    for (final s in e.value.ideas)
+                      _CartRow(
+                        color: priorityColor(run.ideaPriority(s)),
+                        title: ideaTitle(s),
+                        sub: run.ideaSection(s),
+                        onTap: () =>
+                            Navigator.of(context).push(IdeaEditor.route(s.key)),
+                        onRemove: () => run.planFor(s.key, null),
+                      ),
+                    for (final c in e.value.cases)
+                      _CartRow(
+                        color: priorityColor(run.priorityOf(c)),
+                        title: c.title,
+                        sub: [
+                          c.area,
+                          if ((run.results[c.id]?.note ?? '').trim().isNotEmpty)
+                            '“${run.results[c.id]!.note.trim()}”',
+                        ].join(' · '),
+                        onTap: () =>
+                            Navigator.of(context)
+                                .push(TestRunScreen.route(tab: 2, focus: c.id)),
+                        onRemove: () => run.planFor(c.id, null),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -617,11 +775,16 @@ class _Changelog extends StatelessWidget {
                       v: Verdict.problem,
                       title: c.title,
                       sub: [
-                        if (c.build > 0) 'build ${c.build}',
+                        if (run.inBatch(c.id))
+                          'in ${nextBuildLabel(run)}'
+                        else if (run.plannedFor(c.id) != null)
+                          'for build ${run.plannedFor(c.id)}',
+                        if (c.build > 0) 'from build ${c.build}',
                         if ((results[c.id]?.note.trim() ?? '').isNotEmpty)
                           '“${results[c.id]!.note.trim()}”',
                       ].join(' · '),
                       onTap: () => open(c),
+                      trailing: _RetryMenu(run: run, c: c),
                     ),
                 ],
               ),
@@ -723,11 +886,13 @@ class _LogLine extends StatelessWidget {
     required this.title,
     required this.sub,
     required this.onTap,
+    this.trailing,
   });
   final Verdict? v;
   final String title;
   final String sub;
   final VoidCallback onTap;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -768,9 +933,64 @@ class _LogLine extends StatelessWidget {
                 ],
               ),
             ),
+            ?trailing,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Try again: put a problem in the next build, a later one, or send it
+/// now.
+class _RetryMenu extends StatelessWidget {
+  const _RetryMenu({required this.run, required this.c});
+  final TestRun run;
+  final TestCase c;
+
+  @override
+  Widget build(BuildContext context) {
+    final choices = buildChoices(run);
+    return PopupMenuButton<int>(
+      key: ValueKey('retry-${c.id}'),
+      tooltip: 'Try again',
+      icon: const Icon(Icons.more_horiz_rounded),
+      onSelected: (b) async {
+        // Back from Sent, so it can go again.
+        await run.unsend([c.id]);
+        if (b == -1) {
+          await run.addToBatch([c.id]);
+          if (!context.mounted) return;
+          await checkout(context, run, only: {c.id});
+        } else if (choices.isEmpty || b == choices.first) {
+          await run.setInBatch(c.id, true);
+        } else {
+          await run.planFor(c.id, b);
+        }
+      },
+      itemBuilder: (_) => [
+        if (choices.isEmpty)
+          const PopupMenuItem(value: 0, child: Text('Add to the next build'))
+        else
+          for (final (i, b) in choices.indexed)
+            PopupMenuItem(
+              value: b,
+              child: Text(
+                i == 0 ? 'Add to build $b (next)' : 'Queue for build $b',
+              ),
+            ),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+          value: -1,
+          child: Row(
+            children: [
+              Icon(Icons.send_rounded, size: 18),
+              SizedBox(width: 10),
+              Text('Send now'),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -792,6 +1012,7 @@ class _Queue extends StatelessWidget {
       key: (s) => s.key,
       priority: run.ideaPriority,
     );
+    final keys = [for (final s in ideas) s.key];
     return BubbleCard(
       tint: scheme.primary,
       strength: 0.35,
@@ -805,7 +1026,7 @@ class _Queue extends StatelessWidget {
             'Queued suggestions · ${ideas.length}',
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
-          subtitle: const Text("In the order you'll send them"),
+          subtitle: const Text('Drag, or tap a number, to change the order'),
           childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
           children: [
             if (ideas.isEmpty)
@@ -816,57 +1037,77 @@ class _Queue extends StatelessWidget {
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ),
-            for (final (i, s) in ideas.indexed)
-              ListTile(
-                dense: true,
-                contentPadding: const EdgeInsets.only(left: 8),
-                leading: SizedBox(
-                  width: 28,
-                  child: Text(
-                    '${i + 1}',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                title: Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      margin: const EdgeInsets.only(right: 8),
-                      decoration: BoxDecoration(
-                        color: priorityColor(run.ideaPriority(s)),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: scheme.outlineVariant),
+            if (ideas.isNotEmpty)
+              ReorderableListView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+                proxyDecorator: liftWhileDragging,
+                onReorderItem: (from, to) {
+                  final l = [...keys];
+                  l.insert(to, l.removeAt(from));
+                  run.setOrder(l);
+                },
+                children: [
+                  for (final (i, s) in ideas.indexed)
+                    ReorderableDelayedDragStartListener(
+                      key: ValueKey('qd-${s.key}'),
+                      index: i,
+                      child: ListTile(
+                        key: ValueKey('q-${s.key}'),
+                        dense: true,
+                        contentPadding: const EdgeInsets.only(left: 8),
+                        leading: RankBadge(
+                          number: i + 1,
+                          priority: run.ideaPriority(s),
+                          dragIndex: i,
+                          onEdit: () =>
+                              editQueuePlace(context, run, s.key, keys),
+                        ),
+                        title: Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              margin: const EdgeInsets.only(right: 8),
+                              decoration: BoxDecoration(
+                                color: priorityColor(run.ideaPriority(s)),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: scheme.outlineVariant,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                ideaTitle(s),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        onTap: () =>
+                            Navigator.of(context).push(IdeaEditor.route(s.key)),
+                        trailing: IconButton(
+                          tooltip: run.inBatch(s.key)
+                              ? 'In ${nextBuildLabel(run)} · tap to take out'
+                              : 'Add to ${nextBuildLabel(run)}',
+                          onPressed: () =>
+                              run.setInBatch(s.key, !run.inBatch(s.key)),
+                          icon: Icon(
+                            run.inBatch(s.key)
+                                ? Icons.playlist_add_check_rounded
+                                : Icons.playlist_add_rounded,
+                            color: run.inBatch(s.key) ? scheme.primary : null,
+                          ),
+                        ),
                       ),
                     ),
-                    Expanded(
-                      child: Text(
-                        ideaTitle(s),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ),
-                onTap: () =>
-                    Navigator.of(context).push(IdeaEditor.route(s.key)),
-                trailing: IconButton(
-                  tooltip: run.inBatch(s.key)
-                      ? 'In ${nextBuildLabel(run)} · tap to take out'
-                      : 'Add to ${nextBuildLabel(run)}',
-                  onPressed: () => run.setInBatch(s.key, !run.inBatch(s.key)),
-                  icon: Icon(
-                    run.inBatch(s.key)
-                        ? Icons.playlist_add_check_rounded
-                        : Icons.playlist_add_rounded,
-                    color: run.inBatch(s.key) ? scheme.primary : null,
-                  ),
-                ),
+                ],
               ),
           ],
         ),

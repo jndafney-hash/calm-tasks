@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../data/drafts.dart';
+import '../drafts/drafts.dart';
 
 import '../../core/dates.dart';
 import '../../core/testrun.dart';
@@ -47,8 +51,12 @@ class TestRunScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = TestRun.of(StoreScope.of(context));
-    // Which build is next comes from GitHub's runs list.
+    // Which build is next comes from GitHub's runs list; what was saved
+    // for it moves into the cart.
     refreshNextBuild();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => t.promoteDue(nextBuildNumber(t)),
+    );
     return ListenableBuilder(
       listenable: Listenable.merge([t, buildsFromRuns]),
       builder: (context, _) => DefaultTabController(
@@ -61,6 +69,7 @@ class TestRunScreen extends StatelessWidget {
               RefreshCasesButton(run: t),
               SortButton(run: t),
               // Finished, deleted and sent things live here, out of the way.
+              const DraftsButton(),
               const TrashButton(section: TrashSection.testRun),
               const SizedBox(width: 4),
             ],
@@ -122,6 +131,7 @@ Future<void> sendIdeas(
   final text = suggestionReport(
     batch,
     build: appBuild,
+    isBug: run.isBugIdea,
     about: (x) => [
       priorityName(run.ideaPriority(x)),
       run.ideaSection(x),
@@ -209,7 +219,7 @@ class _IdeasState extends State<_Ideas> {
       'all' => [...newOnes, ...sentOnes],
       _ => newOnes,
     };
-    bool ideaBug(Suggestion s) => s.bug || run.ideaPriority(s) == 4;
+    bool ideaBug(Suggestion s) => run.isBugIdea(s);
     final ideaCounts = (
       pool.where((s) => !ideaBug(s)).length,
       pool.where(ideaBug).length,
@@ -337,7 +347,7 @@ class _IdeasState extends State<_Ideas> {
                   key: const ValueKey('new-bug'),
                   icon: Icons.bug_report_outlined,
                   label: 'Bug report',
-                  color: const Color(0xFFD9534F),
+                  color: bugRed,
                   onPressed: () =>
                       Navigator.of(context).push(IdeaEditor.route(null, true)),
                 ),
@@ -372,7 +382,11 @@ class _IdeasState extends State<_Ideas> {
                           priority: run.ideaPriority,
                         )
                         .indexed)
-                  tile(s, number[s.key] ?? i + 1, index: i),
+                  ReorderableDelayedDragStartListener(
+                    key: ValueKey(s.key),
+                    index: i,
+                    child: tile(s, number[s.key] ?? i + 1, index: i),
+                  ),
               ],
             )
           else
@@ -479,6 +493,14 @@ class _IdeaTile extends StatelessWidget {
                         number: number!,
                         priority: p,
                         dragIndex: dragIndex,
+                        onEdit: queueKeys == null || faded
+                            ? null
+                            : () => editQueuePlace(
+                                context,
+                                run,
+                                s.key,
+                                queueKeys!,
+                              ),
                       ),
                       const SizedBox(width: 10),
                     ],
@@ -565,7 +587,7 @@ class _IdeaTile extends StatelessWidget {
                       ? null
                       : (place: number!, keys: queueKeys!),
                   extra: [
-                    if (s.bug) 'Bug report',
+                    if (run.isBugIdea(s)) 'Bug report',
                     if (sent) 'Sent ${monthShort(s.sentAt!)} ${s.sentAt!.day}',
                   ],
                 ),
@@ -851,7 +873,10 @@ class _CasesState extends State<_Cases> {
     }
     _stay.removeWhere((id) => results[id]?.verdict != Verdict.problem);
     _untested = untested;
-    bool waiting(TestCase c) => untested.contains(c.id) || _stay.contains(c.id);
+    // Problems wait here until sent or put in a build.
+    bool waiting(TestCase c) =>
+        untested.contains(c.id) ||
+        (results[c.id]?.verdict == Verdict.problem && !run.isPlanned(c.id));
 
     // Everything not deleted: to test, and answered (Trash can › Finished).
     final everything = [
@@ -1127,6 +1152,11 @@ class _CaseCard extends StatefulWidget {
   State<_CaseCard> createState() => _CaseCardState();
 }
 
+/// Long-press [child] to drag its card (when it's in the queue list).
+Widget _maybeDrag(int? index, Widget child) => index == null
+    ? child
+    : ReorderableDelayedDragStartListener(index: index, child: child);
+
 class _CaseCardState extends State<_CaseCard>
     with SingleTickerProviderStateMixin {
   late final _note = TextEditingController(text: widget.r.note);
@@ -1138,11 +1168,37 @@ class _CaseCardState extends State<_CaseCard>
     duration: const Duration(milliseconds: 320),
   );
 
+  Timer? _noteWait;
+
   @override
   void dispose() {
+    if (_noteWait?.isActive ?? false) {
+      _noteWait!.cancel();
+      unawaited(widget.run.note(widget.c.id, _note.text));
+    }
     _leave.dispose();
     _note.dispose();
     super.dispose();
+  }
+
+  /// A problem got a build: it leaves Testing (it's on Home now).
+  void _decided(String where) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 10),
+          content: Text('$where · see it on Home'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () async {
+              await widget.run.setInBatch(widget.c.id, false);
+              await widget.run.planFor(widget.c.id, null);
+            },
+          ),
+        ),
+      );
   }
 
   Future<void> _file(Verdict v) async {
@@ -1224,94 +1280,105 @@ class _CaseCardState extends State<_CaseCard>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // Drag by the number to reorder within its color.
-                      RankBadge(
-                        number: widget.number,
-                        priority: p,
-                        dragIndex: widget.dragIndex,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          c.title,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                height: 1.2,
-                              ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      IconButton.filledTonal(
-                        tooltip: 'Test it now',
-                        onPressed: () => playCase(widget.run, c),
-                        icon: const Icon(Icons.play_arrow_rounded),
-                      ),
-                      PopupMenuButton<String>(
-                        tooltip: 'Case options',
-                        padding: EdgeInsets.zero,
-                        icon: Icon(
-                          Icons.more_horiz_rounded,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        onSelected: (v) async {
-                          if (v == 'edit') {
-                            Navigator.of(context).push(CaseEditor.route(c));
-                            return;
-                          }
-                          if (v == 'details') {
-                            showDetailsSheet(
-                              context,
-                              widget.run,
-                              itemKey: c.id,
-                              priority: widget.run.priorityOf(c),
-                              section: widget.run.sectionOfCase(c),
-                              queue: widget.queueKeys == null
-                                  ? null
-                                  : (
-                                      place: widget.number,
-                                      keys: widget.queueKeys!,
-                                    ),
-                            );
-                            return;
-                          }
-                          final messenger = ScaffoldMessenger.of(context);
-                          final run = widget.run;
-                          await run.trash(c.id);
-                          messenger
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                persist: false,
-                                duration: const Duration(seconds: 10),
-                                content: const Text('Moved to the Trash can'),
-                                action: SnackBarAction(
-                                  label: 'Undo',
-                                  onPressed: () => run.restore(c.id),
+                  _maybeDrag(
+                    widget.dragIndex,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // Drag by the number to reorder within its color.
+                        RankBadge(
+                          number: widget.number,
+                          priority: p,
+                          dragIndex: widget.dragIndex,
+                          onEdit: widget.queueKeys == null
+                              ? null
+                              : () => editQueuePlace(
+                                  context,
+                                  widget.run,
+                                  c.id,
+                                  widget.queueKeys!,
                                 ),
-                              ),
-                            );
-                        },
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(
-                            value: 'details',
-                            child: Text('Priority, section, tags, queue'),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            c.title,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.2,
+                                ),
                           ),
-                          if (c.mine)
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton.filledTonal(
+                          tooltip: 'Test it now',
+                          onPressed: () => playCase(widget.run, c),
+                          icon: const Icon(Icons.play_arrow_rounded),
+                        ),
+                        PopupMenuButton<String>(
+                          tooltip: 'Case options',
+                          padding: EdgeInsets.zero,
+                          icon: Icon(
+                            Icons.more_horiz_rounded,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          onSelected: (v) async {
+                            if (v == 'edit') {
+                              Navigator.of(context).push(CaseEditor.route(c));
+                              return;
+                            }
+                            if (v == 'details') {
+                              showDetailsSheet(
+                                context,
+                                widget.run,
+                                itemKey: c.id,
+                                priority: widget.run.priorityOf(c),
+                                section: widget.run.sectionOfCase(c),
+                                queue: widget.queueKeys == null
+                                    ? null
+                                    : (
+                                        place: widget.number,
+                                        keys: widget.queueKeys!,
+                                      ),
+                              );
+                              return;
+                            }
+                            final messenger = ScaffoldMessenger.of(context);
+                            final run = widget.run;
+                            await run.trash(c.id);
+                            messenger
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                SnackBar(
+                                  persist: false,
+                                  duration: const Duration(seconds: 10),
+                                  content: const Text('Moved to the Trash can'),
+                                  action: SnackBarAction(
+                                    label: 'Undo',
+                                    onPressed: () => run.restore(c.id),
+                                  ),
+                                ),
+                              );
+                          },
+                          itemBuilder: (_) => [
                             const PopupMenuItem(
-                              value: 'edit',
-                              child: Text('Edit case'),
+                              value: 'details',
+                              child: Text('Priority, section, tags, queue'),
                             ),
-                          const PopupMenuItem(
-                            value: 'delete',
-                            child: Text('Delete case'),
-                          ),
-                        ],
-                      ),
-                    ],
+                            if (c.mine)
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Edit case'),
+                              ),
+                            const PopupMenuItem(
+                              value: 'delete',
+                              child: Text('Delete case'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                   if (c.build > 0)
                     Align(
@@ -1514,7 +1581,14 @@ class _CaseCardState extends State<_CaseCard>
                         minLines: 2,
                         maxLines: 6,
                         textCapitalization: TextCapitalization.sentences,
-                        onChanged: (v) => widget.run.note(c.id, v),
+                        // Saved once you pause, so typing stays smooth.
+                        onChanged: (v) {
+                          _noteWait?.cancel();
+                          _noteWait = Timer(
+                            const Duration(milliseconds: 400),
+                            () => widget.run.note(c.id, v),
+                          );
+                        },
                         decoration: InputDecoration(
                           hintText: r.verdict == Verdict.problem
                               ? 'What happened? What did you expect?'
@@ -1523,18 +1597,40 @@ class _CaseCardState extends State<_CaseCard>
                         ),
                       ),
                     ),
-                  if (r.verdict == Verdict.problem && widget.onFiled != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: scheme.error,
-                          foregroundColor: scheme.onError,
-                          shape: const StadiumBorder(),
-                        ),
-                        onPressed: () => _file(Verdict.problem),
-                        icon: const Icon(Icons.inventory_2_outlined),
-                        label: const Text('File it'),
+                  // A problem waits here until you send it or pick a build.
+                  if (r.verdict == Verdict.problem &&
+                      widget.onFiled != null &&
+                      r.sentAt == null)
+                    Container(
+                      key: const ValueKey('problem-decide'),
+                      margin: const EdgeInsets.only(top: 10),
+                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 6),
+                      decoration: BoxDecoration(
+                        color: scheme.error.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Send it now, or put it in a build',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: scheme.error,
+                            ),
+                          ),
+                          BatchButtons(
+                            run: widget.run,
+                            itemKey: c.id,
+                            onDecided: (where) => _decided('In $where'),
+                            onSendNow: () async {
+                              final run = widget.run;
+                              await run.addToBatch([c.id]);
+                              if (!context.mounted) return;
+                              await checkout(context, run, only: {c.id});
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   if (r.verdict != null && widget.onFiled == null)
@@ -1560,21 +1656,24 @@ class _CaseCardState extends State<_CaseCard>
                         ),
                       ),
                     ),
-                  BatchButtons(
-                    run: widget.run,
-                    itemKey: c.id,
-                    sent: r.sentAt != null && r.verdict != null,
-                    onSendNow: () async {
-                      final run = widget.run;
-                      if (r.sentAt != null && r.verdict != null) {
-                        await run.unsend([c.id]);
-                        return;
-                      }
-                      await run.addToBatch([c.id]);
-                      if (!context.mounted) return;
-                      await checkout(context, run, only: {c.id});
-                    },
-                  ),
+                  if (!(r.verdict == Verdict.problem &&
+                      widget.onFiled != null &&
+                      r.sentAt == null))
+                    BatchButtons(
+                      run: widget.run,
+                      itemKey: c.id,
+                      sent: r.sentAt != null && r.verdict != null,
+                      onSendNow: () async {
+                        final run = widget.run;
+                        if (r.sentAt != null && r.verdict != null) {
+                          await run.unsend([c.id]);
+                          return;
+                        }
+                        await run.addToBatch([c.id]);
+                        if (!context.mounted) return;
+                        await checkout(context, run, only: {c.id});
+                      },
+                    ),
                 ],
               ),
             ),
@@ -1869,7 +1968,27 @@ class _IdeaEditorState extends State<IdeaEditor> {
         if (c.text.trim().isNotEmpty) c.text.trim(),
     ].join('\n');
     if (v != _text.text) _text.text = v;
-    if (!_isNew && v.isNotEmpty) _run.renameIdea(widget.ideaKey!, v);
+    if (!_isNew && v.isNotEmpty) _saveSoon();
+  }
+
+  /// Typing saves once you pause (not on every key), so it stays smooth.
+  Timer? _wait;
+  void _saveSoon() {
+    _wait?.cancel();
+    _wait = Timer(const Duration(milliseconds: 400), _flush);
+  }
+
+  Future<void> _flush() async {
+    _wait?.cancel();
+    if (!_isNew && _text.text.trim().isNotEmpty) {
+      final now = _run.suggestions
+          .where((s) => s.key == widget.ideaKey)
+          .firstOrNull;
+      if (now != null && now.text != _text.text.trim()) {
+        await _run.renameIdea(widget.ideaKey!, _text.text);
+      }
+    }
+    await _save();
   }
 
   void _addLine([int? after]) {
@@ -2126,9 +2245,50 @@ class _IdeaEditorState extends State<IdeaEditor> {
   void initState() {
     super.initState();
     for (final c in [_details, _steps, _title]) {
-      c.addListener(_save);
+      c.addListener(_saveSoon);
     }
-    if (_isNew) _text.addListener(_save);
+    if (_isNew) _text.addListener(_saveSoon);
+    if (_isNew) _offerDraft();
+  }
+
+  /// Last time's unsent words: ask before carrying on with them.
+  DraftOffer? _offer;
+  void _offerDraft() {
+    const keys = ['newidea_text', 'newidea_title', 'newidea_details'];
+    final parts = {
+      for (final k in keys)
+        if (_run.draft(k).trim().isNotEmpty) k: _run.draft(k),
+    };
+    final continued = draftsToFill.remove('newidea_text');
+    for (final k in keys) {
+      draftsToFill.remove(k);
+    }
+    if (parts.isEmpty || continued) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _offer = offerDraft(
+        context,
+        preview: parts.values.map((v) => v.trim()).join(' · '),
+        onYes: () {},
+        onNo: () async {
+          await DraftBox(StoreScope.read(context)).add(parts);
+          _wait?.cancel();
+          setState(() {
+            for (final c in [_text, _title, _details, _steps]) {
+              c.clear();
+            }
+            for (final c in _lines) {
+              c.dispose();
+            }
+            _lines
+              ..clear()
+              ..add(TextEditingController());
+            _files = [];
+          });
+          await _save();
+        },
+      );
+    });
   }
 
   List<Widget> _newDetails(BuildContext context) {
@@ -2211,6 +2371,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
 
   @override
   void dispose() {
+    _offer?.close();
+    if (_wait?.isActive ?? false) unawaited(_flush());
     for (final c in [_text, _details, _steps, _title, ..._lines]) {
       c.dispose();
     }
@@ -2235,9 +2397,21 @@ class _IdeaEditorState extends State<IdeaEditor> {
             child: _isNew
                 ? ListenableBuilder(
                     listenable: _text,
-                    builder: (context, _) => FilledButton(
+                    // Same look as the button that opened it.
+                    builder: (context, _) => FilledButton.icon(
+                      key: const ValueKey('idea-add'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: widget.bug ? bugRed : null,
+                        foregroundColor: widget.bug ? Colors.white : null,
+                      ),
                       onPressed: _text.text.trim().isEmpty ? null : _add,
-                      child: const Text('Add'),
+                      icon: Icon(
+                        widget.bug
+                            ? Icons.bug_report_outlined
+                            : Icons.lightbulb_outline_rounded,
+                        size: 18,
+                      ),
+                      label: const Text('Add'),
                     ),
                   )
                 : FilledButton(
@@ -2295,7 +2469,12 @@ class _IdeaEditorState extends State<IdeaEditor> {
                               keys: _ideaQueue,
                             )
                           : null,
-                      extra: [if (i.bug) 'Bug report'],
+                      extra: const [],
+                    ),
+                    const SizedBox(height: 10),
+                    KindToggle(
+                      bug: _run.isBugIdea(i),
+                      onChanged: (b) => _run.setIdeaBug(i.key, b),
                     ),
                     LinkedItems.idea(run: _run, idea: i),
                     if (i.caseId == null)

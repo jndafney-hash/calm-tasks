@@ -411,13 +411,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             controller: _title,
             padding: const EdgeInsets.fromLTRB(52, 4, 8, 0),
           ),
-          TagsSection(
-            controller: _note,
-            others: [_title],
-            onChanged: _scheduleSave,
-            title: false,
-            padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
-          ),
           const SizedBox(height: 14),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -644,6 +637,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     ),
                   ),
                   TagSuggestions(controller: _note),
+                  // Tags sit with the notes: a pill adds #tag to them.
+                  TagsSection(
+                    controller: _note,
+                    others: [_title],
+                    onChanged: _scheduleSave,
+                    padding: const EdgeInsets.only(top: 12),
+                  ),
                 ],
               ),
             ),

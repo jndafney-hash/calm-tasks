@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 /// The logo slot's corner rounding (as a part of its size).
-const logoRounding = 0.28;
+const logoRounding = 0.5; // a circle, like the app icon
 
 /// Full screen: drag and pinch the picture inside the logo's rounded
 /// square, then Use it. Pops the cropped PNG (512 × 512), or null.
@@ -76,12 +76,15 @@ class _LogoCropScreenState extends State<LogoCropScreen> {
     final src = Rect.fromLTWH(-t.x / k, -t.y / k, _frame / k, _frame / k);
     const out = 512.0;
     final rec = ui.PictureRecorder();
-    Canvas(rec).drawImageRect(
-      i,
-      src,
-      const Rect.fromLTWH(0, 0, out, out),
-      Paint()..filterQuality = FilterQuality.high,
-    );
+    // Saved as a circle (clear corners), so it matches the frame exactly.
+    Canvas(rec)
+      ..clipPath(Path()..addOval(const Rect.fromLTWH(0, 0, out, out)))
+      ..drawImageRect(
+        i,
+        src,
+        const Rect.fromLTWH(0, 0, out, out),
+        Paint()..filterQuality = FilterQuality.high,
+      );
     final img = await rec.endRecording().toImage(out.toInt(), out.toInt());
     final data = await img.toByteData(format: ui.ImageByteFormat.png);
     img.dispose();
@@ -182,7 +185,7 @@ class _LogoCropScreenState extends State<LogoCropScreen> {
                       padding: EdgeInsets.fromLTRB(24, 0, 24, 28),
                       child: Text(
                         'Drag to move, pinch to zoom. What’s inside the '
-                        'rounded square is your icon.',
+                        'circle is your icon.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.white70),
                       ),
@@ -205,7 +208,7 @@ class _FramePainter extends CustomPainter {
       Offset.zero & size,
       Radius.circular(size.width * logoRounding),
     );
-    // Shade everything around the rounded square (corners and beyond).
+    // Shade everything around the circle.
     final outside = Path()
       ..fillType = PathFillType.evenOdd
       ..addRect(const Offset(-2000, -2000) & const Size(4000, 4000))

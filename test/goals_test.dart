@@ -159,7 +159,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Habits').last);
     await tester.pumpAndSettle();
-    expect(find.text('GOALS'), findsOneWidget);
+    expect(find.text('Your goals'), findsOneWidget);
     await tester.tap(find.text('Set a goal (weigh 180 lb, run a 5K…)'));
     await tester.pumpAndSettle();
     await tester.enterText(

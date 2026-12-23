@@ -1108,13 +1108,13 @@ class _ProjectCard extends StatelessWidget {
                     ProgressRing(
                       value: summary.progress,
                       color: color,
-                      size: 44,
+                      size: 56,
                       stroke: 4,
                       child: ProjectLogo(
                         path: l == null
                             ? null
                             : logoPathOf(StoreScope.of(context), l.id),
-                        size: 28,
+                        size: 40,
                         fallback: Icon(
                           (l == null
                                   ? null
@@ -1158,11 +1158,28 @@ class _ProjectCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                    // + adds anything to it; the arrow opens it.
+                    IconButton.filledTonal(
+                      key: ValueKey('project-add-${l?.id}'),
+                      tooltip: 'Add to ${l?.name ?? 'Inbox'}',
+                      style: IconButton.styleFrom(
+                        backgroundColor: color.withValues(alpha: 0.18),
+                        foregroundColor: color,
+                      ),
+                      onPressed: () => l != null && l.isProject
+                          ? addToProject(context, l)
+                          : newTask(context, listId: l?.id, someday: true),
+                      icon: const Icon(Icons.add_rounded),
+                    ),
                     IconButton(
-                      tooltip: 'Add a task to ${l?.name ?? 'Inbox'}',
-                      onPressed: () =>
-                          newTask(context, listId: l?.id, someday: true),
-                      icon: Icon(Icons.add_rounded, color: scheme.primary),
+                      key: ValueKey('project-open-${l?.id}'),
+                      tooltip: 'Open ${l?.name ?? 'Inbox'}',
+                      onPressed: open,
+                      icon: Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),

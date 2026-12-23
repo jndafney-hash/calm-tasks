@@ -11,11 +11,15 @@ import 'package:calm_tasks/ui/appointments/appointments.dart';
 import 'package:calm_tasks/ui/widgets/when_picker.dart';
 import 'package:calm_tasks/core/places.dart';
 import 'package:calm_tasks/platform/place_search.dart';
+import 'package:calm_tasks/platform/weather_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  setUp(() => placeSearch = PlaceSearch(get: (_) async => '{}'));
+  setUp(() {
+    placeSearch = PlaceSearch(get: (_) async => '{}');
+    placeNear = (_) async => null;
+  });
 
   test('place search: Photon answers and Google Maps links', () {
     const body = '''{"features":[

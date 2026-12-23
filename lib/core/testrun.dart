@@ -95,7 +95,7 @@ class TestCase {
       ],
       idea: j['idea'] as String?,
       added: j['added'] is String ? DateTime.tryParse(j['added']) : null,
-      priority: ((j['priority'] as num?)?.toInt() ?? 3).clamp(1, 4),
+      priority: ((j['priority'] as num?)?.toInt() ?? 3).clamp(1, 5),
       why: j['why'] as String? ?? '',
     );
   }
@@ -192,7 +192,7 @@ class ItemMeta {
 
   static ItemMeta fromJson(Object? j) => j is Map
       ? ItemMeta(
-          priority: (j['p'] as num?)?.toInt().clamp(1, 4),
+          priority: (j['p'] as num?)?.toInt().clamp(1, 5),
           section: j['s'] as String?,
           tags: [
             if (j['t'] case final List l)
@@ -515,12 +515,34 @@ String suggestionReport(
   List<Suggestion> s, {
   int? build,
   String Function(Suggestion)? about,
+  bool Function(Suggestion)? isBug,
 }) {
   final b = StringBuffer(
     'Calm Tasks${build == null || build == 0 ? '' : ' (I\'m on $build)'}\n',
   );
-  for (final (i, x) in s.indexed) {
-    _ideaBlock(b, i + 1, x);
+  bool bug(Suggestion x) => isBug?.call(x) ?? x.bug;
+  final features = [
+    for (final x in s)
+      if (!bug(x)) x,
+  ];
+  final bugs = [
+    for (final x in s)
+      if (bug(x)) x,
+  ];
+  var n = 0;
+  // Headed only when there's both kinds.
+  final both = features.isNotEmpty && bugs.isNotEmpty;
+  if (features.isNotEmpty) {
+    if (both) b.writeln('\nFeatures:');
+    for (final x in features) {
+      _ideaBlock(b, ++n, x);
+    }
+  }
+  if (bugs.isNotEmpty) {
+    b.writeln('\nBugs:');
+    for (final x in bugs) {
+      _ideaBlock(b, ++n, x);
+    }
   }
   return b.toString().trim();
 }

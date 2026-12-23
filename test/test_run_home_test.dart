@@ -61,9 +61,10 @@ void main() {
     await t.addIdea('Total is wrong', bug: true);
     await t.mark('x1', Verdict.problem);
     await t.note('x1', 'No results for milk');
+    // A problem only joins the cart once you put it there.
+    await t.addToBatch(['x1']);
     await t.mark('x2', Verdict.works);
-    // Answers go in the batch by themselves.
-    expect(t.batch, ['x1', 'x2']);
+    expect(t.batch.toSet(), {'x1', 'x2'});
     await t.addToBatch([for (final s in t.suggestions) s.key]);
     final b = t.batchItems;
     expect(b.ideas.length, 2);
@@ -113,6 +114,7 @@ void main() {
     await tester.pumpAndSettle();
     await t.addIdea('Dark widgets');
     await t.mark('x1', Verdict.problem);
+    await t.addToBatch(['x1']);
     await tester.tap(find.textContaining('Test Run ·'));
     await tester.pumpAndSettle();
     // Home first: next build, the problem is already in the batch.

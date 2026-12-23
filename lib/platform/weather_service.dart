@@ -52,6 +52,36 @@ class WeatherService extends ChangeNotifier {
     }
   }
 
+  /// Roughly where you are, for nearer address suggestions: the phone's
+  /// coarse location if you've allowed it, else the city you picked for
+  /// the weather; null if neither. Rounded to about 10 km, asked at most
+  /// once every 15 minutes.
+  Future<(double, double)?> roughLocation() async {
+    final at = _roughAt;
+    if (at != null && DateTime.now().difference(at) < _roughAge) return _rough;
+    double? lat, lon;
+    if (await locationState() == 'on') {
+      final m = await _invoke<Map<Object?, Object?>>('where');
+      if (m != null && m['lat'] is num && m['lon'] is num) {
+        lat = (m['lat'] as num).toDouble();
+        lon = (m['lon'] as num).toDouble();
+      }
+    }
+    final p = place;
+    if (lat == null && p != null) {
+      lat = p.lat;
+      lon = p.lon;
+    }
+    double r(double v) => (v * 10).roundToDouble() / 10;
+    _rough = lat == null || lon == null ? null : (r(lat), r(lon));
+    _roughAt = DateTime.now();
+    return _rough;
+  }
+
+  (double, double)? _rough;
+  DateTime? _roughAt;
+  static const _roughAge = Duration(minutes: 15);
+
   /// Shown only when on and known.
   Forecast? get shown => enabled ? forecast : null;
 
@@ -204,3 +234,7 @@ Future<String> _httpGet(Uri uri) async {
     client.close();
   }
 }
+
+/// Rough location for nearer address suggestions; tests swap it.
+Future<(double, double)?> Function(TaskStore store) placeNear = (s) =>
+    WeatherService.of(s).roughLocation();

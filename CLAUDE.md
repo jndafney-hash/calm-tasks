@@ -710,3 +710,33 @@ the user).
   bubble, check, three dots in the safe zone), monochrome =
   `drawable/ic_launcher_monochrome.xml`; `ic_launcher.png` = the whole
   round icon for older phones.
+- Build 127:
+  - Queue: the grip is a 22 px `ReorderableDragStartListener`; whole
+    cards also drag after a long press (`ReorderableDelayedDragStartListener`);
+    the number is a pill (`rank-number`) → `editQueuePlace`. Home's
+    Queued suggestions is a `ReorderableListView` too.
+  - Problems no longer auto-join the cart (`mark` only adds Works). They
+    stay in Testing (`problem-decide`) until put in a build or sent.
+  - Later builds: pref `testrun_planned` {key: build}, `planFor`,
+    `promoteDue(next)` (on opening Test Run), `later` → Home "LATER
+    BUILDS". `BatchButtons` ▾ offers `buildChoices` = next, +2, +4, +6.
+    Changelog Try again rows have `_RetryMenu`.
+  - Priority clamp was 1..4 (Low = 5 became Bug): now 1..5.
+    `isBugIdea` = marked bug or green; `setIdeaBug`; `KindToggle` in
+    the idea editor; `suggestionReport(isBug:)` groups Features/Bugs.
+  - Typing: Test Run drafts use `setQuietPref`; the idea editor and case
+    notes save 400 ms after typing stops (flushed on dispose).
+  - Drafts: `Draft` no longer refills silently; `_DraftGroup` (one per
+    page) shows `offerDraft` (root overlay): Yes fills (and redraws the
+    page), × / typing first → `DraftBox` (pref `drafts_box`). Drafts
+    screen: filters by source, Continue (`draftsToFill`) opens the editor
+    filled. Reached from hold-+ menu, Trash can, Test Run.
+  - Address search: `placeNear(store)` → `WeatherService.roughLocation`
+    (coarse location if allowed, else weather city; 1 decimal) sent as
+    Photon lat/lon bias. Tests stub `placeNear`.
+  - Project icons are circles (`logoRounding` 0.5); crops saved round.
+  - Goals: green `goals-panel` with "Your goals"; Habits get a label.
+  - Projects: `BlockKind.research/budget/log` (`data/project_extras.dart`,
+    prefs `proj.research|budget|budgetcap|log.<id>`), Today project card
+    has + (`addToProject`, turns the block on via `ensureBlock`) and an
+    arrow to open.

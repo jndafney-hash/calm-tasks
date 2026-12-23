@@ -39,52 +39,97 @@ class GoalsSection extends StatelessWidget {
       listenable: goals,
       builder: (context, _) {
         final list = goals.active;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 0, 6),
-              child: Row(
-                children: [
-                  const Icon(Icons.flag_rounded, size: 18, color: goalGreen),
-                  const SizedBox(width: 8),
-                  Text(
-                    'GOALS',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${list.length}',
-                    style: TextStyle(fontSize: 13, color: scheme.outline),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'New goal',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.add_rounded, color: goalGreen),
-                    onPressed: () =>
-                        Navigator.of(context).push(GoalEditor.route()),
-                  ),
-                ],
-              ),
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        // Goals get their own green panel, so they read as the "why"
+        // above the habits, not as more habits.
+        return Container(
+          key: const ValueKey('goals-panel'),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                goalGreen.withValues(alpha: dark ? 0.32 : 0.22),
+                goalGreen.withValues(alpha: dark ? 0.12 : 0.06),
+              ],
             ),
-            if (list.isEmpty)
-              BigAddButton(
-                color: goalGreen,
-                icon: Icons.flag_rounded,
-                label: 'Set a goal (weigh 180 lb, run a 5K…)',
-                onPressed: () => Navigator.of(context).push(GoalEditor.route()),
+            border: Border.all(color: goalGreen.withValues(alpha: 0.45)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 0, 10),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: const BoxDecoration(
+                        color: goalGreen,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.flag_rounded,
+                        size: 22,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Your goals',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              height: 1.1,
+                            ),
+                          ),
+                          Text(
+                            list.isEmpty
+                                ? 'What your habits are building toward'
+                                : '${list.length} in progress · what your habits are for',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton.filledTonal(
+                      tooltip: 'New goal',
+                      style: IconButton.styleFrom(
+                        backgroundColor: goalGreen.withValues(alpha: 0.2),
+                      ),
+                      icon: const Icon(Icons.add_rounded, color: goalGreen),
+                      onPressed: () =>
+                          Navigator.of(context).push(GoalEditor.route()),
+                    ),
+                  ],
+                ),
               ),
-            for (final g in list) ...[
-              GoalCard(goal: g),
-              const SizedBox(height: 10),
+              if (list.isEmpty) ...[
+                BigAddButton(
+                  color: goalGreen,
+                  icon: Icons.flag_rounded,
+                  label: 'Set a goal (weigh 180 lb, run a 5K…)',
+                  onPressed: () =>
+                      Navigator.of(context).push(GoalEditor.route()),
+                ),
+                const SizedBox(height: 8),
+              ],
+              for (final g in list) ...[
+                GoalCard(goal: g),
+                const SizedBox(height: 10),
+              ],
             ],
-          ],
+          ),
         );
       },
     );

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../platform/file_vault.dart';
+import '../../data/project_extras.dart';
+import 'project_extras_ui.dart';
 import 'project_logo.dart';
 import '../lists/edit_list_sheet.dart';
 import '../lists/lists_screen.dart';
@@ -16,6 +18,8 @@ import '../../core/focus.dart';
 import '../../core/blocks.dart';
 import '../../data/shopping_list.dart';
 import '../../data/task_store.dart';
+import '../task/task_detail_screen.dart';
+import '../widgets/add_menu.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/keep_place.dart';
 import '../settings/test_run_link.dart';
@@ -109,37 +113,44 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final kind = await showModalBottomSheet<BlockKind>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text(
-                'Add to this project',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Text(
+                  'Add to this project',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
               ),
-            ),
-            for (final k in BlockKind.values)
-              ListTile(
-                leading: Icon(blockIcon(k)),
-                title: Text(blockKindLabel(k)),
-                subtitle: Text(switch (k) {
-                  BlockKind.tasks => 'Steps, ideas, bugs to fix… name it.',
-                  BlockKind.shopping =>
-                    'Things to buy; send them to your '
-                        'Shopping list (and Walmart cart).',
-                  BlockKind.notes => 'Plans, write-ups, photos, drawings.',
-                  BlockKind.files => 'PDFs, screenshots, anything.',
-                }),
-                enabled:
-                    k == BlockKind.tasks ||
-                    k == BlockKind.shopping ||
-                    !blocks.any((b) => b.kind == k),
-                onTap: () => Navigator.pop(context, k),
-              ),
-            const SizedBox(height: 12),
-          ],
+              for (final k in BlockKind.values)
+                ListTile(
+                  leading: Icon(blockIcon(k)),
+                  title: Text(blockKindLabel(k)),
+                  subtitle: Text(switch (k) {
+                    BlockKind.tasks => 'Steps, ideas, bugs to fix… name it.',
+                    BlockKind.shopping =>
+                      'Things to buy; send them to your '
+                          'Shopping list (and Walmart cart).',
+                    BlockKind.notes => 'Plans, write-ups, photos, drawings.',
+                    BlockKind.files => 'PDFs, screenshots, anything.',
+                    BlockKind.research =>
+                      'Links, how-tos, reviews, what you found out.',
+                    BlockKind.budget => 'Costs, what you paid, and a limit.',
+                    BlockKind.log => 'Dated updates: what you did, learned.',
+                  }),
+                  enabled:
+                      k == BlockKind.tasks ||
+                      k == BlockKind.shopping ||
+                      !blocks.any((b) => b.kind == k),
+                  onTap: () => Navigator.pop(context, k),
+                ),
+              const SizedBox(height: 12),
+            ],
+          ),
         ),
       ),
     );
@@ -423,6 +434,13 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     onAttach: _attach,
                   ),
                 ],
+                BlockKind.research => [ResearchSliver(listId: project.id)],
+                BlockKind.budget => [
+                  BudgetSliver(listId: project.id, color: Color(project.color)),
+                ],
+                BlockKind.log => [
+                  LogSliver(listId: project.id, color: Color(project.color)),
+                ],
               },
           ],
           SliverPadding(
@@ -494,6 +512,9 @@ IconData blockIcon(BlockKind k) => switch (k) {
   BlockKind.shopping => Icons.shopping_basket_outlined,
   BlockKind.notes => Icons.sticky_note_2_outlined,
   BlockKind.files => Icons.folder_open_rounded,
+  BlockKind.research => Icons.travel_explore_rounded,
+  BlockKind.budget => Icons.savings_outlined,
+  BlockKind.log => Icons.timeline_rounded,
 };
 
 class _BlockHeader extends StatelessWidget {
@@ -527,6 +548,9 @@ class _BlockHeader extends StatelessWidget {
           BlockKind.shopping => 'Shopping',
           BlockKind.notes => 'Notes',
           BlockKind.files => 'Files',
+          BlockKind.research => 'Research',
+          BlockKind.budget => 'Budget',
+          BlockKind.log => 'Progress log',
         };
     final count = switch (block.kind) {
       BlockKind.tasks || BlockKind.shopping => store.index.openCount(
@@ -534,6 +558,12 @@ class _BlockHeader extends StatelessWidget {
       ),
       BlockKind.notes => store.notesFor(project.id).length,
       BlockKind.files => store.filesFor(project.id).length,
+      BlockKind.research => ProjectExtras(
+        store,
+        project.id,
+      ).research.where((r) => !r.done).length,
+      BlockKind.budget => ProjectExtras(store, project.id).expenses.length,
+      BlockKind.log => ProjectExtras(store, project.id).log.length,
     };
     final block_ = block;
     return DropToSection(
@@ -595,6 +625,9 @@ class _BlockHeader extends StatelessWidget {
                     child: Text(switch (block.kind) {
                       BlockKind.notes => 'Hide notes',
                       BlockKind.files => 'Hide files',
+                      BlockKind.research => 'Hide research',
+                      BlockKind.budget => 'Hide budget',
+                      BlockKind.log => 'Hide progress log',
                       _ when section != null => 'Delete list',
                       _ => 'Delete these tasks',
                     }),
@@ -1061,6 +1094,75 @@ class _NameDialogState extends State<_NameDialog> {
       FilledButton(
         onPressed: () => Navigator.pop(context, _c.text),
         child: const Text('Save'),
+      ),
+    ],
+  );
+}
+
+/// Turns [kind] on in the project (if it isn't shown yet), so what was
+/// just added from outside shows up there.
+Future<void> ensureBlock(TaskStore store, int listId, BlockKind kind) async {
+  final key = 'blocks.$listId';
+  final index = store.index;
+  final blocks = resolveBlocks(
+    parseBlocks(store.pref(key)),
+    sectionIds: [for (final s in index.sectionsOf(listId)) s.id],
+    hasLooseTasks: index
+        .tasksInList(listId, store.now, showDone: true)
+        .isNotEmpty,
+  );
+  if (blocks.any((b) => b.kind == kind)) return;
+  await store.setPref(key, encodeBlocks([...blocks, ProjectBlock(kind)]));
+}
+
+/// Today's project card +: add anything to [project], in bubbles.
+Future<void> addToProject(BuildContext context, TaskList project) {
+  final store = StoreScope.read(context);
+  final id = project.id;
+  return showAddMenu(
+    context,
+    title: 'Add to ${project.name}',
+    choices: [
+      AddChoice(
+        Icons.check_circle_outline_rounded,
+        'Task',
+        const Color(0xFF4A7FC1),
+        (c) => newTask(c, listId: id, someday: true),
+      ),
+      AddChoice(Icons.sticky_note_2_outlined, 'Note', const Color(0xFFD9962B), (
+        c,
+      ) async {
+        final nav = Navigator.of(c);
+        await ensureBlock(store, id, BlockKind.notes);
+        final n = await store.addNote(id);
+        nav.push(NoteEditorScreen.route(n.id, isNew: true));
+      }),
+      AddChoice(
+        Icons.travel_explore_rounded,
+        'Research',
+        const Color(0xFF2F8FBF),
+        (c) async {
+          await ensureBlock(store, id, BlockKind.research);
+          if (c.mounted) await addResearchTo(c, id);
+        },
+      ),
+      AddChoice(Icons.savings_outlined, 'Cost', const Color(0xFF3F9A5B), (
+        c,
+      ) async {
+        await ensureBlock(store, id, BlockKind.budget);
+        if (c.mounted) await addExpenseTo(c, id);
+      }),
+      AddChoice(Icons.timeline_rounded, 'Update', const Color(0xFF8A6BBE), (
+        c,
+      ) async {
+        await ensureBlock(store, id, BlockKind.log);
+        if (c.mounted) await addLogTo(c, id);
+      }),
+      AddChoice(
+        Icons.open_in_new_rounded,
+        'Open project',
+        Color(project.color),
+        (c) => Navigator.of(c).push(ProjectScreen.route(id)),
       ),
     ],
   );

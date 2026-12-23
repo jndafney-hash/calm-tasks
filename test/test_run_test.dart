@@ -108,14 +108,17 @@ void main() {
       find.byKey(const ValueKey('case-note')),
       'Save screen never opened',
     );
+    // Saved once you pause typing.
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     final t = TestRun.of(store);
     expect(t.problems, 1);
     final id = t.cases
         .firstWhere((c) => t.resultOf(c.id).note == 'Save screen never opened')
         .id;
-    // The answer is in the next build's batch by itself.
-    expect(t.inBatch(id), isTrue);
+    // A problem waits in Testing until you pick: send now or a build.
+    expect(t.inBatch(id), isFalse);
+    expect(find.byKey(const ValueKey('problem-decide')), findsOneWidget);
 
     // Sending moves the tested case to Sent; the list is just what's new.
     final before = t.active.length;
@@ -123,7 +126,10 @@ void main() {
       SystemChannels.platform,
       (call) async => null,
     );
-    final sendNow = find.text('Send now').first;
+    final sendNow = find.descendant(
+      of: find.byKey(const ValueKey('problem-decide')),
+      matching: find.text('Send now'),
+    );
     await tester.ensureVisible(sendNow);
     await tester.pumpAndSettle();
     await tester.tap(sendNow);
@@ -252,6 +258,10 @@ void main() {
     await tester.tap(find.text('New feature'));
     await tester.pumpAndSettle();
     expect(find.text('Widgets follow dark mode'), findsOneWidget);
+    // It asks before carrying on with last time's words.
+    expect(find.text('Pick up where you left off?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('draft-yes')));
+    await tester.pumpAndSettle();
     // Priority, a new section, a tag and the build, right on New idea.
     final list = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(

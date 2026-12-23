@@ -9,6 +9,7 @@ import '../../data/task_store.dart';
 import '../../data/test_run.dart';
 import '../../platform/file_vault.dart';
 import '../../platform/parcel_tracker.dart';
+import '../drafts/drafts.dart';
 import '../store_scope.dart';
 import '../settings/test_run_link.dart';
 
@@ -305,6 +306,7 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
             appBar: AppBar(
               title: const Text('Trash can'),
               actions: [
+                const DraftsButton(),
                 Builder(
                   builder: (context) => PopupMenuButton<String>(
                     tooltip: 'More',

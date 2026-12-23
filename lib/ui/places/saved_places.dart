@@ -6,6 +6,7 @@ import '../../core/places.dart';
 import '../../core/saved_places.dart';
 import '../../data/task_store.dart';
 import '../../platform/place_search.dart';
+import '../../platform/weather_service.dart';
 import '../store_scope.dart';
 import '../widgets/bouncy.dart';
 
@@ -251,8 +252,9 @@ class _PlaceEditorState extends State<_PlaceEditor> {
       setState(() => _hits = const []);
       return;
     }
+    final store = StoreScope.read(context);
     _wait = Timer(const Duration(milliseconds: 500), () async {
-      final hits = await placeSearch.find(text);
+      final hits = await placeSearch.find(text, near: await placeNear(store));
       if (!mounted || _address.text != text) return;
       setState(() => _hits = hits);
     });
@@ -487,10 +489,11 @@ class _AddressInputState extends State<AddressInput> {
       setState(() => _hits = const []);
       return;
     }
+    final store = StoreScope.read(context);
     _wait = Timer(const Duration(milliseconds: 500), () async {
       if (!mounted) return;
       setState(() => _looking = true);
-      final hits = await placeSearch.find(text);
+      final hits = await placeSearch.find(text, near: await placeNear(store));
       if (!mounted || widget.controller.text != text) return;
       setState(() {
         _looking = false;

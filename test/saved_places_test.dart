@@ -5,6 +5,7 @@ import 'package:calm_tasks/data/task_store.dart';
 import 'package:calm_tasks/platform/app_updater.dart';
 import 'package:calm_tasks/platform/home_widget_bridge.dart';
 import 'package:calm_tasks/platform/place_search.dart';
+import 'package:calm_tasks/platform/weather_service.dart';
 import 'package:calm_tasks/ui/places/saved_places.dart';
 import 'package:calm_tasks/ui/settings/settings_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,7 @@ Future<TaskStore> _open(WidgetTester tester) async {
   tester.view.devicePixelRatio = 2.75;
   addTearDown(tester.view.reset);
   placeSearch = PlaceSearch(get: (_) async => '{}');
+  placeNear = (_) async => null;
   final store = TaskStore(
     MemoryTaskRepository(),
     clock: () => DateTime(2026, 12, 22, 9),

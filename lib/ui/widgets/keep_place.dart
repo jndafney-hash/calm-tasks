@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/task_store.dart';
+import '../../data/drafts.dart';
+import '../drafts/drafts.dart';
 import '../store_scope.dart';
 
 /// A screen that shows one of many things (a project, a list) names its
@@ -141,21 +143,24 @@ class _KeepPlaceState extends State<KeepPlace> {
 }
 
 /// Keeps what you typed in [controller] but didn't send (pref
-/// `draft.<id>`), so you can pick up where you left off. A restored draft
-/// comes back selected, ready to delete, copy or cut; [restored] says so
-/// (focus the field then). Call [sent] once it's submitted, [dispose]
-/// with the page.
+/// `draft.<id>`). When the page opens again a small pop-up asks "Pick up
+/// where you left off?": Yes puts the words back (and [restored] is
+/// true); × keeps them in the Drafts box and starts fresh. Drafts made
+/// for one page together share one pop-up. Typing before answering
+/// counts as ×. Call [sent] once it's submitted, [dispose] with the page.
 class Draft {
-  Draft(this._store, this.id, this.controller) {
+  Draft(this._store, this.id, this.controller, [BuildContext? context]) {
     final saved = _store.pref('draft.$id') ?? '';
     if (saved.isNotEmpty && controller.text.isEmpty) {
-      controller.value = TextEditingValue(
-        text: saved,
-        selection: TextSelection(baseOffset: 0, extentOffset: saved.length),
-      );
-      restored = true;
+      if (draftsToFill.remove(id) || context == null) {
+        // Continue from the Drafts box: straight back in.
+        _fill(saved);
+      } else {
+        _offered = saved;
+        _DraftGroup.join(this, context);
+      }
     }
-    _savedText = saved;
+    if (!restored) _savedText = saved;
     controller.addListener(_changed);
   }
 
@@ -164,7 +169,7 @@ class Draft {
     BuildContext context,
     String id,
     TextEditingController controller,
-  ) => Draft(StoreScope.read(context), id, controller);
+  ) => Draft(StoreScope.read(context), id, controller, context);
 
   final TaskStore _store;
   final String id;
@@ -173,7 +178,24 @@ class Draft {
   Timer? _wait;
   String _savedText = '';
 
+  /// Words from last time, waiting for an answer.
+  String? _offered;
+  _DraftGroup? _group;
+
+  void _fill(String saved) {
+    controller.value = TextEditingValue(
+      text: saved,
+      selection: TextSelection.collapsed(offset: saved.length),
+    );
+    _savedText = saved;
+    restored = true;
+  }
+
   void _changed() {
+    if (_offered != null && controller.text.isNotEmpty) {
+      // Typing something new: last time's words go to Drafts first.
+      _group?.no();
+    }
     if (controller.text == _savedText) return;
     _wait?.cancel();
     _wait = Timer(const Duration(milliseconds: 400), _save);
@@ -192,12 +214,86 @@ class Draft {
   }
 
   /// Call before disposing the controller; keeps the last words even if
-  /// the page closed within the pause.
+  /// the page closed within the pause. Unanswered, the pop-up goes and
+  /// asks again next time.
   void dispose() {
     controller.removeListener(_changed);
+    _group?.leave(this);
     if (_wait?.isActive ?? false) {
       _wait!.cancel();
       _save();
     }
+  }
+}
+
+/// Drafts that came up together (one page): one pop-up for all.
+class _DraftGroup {
+  _DraftGroup(this._store);
+  final TaskStore _store;
+  final members = <Draft>[];
+  DraftOffer? _offer;
+
+  /// The page that asked (redrawn after Yes, so its buttons see the text).
+  BuildContext? _page;
+
+  static _DraftGroup? _forming;
+
+  static void join(Draft d, BuildContext context) {
+    final g = _forming ??= _DraftGroup(d._store);
+    g.members.add(d);
+    d._group = g;
+    if (g.members.length == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _forming = null;
+        g._show(context);
+      });
+    }
+  }
+
+  void _show(BuildContext context) {
+    _page = context;
+    final waiting = [
+      for (final m in members)
+        if (m._offered != null) m,
+    ];
+    if (waiting.isEmpty || !context.mounted) return;
+    _offer = offerDraft(
+      context,
+      preview: waiting.map((m) => m._offered!.trim()).join(' · '),
+      onYes: yes,
+      onNo: no,
+    );
+  }
+
+  void yes() {
+    _offer?.close();
+    for (final m in members) {
+      final o = m._offered;
+      m._offered = null;
+      if (o != null && m.controller.text.isEmpty) m._fill(o);
+    }
+    final page = _page;
+    if (page is Element && page.mounted) page.markNeedsBuild();
+  }
+
+  void no() {
+    _offer?.close();
+    final parts = <String, String>{};
+    for (final m in members) {
+      final o = m._offered;
+      m._offered = null;
+      if (o == null) continue;
+      parts[m.id] = o;
+      if (m.controller.text.isEmpty) {
+        m._savedText = '';
+        unawaited(m._store.setQuietPref('draft.${m.id}', ''));
+      }
+    }
+    unawaited(DraftBox(_store).add(parts));
+  }
+
+  void leave(Draft d) {
+    members.remove(d);
+    if (members.isEmpty) _offer?.close();
   }
 }

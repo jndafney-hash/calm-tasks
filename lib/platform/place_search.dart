@@ -5,13 +5,14 @@ import 'dart:io';
 import '../core/places.dart';
 
 /// Address suggestions while typing an appointment's Where. Only the
-/// typed text is sent (to photon.komoot.io), only while typing there.
+/// typed text is sent (to photon.komoot.io), only while typing there,
+/// plus [near] (rough, ~10 km) so places close to you come first.
 class PlaceSearch {
   PlaceSearch({Future<String> Function(Uri)? get}) : _get = get ?? _httpGet;
 
   final Future<String> Function(Uri) _get;
 
-  Future<List<PlaceHit>> find(String text) async {
+  Future<List<PlaceHit>> find(String text, {(double, double)? near}) async {
     final q = text.trim();
     if (q.length < 4) return const [];
     try {
@@ -20,6 +21,12 @@ class PlaceSearch {
           'q': q,
           'limit': '6',
           'lang': 'en',
+          if (near != null) ...{
+            'lat': near.$1.toStringAsFixed(1),
+            'lon': near.$2.toStringAsFixed(1),
+            'location_bias_scale': '0.5',
+            'zoom': '11',
+          },
         }),
       ).timeout(const Duration(seconds: 6));
       return parsePhoton(body);

@@ -434,6 +434,80 @@ Future<String?> newSection(BuildContext context, TestRun run) async {
   return name;
 }
 
+/// The bug report red (the Bug report button and everything like it).
+const bugRed = Color(0xFFD9534F);
+
+/// Feature or bug report, in the two buttons' colors and icons.
+class KindToggle extends StatelessWidget {
+  const KindToggle({super.key, required this.bug, required this.onChanged});
+  final bool bug;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget side(bool b, IconData icon, String label, Color color) {
+      final on = bug == b;
+      return Expanded(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          decoration: BoxDecoration(
+            color: on ? color.withValues(alpha: 0.18) : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: on ? color : scheme.outlineVariant,
+              width: on ? 2 : 1,
+            ),
+          ),
+          child: InkWell(
+            key: ValueKey(b ? 'kind-bug' : 'kind-feature'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: on ? null : () => onChanged(b),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 18, color: on ? color : scheme.outline),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                      color: on ? color : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        side(false, Icons.lightbulb_outline_rounded, 'Feature', scheme.primary),
+        const SizedBox(width: 8),
+        side(true, Icons.bug_report_outlined, 'Bug report', bugRed),
+      ],
+    );
+  }
+}
+
+/// Taps on a queue number: asks for the new place and moves [key] there.
+Future<void> editQueuePlace(
+  BuildContext context,
+  TestRun run,
+  String key,
+  List<String> queueKeys,
+) async {
+  final now = queueKeys.indexOf(key) + 1;
+  if (now == 0) return;
+  final n = await pickQueuePlace(context, now, queueKeys.length);
+  if (n != null && n != now) await run.moveToPlace(key, n, queueKeys);
+}
+
 /// Asks for a new place in the queue (1 = sent or tested first).
 Future<int?> pickQueuePlace(BuildContext context, int now, int total) {
   final c = TextEditingController(text: '$now');
@@ -860,45 +934,71 @@ class RankBadge extends StatelessWidget {
     required this.number,
     required this.priority,
     this.dragIndex,
+    this.onEdit,
   });
   final int number;
   final int priority;
   final int? dragIndex;
 
+  /// Tap the number to type a new place.
+  final VoidCallback? onEdit;
+
   @override
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    // Quiet: a small grey number, with a grip to drag by.
-    final badge = Row(
+    // Quiet: a small grey number (tap to move it), with a grip to drag by.
+    final numberText = Text(
+      '$number',
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: muted,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    final num = onEdit == null
+        ? numberText
+        : Semantics(
+            button: true,
+            label: 'Queue number $number. Tap to move',
+            child: InkWell(
+              key: const ValueKey('rank-number'),
+              customBorder: const StadiumBorder(),
+              onTap: onEdit,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: muted.withValues(alpha: 0.35)),
+                ),
+                child: numberText,
+              ),
+            ),
+          );
+    if (dragIndex == null) return num;
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (dragIndex != null)
-          Icon(
-            Icons.drag_indicator_rounded,
-            size: 18,
-            color: muted.withValues(alpha: 0.6),
-          ),
-        Text(
-          '$number',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: muted,
-            fontFeatures: const [FontFeature.tabularFigures()],
+        Semantics(
+          label: 'Drag to reorder',
+          child: ReorderableDragStartListener(
+            index: dragIndex!,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.grab,
+              // A big enough spot for a thumb.
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(2, 8, 6, 8),
+                child: Icon(
+                  Icons.drag_indicator_rounded,
+                  size: 22,
+                  color: muted.withValues(alpha: 0.7),
+                ),
+              ),
+            ),
           ),
         ),
+        num,
       ],
-    );
-    if (dragIndex == null) return badge;
-    return Semantics(
-      label: 'Queue number $number. Drag to reorder',
-      child: ReorderableDragStartListener(
-        index: dragIndex!,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.grab,
-          child: Padding(padding: const EdgeInsets.all(4), child: badge),
-        ),
-      ),
     );
   }
 }

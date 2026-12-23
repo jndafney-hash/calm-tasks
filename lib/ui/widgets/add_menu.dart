@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../drafts/drafts.dart';
+
 import '../task/task_detail_screen.dart';
 
 import '../../core/dates.dart';
@@ -111,6 +113,13 @@ Future<void> showAddAnything(BuildContext context, {DateTime? day}) =>
           'Test Run idea',
           const Color(0xFFCC8A2E),
           (c) => Navigator.of(c).push(IdeaEditor.route()),
+        ),
+        // Not new, but always here: words you set aside.
+        AddChoice(
+          Icons.edit_note_rounded,
+          'Drafts',
+          const Color(0xFF7A7A7A),
+          (c) => Navigator.of(c).push(DraftsScreen.route()),
         ),
       ],
     );

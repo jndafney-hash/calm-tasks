@@ -167,8 +167,10 @@ class TestRun extends ChangeNotifier {
 
   /// Text typed but not yet added (kept when you leave the screen).
   String draft(String key) => _store.pref('testrun_draft_$key') ?? '';
+
+  /// Unsent text: saved without redrawing anything (it's read on open).
   Future<void> setDraft(String key, String v) =>
-      _store.setPref('testrun_draft_$key', v);
+      _store.setQuietPref('testrun_draft_$key', v);
 
   Map<String, Object?> _map(String key) {
     final raw = _store.pref(key);
@@ -342,11 +344,81 @@ class TestRun extends ChangeNotifier {
 
   bool inBatch(String key) => batch.contains(key);
 
-  Future<void> setInBatch(String key, bool on) {
+  Future<void> setInBatch(String key, bool on) async {
     final b = batch..remove(key);
     if (on) b.add(key);
-    return _store.setPref('testrun_batch', b.join('\n'));
+    await _store.setPref('testrun_batch', b.join('\n'));
+    if (on && plannedFor(key) != null) await planFor(key, null);
   }
+
+  // ------------------------------------------- later builds
+
+  /// Ideas and cases saved for a later build (pref `testrun_planned`,
+  /// key → build number). They join the cart once that build is next.
+  Map<String, int> get planned {
+    try {
+      final j = jsonDecode(_store.pref('testrun_planned') ?? '');
+      return {
+        if (j is Map)
+          for (final e in j.entries)
+            if (e.value is int) '${e.key}': e.value as int,
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  int? plannedFor(String key) => planned[key];
+
+  /// Saves [key] for [build] (out of the cart); null takes it out.
+  Future<void> planFor(String key, int? build) async {
+    final m = planned..remove(key);
+    if (build != null) m[key] = build;
+    await _store.setPref('testrun_planned', jsonEncode(m));
+    if (build != null && inBatch(key)) {
+      final b = batch..remove(key);
+      await _store.setPref('testrun_batch', b.join('\n'));
+    }
+  }
+
+  /// Moves what was saved for [next] (or earlier) into the cart.
+  Future<void> promoteDue(int next) async {
+    if (next <= 0) return;
+    final m = planned;
+    final due = [
+      for (final e in m.entries)
+        if (e.value <= next) e.key,
+    ];
+    if (due.isEmpty) return;
+    for (final k in due) {
+      m.remove(k);
+    }
+    await _store.setPref('testrun_planned', jsonEncode(m));
+    await addToBatch(due);
+  }
+
+  /// Saved for later, by build (soonest first): unsent ideas and cases.
+  Map<int, ({List<Suggestion> ideas, List<TestCase> cases})> get later {
+    final m = planned;
+    final out = <int, ({List<Suggestion> ideas, List<TestCase> cases})>{};
+    for (final b in {...m.values}.toList()..sort()) {
+      out[b] = (
+        ideas: [
+          for (final s in suggestions)
+            if (m[s.key] == b && s.sentAt == null && !isTrashed(s.key)) s,
+        ],
+        cases: [
+          for (final c in cases)
+            if (m[c.id] == b && !isSent(c) && !isTrashed(c.id)) c,
+        ],
+      );
+    }
+    out.removeWhere((_, v) => v.ideas.isEmpty && v.cases.isEmpty);
+    return out;
+  }
+
+  /// Decided: in the cart, or saved for a later build.
+  bool isPlanned(String key) => inBatch(key) || plannedFor(key) != null;
 
   Future<void> dropFromBatch(Iterable<String> keys) {
     final k = keys.toSet();
@@ -534,8 +606,9 @@ class TestRun extends ChangeNotifier {
 
   Future<void> mark(String id, Verdict? v) async {
     final r = resultOf(id);
-    // An answer goes in the next build's batch by itself.
-    if (v != null && r.verdict == null) await addToBatch([id]);
+    // "Works" goes in the next build's batch by itself; a problem waits
+    // in Testing until you send it or pick a build for it.
+    if (v == Verdict.works && r.verdict == null) await addToBatch([id]);
     return setResult(
       id,
       CaseResult(
@@ -737,6 +810,36 @@ class TestRun extends ChangeNotifier {
       m[key] = b.toJson();
     }
     await _store.setPref('testrun_briefs', jsonEncode(m));
+  }
+
+  /// A bug report: marked one, or anything set to the green Bug priority.
+  bool isBugIdea(Suggestion s) => s.bug || ideaPriority(s) == 4;
+
+  /// Marks an idea as a bug report (green Bug priority) or a feature.
+  Future<void> setIdeaBug(String key, bool bug) async {
+    if (key.startsWith('idea:')) {
+      final id = key.substring('idea:'.length);
+      await _store.setPref(
+        'testrun_ideas',
+        jsonEncode([
+          for (final i in _ideas())
+            if (i['id'] == id)
+              {
+                for (final e in i.entries)
+                  if (e.key != 'b') e.key: e.value,
+                if (bug) 'b': true,
+              }
+            else
+              i,
+        ]),
+      );
+    }
+    final m = meta(key);
+    if (bug && m.priority != 4) {
+      await setMeta(key, m.copyWith(priority: 4));
+    } else if (!bug && (m.priority ?? 4) == 4) {
+      await setMeta(key, m.copyWith(priority: 3));
+    }
   }
 
   /// The idea's text (for typed ideas; tagged ones live in their task,
