@@ -2015,14 +2015,18 @@ class _IdeaEditorState extends State<IdeaEditor> {
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
                   width: 28,
-                  child: Text(
-                    '${i + 1}.',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: scheme.primary,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(
+                      '${i + 1}.',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: scheme.primary,
+                      ),
                     ),
                   ),
                 ),
@@ -2033,6 +2037,11 @@ class _IdeaEditorState extends State<IdeaEditor> {
                     focusNode: _focusAt(i),
                     autofocus: _isNew && i == 0,
                     textCapitalization: TextCapitalization.sentences,
+                    // Wraps and grows to show the whole line; Enter
+                    // still starts the next one.
+                    minLines: 1,
+                    maxLines: null,
+                    keyboardType: TextInputType.text,
                     textInputAction: TextInputAction.next,
                     onChanged: (_) => _linesChanged(),
                     onSubmitted: (_) => _addLine(i),
@@ -2507,7 +2516,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
           TextField(
             controller: _details,
             minLines: 3,
-            maxLines: 12,
+            maxLines: null,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
               labelText: 'Notes',

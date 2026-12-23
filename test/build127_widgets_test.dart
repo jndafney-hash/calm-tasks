@@ -126,4 +126,41 @@ void main() {
     );
     expect(find.text('\$30'), findsWidgets);
   });
+
+  testWidgets('Where: Remote instead, and a pasted link switches to remote', (
+    tester,
+  ) async {
+    await _app(tester, mode: 'appointments');
+    await tester.tap(find.text('New appointment'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('where-remote')));
+    await tester.tap(find.byKey(const ValueKey('where-remote')));
+    await tester.pumpAndSettle();
+    expect(find.text('Zoom or meeting link (optional)'), findsOneWidget);
+    await tester.tap(find.text('In person'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Where (optional)'),
+      'https://zoom.us/j/42',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(TextField, 'https://zoom.us/j/42'),
+      findsOneWidget,
+    );
+    expect(find.text('Zoom or meeting link (optional)'), findsOneWidget);
+  });
+
+  testWidgets('Suggestion lines wrap to show the whole thing', (tester) async {
+    final store = await _app(tester);
+    final t = TestRun(store, loadCases: () async => '{"cases":[]}');
+    TestRun.use(store, t);
+    final long = List.filled(30, 'plants by room').join(' ');
+    final k = (await t.addIdea(long))!;
+    final home = tester.element(find.byType(Scaffold).first);
+    Navigator.of(home).push(IdeaEditor.route(k));
+    await tester.pumpAndSettle();
+    final line = find.byKey(const ValueKey('idea-line-0'));
+    expect(tester.getSize(line).height, greaterThan(100));
+  });
 }

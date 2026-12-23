@@ -2,6 +2,36 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-where-remote",
+   "build": 131,
+   "added": "2026-12-23",
+   "area": "Appointments",
+   "priority": 2,
+   "title": "Remote right in Where",
+   "why": "Under the Where field there's a Remote instead chip, and pasting a Zoom / Meet / Teams link into Where switches it to Remote by itself.",
+   "steps": [
+    "New appointment › tap Remote instead",
+    "Switch back to In person, paste a meeting link into Where"
+   ],
+   "expect": "Both end up on Remote with the link in the meeting link box.",
+   "idea": "idea:1798010212186778"
+  },
+  {
+   "id": "c-idea-wrap",
+   "build": 131,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Suggestion lines show everything",
+   "why": "Each numbered line in a suggestion wraps and grows instead of scrolling sideways; Notes grows too.",
+   "steps": [
+    "Open a suggestion with a long line (or type one)",
+    "Type a long note"
+   ],
+   "expect": "You can read every word without scrolling inside the box; Enter still starts the next numbered line.",
+   "idea": "idea:1798010311935626"
+  },
+  {
    "id": "c-bug-green",
    "build": 129,
    "added": "2026-12-23",
