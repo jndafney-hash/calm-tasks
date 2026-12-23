@@ -96,6 +96,21 @@
    "expect": "Cases grouped as “Build 111 · N”, “Build 109 · N”… newest first."
   },
   {
+   "id": "c-build-bar",
+   "build": 113,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Build progress bar",
+   "why": "While a build is on its way, Home's Next build card shows a live bar with minutes left.",
+   "steps": [
+    "After I push a change, open Test Run › Home",
+    "Watch the bar: Checking → Building, with about N min left",
+    "When it says ready, tap Update to N"
+   ],
+   "expect": "The bar moves on its own, the estimate is close, and Update installs the new build."
+  },
+  {
    "id": "c-tr-changelog",
    "build": 111,
    "added": "2026-12-23",

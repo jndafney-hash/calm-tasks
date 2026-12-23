@@ -89,6 +89,7 @@ void main() {
     await tester.pumpAndSettle();
     // Home first: next build, the problem is already in the batch.
     expect(find.byKey(const ValueKey('next-build')), findsOneWidget);
+    expect(find.byKey(const ValueKey('build-progress')), findsNothing);
     expect(find.text('PROBLEMS TO FIX · 1'), findsOneWidget);
     expect(find.text('Send 1 to Claude'), findsOneWidget);
 

@@ -1,4 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
+import '../../core/build_progress.dart';
+import '../../platform/build_watch.dart';
+import '../update_scope.dart';
 
 import '../../core/testrun.dart';
 import '../../data/test_run.dart';
@@ -273,6 +279,7 @@ class TestRunHome extends StatelessWidget {
                     ),
                   ],
                 ),
+                const BuildTracker(),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 6,
@@ -835,6 +842,142 @@ class _Queue extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A live bar for the build on its way: checking → building → ready,
+/// with minutes left from how long recent builds took. Asks GitHub every
+/// 30 s, only while it's on screen and a build is running.
+class BuildTracker extends StatefulWidget {
+  const BuildTracker({super.key});
+
+  /// Tests swap this; null in a development build = hidden.
+  static Future<List<RunInfo>?> Function()? fetch;
+
+  @override
+  State<BuildTracker> createState() => _BuildTrackerState();
+}
+
+class _BuildTrackerState extends State<BuildTracker> {
+  List<RunInfo>? _runs;
+  Timer? _poll, _tick;
+
+  Future<List<RunInfo>?> Function()? get _fetch =>
+      BuildTracker.fetch ?? (appBuild > 0 ? fetchBuildRuns : null);
+
+  BuildProgress get _p => buildProgress(
+    _runs ?? const [],
+    current: appBuild,
+    now: DateTime.now().toUtc(),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final f = _fetch;
+    if (f == null) return;
+    final r = await f();
+    if (!mounted || r == null) return;
+    setState(() => _runs = r);
+    _schedule();
+  }
+
+  void _schedule() {
+    _poll?.cancel();
+    _tick?.cancel();
+    if (!_p.running) return;
+    _poll = Timer(const Duration(seconds: 30), _load);
+    // Moves the bar between checks, without the network.
+    _tick = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_runs == null) return const SizedBox.shrink();
+    final p = _p;
+    if (p.stage == BuildStage.idle) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final mins = p.left.inMinutes < 1 ? 1 : p.left.inMinutes;
+    final (label, color) = switch (p.stage) {
+      BuildStage.checking => (
+        'Checking build ${p.build} · about $mins min left',
+        scheme.primary,
+      ),
+      BuildStage.building => (
+        'Building ${p.build} · about $mins min left',
+        scheme.primary,
+      ),
+      BuildStage.ready => ('Build ${p.build} is ready', _ok),
+      _ => ('Build ${p.build} didn’t finish · I’ll fix it', _bad),
+    };
+    final updater = context
+        .dependOnInheritedWidgetOfExactType<UpdateScope>()
+        ?.notifier;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  key: const ValueKey('build-progress'),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (p.running)
+                Text(
+                  '${(p.fraction * 100).round()}%',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: p.fraction),
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) => ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: v,
+                minHeight: 8,
+                color: color,
+                backgroundColor: scheme.surfaceContainerHigh,
+              ),
+            ),
+          ),
+          if (p.stage == BuildStage.ready && updater != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                onPressed: () async {
+                  await updater.check(force: true);
+                  if (updater.hasUpdate) await updater.downloadAndInstall();
+                },
+                icon: const Icon(Icons.system_update_rounded),
+                label: Text('Update to ${p.build}'),
+              ),
+            ),
+        ],
       ),
     );
   }

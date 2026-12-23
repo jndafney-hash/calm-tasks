@@ -1,0 +1,143 @@
+/// Where the next build is on CI (GitHub Actions), from the public runs
+/// list. Pure Dart.
+library;
+
+import 'dart:convert';
+
+class RunInfo {
+  const RunInfo({
+    required this.number,
+    required this.branch,
+    required this.status,
+    this.conclusion,
+    this.started,
+    this.updated,
+  });
+  final int number;
+  final String branch;
+  final String status;
+  final String? conclusion;
+  final DateTime? started;
+  final DateTime? updated;
+
+  bool get done => status == 'completed';
+  bool get ok => conclusion == 'success';
+  bool get isMain => branch == 'main';
+
+  Duration? get took =>
+      started == null || updated == null ? null : updated!.difference(started!);
+}
+
+/// The `workflow_runs` of GitHub's runs list, newest first; [] if odd.
+List<RunInfo> parseRuns(String body) {
+  try {
+    final j = jsonDecode(body);
+    final runs = j is Map ? j['workflow_runs'] : null;
+    if (runs is! List) return const [];
+    return [
+      for (final r in runs)
+        if (r is Map && r['run_number'] is int)
+          RunInfo(
+            number: r['run_number'] as int,
+            branch: '${r['head_branch'] ?? ''}',
+            status: '${r['status'] ?? ''}',
+            conclusion: r['conclusion'] as String?,
+            started: DateTime.tryParse('${r['run_started_at'] ?? ''}'),
+            updated: DateTime.tryParse('${r['updated_at'] ?? ''}'),
+          ),
+    ]..sort((a, b) => b.number.compareTo(a.number));
+  } catch (_) {
+    return const [];
+  }
+}
+
+enum BuildStage { idle, checking, building, ready, failed }
+
+class BuildProgress {
+  const BuildProgress(
+    this.stage, {
+    this.build = 0,
+    this.fraction = 0,
+    this.left = Duration.zero,
+  });
+  final BuildStage stage;
+
+  /// The build number it will be.
+  final int build;
+
+  /// 0..1 of the whole way (check run, then the main build).
+  final double fraction;
+  final Duration left;
+
+  bool get running =>
+      stage == BuildStage.checking || stage == BuildStage.building;
+}
+
+Duration _avg(Iterable<RunInfo> runs) {
+  final t = [
+    for (final r in runs)
+      if (r.done && r.ok && r.took != null && r.took! > Duration.zero) r.took!,
+  ].take(5).toList();
+  if (t.isEmpty) return const Duration(minutes: 9);
+  return t.reduce((a, b) => a + b) ~/ t.length;
+}
+
+/// Each change runs twice: a check on its branch, then main, whose run
+/// number is the build. Times come from recent runs.
+BuildProgress buildProgress(
+  List<RunInfo> runs, {
+  required int current,
+  required DateTime now,
+}) {
+  final check = _avg(runs.where((r) => !r.isMain));
+  final make = _avg(runs.where((r) => r.isMain));
+  final total = check + make;
+  Duration since(RunInfo r) =>
+      r.started == null ? Duration.zero : now.difference(r.started!);
+  BuildProgress at(int build, Duration done) {
+    final f = (done.inSeconds / total.inSeconds).clamp(0.02, 0.97);
+    final left = total - done;
+    return BuildProgress(
+      BuildStage.checking,
+      build: build,
+      fraction: f,
+      left: left < const Duration(minutes: 1)
+          ? const Duration(minutes: 1)
+          : left,
+    );
+  }
+
+  final main = runs.where((r) => r.isMain).firstOrNull;
+  final branch = runs.where((r) => !r.isMain).firstOrNull;
+  // A newer check than the last main build: that change is on its way.
+  if (branch != null &&
+      (main == null || branch.number > main.number) &&
+      branch.number >= current) {
+    if (!branch.done) return at(branch.number + 1, since(branch));
+    if (!branch.ok) {
+      return BuildProgress(BuildStage.failed, build: branch.number + 1);
+    }
+    final p = at(branch.number + 1, check);
+    return BuildProgress(
+      BuildStage.building,
+      build: p.build,
+      fraction: p.fraction,
+      left: p.left,
+    );
+  }
+  if (main != null && main.number > current) {
+    if (!main.done) {
+      final p = at(main.number, check + since(main));
+      return BuildProgress(
+        BuildStage.building,
+        build: main.number,
+        fraction: p.fraction,
+        left: p.left,
+      );
+    }
+    return main.ok
+        ? BuildProgress(BuildStage.ready, build: main.number, fraction: 1)
+        : BuildProgress(BuildStage.failed, build: main.number);
+  }
+  return const BuildProgress(BuildStage.idle);
+}

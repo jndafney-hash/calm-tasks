@@ -665,3 +665,4 @@ the user).
 - Home also: Queued ideas (folded, queue order) and Changelog (cases by
   build, ✓/✗/○, Try again = every Problem).
 - Case cards show a "Build N" pill; Sort › Build number (`TestRunSort.build`) groups by build, newest first.
+- Build bar (`BuildTracker`, `core/build_progress.dart`, `platform/build_watch.dart`): GitHub's public runs list every 30 s while Home is open and a build runs; ETA from recent run times; ready → Update. Hidden in dev builds.
