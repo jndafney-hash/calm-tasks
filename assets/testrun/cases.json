@@ -2,6 +2,49 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-daily-joke",
+   "build": 165,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Dad joke of the day",
+   "why": "A new card on Today, under the tools: a dad joke each day. Tap for the punchline (it pops in). The shuffle button gives another one.",
+   "steps": [
+    "Open Today",
+    "Tap for the punchline",
+    "Tap shuffle"
+   ],
+   "expect": "Same joke all day until you shuffle; a new one tomorrow."
+  },
+  {
+   "id": "c-daily-quote",
+   "build": 165,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Swipe for the quote of the day",
+   "why": "Swipe the joke card left for an inspirational quote (right to go back), or tap the little dots.",
+   "steps": [
+    "Swipe the card left, then right"
+   ],
+   "expect": "It slides between the joke and the quote; the page doesn't scroll sideways."
+  },
+  {
+   "id": "c-daily-taste",
+   "build": 165,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Thumbs up / down to tune it",
+   "why": "Thumbs up: more of that kind (puns, food, animals… / calm, courage, creating…). Thumbs down: it's swapped right away, never shows again, and that kind comes up less (Undo in the pop-up). Hold the card for the ones you liked and what it's learned.",
+   "steps": [
+    "Thumbs up a joke",
+    "Thumbs down a quote",
+    "Hold the card"
+   ],
+   "expect": "Your liked ones are listed with More: … / Less: …"
+  },
+  {
    "id": "c-today-stays",
    "build": 163,
    "added": "2026-12-23",

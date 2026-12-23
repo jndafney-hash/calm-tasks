@@ -1,0 +1,439 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/daily_lines.dart';
+import '../../data/daily_picks.dart';
+import '../store_scope.dart';
+import '../widgets/bubble_card.dart';
+
+const _jokeColor = Color(0xFFF2A33A);
+const _quoteColor = Color(0xFF7E8CE0);
+
+/// Today's dad joke, and with a swipe, today's quote. Tap the joke for
+/// the punchline. Thumbs up / down teach it what you like: a thumbs down
+/// swaps it straight away and never shows it again. Hold for your
+/// favorites.
+class DailyCard extends StatefulWidget {
+  const DailyCard({super.key});
+
+  /// Off in widget tests (it moves Today's other cards down); its own
+  /// tests turn it on.
+  static bool enabled = !Platform.environment.containsKey('FLUTTER_TEST');
+
+  @override
+  State<DailyCard> createState() => _DailyCardState();
+}
+
+class _DailyCardState extends State<DailyCard> {
+  var _side = 0; // 0 joke, 1 quote
+  var _revealed = false;
+  var _dir = 1; // which way the last swipe went
+  double _drag = 0;
+
+  String get _kind => _side == 0 ? 'j' : 'q';
+
+  void _go(int side) {
+    if (side == _side) return;
+    setState(() {
+      _dir = side > _side ? 1 : -1;
+      _side = side;
+    });
+  }
+
+  Future<void> _rate(DailyPicks picks, DailyLine line, int value) async {
+    final was = picks.ratings[line.id] ?? 0;
+    final next = was == value ? 0 : value;
+    final messenger = ScaffoldMessenger.of(context);
+    await picks.rate(line.id, next);
+    if (next < 0) {
+      setState(() => _revealed = false);
+      await picks.another(_kind);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            _side == 0
+                ? 'Got it: fewer jokes like that one'
+                : 'Got it: fewer quotes like that one',
+          ),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => picks.rate(line.id, 0),
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!DailyCard.enabled) return const SizedBox.shrink();
+    final store = StoreScope.of(context);
+    final picks = DailyPicks(store);
+    final line = picks.today(_kind);
+    final rating = picks.ratings[line.id] ?? 0;
+    final color = _side == 0 ? _jokeColor : _quoteColor;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: GestureDetector(
+        key: const ValueKey('daily-card'),
+        onHorizontalDragStart: (_) => _drag = 0,
+        onHorizontalDragUpdate: (d) => _drag += d.delta.dx,
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          if (_drag < -40 || v < -250) _go(1);
+          if (_drag > 40 || v > 250) _go(0);
+        },
+        onLongPress: () => _favorites(context, picks),
+        child: BubbleCard(
+          tint: color,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 6, 6),
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 280),
+                transitionBuilder: (child, a) {
+                  final incoming = child.key == ValueKey('$_kind-${line.id}');
+                  return FadeTransition(
+                    opacity: a,
+                    child: SlideTransition(
+                      position:
+                          Tween(
+                            begin: Offset((incoming ? 0.12 : -0.12) * _dir, 0),
+                            end: Offset.zero,
+                          ).animate(
+                            CurvedAnimation(
+                              parent: a,
+                              curve: Curves.easeOutBack,
+                            ),
+                          ),
+                      child: child,
+                    ),
+                  );
+                },
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topLeft,
+                  children: [...previous, ?current],
+                ),
+                child: Column(
+                  key: ValueKey('$_kind-${line.id}'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          _side == 0
+                              ? Icons.sentiment_very_satisfied_rounded
+                              : Icons.format_quote_rounded,
+                          color: color,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            _side == 0
+                                ? 'DAD JOKE OF THE DAY'
+                                : 'QUOTE OF THE DAY',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              letterSpacing: 0.8,
+                              fontWeight: FontWeight.w800,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                        // Which side: tap a dot to switch too.
+                        for (final i in const [0, 1])
+                          GestureDetector(
+                            key: ValueKey('daily-dot-$i'),
+                            onTap: () => _go(i),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                                vertical: 8,
+                              ),
+                              width: i == _side ? 16 : 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: i == _side
+                                    ? color
+                                    : color.withValues(alpha: 0.3),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ),
+                        IconButton(
+                          key: const ValueKey('daily-another'),
+                          tooltip: _side == 0
+                              ? 'Another joke'
+                              : 'Another quote',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(
+                            Icons.shuffle_rounded,
+                            size: 19,
+                            color: color,
+                          ),
+                          onPressed: () {
+                            setState(() => _revealed = false);
+                            picks.another(_kind);
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: _side == 0
+                          ? _joke(context, line, color)
+                          : _quote(context, line),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _side == 0
+                                ? 'Swipe for a quote'
+                                : 'Swipe back for the joke',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: scheme.onSurfaceVariant.withValues(
+                                alpha: 0.8,
+                              ),
+                            ),
+                          ),
+                        ),
+                        _Thumb(
+                          key: const ValueKey('daily-up'),
+                          up: true,
+                          on: rating > 0,
+                          color: color,
+                          onTap: () => _rate(picks, line, 1),
+                        ),
+                        _Thumb(
+                          key: const ValueKey('daily-down'),
+                          up: false,
+                          on: rating < 0,
+                          color: color,
+                          onTap: () => _rate(picks, line, -1),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _joke(BuildContext context, DailyLine line, Color color) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          line.text,
+          style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        if (!_revealed)
+          ActionChip(
+            key: const ValueKey('daily-reveal'),
+            avatar: Icon(Icons.touch_app_rounded, size: 18, color: color),
+            label: const Text('Tap for the punchline'),
+            side: BorderSide(color: color.withValues(alpha: 0.4)),
+            onPressed: () => setState(() => _revealed = true),
+          )
+        else
+          // Pops in once.
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.elasticOut,
+            builder: (context, t, child) => Transform.scale(
+              scale: 0.7 + 0.3 * t,
+              alignment: Alignment.centerLeft,
+              child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
+            ),
+            child: Text(
+              line.more,
+              key: const ValueKey('daily-punchline'),
+              style: text.titleMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _quote(BuildContext context, DailyLine line) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '“${line.text}”',
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontStyle: FontStyle.italic, height: 1.3),
+        ),
+        if (line.more.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              '— ${line.more}',
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _favorites(BuildContext context, DailyPicks picks) =>
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (c) => _Favorites(picks: picks),
+      );
+}
+
+/// A thumb that bounces once when you tap it.
+class _Thumb extends StatelessWidget {
+  const _Thumb({
+    super.key,
+    required this.up,
+    required this.on,
+    required this.color,
+    required this.onTap,
+  });
+  final bool up;
+  final bool on;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: up ? 'More like this' : 'Fewer like this',
+    visualDensity: VisualDensity.compact,
+    onPressed: onTap,
+    icon: TweenAnimationBuilder<double>(
+      key: ValueKey(on),
+      tween: Tween(begin: on ? 0.6 : 1, end: 1),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.elasticOut,
+      builder: (context, s, child) => Transform.scale(scale: s, child: child),
+      child: Icon(
+        up
+            ? (on ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined)
+            : (on
+                  ? Icons.thumb_down_alt_rounded
+                  : Icons.thumb_down_alt_outlined),
+        size: 20,
+        color: on ? color : Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+}
+
+/// Your liked jokes and quotes, and what it has learned you like.
+class _Favorites extends StatelessWidget {
+  const _Favorites({required this.picks});
+  final DailyPicks picks;
+
+  @override
+  Widget build(BuildContext context) {
+    StoreScope.of(context); // rebuilds when you un-like one
+    final jokes = picks.liked('j');
+    final quotes = picks.liked('q');
+    final scheme = Theme.of(context).colorScheme;
+    String taste(List<DailyLine> all, Map<String, String> names) {
+      final t = tasteOf(all, picks.ratings);
+      final likes = [
+        for (final (k, n) in t)
+          if (n > 0) names[k] ?? k,
+      ];
+      final not = [
+        for (final (k, n) in t)
+          if (n < 0) names[k] ?? k,
+      ];
+      return [
+        if (likes.isNotEmpty) 'More: ${likes.join(', ')}',
+        if (not.isNotEmpty) 'Less: ${not.join(', ')}',
+      ].join(' · ');
+    }
+
+    Widget section(
+      String title,
+      List<DailyLine> lines,
+      bool joke,
+      String learned,
+    ) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 2),
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        ),
+        if (learned.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+            child: Text(
+              learned,
+              style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            ),
+          ),
+        if (lines.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: Text(
+              'Give one a thumbs up and it lands here.',
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          ),
+        for (final l in lines)
+          ListTile(
+            key: ValueKey('fav-${l.id}'),
+            title: Text(joke ? l.text : '“${l.text}”'),
+            subtitle: l.more.isEmpty
+                ? null
+                : Text(joke ? l.more : '— ${l.more}'),
+            trailing: IconButton(
+              tooltip: 'Remove',
+              icon: const Icon(Icons.thumb_up_alt_rounded),
+              onPressed: () => picks.rate(l.id, 0),
+            ),
+          ),
+      ],
+    );
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      maxChildSize: 0.92,
+      builder: (context, scroll) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          section('Jokes you liked', jokes, true, taste(dadJokes, jokeTags)),
+          section(
+            'Quotes you liked',
+            quotes,
+            false,
+            taste(dailyQuotes, quoteTags),
+          ),
+        ],
+      ),
+    );
+  }
+}

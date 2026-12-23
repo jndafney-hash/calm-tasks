@@ -966,3 +966,14 @@ run's branch and the branches pushed last. It turns the project yellow
   layer is always in the Stack, so rebuilds don't send it to the top.
   Switching view still starts at the top. Not a scroll memory across
   visits (user removed that in 141).
+
+## Build 165: dad joke / quote of the day
+
+- `core/daily_lines.dart`: built-in `dadJokes` / `dailyQuotes` (stable
+  ids j1…, q1…: add at the end), tags, `pickLine` (no thumbs-down, not
+  recent, liked tags weigh more). `data/daily_picks.dart` prefs
+  `daily.rate`, `daily.recent.<j|q>`, `daily.pick.<j|q>`.
+- `ui/home/daily_card.dart` `DailyCard` under the ToolsBar on Today:
+  swipe = joke ↔ quote, tap = punchline, hold = favorites. Off in widget
+  tests (`DailyCard.enabled`), like VibeSync.
+- Releases since 163 push to main before the branch (keeps main runs odd).

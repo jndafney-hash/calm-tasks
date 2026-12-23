@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'daily_card.dart';
+
 import '../../data/vibe_sync.dart';
 import '../projects/vibe_panel.dart';
 
@@ -394,6 +396,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SliverToBoxAdapter(child: UpdateCard()),
                 const SliverToBoxAdapter(child: ToolsBar()),
+                const SliverToBoxAdapter(child: DailyCard()),
                 const SliverToBoxAdapter(child: FoodTodayCard()),
                 SliverToBoxAdapter(
                   child: HabitStrip(
