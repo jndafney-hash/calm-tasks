@@ -623,3 +623,8 @@ the user).
   "Related" pills on both cards and in the idea editor.
 - The quick sheet (`TestRunLink`) has title, steps, notes, color, section
   and tags (drafts `testrun.quick*`).
+- Send = `suggestionReport`: a build request per idea (title, color ·
+  section · tags, "In my words" and "Details (exactly as I wrote them)"
+  quoted with `>`, steps, files) asking for a linked case ("idea": ref,
+  build). Make cases with `"idea"` set so they link. Case cards show
+  "Build N". The quick sheet takes screenshots/files too.

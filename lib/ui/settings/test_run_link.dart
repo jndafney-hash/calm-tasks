@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/testrun.dart';
 import '../../data/test_run.dart';
+import '../../platform/file_vault.dart';
 import '../store_scope.dart';
 import '../widgets/keep_place.dart';
 import 'test_run_bits.dart';
@@ -75,6 +76,13 @@ class _EntrySheetState extends State<_EntrySheet> {
   int? _priority;
   late String _section = sectionOf(widget.page);
   final _tags = <String>[];
+  final _files = <String>[];
+  final _vault = FileVault();
+
+  Future<void> _attach({bool photos = false}) async {
+    final picked = await _vault.pickTestRunFiles(photos: photos);
+    if (picked.isNotEmpty && mounted) setState(() => _files.addAll(picked));
+  }
 
   int get _color => _priority ?? (_bug ? 4 : 3);
 
@@ -110,6 +118,7 @@ class _EntrySheetState extends State<_EntrySheet> {
         title: _title.text.trim(),
         details: _notes.text.trim(),
         steps: _steps.text.trim(),
+        files: [..._files],
       ),
     );
     if (key != null) {
@@ -226,6 +235,47 @@ class _EntrySheetState extends State<_EntrySheet> {
             textCapitalization: TextCapitalization.sentences,
             decoration: box('Notes', 'Anything else worth knowing'),
           ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _attach(photos: true),
+                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                  label: const Text('Screenshot'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _attach,
+                  icon: const Icon(Icons.attach_file_rounded),
+                  label: const Text('File'),
+                ),
+              ),
+            ],
+          ),
+          if (_files.isNotEmpty)
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final f in _files)
+                  InputChip(
+                    shape: const StadiumBorder(),
+                    avatar: const Icon(
+                      Icons.insert_drive_file_outlined,
+                      size: 16,
+                    ),
+                    label: Text(
+                      f.split('/').last.replaceFirst(RegExp(r'^\d+_'), ''),
+                    ),
+                    onDeleted: () {
+                      setState(() => _files.remove(f));
+                      _vault.deleteAll([f]);
+                    },
+                  ),
+              ],
+            ),
           const SizedBox(height: 14),
           PriorityPicker(
             value: _color,

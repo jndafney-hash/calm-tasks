@@ -402,20 +402,32 @@ String withoutTag(String s) => s
     .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
     .trim();
 
-String suggestionReport(List<Suggestion> s, {int? build}) {
+/// What Send gives Claude: a build request per idea, with your own words
+/// quoted exactly (so nothing gets lost), steps, files, and how to file
+/// it back as a linked Test Run case. [about] adds color, section, tags.
+String suggestionReport(
+  List<Suggestion> s, {
+  int? build,
+  String Function(Suggestion)? about,
+}) {
+  String quote(String t) =>
+      t.trim().split('\n').map((l) => '   > $l').join('\n');
   final b = StringBuffer(
-    'Calm Tasks ideas and bug reports${build == null || build == 0 ? '' : ' (build $build)'}:\n',
+    'Calm Tasks ideas and bug reports'
+    '${build == null || build == 0 ? '' : ' (build $build)'}:\n',
   );
   for (final (i, x) in s.indexed) {
     final what = x.bug ? 'Bug' : 'Idea';
-    b.writeln(
-      '${i + 1}. [$what · ${x.from}] ${x.text.replaceAll('\n', '\n   ')}',
-    );
-    if (x.brief.title.trim().isNotEmpty) {
-      b.writeln('   Title: ${x.brief.title.trim()}');
-    }
+    final title = ideaTitle(x);
+    b.writeln('\n${i + 1}. [$what · ${x.from}] $title');
+    if (about != null) b.writeln('   ${about(x)}');
+    b.writeln('   In my words:');
+    b.writeln(quote(x.text));
     final d = x.brief.details.trim();
-    if (d.isNotEmpty) b.writeln('   Details: ${d.replaceAll('\n', '\n   ')}');
+    if (d.isNotEmpty) {
+      b.writeln('   Details (exactly as I wrote them):');
+      b.writeln(quote(d));
+    }
     final steps = x.brief.stepList;
     if (steps.isNotEmpty) {
       b.writeln('   Steps:');
@@ -429,8 +441,11 @@ String suggestionReport(List<Suggestion> s, {int? build}) {
     b.writeln('   (ref ${x.key})');
   }
   b.writeln(
-    '\nPlease make each one a Test Run case with a checklist of steps '
-    '("steps") and its ref as "idea".',
+    '\nPlease build ${s.length == 1 ? 'this' : 'these'} into the app (same '
+    'look and feel; ask if anything is unclear, quoting my words). '
+    'For each, add a Test Run case: a short title, a checklist of steps '
+    '("steps"), what to expect, the build it ships in, and its ref as '
+    '"idea" so it links back. Then tell me which build to test.',
   );
   return b.toString().trim();
 }

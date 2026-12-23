@@ -2,6 +2,23 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-send-prompt",
+   "build": 104,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Smoother idea sending",
+   "why": "Send gives Claude a ready-to-build request with your words quoted exactly, and the case it becomes links back with its build.",
+   "steps": [
+    "Make an idea with details and a screenshot",
+    "Tap its Send button and pick Claude",
+    "Read what's shared: title, color/section/tags, “In my words”, “Details (exactly as I wrote them)”, steps, files",
+    "When I've built it and you tap Refresh, find its case in Testing"
+   ],
+   "expect": "The case shows “Build N” and lists your idea under Related.",
+   "idea": "idea:1797992179596234"
+  },
+  {
    "id": "c-ideas-cards",
    "build": 98,
    "added": "2026-12-23",
@@ -44,10 +61,11 @@
    "steps": [
     "At the bottom of any page tap Idea or bug? Add it to Test Run",
     "Fill Title, the idea, Steps and Notes",
+    "Tap Screenshot and add one",
     "Pick a color, change the section, add a tag",
     "Tap Add it"
    ],
-   "expect": "The idea shows in Test Run with that title, steps, color, section and tag."
+   "expect": "The idea shows in Test Run with that title, steps, screenshot, color, section and tag."
   },
   {
    "id": "c-testrun-play",

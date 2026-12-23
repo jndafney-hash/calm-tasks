@@ -121,7 +121,16 @@ class _IdeasState extends State<_Ideas> {
   }
 
   Future<void> _send(List<Suggestion> batch) async {
-    final text = suggestionReport(batch, build: appBuild);
+    final run = widget.run;
+    final text = suggestionReport(
+      batch,
+      build: appBuild,
+      about: (x) => [
+        priorityName(run.ideaPriority(x)),
+        run.ideaSection(x),
+        for (final t in run.tagsOf(x.key)) '#$t',
+      ].join(' · '),
+    );
     await sendToClaude(
       context,
       text,
@@ -1292,6 +1301,7 @@ class _CaseCardState extends State<_CaseCard>
                       priority: widget.run.priorityOf(c),
                       section: widget.run.sectionOfCase(c),
                       extra: [
+                        if (c.build > 0) 'Build ${c.build}',
                         if (c.added != null) 'Added ${_day(c.added!)}',
                         if (c.mine) 'Yours',
                       ],

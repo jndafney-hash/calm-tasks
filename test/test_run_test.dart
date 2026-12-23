@@ -286,7 +286,12 @@ void main() {
     final mine = all.firstWhere((s) => s.key == key);
     expect(mine.brief.stepList, ['Open Plants', 'Tap Fern']);
     final r = suggestionReport([mine]);
-    expect(r, contains('Details: They look tiny'));
+    // Your words are quoted exactly, with how to file it back.
+    expect(
+      r,
+      contains('Details (exactly as I wrote them):\n   > They look tiny'),
+    );
+    expect(r, contains('"idea" so it links back'));
     expect(r, contains('2) Tap Fern'));
     expect(r, contains('Attached: shot.png'));
     expect(r, contains('(ref $key)'));
