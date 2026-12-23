@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/task_fields.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
+import '../places/saved_places.dart';
 
 IconData fieldIcon(FieldKind k) => switch (k) {
   FieldKind.phone => Icons.call_outlined,
@@ -218,49 +219,65 @@ Future<(String, String)?> editFieldDialog(
 
         return AlertDialog(
           title: Text(kind.label),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: v,
-                autofocus: true,
-                keyboardType: switch (kind) {
-                  FieldKind.phone => TextInputType.phone,
-                  FieldKind.email => TextInputType.emailAddress,
-                  FieldKind.website => TextInputType.url,
-                  FieldKind.address => TextInputType.streetAddress,
-                  FieldKind.custom => TextInputType.text,
-                },
-                textCapitalization:
-                    kind == FieldKind.custom || kind == FieldKind.address
-                    ? TextCapitalization.sentences
-                    : TextCapitalization.none,
-                decoration: InputDecoration(
-                  labelText: switch (kind) {
-                    FieldKind.phone => 'Number',
-                    FieldKind.email => 'Email address',
-                    FieldKind.website => 'Web address',
-                    FieldKind.address => 'Address',
-                    FieldKind.custom => 'Value',
-                  },
-                  errorText: error,
-                ),
-                onChanged: (_) {
-                  if (error != null) setState(() => error = null);
-                },
+          content: SingleChildScrollView(
+            child: SizedBox(
+              width: 400,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (kind == FieldKind.address)
+                    AddressInput(
+                      controller: v,
+                      label: 'Address',
+                      autofocus: true,
+                      outlined: false,
+                      onChanged: () {
+                        if (error != null) setState(() => error = null);
+                      },
+                    )
+                  else
+                    TextField(
+                      controller: v,
+                      autofocus: true,
+                      keyboardType: switch (kind) {
+                        FieldKind.phone => TextInputType.phone,
+                        FieldKind.email => TextInputType.emailAddress,
+                        FieldKind.website => TextInputType.url,
+                        FieldKind.address => TextInputType.streetAddress,
+                        FieldKind.custom => TextInputType.text,
+                      },
+                      textCapitalization:
+                          kind == FieldKind.custom || kind == FieldKind.address
+                          ? TextCapitalization.sentences
+                          : TextCapitalization.none,
+                      decoration: InputDecoration(
+                        labelText: switch (kind) {
+                          FieldKind.phone => 'Number',
+                          FieldKind.email => 'Email address',
+                          FieldKind.website => 'Web address',
+                          FieldKind.address => 'Address',
+                          FieldKind.custom => 'Value',
+                        },
+                        errorText: error,
+                      ),
+                      onChanged: (_) {
+                        if (error != null) setState(() => error = null);
+                      },
+                    ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: l,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: kind == FieldKind.custom
+                          ? 'Name, e.g. Order #'
+                          : 'Label (optional), e.g. Plumber',
+                    ),
+                    onSubmitted: (_) => save(),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: l,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: kind == FieldKind.custom
-                      ? 'Name, e.g. Order #'
-                      : 'Label (optional), e.g. Plumber',
-                ),
-                onSubmitted: (_) => save(),
-              ),
-            ],
+            ),
           ),
           actions: [
             TextButton(
@@ -273,7 +290,10 @@ Future<(String, String)?> editFieldDialog(
       },
     ),
   ).whenComplete(() {
-    l.dispose();
-    v.dispose();
+    // After the closing animation: the boxes are still drawn until then.
+    Future<void>.delayed(const Duration(milliseconds: 400), () {
+      l.dispose();
+      v.dispose();
+    });
   });
 }

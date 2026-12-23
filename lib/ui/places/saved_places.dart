@@ -426,3 +426,139 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     );
   }
 }
+
+/// An address box for anywhere a place can be typed: search suggestions
+/// as you type (only the typed text is sent) and your saved places as
+/// pills underneath. [onCommit] runs when an address is picked (pill or
+/// suggestion), submitted, or the box loses focus.
+class AddressInput extends StatefulWidget {
+  const AddressInput({
+    super.key,
+    required this.controller,
+    this.label = 'Where',
+    this.hint = 'Search a place or address',
+    this.autofocus = false,
+    this.onChanged,
+    this.onCommit,
+    this.outlined = true,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final bool autofocus;
+  final VoidCallback? onChanged;
+  final ValueChanged<String>? onCommit;
+  final bool outlined;
+
+  @override
+  State<AddressInput> createState() => _AddressInputState();
+}
+
+class _AddressInputState extends State<AddressInput> {
+  final _focus = FocusNode();
+  List<PlaceHit> _hits = const [];
+  bool _looking = false;
+  Timer? _wait;
+  String _picked = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _picked = widget.controller.text.trim();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) {
+        widget.onCommit?.call(widget.controller.text.trim());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _typed(String text) {
+    widget.onChanged?.call();
+    _wait?.cancel();
+    if (text.trim() == _picked || text.trim().length < 4) {
+      setState(() => _hits = const []);
+      return;
+    }
+    _wait = Timer(const Duration(milliseconds: 500), () async {
+      if (!mounted) return;
+      setState(() => _looking = true);
+      final hits = await placeSearch.find(text);
+      if (!mounted || widget.controller.text != text) return;
+      setState(() {
+        _looking = false;
+        _hits = hits;
+      });
+    });
+  }
+
+  void _pick(String address) {
+    _wait?.cancel();
+    setState(() {
+      _picked = address.trim();
+      widget.controller.value = TextEditingValue(
+        text: address,
+        selection: TextSelection.collapsed(offset: address.length),
+      );
+      _hits = const [];
+      _looking = false;
+    });
+    widget.onChanged?.call();
+    widget.onCommit?.call(address.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        controller: widget.controller,
+        focusNode: _focus,
+        autofocus: widget.autofocus,
+        keyboardType: TextInputType.streetAddress,
+        textCapitalization: TextCapitalization.words,
+        onChanged: _typed,
+        onSubmitted: (v) => widget.onCommit?.call(v.trim()),
+        decoration: InputDecoration(
+          labelText: widget.label,
+          hintText: widget.hint,
+          prefixIcon: const Icon(Icons.place_outlined),
+          suffixIcon: _looking
+              ? const Padding(
+                  padding: EdgeInsets.all(14),
+                  child: SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : null,
+          border: widget.outlined ? const OutlineInputBorder() : null,
+        ),
+      ),
+      for (final h in _hits)
+        ListTile(
+          dense: true,
+          contentPadding: const EdgeInsets.only(left: 8),
+          leading: const Icon(Icons.location_on_outlined),
+          title: Text(h.title),
+          subtitle: h.detail.isEmpty ? null : Text(h.detail),
+          onTap: () {
+            _pick(h.full);
+            FocusManager.instance.primaryFocus?.unfocus();
+          },
+        ),
+      Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: PlacePills(current: widget.controller.text, onPick: _pick),
+      ),
+    ],
+  );
+}

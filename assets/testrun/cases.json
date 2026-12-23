@@ -1,6 +1,29 @@
 {
  "cases": [
   {
+   "id": "b90-l1",
+   "build": 90,
+   "area": "Appointments",
+   "title": "Saved places on an appointment's page",
+   "steps": [
+    "Add something, swipe the picker to Appointment (or open an appointment)",
+    "Look under the date: Where box with your saved places",
+    "Tap one, leave the page, come back"
+   ],
+   "expect": "The pills are there; the tapped place fills Where and is kept (it shows in Details as the address)."
+  },
+  {
+   "id": "b90-l2",
+   "build": 90,
+   "area": "Tasks",
+   "title": "Saved places in any Address detail",
+   "steps": [
+    "On any task, Details › Add › Address",
+    "Tap a saved place pill, Save"
+   ],
+   "expect": "The address fills in from the pill; typing 4+ letters also suggests places."
+  },
+  {
    "id": "b90-h1",
    "build": 90,
    "area": "Habits",

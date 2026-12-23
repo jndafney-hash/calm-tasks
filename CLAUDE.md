@@ -578,3 +578,7 @@ the user).
 - Habit logs read "30 min", "1h 20m", "25:30" (`parseDuration`) and
   "3.1 mi" (`parseLooseNumber`); unreadable boxes show errorText. The habit
   editor's Save is always enabled and says what's missing (`_missing`).
+- Every address entry uses `AddressInput` (ui/places/saved_places.dart):
+  search suggestions + saved-place pills. Appointment sheet, Details ›
+  Address dialog, and the appointment page's Where card (`_WhereCard`,
+  first address field). New address boxes must use it too.

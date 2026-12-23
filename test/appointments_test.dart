@@ -133,6 +133,9 @@ void main() {
       find.widgetWithText(TextField, 'Where (optional)'),
       '12 Main St',
     );
+    // Let the address search answer first: it moves the button.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Add appointment'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add appointment'));

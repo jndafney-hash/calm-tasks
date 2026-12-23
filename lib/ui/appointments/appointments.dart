@@ -9,7 +9,6 @@ import '../../core/places.dart';
 import '../../core/task_fields.dart';
 import '../../data/task_store.dart';
 import '../../platform/links.dart';
-import '../../platform/place_search.dart';
 import '../places/saved_places.dart';
 import '../store_scope.dart';
 import '../tags/tag_text.dart';
@@ -462,30 +461,6 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
   final Set<int> _reminders = {60};
   bool _saving = false;
 
-  /// Address suggestions for [_place] (typed text only, after a pause).
-  List<PlaceHit> _hits = const [];
-  bool _looking = false;
-  Timer? _wait;
-  String _picked = '';
-
-  void _onPlace(String text) {
-    _wait?.cancel();
-    if (text.trim() == _picked) return;
-    if (text.trim().length < 4) {
-      setState(() => _hits = const []);
-      return;
-    }
-    _wait = Timer(const Duration(milliseconds: 500), () async {
-      setState(() => _looking = true);
-      final hits = await placeSearch.find(text);
-      if (!mounted || _place.text != text) return;
-      setState(() {
-        _looking = false;
-        _hits = hits;
-      });
-    });
-  }
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -509,7 +484,6 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
       d.dispose();
     }
     _title.dispose();
-    _wait?.cancel();
     _place.dispose();
     _link.dispose();
     _note.dispose();
@@ -637,52 +611,10 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextField(
+                  AddressInput(
                     controller: _place,
-                    keyboardType: TextInputType.streetAddress,
-                    onChanged: _onPlace,
-                    decoration: InputDecoration(
-                      labelText: 'Where (optional)',
-                      hintText: 'Search a place or address',
-                      prefixIcon: const Icon(Icons.place_outlined),
-                      suffixIcon: _looking
-                          ? const Padding(
-                              padding: EdgeInsets.all(14),
-                              child: SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            )
-                          : null,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  for (final h in _hits)
-                    ListTile(
-                      dense: true,
-                      contentPadding: const EdgeInsets.only(left: 8),
-                      leading: const Icon(Icons.location_on_outlined),
-                      title: Text(h.title),
-                      subtitle: h.detail.isEmpty ? null : Text(h.detail),
-                      onTap: () => setState(() {
-                        _picked = h.full;
-                        _place.text = h.full;
-                        _hits = const [];
-                        FocusManager.instance.primaryFocus?.unfocus();
-                      }),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: PlacePills(
-                      current: _place.text,
-                      onPick: (a) => setState(() {
-                        _picked = a;
-                        _place.text = a;
-                        _hits = const [];
-                      }),
-                    ),
+                    label: 'Where (optional)',
+                    onChanged: () => setState(() {}),
                   ),
                   if (_place.text.trim().isNotEmpty)
                     TextButton.icon(

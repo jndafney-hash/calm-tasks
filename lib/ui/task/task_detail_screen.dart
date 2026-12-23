@@ -24,6 +24,8 @@ import '../../core/focus.dart';
 import '../focus/focus_screen.dart';
 import '../widgets/keep_place.dart';
 import '../settings/test_run_link.dart';
+import '../places/saved_places.dart';
+import '../../core/task_fields.dart';
 
 /// One task: title, when / list / priority, subtasks (renamed in place,
 /// dragged to reorder, each opens its own page, to any depth) and a note. Edits save as you type.
@@ -592,6 +594,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               ),
             ),
           ),
+          if (page == 2) ...[
+            const SizedBox(height: 14),
+            _WhereCard(key: ValueKey('where${task.id}'), taskId: task.id),
+          ],
           const SizedBox(height: 14),
           TaskFieldsCard(taskId: task.id),
           const SizedBox(height: 14),
@@ -672,4 +678,65 @@ Future<void> newTask(
     due: day != null ? dayOf(day) : (someday ? null : dayOf(store.now)),
   );
   await nav.push(TaskDetailScreen.route(t.id, isNew: true));
+}
+
+/// An appointment's place: type or search, or tap a saved place. Kept as
+/// the task's first address detail.
+class _WhereCard extends StatefulWidget {
+  const _WhereCard({super.key, required this.taskId});
+  final int taskId;
+
+  @override
+  State<_WhereCard> createState() => _WhereCardState();
+}
+
+class _WhereCardState extends State<_WhereCard> {
+  final _place = TextEditingController();
+  var _started = false;
+
+  TaskField? _field(TaskStore store) {
+    for (final f in store.fieldsFor(widget.taskId)) {
+      if (f.kind == FieldKind.address) return f;
+    }
+    return null;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _place.text = _field(StoreScope.read(context))?.value ?? '';
+  }
+
+  @override
+  void dispose() {
+    _place.dispose();
+    super.dispose();
+  }
+
+  Future<void> _commit(String v) async {
+    final store = StoreScope.read(context);
+    final f = _field(store);
+    if (v.isEmpty) {
+      if (f != null) await store.deleteField(f.id);
+    } else if (f == null) {
+      await store.addField(widget.taskId, FieldKind.address, v);
+    } else if (f.value != v) {
+      await store.updateField(f.copyWith(value: v));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      child: AddressInput(
+        controller: _place,
+        label: 'Where (optional)',
+        onChanged: () => setState(() {}),
+        onCommit: _commit,
+      ),
+    ),
+  );
 }
