@@ -28,30 +28,39 @@ ThemeData buildTheme(
   Brightness brightness, {
   ThemePreset preset = ThemePreset.ocean,
   bool black = false,
+  Color? seed,
 }) {
   final dark = brightness == Brightness.dark;
   final p = preset.palette(dark: dark, black: black);
-  final scheme = ColorScheme(
-    brightness: brightness,
-    primary: Color(p.primary),
-    onPrimary: Color(p.onPrimary),
-    primaryContainer: Color(p.primaryContainer),
-    onPrimaryContainer: Color(p.onPrimaryContainer),
-    secondary: Color(p.secondary),
-    onSecondary: Color(p.onSecondary),
-    error: dark ? const Color(0xFFE59A92) : const Color(0xFFB3261E),
-    onError: dark ? const Color(0xFF3B0A06) : Colors.white,
-    surface: Color(p.ground),
-    onSurface: Color(p.ink),
-    onSurfaceVariant: Color(p.muted),
-    surfaceContainerLowest: Color(p.card),
-    surfaceContainerLow: Color(p.low),
-    surfaceContainer: Color(p.container),
-    surfaceContainerHigh: Color(p.high),
-    surfaceContainerHighest: Color(p.highest),
-    outline: Color(p.ring),
-    outlineVariant: Color(p.line),
-  );
+  // A page colored from a picture (a project's icon): the whole scheme,
+  // grounds included, comes from [seed].
+  final scheme = seed != null
+      ? ColorScheme.fromSeed(
+          seedColor: seed,
+          brightness: brightness,
+          dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+        )
+      : ColorScheme(
+          brightness: brightness,
+          primary: Color(p.primary),
+          onPrimary: Color(p.onPrimary),
+          primaryContainer: Color(p.primaryContainer),
+          onPrimaryContainer: Color(p.onPrimaryContainer),
+          secondary: Color(p.secondary),
+          onSecondary: Color(p.onSecondary),
+          error: dark ? const Color(0xFFE59A92) : const Color(0xFFB3261E),
+          onError: dark ? const Color(0xFF3B0A06) : Colors.white,
+          surface: Color(p.ground),
+          onSurface: Color(p.ink),
+          onSurfaceVariant: Color(p.muted),
+          surfaceContainerLowest: Color(p.card),
+          surfaceContainerLow: Color(p.low),
+          surfaceContainer: Color(p.container),
+          surfaceContainerHigh: Color(p.high),
+          surfaceContainerHighest: Color(p.highest),
+          outline: Color(p.ring),
+          outlineVariant: Color(p.line),
+        );
 
   const display = 'Manrope';
   final base = ThemeData(

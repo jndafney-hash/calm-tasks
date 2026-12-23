@@ -24,6 +24,7 @@ import '../trash/trash_screen.dart';
 import '../../core/trash.dart';
 import 'test_run_player.dart';
 import 'test_run_home.dart';
+import 'run_theme.dart';
 
 const _ok = Color(0xFF2F8F5B);
 const _meh = Color(0xFFE0A21E);
@@ -62,39 +63,42 @@ class TestRunScreen extends StatelessWidget {
     );
     return ListenableBuilder(
       listenable: Listenable.merge([t, buildsFromRuns]),
-      builder: (context, _) => DefaultTabController(
-        length: 3,
-        initialIndex: tab,
-        child: Scaffold(
-          appBar: AppBar(
-            title: ProjectSwitcher(run: t),
-            actions: [
-              RefreshCasesButton(run: t),
-              SortButton(run: t),
-              // Finished, deleted and sent things live here, out of the way.
-              const DraftsButton(),
-              const TrashButton(section: TrashSection.testRun),
-              const SizedBox(width: 4),
-            ],
-            bottom: TabBar(
-              tabs: [
-                Tab(
-                  text:
-                      'Home${t.batch.isEmpty ? '' : ' · ${t.batchItems.ideas.length + t.batchItems.cases.length}'}',
-                ),
-                Tab(
-                  text: 'Suggestions${t.unsent == 0 ? '' : ' · ${t.unsent}'}',
-                ),
-                Tab(text: 'Testing · ${t.toTest.length}'),
+      builder: (context, _) => RunTheme(
+        run: t,
+        child: DefaultTabController(
+          length: 3,
+          initialIndex: tab,
+          child: Scaffold(
+            appBar: AppBar(
+              title: ProjectSwitcher(run: t),
+              actions: [
+                RefreshCasesButton(run: t),
+                SortButton(run: t),
+                // Finished, deleted and sent things live here, out of the way.
+                const DraftsButton(),
+                const TrashButton(section: TrashSection.testRun),
+                const SizedBox(width: 4),
+              ],
+              bottom: TabBar(
+                tabs: [
+                  Tab(
+                    text:
+                        'Home${t.batch.isEmpty ? '' : ' · ${t.batchItems.ideas.length + t.batchItems.cases.length}'}',
+                  ),
+                  Tab(
+                    text: 'Suggestions${t.unsent == 0 ? '' : ' · ${t.unsent}'}',
+                  ),
+                  Tab(text: 'Testing · ${t.toTest.length}'),
+                ],
+              ),
+            ),
+            body: TabBarView(
+              children: [
+                TestRunHome(run: t),
+                _Ideas(run: t),
+                _Cases(run: t, focus: focus, failed: failed),
               ],
             ),
-          ),
-          body: TabBarView(
-            children: [
-              TestRunHome(run: t),
-              _Ideas(run: t),
-              _Cases(run: t, focus: focus, failed: failed),
-            ],
           ),
         ),
       ),
@@ -2621,268 +2625,272 @@ class _IdeaEditorState extends State<IdeaEditor> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final idea = _idea;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _isNew ? (_bug ? 'Bug report' : 'New feature') : 'Suggestion',
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: _isNew
-                ? ListenableBuilder(
-                    listenable: _text,
-                    // Same look as the button that opened it.
-                    builder: (context, _) => FilledButton.icon(
-                      key: const ValueKey('idea-add'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _bug ? bugGreen : null,
-                        foregroundColor: _bug ? Colors.white : null,
-                      ),
-                      onPressed: _text.text.trim().isEmpty ? null : _add,
-                      icon: Icon(
-                        _bug
-                            ? Icons.bug_report_outlined
-                            : Icons.lightbulb_outline_rounded,
-                        size: 18,
-                      ),
-                      label: const Text('Save'),
-                    ),
-                  )
-                : FilledButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Done'),
-                  ),
+    return RunTheme(
+      run: _run,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            _isNew ? (_bug ? 'Bug report' : 'New feature') : 'Suggestion',
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-        children: [
-          if (idea?.caseId != null)
+          actions: [
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: BubbleCard(
-                tint: _ok,
-                child: const ListTile(
-                  leading: Icon(Icons.task_alt_rounded, color: _ok),
-                  title: Text('Claude made this a test case'),
-                  subtitle: Text('Find it in the Testing tab.'),
-                ),
-              ),
-            ),
-          TextField(
-            key: const ValueKey('idea-title'),
-            controller: _title,
-            textCapitalization: TextCapitalization.sentences,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-            decoration: const InputDecoration(
-              labelText: 'Title',
-              hintText: 'Places shortcut in address boxes',
-              helperText: 'A few words. Shown bold on the card.',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          if (_isNew && testRunProjects(StoreScope.of(context)).isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: ActionChip(
-                key: const ValueKey('idea-for'),
-                shape: const StadiumBorder(),
-                avatar: Icon(
-                  _run.projectId == null
-                      ? Icons.spa_rounded
-                      : Icons.code_rounded,
-                  size: 18,
-                ),
-                label: Text('For: ${_run.appName}'),
-                onPressed: _switchProject,
-              ),
+              padding: const EdgeInsets.only(right: 12),
+              child: _isNew
+                  ? ListenableBuilder(
+                      listenable: _text,
+                      // Same look as the button that opened it.
+                      builder: (context, _) => FilledButton.icon(
+                        key: const ValueKey('idea-add'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _bug ? bugGreen : null,
+                          foregroundColor: _bug ? Colors.white : null,
+                        ),
+                        onPressed: _text.text.trim().isEmpty ? null : _add,
+                        icon: Icon(
+                          _bug
+                              ? Icons.bug_report_outlined
+                              : Icons.lightbulb_outline_rounded,
+                          size: 18,
+                        ),
+                        label: const Text('Save'),
+                      ),
+                    )
+                  : FilledButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Done'),
+                    ),
             ),
           ],
-          if (_isNew && widget.page != null) ...[
-            const SizedBox(height: 10),
-            if (_page != null)
-              Text(
-                'From ${widget.page}',
-                key: const ValueKey('idea-from'),
-                style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+          children: [
+            if (idea?.caseId != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: BubbleCard(
+                  tint: _ok,
+                  child: const ListTile(
+                    leading: Icon(Icons.task_alt_rounded, color: _ok),
+                    title: Text('Claude made this a test case'),
+                    subtitle: Text('Find it in the Testing tab.'),
+                  ),
+                ),
               ),
-            const SizedBox(height: 8),
-            KindToggle(bug: _bug, onChanged: (b) => setState(() => _bug = b)),
-          ],
-          if (_isNew) ...[const SizedBox(height: 12), _topButtons()],
-          if (idea != null)
-            ListenableBuilder(
-              listenable: _run,
-              builder: (context, _) {
-                final i = _idea ?? idea;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 10),
-                    MetaRow(
-                      run: _run,
-                      itemKey: i.key,
-                      priority: _run.ideaPriority(i),
-                      section: _run.ideaSection(i),
-                      queue: i.sentAt == null && _ideaQueue.contains(i.key)
-                          ? (
-                              place: _ideaQueue.indexOf(i.key) + 1,
-                              keys: _ideaQueue,
-                            )
-                          : null,
-                      extra: const [],
-                    ),
-                    const SizedBox(height: 10),
-                    KindToggle(
-                      bug: _run.isBugIdea(i),
-                      onChanged: (b) => _run.setIdeaBug(i.key, b),
-                    ),
-                    LinkedItems.idea(run: _run, idea: i),
-                    if (i.caseId == null)
-                      BatchButtons(
+            TextField(
+              key: const ValueKey('idea-title'),
+              controller: _title,
+              textCapitalization: TextCapitalization.sentences,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+              decoration: const InputDecoration(
+                labelText: 'Title',
+                hintText: 'Places shortcut in address boxes',
+                helperText: 'A few words. Shown bold on the card.',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            if (_isNew &&
+                testRunProjects(StoreScope.of(context)).isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ActionChip(
+                  key: const ValueKey('idea-for'),
+                  shape: const StadiumBorder(),
+                  avatar: Icon(
+                    _run.projectId == null
+                        ? Icons.spa_rounded
+                        : Icons.code_rounded,
+                    size: 18,
+                  ),
+                  label: Text('For: ${_run.appName}'),
+                  onPressed: _switchProject,
+                ),
+              ),
+            ],
+            if (_isNew && widget.page != null) ...[
+              const SizedBox(height: 10),
+              if (_page != null)
+                Text(
+                  'From ${widget.page}',
+                  key: const ValueKey('idea-from'),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              const SizedBox(height: 8),
+              KindToggle(bug: _bug, onChanged: (b) => setState(() => _bug = b)),
+            ],
+            if (_isNew) ...[const SizedBox(height: 12), _topButtons()],
+            if (idea != null)
+              ListenableBuilder(
+                listenable: _run,
+                builder: (context, _) {
+                  final i = _idea ?? idea;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 10),
+                      MetaRow(
                         run: _run,
                         itemKey: i.key,
-                        sent: i.sentAt != null,
-                        onSendNow: () => i.sentAt == null
-                            ? sendIdeas(context, _run, [i])
-                            : _run.markSent([i.key], sent: false),
+                        priority: _run.ideaPriority(i),
+                        section: _run.ideaSection(i),
+                        queue: i.sentAt == null && _ideaQueue.contains(i.key)
+                            ? (
+                                place: _ideaQueue.indexOf(i.key) + 1,
+                                keys: _ideaQueue,
+                              )
+                            : null,
+                        extra: const [],
                       ),
-                  ],
-                );
-              },
-            ),
-          const SizedBox(height: 12),
-          if (_typed)
-            _lineList(context)
-          else
-            BubbleCard(
-              child: ListTile(
-                title: Text(idea?.text ?? ''),
-                subtitle: Text(
-                  'From: ${idea?.from ?? ''} · edit it there, or take '
-                  '#testrun off to remove it',
+                      const SizedBox(height: 10),
+                      KindToggle(
+                        bug: _run.isBugIdea(i),
+                        onChanged: (b) => _run.setIdeaBug(i.key, b),
+                      ),
+                      LinkedItems.idea(run: _run, idea: i),
+                      if (i.caseId == null)
+                        BatchButtons(
+                          run: _run,
+                          itemKey: i.key,
+                          sent: i.sentAt != null,
+                          onSendNow: () => i.sentAt == null
+                              ? sendIdeas(context, _run, [i])
+                              : _run.markSent([i.key], sent: false),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            const SizedBox(height: 12),
+            if (_typed)
+              _lineList(context)
+            else
+              BubbleCard(
+                child: ListTile(
+                  title: Text(idea?.text ?? ''),
+                  subtitle: Text(
+                    'From: ${idea?.from ?? ''} · edit it there, or take '
+                    '#testrun off to remove it',
+                  ),
                 ),
               ),
-            ),
-          // A bug: what's happening now. Any idea: what you expect.
-          if ((_isNew ? _bug : (idea != null && _run.isBugIdea(idea))) ||
-              _nowText.text.isNotEmpty) ...[
+            // A bug: what's happening now. Any idea: what you expect.
+            if ((_isNew ? _bug : (idea != null && _run.isBugIdea(idea))) ||
+                _nowText.text.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('idea-now'),
+                controller: _nowText,
+                minLines: 2,
+                maxLines: null,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'What’s happening now',
+                  hintText: 'What happens that shouldn’t…',
+                  alignLabelWithHint: true,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             TextField(
-              key: const ValueKey('idea-now'),
-              controller: _nowText,
+              key: const ValueKey('idea-expect'),
+              controller: _expect,
               minLines: 2,
               maxLines: null,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                labelText: 'What’s happening now',
-                hintText: 'What happens that shouldn’t…',
+                labelText: 'What I expect',
+                hintText: 'How it should work when it’s done…',
                 alignLabelWithHint: true,
                 border: OutlineInputBorder(),
               ),
             ),
-          ],
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('idea-expect'),
-            controller: _expect,
-            minLines: 2,
-            maxLines: null,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'What I expect',
-              hintText: 'How it should work when it’s done…',
-              alignLabelWithHint: true,
-              border: OutlineInputBorder(),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('idea-examples'),
+              controller: _examples,
+              minLines: 2,
+              maxLines: null,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Examples',
+                hintText: 'Like how another app does it, a case to try…',
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('idea-examples'),
-            controller: _examples,
-            minLines: 2,
-            maxLines: null,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Examples',
-              hintText: 'Like how another app does it, a case to try…',
-              alignLabelWithHint: true,
-              border: OutlineInputBorder(),
+            const SizedBox(height: 16),
+            AreasPicker(areas: _areas, onChanged: _setAreas),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _details,
+              minLines: 3,
+              maxLines: null,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Notes',
+                hintText: 'Anything else: why, where, what bugs you now…',
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          AreasPicker(areas: _areas, onChanged: _setAreas),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _details,
-            minLines: 3,
-            maxLines: null,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Notes',
-              hintText: 'Anything else: why, where, what bugs you now…',
-              alignLabelWithHint: true,
-              border: OutlineInputBorder(),
+            if (_isNew) ..._newDetails(context),
+            const SizedBox(height: 18),
+            Text(
+              'Screenshots and files',
+              style: Theme.of(context).textTheme.titleSmall,
             ),
-          ),
-          if (_isNew) ..._newDetails(context),
-          const SizedBox(height: 18),
-          Text(
-            'Screenshots and files',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'They go along when you send this idea to Claude.',
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-          ),
-          const SizedBox(height: 10),
-          if (_files.isNotEmpty)
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
+            const SizedBox(height: 4),
+            Text(
+              'They go along when you send this idea to Claude.',
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+            ),
+            const SizedBox(height: 10),
+            if (_files.isNotEmpty)
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final f in _files)
+                    _Attachment(
+                      path: f,
+                      onOpen: () => _vault.open(f),
+                      onRemove: () => _detach(f),
+                    ),
+                ],
+              ),
+            const SizedBox(height: 10),
+            Row(
               children: [
-                for (final f in _files)
-                  _Attachment(
-                    path: f,
-                    onOpen: () => _vault.open(f),
-                    onRemove: () => _detach(f),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _attach(photos: true),
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    label: const Text('Screenshot'),
                   ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _attach,
+                    icon: const Icon(Icons.attach_file_rounded),
+                    label: const Text('File'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('idea-paste'),
+                    onPressed: _paste,
+                    icon: const Icon(Icons.content_paste_rounded),
+                    label: const Text('Paste'),
+                  ),
+                ),
               ],
             ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _attach(photos: true),
-                  icon: const Icon(Icons.add_photo_alternate_outlined),
-                  label: const Text('Screenshot'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _attach,
-                  icon: const Icon(Icons.attach_file_rounded),
-                  label: const Text('File'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const ValueKey('idea-paste'),
-                  onPressed: _paste,
-                  icon: const Icon(Icons.content_paste_rounded),
-                  label: const Text('Paste'),
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

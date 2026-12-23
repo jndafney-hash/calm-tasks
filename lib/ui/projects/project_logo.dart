@@ -36,6 +36,7 @@ Future<bool> pickProjectLogo(
   final path = await v.storeBytes('logos', 'logo.png', cropped);
   final old = logoPathOf(store, listId);
   await store.setPref('logo.$listId', path);
+  await store.setQuietPref('logo.seed.$listId', '');
   if (old != null && old != path) {
     try {
       await File(old).delete();
@@ -247,6 +248,7 @@ Future<void> showProjectIconSheet(
                     cropped,
                   );
                   await store.setPref('logo.$listId', path);
+                  await store.setQuietPref('logo.seed.$listId', '');
                   await f.delete().catchError((_) => f);
                   nav.pop();
                 },

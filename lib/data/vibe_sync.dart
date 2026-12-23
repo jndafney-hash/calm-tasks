@@ -491,7 +491,10 @@ class VibeSync {
       );
       if (c == 200 && _isPng(bytes)) {
         final path = await saveLogo(id, bytes);
-        if (path != null) await store.setPref('logo.$id', path);
+        if (path != null) {
+          await store.setPref('logo.$id', path);
+          await store.setQuietPref('logo.seed.$id', '');
+        }
         return;
       }
     }
@@ -521,6 +524,7 @@ class VibeSync {
         if (path == null) return false;
         final old = store.pref('logo.$listId');
         await store.setPref('logo.$listId', path);
+        await store.setQuietPref('logo.seed.$listId', '');
         await store.setPref('vibe.logo_tried.$listId', '1');
         if (old != null && old.isNotEmpty && old != path) {
           try {

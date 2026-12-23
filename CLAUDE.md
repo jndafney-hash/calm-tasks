@@ -1144,3 +1144,11 @@ run's branch and the branches pushed last. It turns the project yellow
 - `_One` adds `_DayStats`: `fit-stat-streak/best/month`, TODAY chips per
   numeric measure (`summarize` of today's entries, speed via `Pace`),
   GOALS whose `habitsIn` include it (`goalLine`).
+
+## Build 187: project colors in Test Run
+
+- `ui/settings/run_theme.dart`: `RunTheme(run:)` wraps TestRunScreen and
+  IdeaEditor; projects get `buildTheme(brightness, seed:)` (ColorScheme
+  .fromSeed, fidelity). Seed = icon color (`learnProjectSeed`:
+  `ColorScheme.fromImageProvider`, cached in pref `logo.seed.<id>` as
+  `<path>|<argb>`, cleared wherever `logo.<id>` is set), else list color.

@@ -2,6 +2,21 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-testrun-project-colors",
+   "build": 187,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Each project's Test Run is colored from its icon",
+   "why": "Tell at a glance which project you're testing.",
+   "steps": [
+    "Open Test Run (Calm Tasks: the usual colors)",
+    "Tap the title and switch to TrailerSaver, then another project",
+    "Open New idea for that project"
+   ],
+   "expect": "The whole page (bar, tabs, buttons, background tint) fades to colors picked from that project's icon; a project without an icon uses its list color. Back on Calm Tasks the normal theme returns. The idea editor for a project uses the same colors. After changing a project's icon the colors follow the new one."
+  },
+  {
    "id": "c-fitness-summary",
    "build": 185,
    "added": "2026-12-23",
