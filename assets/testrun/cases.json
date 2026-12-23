@@ -2,6 +2,21 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-bug-green",
+   "build": 129,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Bug reports are green",
+   "why": "Everything for bug reports uses the Bug priority's green: the Bug report button, its Add button, the Feature / Bug report switch and the quick Add to Test Run sheet.",
+   "steps": [
+    "Test Run › Suggestions: look at Bug report",
+    "Tap it: look at the Add button",
+    "Open any page's idea/bug link, pick Bug report"
+   ],
+   "expect": "All green, matching the green Bug dot and Home's Bug fixes."
+  },
+  {
    "id": "c-problem-decide",
    "build": 127,
    "added": "2026-12-23",
@@ -143,7 +158,7 @@
    "area": "Test Run",
    "priority": 1,
    "title": "Low priority sticks; bug reports",
-   "why": "Low was being saved as Bug. Fixed. New Bug reports have a red Add button, and each suggestion has a Feature / Bug report switch.",
+   "why": "Low was being saved as Bug. Fixed. New Bug reports have a green Add button, and each suggestion has a Feature / Bug report switch.",
    "steps": [
     "Open a suggestion, set priority Low, go back and reopen",
     "Tap Bug report on the switch",

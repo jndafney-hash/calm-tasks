@@ -434,8 +434,9 @@ Future<String?> newSection(BuildContext context, TestRun run) async {
   return name;
 }
 
-/// The bug report red (the Bug report button and everything like it).
-const bugRed = Color(0xFFD9534F);
+/// The bug report green (same as the Bug priority dot), used by the Bug
+/// report button and everything like it.
+const bugGreen = Color(0xFF3DA35D);
 
 /// Feature or bug report, in the two buttons' colors and icons.
 class KindToggle extends StatelessWidget {
@@ -489,7 +490,7 @@ class KindToggle extends StatelessWidget {
       children: [
         side(false, Icons.lightbulb_outline_rounded, 'Feature', scheme.primary),
         const SizedBox(width: 8),
-        side(true, Icons.bug_report_outlined, 'Bug report', bugRed),
+        side(true, Icons.bug_report_outlined, 'Bug report', bugGreen),
       ],
     );
   }

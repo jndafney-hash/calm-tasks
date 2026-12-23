@@ -347,7 +347,7 @@ class _IdeasState extends State<_Ideas> {
                   key: const ValueKey('new-bug'),
                   icon: Icons.bug_report_outlined,
                   label: 'Bug report',
-                  color: bugRed,
+                  color: bugGreen,
                   onPressed: () =>
                       Navigator.of(context).push(IdeaEditor.route(null, true)),
                 ),
@@ -2401,7 +2401,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
                     builder: (context, _) => FilledButton.icon(
                       key: const ValueKey('idea-add'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: widget.bug ? bugRed : null,
+                        backgroundColor: widget.bug ? bugGreen : null,
                         foregroundColor: widget.bug ? Colors.white : null,
                       ),
                       onPressed: _text.text.trim().isEmpty ? null : _add,

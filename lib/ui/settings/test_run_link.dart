@@ -181,6 +181,13 @@ class _EntrySheetState extends State<_EntrySheet> {
           const SizedBox(height: 14),
           SegmentedButton<bool>(
             showSelectedIcon: false,
+            // Bug reports are green, like the Bug priority.
+            style: _bug
+                ? SegmentedButton.styleFrom(
+                    selectedBackgroundColor: bugGreen.withValues(alpha: 0.22),
+                    selectedForegroundColor: bugGreen,
+                  )
+                : null,
             segments: const [
               ButtonSegment(
                 value: false,
