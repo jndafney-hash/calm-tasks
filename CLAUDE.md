@@ -705,3 +705,8 @@ the user).
   clipboard's image through `calm_tasks/files` `pasteImage`
   (MainActivity `pastedImage()`, copies to cache). Suggestions have Paste
   next to Screenshot / File (`pasteTestRunFile`).
+- App icon (build 125): adaptive, `mipmap-*/ic_launcher_background.png`
+  (blue gradient, bubbles, sparkles) + `ic_launcher_foreground.png` (white
+  bubble, check, three dots in the safe zone), monochrome =
+  `drawable/ic_launcher_monochrome.xml`; `ic_launcher.png` = the whole
+  round icon for older phones.

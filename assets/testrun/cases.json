@@ -2,6 +2,21 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-app-icon",
+   "build": 125,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 2,
+   "title": "New app icon",
+   "why": "Calm Tasks has its own round icon: a white bubble with a check, the three colored dots, and sparkles on soft blue.",
+   "steps": [
+    "Update and go to your home screen",
+    "Look at the icon in the app drawer too",
+    "If your phone uses themed icons, turn them on and look again"
+   ],
+   "expect": "The new round icon everywhere (the launcher shapes it); themed icons show a ring with a check."
+  },
+  {
    "id": "c-logo-crop",
    "build": 123,
    "added": "2026-12-23",
