@@ -25,7 +25,15 @@ class ShopOption {
     this.walmartId,
     this.links = const {},
     this.prices = const {},
+    this.image = '',
+    this.names = const {},
   });
+
+  /// A picture of it (https), e.g. from an imported link.
+  final String image;
+
+  /// Names of stores that aren't in your stores (store id → name).
+  final Map<String, String> names;
 
   /// Your exact product at each store (store id → link).
   final Map<String, String> links;
@@ -63,6 +71,8 @@ class ShopOption {
       if (url != null && url.isNotEmpty) storeId: url,
     },
     prices: prices,
+    image: image,
+    names: names,
   );
 
   ShopOption withPrice(String storeId, double? price) => ShopOption(
@@ -75,6 +85,8 @@ class ShopOption {
     walmartAisle: walmartAisle,
     walmartId: walmartId,
     links: links,
+    image: image,
+    names: names,
     prices: {
       for (final e in prices.entries)
         if (e.key != storeId) e.key: e.value,
@@ -127,6 +139,8 @@ class ShopOption {
     'w': ?walmartId,
     if (links.isNotEmpty) 'l': links,
     if (prices.isNotEmpty) 'p': prices,
+    if (image.isNotEmpty) 'img': image,
+    if (names.isNotEmpty) 'n': names,
   };
 
   static ShopOption? fromJson(Object? j) {
@@ -152,6 +166,12 @@ class ShopOption {
         if (j['p'] is Map)
           for (final e in (j['p'] as Map).entries)
             if (e.value is num) '${e.key}': (e.value as num).toDouble(),
+      },
+      image: str(j['img']),
+      names: {
+        if (j['n'] is Map)
+          for (final e in (j['n'] as Map).entries)
+            if (e.value is String) '${e.key}': e.value as String,
       },
     );
   }

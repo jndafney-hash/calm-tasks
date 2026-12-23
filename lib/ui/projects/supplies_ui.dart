@@ -12,6 +12,7 @@ import '../../platform/links.dart';
 import '../../platform/price_search.dart';
 import '../settings/test_run_link.dart';
 import '../store_scope.dart';
+import '../tools/link_import_screen.dart';
 import '../tools/shop_extras.dart' show StoresScreen;
 
 IconData roleIcon(SupplyRole r) => switch (r) {
@@ -210,6 +211,26 @@ class SuppliesSliver extends StatelessWidget {
                             .push(SupplySearchScreen.route(project, block)),
                     icon: const Icon(Icons.travel_explore_rounded, size: 18),
                     label: const Text('Find & compare'),
+                  ),
+                  IconButton(
+                    key: ValueKey('supply-import-${role.name}'),
+                    tooltip: 'Import from a link',
+                    color: color,
+                    icon: const Icon(Icons.add_link_rounded),
+                    onPressed: () async {
+                      final picks = await LinkImportScreen.open(
+                        context,
+                        where: label,
+                      );
+                      if (picks == null || picks.isEmpty) return;
+                      await list.addImported(
+                        picks,
+                        project: project.id,
+                        role: role,
+                        section: projectSection(project),
+                        label: label,
+                      );
+                    },
                   ),
                 ],
               ),

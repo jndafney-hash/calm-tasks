@@ -8,6 +8,7 @@ import '../core/shop_stores.dart';
 import 'dart:convert';
 
 import '../core/models.dart';
+import '../core/link_import.dart';
 import '../core/shopping.dart';
 import '../core/supplies.dart';
 import '../core/tags.dart';
@@ -655,6 +656,105 @@ class ShoppingList extends ChangeNotifier {
   }
 
   static String newOptionId() => _id();
+
+  /// An imported product as an option: brand, size, picture, and each
+  /// store's price and link. Stores you haven't added keep their name.
+  ShopOption optionFrom(LinkProduct p, {String? id}) {
+    final mine = stores;
+    String idOf(String store) {
+      final k = store.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+      for (final s in mine) {
+        final n = s.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+        if (n == k || s.id == k) return s.id;
+      }
+      return switch (k) {
+        'heb' => 'heb',
+        'walmart' => 'walmart',
+        _ => k.isEmpty ? 'store' : k,
+      };
+    }
+
+    final prices = <String, double>{};
+    final links = <String, String>{};
+    final names = <String, String>{};
+    double? heb, wal;
+    for (final sp in p.prices) {
+      final sid = idOf(sp.store);
+      final link = sp.link.isNotEmpty ? sp.link : p.link;
+      if (link.isNotEmpty) links[sid] = link;
+      if (!mine.any((s) => s.id == sid) && sid != 'heb' && sid != 'walmart') {
+        names[sid] = sp.store;
+      }
+      if (sp.price == null) continue;
+      if (sid == 'heb') {
+        heb = sp.price;
+      } else if (sid == 'walmart') {
+        wal = sp.price;
+      } else {
+        prices[sid] = sp.price!;
+      }
+    }
+    return ShopOption(
+      id: id ?? newOptionId(),
+      brand: p.brand.isNotEmpty ? p.brand : p.name,
+      size: p.size,
+      hebPrice: heb,
+      walmartPrice: wal,
+      walmartId: walmartIdFrom(links['walmart'] ?? ''),
+      links: links,
+      prices: prices,
+      image: p.image,
+      names: names,
+    );
+  }
+
+  /// Adds imported products to the list (each with its picture, best
+  /// price and an option holding every store's price), or, with
+  /// [project], to that project's supplies.
+  Future<void> addImported(
+    List<(LinkProduct, int)> picks, {
+    String section = '',
+    int? project,
+    SupplyRole? role,
+    String label = '',
+  }) async {
+    for (final (p, qty) in picks) {
+      final ShopItem item;
+      if (project != null && role != null) {
+        item = await addSupply(
+          project,
+          role,
+          name: p.name,
+          section: section,
+          label: label,
+          qty: qty,
+          offer: p.toOffer(),
+        );
+      } else {
+        item = ShopItem(
+          id: _id(),
+          name: p.name,
+          qty: qty.clamp(1, 99),
+          section: section,
+          offer: p.toOffer(),
+        );
+        await _save([...items, item]);
+      }
+      final o = await saveOption(item.name, optionFrom(p));
+      await choose(item.id, o.id);
+    }
+  }
+
+  /// Adds imported products as options of [item] (other brands / sizes /
+  /// stores of the same thing).
+  Future<void> importOptions(ShopItem item, List<LinkProduct> found) async {
+    String? first;
+    for (final p in found) {
+      final o = await saveOption(item.name, optionFrom(p));
+      first ??= o.id;
+    }
+    if (item.optionId == null && first != null) await choose(item.id, first);
+  }
 
   /// Ticks an item; one from a #shopping task ticks that subtask too.
   Future<void> toggle(String id) async {

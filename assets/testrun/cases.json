@@ -2,6 +2,54 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-link-import-shop",
+   "build": 177,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "Import from a link into Shopping",
+   "why": "Paste product links and get name, picture, store prices and quantity.",
+   "steps": [
+    "Copy a product link (Amazon, Walmart, Target, Michaels, IKEA…)",
+    "Shopping › link icon at the top (it fills in the copied link)",
+    "Tap Read; paste more links if you like and Read more",
+    "Set a quantity, untick anything you don't want, tap Add"
+   ],
+   "expect": "Each product shows its picture, name, every store and price it found (best marked), pack size and your quantity. Added items show the picture and price; open one to see all store prices under Which one.",
+   "idea": "1798059481934494"
+  },
+  {
+   "id": "c-link-import-supplies",
+   "build": 177,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Import from a link into Materials / Tools / Furniture / Equipment",
+   "why": "Same import, right inside a project.",
+   "steps": [
+    "Open a project with Materials (or Tools, Furniture, Equipment)",
+    "Tap the link icon next to Find & compare",
+    "Paste a product link, Read, Add"
+   ],
+   "expect": "The product lands in that section with picture, price and quantity, and in Shopping under the project.",
+   "idea": "1798059481934494"
+  },
+  {
+   "id": "c-link-import-option",
+   "build": 177,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 2,
+   "title": "More options for an item, from links",
+   "why": "Compare the same thing across stores or brands.",
+   "steps": [
+    "Open a shopping item › Which one › From a link",
+    "Paste a link (or several) for other brands or stores, Read, Add"
+   ],
+   "expect": "Each becomes an option with its picture and store prices; a page that can't be read offers 'Add link only'.",
+   "idea": "1798059481934494"
+  },
+  {
    "id": "c-status-card",
    "build": 175,
    "added": "2026-12-23",

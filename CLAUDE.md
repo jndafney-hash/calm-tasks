@@ -1056,3 +1056,19 @@ run's branch and the branches pushed last. It turns the project yellow
   ✓ Good / − Not quite / × Fail, a Notes button at the top right
   (`mini-notes`), and ↗ opens Test Run scrolled to the case (`_focusKey`).
   Idea 1798055119963983.
+
+## Build 177 (import from a link)
+
+- `core/link_import.dart`: `extractLinks`, `parseProductPage(html, url)`
+  (schema.org Product JSON-LD incl. @graph, ItemList, ProductGroup,
+  AggregateOffer sellers; Amazon fallback; Open Graph / meta), `packOf`,
+  `sizeIn`, `storeFromHost`. `platform/link_fetch.dart` fetches (phone
+  UA, 3 MB cap, 3 at a time; `LinkFetch.get` injectable for tests).
+- `ui/tools/link_import_screen.dart` (`LinkImportScreen.open`): paste,
+  Read, cards with picture / name / store prices / pack / quantity, "Add
+  link only" for pages it can't read. Entry points: Shopping app bar
+  (`shop-import`), item sheet "From a link" (`option-import`, adds
+  options), project supplies (`supply-import-<role>`).
+- `ShopOption` gained `image` and `names` (stores not in your list);
+  `ShoppingList.optionFrom / addImported / importOptions`.
+- Idea 1798059481934494.

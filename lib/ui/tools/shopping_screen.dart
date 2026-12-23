@@ -16,6 +16,7 @@ import '../../data/shopping_list.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import '../task/task_detail_screen.dart';
+import 'link_import_screen.dart';
 import 'shop_extras.dart';
 import 'shop_tabs.dart';
 import '../tags/tag_text.dart';
@@ -135,6 +136,19 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
             title: const Text('Shopping list'),
             bottom: widget.tabs,
             actions: [
+              IconButton(
+                key: const ValueKey('shop-import'),
+                tooltip: 'Import from a link',
+                icon: const Icon(Icons.add_link_rounded),
+                onPressed: () async {
+                  final picks = await LinkImportScreen.open(
+                    context,
+                    where: 'Shopping',
+                  );
+                  if (picks == null || picks.isEmpty) return;
+                  await list.addImported(picks);
+                },
+              ),
               IconButton(
                 key: const ValueKey('shop-stores'),
                 tooltip: 'My stores',
@@ -1283,6 +1297,10 @@ class _Options extends StatelessWidget {
                         color: scheme.primary,
                       ),
                       const SizedBox(width: 10),
+                      if (o.image.isNotEmpty) ...[
+                        OfferImage(o.image, size: 48),
+                        const SizedBox(width: 10),
+                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1303,6 +1321,21 @@ class _Options extends StatelessWidget {
                               store: ShopStore.walmart,
                               qty: item.qty,
                             ),
+                            // Other stores (yours, or from an imported link).
+                            for (final e in o.prices.entries)
+                              Text(
+                                '${list.stores.where((x) => x.id == e.key).firstOrNull?.name ?? o.names[e.key] ?? e.key} '
+                                '${money(e.value * item.qty)}'
+                                '${o.cheapest?.$1 == e.key ? ' · cheapest' : ''}',
+                                style: TextStyle(
+                                  fontWeight: o.cheapest?.$1 == e.key
+                                      ? FontWeight.w800
+                                      : FontWeight.w500,
+                                  color: o.cheapest?.$1 == e.key
+                                      ? Colors.green.shade600
+                                      : null,
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -1322,10 +1355,40 @@ class _Options extends StatelessWidget {
               ),
             ),
           ),
-        OutlinedButton.icon(
-          onPressed: () => editShopOption(context, list: list, item: item),
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Add an option'),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () =>
+                    editShopOption(context, list: list, item: item),
+                icon: const Icon(Icons.add_rounded),
+                label: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Add an option'),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('option-import'),
+                onPressed: () async {
+                  final picks = await LinkImportScreen.open(
+                    context,
+                    where: item.name,
+                    qty: false,
+                  );
+                  if (picks == null || picks.isEmpty) return;
+                  await list.importOptions(item, [for (final p in picks) p.$1]);
+                },
+                icon: const Icon(Icons.add_link_rounded),
+                label: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('From a link'),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -1391,6 +1454,8 @@ class _OptionEditorState extends State<_OptionEditor> {
         walmartId: walmartIdFrom(_wl.text),
         links: _o?.links ?? const {},
         prices: _o?.prices ?? const {},
+        image: _o?.image ?? '',
+        names: _o?.names ?? const {},
       ),
     );
     // A new option, or the picked one changed: use it.
