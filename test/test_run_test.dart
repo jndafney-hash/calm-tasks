@@ -291,10 +291,12 @@ void main() {
     // Back to the top, where it sits.
     await tester.fling(list, const Offset(0, 3000), 4000);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('idea-add-send')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('idea-in-build')));
+    expect(find.byKey(const ValueKey('finish-send')), findsOneWidget);
+    expect(find.byKey(const ValueKey('finish-save')), findsOneWidget);
+    // Add to build ▾ › the next build: saves it into that build.
+    await tester.tap(find.byKey(const ValueKey('finish-build')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.tap(find.byType(PopupMenuItem<int>).first);
     await tester.pumpAndSettle();
     final idea = TestRun.of(store).suggestions.single;
     final run = TestRun.of(store);

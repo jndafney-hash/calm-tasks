@@ -2,6 +2,22 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-idea-finish",
+   "build": 143,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "New suggestion: Add to build ▾, Send now, Save",
+   "why": "Starting a feature or bug report (New idea, or Add to Test Run at the bottom of any page) now ends with three buttons instead of Add.",
+   "steps": [
+    "Bottom of any page › Add to Test Run: type one › Add to build ▾ › pick a later build",
+    "New idea › type one › Send now",
+    "Another › Save"
+   ],
+   "expect": "▾ lists the next build and the three after it; it shows under that build on Home. Send now opens sharing to Claude and marks it sent. Save just keeps it queued, like Add did.",
+   "idea": "idea:1798033609584124"
+  },
+  {
    "id": "c-project-summary-line",
    "build": 141,
    "added": "2026-12-23",

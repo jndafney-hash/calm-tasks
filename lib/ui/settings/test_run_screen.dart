@@ -2078,68 +2078,18 @@ class _IdeaEditorState extends State<IdeaEditor> {
     );
   }
 
-  /// Add to build and Send now, side by side and alike.
-  Widget _topButtons() {
-    final style = OutlinedButton.styleFrom(
-      shape: const StadiumBorder(),
-      minimumSize: const Size.fromHeight(44),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-    );
-    return ListenableBuilder(
-      listenable: _text,
-      builder: (context, _) {
-        final scheme = Theme.of(context).colorScheme;
-        final empty = _text.text.trim().isEmpty;
-        return Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const ValueKey('idea-in-build'),
-                style: _inBuild
-                    ? style.copyWith(
-                        backgroundColor: WidgetStatePropertyAll(
-                          scheme.primaryContainer,
-                        ),
-                      )
-                    : style,
-                onPressed: () {
-                  setState(() => _inBuild = !_inBuild);
-                  _run.setDraft('newidea_build', _inBuild ? '1' : '');
-                },
-                icon: Icon(
-                  _inBuild
-                      ? Icons.playlist_add_check_rounded
-                      : Icons.playlist_add_rounded,
-                  size: 18,
-                ),
-                label: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    _inBuild
-                        ? 'In ${nextBuildLabel(_run)}'
-                        : 'Add to ${nextBuildLabel(_run)}',
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const ValueKey('idea-add-send'),
-                style: style,
-                onPressed: empty ? null : () => _add(send: true),
-                icon: const Icon(Icons.send_rounded, size: 18),
-                label: const FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text('Send now'),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
+  /// Finish it: Add to build ▾ (pick which), Send now, or Save.
+  Widget _topButtons() => ListenableBuilder(
+    listenable: _text,
+    builder: (context, _) => IdeaFinishButtons(
+      run: _run,
+      enabled: _text.text.trim().isNotEmpty,
+      color: widget.bug ? bugGreen : null,
+      onBuild: (b) => _add(build: b, inBuild: b == null),
+      onSend: () => _add(send: true),
+      onSave: _add,
+    ),
+  );
 
   /// A new idea's priority, section, tags, place in the queue and
   /// whether it goes in the next build (kept as a draft).
@@ -2147,7 +2097,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
     _isNew ? _decode(_run.draft('newidea_meta')) : null,
   );
   late int? _place = int.tryParse(_run.draft('newidea_place'));
-  late bool _inBuild = _run.draft('newidea_build') == '1';
+  late final bool _inBuild = _run.draft('newidea_build') == '1';
 
   static Object? _decode(String s) {
     try {
@@ -2193,7 +2143,11 @@ class _IdeaEditorState extends State<IdeaEditor> {
     }
   }
 
-  Future<void> _add({bool send = false}) async {
+  Future<void> _add({
+    bool send = false,
+    int? build,
+    bool inBuild = false,
+  }) async {
     final nav = Navigator.of(context);
     final queue = _ideaQueue;
     final key = await _run.addIdea(_text.text, brief: _brief, bug: widget.bug);
@@ -2203,7 +2157,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
     if (place <= queue.length) {
       await _run.moveToPlace(key, place, [...queue, key]);
     }
-    if (_inBuild) await _run.setInBatch(key, true);
+    if (_inBuild || inBuild) await _run.setInBatch(key, true);
+    if (build != null) await _run.planFor(key, build);
     for (final k in [
       'text',
       'title',
@@ -2423,7 +2378,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
                             : Icons.lightbulb_outline_rounded,
                         size: 18,
                       ),
-                      label: const Text('Add'),
+                      label: const Text('Save'),
                     ),
                   )
                 : FilledButton(

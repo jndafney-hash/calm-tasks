@@ -6,6 +6,7 @@ import '../../platform/file_vault.dart';
 import '../store_scope.dart';
 import '../widgets/keep_place.dart';
 import 'test_run_bits.dart';
+import 'test_run_home.dart';
 import 'test_run_screen.dart';
 
 /// "Idea or bug? Add it to Test Run" at the bottom of a page: genius can
@@ -103,7 +104,7 @@ class _EntrySheetState extends State<_EntrySheet> {
     super.dispose();
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool send = false, int? build, bool next = false}) async {
     final t = _text.text.trim();
     if (t.isEmpty) return;
     final store = StoreScope.read(context);
@@ -127,8 +128,16 @@ class _EntrySheetState extends State<_EntrySheet> {
         ItemMeta(priority: _color, section: _section, tags: [..._tags]),
       );
     }
+    if (key != null) {
+      if (next) await run.setInBatch(key, true);
+      if (build != null) await run.planFor(key, build);
+    }
     for (final d in _drafts) {
       d.sent();
+    }
+    if (send && key != null && mounted) {
+      final idea = run.suggestions.where((x) => x.key == key).firstOrNull;
+      if (idea != null) await sendIdeas(context, run, [idea]);
     }
     nav.pop();
     messenger
@@ -325,13 +334,14 @@ class _EntrySheetState extends State<_EntrySheet> {
             ],
           ),
           const SizedBox(height: 14),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              shape: const StadiumBorder(),
-            ),
-            onPressed: _text.text.trim().isEmpty ? null : _save,
-            child: const Text('Add it'),
+          // Add to build ▾, Send now, or Save.
+          IdeaFinishButtons(
+            run: run,
+            enabled: _text.text.trim().isNotEmpty,
+            color: _bug ? bugGreen : null,
+            onBuild: (b) => _save(build: b, next: b == null),
+            onSend: () => _save(send: true),
+            onSave: _save,
           ),
         ],
       ),

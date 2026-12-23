@@ -63,9 +63,9 @@ void main() {
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     expect(find.text('#prices'), findsOneWidget);
-    await tester.ensureVisible(find.text('Add it'));
+    await tester.ensureVisible(find.byKey(const ValueKey('finish-save')));
     await tester.pump();
-    await tester.tap(find.text('Add it'));
+    await tester.tap(find.byKey(const ValueKey('finish-save')));
     await tester.pumpAndSettle();
     final s = run.suggestions.single;
     expect(

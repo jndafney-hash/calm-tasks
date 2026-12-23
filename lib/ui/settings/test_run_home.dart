@@ -1252,3 +1252,96 @@ class _BuildTrackerState extends State<BuildTracker> {
     );
   }
 }
+
+/// How a new suggestion is finished: put in a build (▾ picks which),
+/// sent to Claude now, or just saved. [onBuild] gets null for the next
+/// build, else a later build number.
+class IdeaFinishButtons extends StatelessWidget {
+  const IdeaFinishButtons({
+    super.key,
+    required this.run,
+    required this.enabled,
+    required this.onBuild,
+    required this.onSend,
+    required this.onSave,
+    this.color,
+  });
+  final TestRun run;
+  final bool enabled;
+  final void Function(int? build) onBuild;
+  final VoidCallback onSend;
+  final VoidCallback onSave;
+
+  /// The Save button's color (green for bug reports).
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final choices = buildChoices(run);
+    final style = OutlinedButton.styleFrom(
+      shape: const StadiumBorder(),
+      minimumSize: const Size.fromHeight(48),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+    );
+    Widget fit(String s) => FittedBox(fit: BoxFit.scaleDown, child: Text(s));
+    return Row(
+      children: [
+        Expanded(
+          child: PopupMenuButton<int>(
+            key: const ValueKey('finish-build'),
+            enabled: enabled,
+            tooltip: 'Add to a build',
+            position: PopupMenuPosition.under,
+            onSelected: (i) =>
+                onBuild(i == 0 || choices.isEmpty ? null : choices[i]),
+            itemBuilder: (_) => [
+              if (choices.isEmpty)
+                const PopupMenuItem(value: 0, child: Text('Next build'))
+              else
+                for (final (i, b) in choices.indexed)
+                  PopupMenuItem(
+                    key: ValueKey('finish-build-$b'),
+                    value: i,
+                    child: Text(i == 0 ? 'Next build ($b)' : 'Build $b'),
+                  ),
+            ],
+            child: IgnorePointer(
+              child: OutlinedButton.icon(
+                style: style,
+                onPressed: enabled ? () {} : null,
+                icon: const Icon(Icons.playlist_add_rounded, size: 18),
+                label: fit('Add to build ▾'),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const ValueKey('finish-send'),
+            style: style,
+            onPressed: enabled ? onSend : null,
+            icon: const Icon(Icons.send_rounded, size: 18),
+            label: fit('Send now'),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: FilledButton.icon(
+            key: const ValueKey('finish-save'),
+            style: FilledButton.styleFrom(
+              shape: const StadiumBorder(),
+              minimumSize: const Size.fromHeight(48),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              backgroundColor: color,
+              foregroundColor: color == null ? null : Colors.white,
+            ),
+            onPressed: enabled ? onSave : null,
+            icon: const Icon(Icons.check_rounded, size: 18),
+            label: fit('Save'),
+          ),
+        ),
+      ],
+    );
+  }
+}

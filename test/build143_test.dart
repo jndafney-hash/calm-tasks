@@ -5,7 +5,10 @@ import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
 import 'package:calm_tasks/platform/app_updater.dart';
 import 'package:calm_tasks/platform/home_widget_bridge.dart';
+import 'package:calm_tasks/data/test_run.dart';
 import 'package:calm_tasks/ui/projects/project_screen.dart';
+import 'package:calm_tasks/ui/settings/test_run_home.dart';
+import 'package:calm_tasks/ui/settings/test_run_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -112,5 +115,46 @@ void main() {
     );
     expect(find.byKey(ValueKey('status-dot-${p.id}')), findsOneWidget);
     expect(find.byKey(ValueKey('holdup-${p.id}')), findsOneWidget);
+  });
+
+  testWidgets('new feature: Add to build ▾ picks a later build, or Save', (
+    tester,
+  ) async {
+    debugAppBuild = 137;
+    addTearDown(() => debugAppBuild = null);
+    final store = await _store();
+    final run = TestRun(store, loadCases: () async => '{"cases":[]}');
+    TestRun.use(store, run);
+    await _pump(tester, store);
+    final home = tester.element(find.byType(Scaffold).first);
+
+    Navigator.of(home).push(IdeaEditor.route());
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('idea-line-0')),
+      'Dark widgets',
+    );
+    await tester.pumpAndSettle();
+    final n = nextBuildNumber(run);
+    await tester.tap(find.byKey(const ValueKey('finish-build')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('finish-build-${n + 2}')));
+    await tester.pumpAndSettle();
+    final a = run.suggestions.single;
+    expect(run.plannedFor(a.key), n + 2);
+    expect(run.inBatch(a.key), isFalse);
+
+    Navigator.of(home).push(IdeaEditor.route());
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('idea-line-0')),
+      'Bigger buttons',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('finish-save')));
+    await tester.pumpAndSettle();
+    final b = run.suggestions.firstWhere((x) => x.text == 'Bigger buttons');
+    expect(run.plannedFor(b.key), isNull);
+    expect(run.inBatch(b.key), isFalse);
   });
 }

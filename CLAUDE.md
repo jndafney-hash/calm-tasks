@@ -764,3 +764,7 @@ the user).
   `proj.status.<id>`: green / yellow + taskId / red + reason; yellow reads
   green once its task is done). `StatusPill`, `HoldupBanner`,
   `editProjectStatus` in project_extras_ui.dart; Today card shows a dot.
+- Build 143: new suggestions finish with `IdeaFinishButtons`
+  (test_run_home.dart: Add to build ▾ `finish-build[-N]`, Send now
+  `finish-send`, Save `finish-save`) in IdeaEditor and the Test Run link
+  sheet; the editor's top button says Save.
