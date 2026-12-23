@@ -148,11 +148,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('section-upcoming')));
     await tester.pumpAndSettle();
     expect(find.text('Dentist call'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('section-someday')),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.byKey(const ValueKey('section-someday')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('section-someday')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(

@@ -65,17 +65,22 @@ const hygieneItems = [
 
 const _hygieneColor = 0xFF5FB3B3;
 
-/// The Hygiene category (made if missing).
-Future<HabitCategory> _hygiene(TaskStore store) async {
+/// A routine category by name (made if missing).
+Future<HabitCategory> routineCategory(
+  TaskStore store,
+  String name,
+  int color,
+  IconData icon,
+) async {
   for (final c in store.categories) {
-    if (c.name.toLowerCase() == 'hygiene') return c;
+    if (c.name.toLowerCase() == name.toLowerCase()) return c;
   }
   return store.addCategory(
     HabitCategory(
       id: 0,
-      name: 'Hygiene',
-      color: _hygieneColor,
-      icon: habitIcons.indexOf(Icons.spa_outlined),
+      name: name,
+      color: color,
+      icon: math.max(0, habitIcons.indexOf(icon)),
     ),
   );
 }
@@ -96,16 +101,38 @@ Habit _habitFor(RoutineItem i, HabitCategory c, DateTime now) => Habit(
 
 /// Sets up (or changes) the hygiene card: pick the steps, they become
 /// habits in the Hygiene category, and the card goes on Today.
-Future<void> showHygieneSetup(BuildContext context) async {
+Future<void> showHygieneSetup(BuildContext context) => showRoutineSetup(
+  context,
+  name: 'Hygiene',
+  color: _hygieneColor,
+  icon: Icons.spa_outlined,
+  items: hygieneItems,
+  title: 'Hygiene routine',
+  blurb:
+      'Pick your steps. They show as bubbles on Today; weekly ones '
+      'appear until done that week.',
+);
+
+/// Sets up a routine card (hygiene, fitness): pick from [items]; they
+/// become habits in the [name] category and the card goes on Today.
+Future<void> showRoutineSetup(
+  BuildContext context, {
+  required String name,
+  required int color,
+  required IconData icon,
+  required List<RoutineItem> items,
+  required String title,
+  required String blurb,
+}) async {
   final store = StoreScope.read(context);
-  final cat = await _hygiene(store);
+  final cat = await routineCategory(store, name, color, icon);
   if (!context.mounted) return;
   final existing = {
     for (final h in store.habits.habits)
       if (h.categoryId == cat.id) h.name.toLowerCase(): h,
   };
   final picked = <String>{
-    for (final i in hygieneItems)
+    for (final i in items)
       if (existing[i.name.toLowerCase()]?.archived == false ||
           (existing.isEmpty && i.on))
         i.name,
@@ -113,9 +140,7 @@ Future<void> showHygieneSetup(BuildContext context) async {
   final extra = [
     for (final h in existing.values)
       if (!h.archived &&
-          !hygieneItems.any(
-            (i) => i.name.toLowerCase() == h.name.toLowerCase(),
-          ))
+          !items.any((i) => i.name.toLowerCase() == h.name.toLowerCase()))
         h,
   ];
   final shown = todayCardIds(store).contains(cat.id);
@@ -135,11 +160,10 @@ Future<void> showHygieneSetup(BuildContext context) async {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Hygiene routine', style: text.headlineSmall),
+                Text(title, style: text.headlineSmall),
                 const SizedBox(height: 4),
                 Text(
-                  'Pick your steps. They show as bubbles on Today; weekly ones '
-                  'appear until done that week.',
+                  blurb,
                   style: text.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -149,7 +173,7 @@ Future<void> showHygieneSetup(BuildContext context) async {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final i in hygieneItems)
+                    for (final i in items)
                       FilterChip(
                         avatar: Icon(i.icon, size: 18, color: color),
                         label: Text(
@@ -205,7 +229,7 @@ Future<void> showHygieneSetup(BuildContext context) async {
   // Apply the picks: new steps become habits; unpicked ones are archived
   // (their history stays).
   var order = store.habits.habits.length;
-  for (final i in hygieneItems) {
+  for (final i in items) {
     final h = existing[i.name.toLowerCase()];
     final want = picked.contains(i.name);
     if (h == null && want) {

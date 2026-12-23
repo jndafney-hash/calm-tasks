@@ -2,6 +2,53 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-fitness-card",
+   "build": 151,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Fitness card on Today",
+   "why": "Like the Hygiene card: Today › Habits › the runner button (or Add fitness) › pick activities › Add to Today. Each activity is a circle that fills as you log it.",
+   "steps": [
+    "Today › Habits › runner button",
+    "Pick Walk, Strength training, Stretch (and any others)",
+    "Add to Today"
+   ],
+   "expect": "A green Fitness card shows your activities as circles, with how many are done today.",
+   "idea": "idea:1798038314907952"
+  },
+  {
+   "id": "c-fitness-open",
+   "build": 151,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Tap an activity: it comes to life",
+   "why": "Tapping a circle turns the card into that activity: a little figure doing it (walking, lifting, stretching, biking, swimming, hiking, running, dancing) for a few seconds, the last 7 days, and I did it. ‹ goes back.",
+   "steps": [
+    "Tap the Walk circle",
+    "Watch the walker; tap the figure to play it again",
+    "Tap I did it, then ‹"
+   ],
+   "expect": "The figure moves for a few seconds then rests (and cheers once when you log it). Back shows all circles, Walk now filled with a check.",
+   "idea": "idea:1798038314907952"
+  },
+  {
+   "id": "c-fitness-moves",
+   "build": 151,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 2,
+   "title": "Every activity has its own move",
+   "why": "Strength = dumbbell press, Stretch/Yoga = reach and side bend, Bike = pedaling with spinning wheels, Swim = freestyle in waves, Hike = backpack and pole, Run = fast stride. Your own activities get one by name (anything else dances).",
+   "steps": [
+    "Add your own activity named Lift weights or Swim laps",
+    "Tap each circle on the card"
+   ],
+   "expect": "Each shows the matching figure.",
+   "idea": "idea:1798038314907952"
+  },
+  {
    "id": "c-today-fold",
    "build": 149,
    "added": "2026-12-23",

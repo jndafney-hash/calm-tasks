@@ -10,6 +10,7 @@ import 'log_sheet.dart';
 import 'water_card.dart';
 import 'habit_style.dart';
 import '../widgets/bouncy.dart';
+import 'fitness_card.dart';
 import 'routine_card.dart';
 
 /// A ring that fills with [value] (0..1).
@@ -273,10 +274,26 @@ class HabitStrip extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: ActionChip(
-            avatar: Icon(Icons.bubble_chart_outlined, color: scheme.primary),
-            label: const Text('Add a hygiene routine'),
-            onPressed: () => showHygieneSetup(context),
+          child: Wrap(
+            spacing: 8,
+            children: [
+              ActionChip(
+                avatar: Icon(
+                  Icons.bubble_chart_outlined,
+                  color: scheme.primary,
+                ),
+                label: const Text('Add a hygiene routine'),
+                onPressed: () => showHygieneSetup(context),
+              ),
+              ActionChip(
+                avatar: Icon(
+                  Icons.directions_run_rounded,
+                  color: scheme.primary,
+                ),
+                label: const Text('Add fitness'),
+                onPressed: () => showFitnessSetup(context),
+              ),
+            ],
           ),
         ),
       );
@@ -318,25 +335,47 @@ class HabitStrip extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              if (waterCards && cardIds.isEmpty)
+              if (waterCards && !cards.any((c) => !isFitnessCategory(c)))
                 IconButton(
                   tooltip: 'Add a hygiene card',
+                  visualDensity: VisualDensity.compact,
                   onPressed: () => showHygieneSetup(context),
                   icon: Icon(
                     Icons.bubble_chart_outlined,
                     color: scheme.primary,
                   ),
                 ),
+              if (waterCards && !future && !cards.any(isFitnessCategory))
+                IconButton(
+                  key: const ValueKey('add-fitness-card'),
+                  tooltip: 'Add a fitness card',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => showFitnessSetup(context),
+                  icon: Icon(
+                    Icons.directions_run_rounded,
+                    color: scheme.primary,
+                  ),
+                ),
               if (onSeeAll != null)
-                TextButton(
-                  onPressed: onSeeAll,
-                  child: const Text('All habits'),
+                Flexible(
+                  child: TextButton(
+                    onPressed: onSeeAll,
+                    child: const Text(
+                      'All habits',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
             ],
           ),
         ),
         for (final g in glasses) WaterCard(habit: g, day: day),
-        for (final c in cards) RoutineCard(category: c, day: day),
+        for (final c in cards)
+          if (isFitnessCategory(c))
+            FitnessCard(key: ValueKey('fitness-${c.id}'), category: c, day: day)
+          else
+            RoutineCard(category: c, day: day),
         if (row.isNotEmpty)
           SizedBox(
             height: row.any((h) => h.isAmount) ? 128 : 114,

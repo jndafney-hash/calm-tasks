@@ -829,3 +829,14 @@ Buy, Amazon, Michaels. Goal: one-stop shop, never forget things.
   launch (not remembered, user's request). Today's header: sun, primary
   color, count pill; its tasks on a `DecoratedSliver` (`today-panel`,
   primary 7 %).
+
+## Fitness card (build 151)
+
+- `ui/habits/fitness_card.dart`: `fitnessItems`, `showFitnessSetup`
+  (shared `showRoutineSetup` / `routineCategory` in routine_card.dart,
+  category "Fitness", reuses an existing one). Today shows `FitnessCard`
+  for that category in `today_cards` (else `RoutineCard`).
+- Card: ring per activity (`fit-<id>`); tap → one activity (`fitness-back`
+  ‹, `MoveFigure`, last 7 days, `fitness-log`, log sheet). `moveFor(name)`
+  picks a `Move`; `FigurePainter` draws it. Plays 4 cycles then stops
+  (replays on tap and once when logged): never an endless loop.
