@@ -802,7 +802,7 @@ class _Queue extends StatelessWidget {
           shape: const Border(),
           leading: const Icon(Icons.format_list_numbered_rounded),
           title: Text(
-            'Queued ideas · ${ideas.length}',
+            'Queued suggestions · ${ideas.length}',
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
           subtitle: const Text("In the order you'll send them"),

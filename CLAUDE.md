@@ -692,3 +692,8 @@ the user).
   "Calm Tasks build N (I'm on M)": no labels, no instructions. Keep it so.
 - The mini checklist (`TestRunPlayer`) drags anywhere on screen; offset
   saved in pref `testrun_mini_pos` ("dx,dy").
+- Build 121: the Ideas tab is "Suggestions" with New feature / Bug report
+  buttons (`IdeaEditor.route(key, bug)`). The editor: the idea is a
+  numbered list of lines (`_lines`, joined by newlines into the text),
+  Details is "Notes", no Steps field; Add to build and Send now are a
+  matching pair at the top (keys idea-in-build / idea-add-send).

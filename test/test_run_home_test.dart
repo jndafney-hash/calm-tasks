@@ -122,7 +122,7 @@ void main() {
     expect(find.text('Send 1 to Claude'), findsOneWidget);
 
     // The queue (folded) lists ideas in order; + puts one in the build.
-    await tester.tap(find.text('Queued ideas · 1'));
+    await tester.tap(find.text('Queued suggestions · 1'));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.playlist_add_rounded).first);
     await tester.pumpAndSettle();

@@ -70,7 +70,9 @@ class TestRunScreen extends StatelessWidget {
                   text:
                       'Home${t.batch.isEmpty ? '' : ' · ${t.batchItems.ideas.length + t.batchItems.cases.length}'}',
                 ),
-                Tab(text: 'Ideas${t.unsent == 0 ? '' : ' · ${t.unsent}'}'),
+                Tab(
+                  text: 'Suggestions${t.unsent == 0 ? '' : ' · ${t.unsent}'}',
+                ),
                 Tab(text: 'Testing · ${t.toTest.length}'),
               ],
             ),
@@ -317,10 +319,30 @@ class _IdeasState extends State<_Ideas> {
             ],
           ),
           const SizedBox(height: 14),
-          BigAddButton(
-            icon: Icons.lightbulb_outline_rounded,
-            label: 'New idea',
-            onPressed: () => Navigator.of(context).push(IdeaEditor.route()),
+          // Two kinds, so features and bugs stay apart.
+          Row(
+            children: [
+              Expanded(
+                child: BigAddButton(
+                  key: const ValueKey('new-feature'),
+                  icon: Icons.lightbulb_outline_rounded,
+                  label: 'New feature',
+                  onPressed: () =>
+                      Navigator.of(context).push(IdeaEditor.route()),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: BigAddButton(
+                  key: const ValueKey('new-bug'),
+                  icon: Icons.bug_report_outlined,
+                  label: 'Bug report',
+                  color: const Color(0xFFD9534F),
+                  onPressed: () =>
+                      Navigator.of(context).push(IdeaEditor.route(null, true)),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           if (run.sort == TestRunSort.priority)
@@ -1780,13 +1802,18 @@ class _CaseEditorState extends State<CaseEditor> {
 /// line), and screenshots or files to send with it. A new idea is kept
 /// as a draft until added; an existing one saves as you type.
 class IdeaEditor extends StatefulWidget {
-  const IdeaEditor({super.key, this.ideaKey});
+  const IdeaEditor({super.key, this.ideaKey, this.bug = false});
 
   /// `task:12`, `idea:<id>`…; null for a new idea.
   final String? ideaKey;
 
-  static Route<void> route([String? key]) =>
-      MaterialPageRoute(builder: (_) => IdeaEditor(ideaKey: key));
+  /// A new one is a bug report (else a new feature).
+  final bool bug;
+
+  static Route<void> route([String? key, bool bug = false]) =>
+      MaterialPageRoute(
+        builder: (_) => IdeaEditor(ideaKey: key, bug: bug),
+      );
 
   @override
   State<IdeaEditor> createState() => _IdeaEditorState();
@@ -1822,6 +1849,166 @@ class _IdeaEditorState extends State<IdeaEditor> {
   late final _steps = TextEditingController(text: _start.steps);
 
   bool get _typed => _isNew || widget.ideaKey!.startsWith('idea:');
+
+  /// The idea as a numbered list, one line each, as many as you like.
+  late final List<TextEditingController> _lines = [
+    for (final l in _text.text.split('\n')) TextEditingController(text: l),
+  ];
+  final List<FocusNode> _lineFocus = [];
+
+  FocusNode _focusAt(int i) {
+    while (_lineFocus.length <= i) {
+      _lineFocus.add(FocusNode());
+    }
+    return _lineFocus[i];
+  }
+
+  void _linesChanged() {
+    final v = [
+      for (final c in _lines)
+        if (c.text.trim().isNotEmpty) c.text.trim(),
+    ].join('\n');
+    if (v != _text.text) _text.text = v;
+    if (!_isNew && v.isNotEmpty) _run.renameIdea(widget.ideaKey!, v);
+  }
+
+  void _addLine([int? after]) {
+    final i = after == null ? _lines.length : after + 1;
+    setState(() => _lines.insert(i, TextEditingController()));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _focusAt(i).requestFocus(),
+    );
+  }
+
+  void _removeLine(int i) {
+    setState(() => _lines.removeAt(i).dispose());
+    _linesChanged();
+  }
+
+  Widget _lineList(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('The idea', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        for (final (i, c) in _lines.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    '${i + 1}.',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: TextField(
+                    key: ValueKey('idea-line-$i'),
+                    controller: c,
+                    focusNode: _focusAt(i),
+                    autofocus: _isNew && i == 0,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.next,
+                    onChanged: (_) => _linesChanged(),
+                    onSubmitted: (_) => _addLine(i),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: i == 0
+                          ? (widget.bug
+                                ? 'What goes wrong'
+                                : 'Let me sort plants by room')
+                          : 'And…',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                if (_lines.length > 1)
+                  IconButton(
+                    tooltip: 'Remove line',
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: () => _removeLine(i),
+                  ),
+              ],
+            ),
+          ),
+        TextButton.icon(
+          key: const ValueKey('idea-add-line'),
+          onPressed: _addLine,
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: const Text('Add another'),
+        ),
+      ],
+    );
+  }
+
+  /// Add to build and Send now, side by side and alike.
+  Widget _topButtons() {
+    final style = OutlinedButton.styleFrom(
+      shape: const StadiumBorder(),
+      minimumSize: const Size.fromHeight(44),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+    );
+    return ListenableBuilder(
+      listenable: _text,
+      builder: (context, _) {
+        final scheme = Theme.of(context).colorScheme;
+        final empty = _text.text.trim().isEmpty;
+        return Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('idea-in-build'),
+                style: _inBuild
+                    ? style.copyWith(
+                        backgroundColor: WidgetStatePropertyAll(
+                          scheme.primaryContainer,
+                        ),
+                      )
+                    : style,
+                onPressed: () {
+                  setState(() => _inBuild = !_inBuild);
+                  _run.setDraft('newidea_build', _inBuild ? '1' : '');
+                },
+                icon: Icon(
+                  _inBuild
+                      ? Icons.playlist_add_check_rounded
+                      : Icons.playlist_add_rounded,
+                  size: 18,
+                ),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _inBuild
+                        ? 'In ${nextBuildLabel(_run)}'
+                        : 'Add to ${nextBuildLabel(_run)}',
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('idea-add-send'),
+                style: style,
+                onPressed: empty ? null : () => _add(send: true),
+                icon: const Icon(Icons.send_rounded, size: 18),
+                label: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Send now'),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   /// A new idea's priority, section, tags, place in the queue and
   /// whether it goes in the next build (kept as a draft).
@@ -1878,7 +2065,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
   Future<void> _add({bool send = false}) async {
     final nav = Navigator.of(context);
     final queue = _ideaQueue;
-    final key = await _run.addIdea(_text.text, brief: _brief);
+    final key = await _run.addIdea(_text.text, brief: _brief, bug: widget.bug);
     if (key == null) return;
     await _run.setMeta(key, _meta);
     final place = _place ?? queue.length + 1;
@@ -2002,26 +2189,16 @@ class _IdeaEditorState extends State<IdeaEditor> {
           _run.setDraft('newidea_place', '$n');
         },
       ),
-      const SizedBox(height: 6),
-      SwitchListTile(
-        key: const ValueKey('idea-in-build'),
-        secondary: const Icon(Icons.playlist_add_rounded),
-        contentPadding: EdgeInsets.zero,
-        title: Text('Add to ${nextBuildLabel(_run)}'),
-        subtitle: const Text('Puts it in Home, ready to send'),
-        value: _inBuild,
-        onChanged: (v) {
-          setState(() => _inBuild = v);
-          _run.setDraft('newidea_build', v ? '1' : '');
-        },
-      ),
     ];
   }
 
   @override
   void dispose() {
-    for (final c in [_text, _details, _steps, _title]) {
+    for (final c in [_text, _details, _steps, _title, ..._lines]) {
       c.dispose();
+    }
+    for (final f in _lineFocus) {
+      f.dispose();
     }
     super.dispose();
   }
@@ -2032,7 +2209,9 @@ class _IdeaEditorState extends State<IdeaEditor> {
     final idea = _idea;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isNew ? 'New idea' : 'Idea'),
+        title: Text(
+          _isNew ? (widget.bug ? 'Bug report' : 'New feature') : 'Suggestion',
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -2041,7 +2220,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
                     listenable: _text,
                     builder: (context, _) => FilledButton(
                       onPressed: _text.text.trim().isEmpty ? null : _add,
-                      child: const Text('Add idea'),
+                      child: const Text('Add'),
                     ),
                   )
                 : FilledButton(
@@ -2078,6 +2257,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
               border: OutlineInputBorder(),
             ),
           ),
+          if (_isNew) ...[const SizedBox(height: 12), _topButtons()],
           if (idea != null)
             ListenableBuilder(
               listenable: _run,
@@ -2116,25 +2296,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
             ),
           const SizedBox(height: 12),
           if (_typed)
-            TextField(
-              controller: _text,
-              autofocus: _isNew,
-              minLines: 1,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: _isNew
-                  ? null
-                  : (v) {
-                      if (v.trim().isNotEmpty) {
-                        _run.renameIdea(widget.ideaKey!, v);
-                      }
-                    },
-              decoration: const InputDecoration(
-                labelText: 'The idea',
-                hintText: 'Let me sort plants by room',
-                border: OutlineInputBorder(),
-              ),
-            )
+            _lineList(context)
           else
             BubbleCard(
               child: ListTile(
@@ -2152,47 +2314,13 @@ class _IdeaEditorState extends State<IdeaEditor> {
             maxLines: 12,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
-              labelText: 'Details',
-              hintText: 'What you want, why, what bugs you about it now…',
-              alignLabelWithHint: true,
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _steps,
-            minLines: 4,
-            maxLines: 14,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Steps for Claude',
-              helperText:
-                  'One per line. How to get there, or what it should do.',
-              hintText: '1. Open Plants\n2. Tap a plant\n3. …',
+              labelText: 'Notes',
+              hintText: 'Anything else: why, where, what bugs you now…',
               alignLabelWithHint: true,
               border: OutlineInputBorder(),
             ),
           ),
           if (_isNew) ..._newDetails(context),
-          if (_isNew)
-            ListenableBuilder(
-              listenable: _text,
-              builder: (context, _) => Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: OutlinedButton.icon(
-                  key: const ValueKey('idea-add-send'),
-                  style: OutlinedButton.styleFrom(
-                    shape: const StadiumBorder(),
-                    minimumSize: const Size.fromHeight(44),
-                  ),
-                  onPressed: _text.text.trim().isEmpty
-                      ? null
-                      : () => _add(send: true),
-                  icon: const Icon(Icons.send_rounded, size: 18),
-                  label: const Text('Add idea + send now'),
-                ),
-              ),
-            ),
           const SizedBox(height: 18),
           Text(
             'Screenshots and files',

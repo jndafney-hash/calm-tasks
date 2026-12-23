@@ -83,7 +83,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(TabBar),
-        matching: find.textContaining('Ideas'),
+        matching: find.textContaining('Suggestions'),
       ),
     );
     await tester.pumpAndSettle();
@@ -220,25 +220,36 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(TabBar),
-        matching: find.textContaining('Ideas'),
+        matching: find.textContaining('Suggestions'),
       ),
     );
     await tester.pumpAndSettle();
 
     // New idea: a title, and what's typed is kept if you leave.
-    await tester.tap(find.text('New idea'));
+    await tester.tap(find.text('New feature'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('idea-title')),
       'Dark widgets',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'The idea'),
+      find.byKey(const ValueKey('idea-line-0')),
       'Widgets follow dark mode',
     );
+    // A numbered list: as many lines as you like.
+    await tester.tap(find.byKey(const ValueKey('idea-add-line')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('idea-line-1')),
+      'Calendar too',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2.'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Steps for Claude'), findsNothing);
+    expect(find.widgetWithText(TextField, 'Notes'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New idea'));
+    await tester.tap(find.text('New feature'));
     await tester.pumpAndSettle();
     expect(find.text('Widgets follow dark mode'), findsOneWidget);
     // Priority, a new section, a tag and the build, right on New idea.
@@ -256,25 +267,31 @@ void main() {
       find.byKey(const ValueKey('section-name')),
       'Widgets',
     );
-    await tester.tap(find.text('Add'));
+    await tester.tap(
+      find.descendant(of: find.byType(AlertDialog), matching: find.text('Add')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('idea-add-tag')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'ui');
     await tester.tap(find.text('Add').last);
     await tester.pumpAndSettle();
+    expect(find.text('#1 of 1'), findsOneWidget);
+    // Add to build sits at the top, next to Send now.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('idea-in-build')),
-      100,
+      -100,
       scrollable: list,
     );
-    expect(find.text('#1 of 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('idea-add-send')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('idea-in-build')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add idea'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
     await tester.pumpAndSettle();
     final idea = TestRun.of(store).suggestions.single;
     final run = TestRun.of(store);
+    expect(idea.text, 'Widgets follow dark mode\nCalendar too');
+    expect(idea.bug, isFalse);
     expect(run.ideaPriority(idea), 1);
     expect(run.ideaSection(idea), 'Widgets');
     expect(run.tagsOf(idea.key), ['ui']);
@@ -290,7 +307,7 @@ void main() {
     expect(run.inBatch(idea.key), isTrue);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(idea.text, 'Widgets follow dark mode');
+    expect(idea.text, 'Widgets follow dark mode\nCalendar too');
     expect(idea.brief.title, 'Dark widgets');
     expect(find.text('Dark widgets'), findsOneWidget);
 

@@ -51,10 +51,11 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(TabBar),
-        matching: find.textContaining('Ideas'),
+        matching: find.textContaining('Suggestions'),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('New idea'), findsOneWidget);
+    expect(find.text('New feature'), findsOneWidget);
+    expect(find.text('Bug report'), findsOneWidget);
   });
 }

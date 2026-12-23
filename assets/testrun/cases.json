@@ -2,6 +2,24 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-suggestions",
+   "build": 121,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Suggestions: New feature and Bug report",
+   "why": "Ideas is now Suggestions, with two buttons so features and bugs stay apart, and a simpler editor.",
+   "steps": [
+    "Open Test Run: the tab says Suggestions",
+    "Tap Bug report: the page says Bug report; type a line, tap Add",
+    "Tap New feature: type a line, press Enter (or Add another) for line 2, 3…",
+    "Check the top: Add to build and Send now sit side by side and look alike",
+    "Look for Notes (was Details); Steps for Claude is gone"
+   ],
+   "expect": "The bug shows as a bug report; the feature's lines are numbered 1., 2., 3. and sent one per line.",
+   "idea": "idea:1798003713247732"
+  },
+  {
    "id": "c-plain-send",
    "build": 119,
    "added": "2026-12-23",

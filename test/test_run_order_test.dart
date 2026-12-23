@@ -86,7 +86,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(TabBar),
-        matching: find.textContaining('Ideas'),
+        matching: find.textContaining('Suggestions'),
       ),
     );
     await tester.pumpAndSettle();
