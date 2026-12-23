@@ -2,6 +2,22 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-today-tab-spot",
+   "build": 171,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Switching Tasks / Projects / Appointments keeps your spot",
+   "why": "Changing view on Today no longer jumps to the top.",
+   "steps": [
+    "On Today scroll down a good way",
+    "Switch to Projects (or Appointments)",
+    "Scroll a little, then switch back to Tasks"
+   ],
+   "expect": "Each switch stays around where you were; Tasks comes back exactly where you left it. Nothing jumps to the top.",
+   "idea": "1798053342188346"
+  },
+  {
    "id": "c-status-note",
    "build": 169,
    "added": "2026-12-23",

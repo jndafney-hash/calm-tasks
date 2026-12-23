@@ -43,11 +43,18 @@ void main() {
     store.refresh();
     await tester.pumpAndSettle();
     expect(at(), closeTo(before, 2));
-    // Switching view starts it at the top; back to Tasks also at the top.
+    // Build 169: switching view never jumps to the top, and Tasks comes
+    // back where you left it.
     await store.setPref('today_mode', 'projects');
     await tester.pumpAndSettle();
+    final projectsAt = at();
+    final room = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .maxScrollExtent;
+    expect(projectsAt, closeTo(before.clamp(0, room), 2));
     await store.setPref('today_mode', 'tasks');
     await tester.pumpAndSettle();
-    expect(at(), 0);
+    expect(at(), closeTo(before, 2));
   });
 }

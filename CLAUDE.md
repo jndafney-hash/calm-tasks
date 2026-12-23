@@ -1016,3 +1016,11 @@ run's branch and the branches pushed last. It turns the project yellow
   relevant areas, `AreasPicker` pills). "Section" reads "Source" in the UI
   (data unchanged). The Claude message lists title, Source · Priority ·
   Tags, Areas affected, Expected, Examples, Notes, Steps, files and ref.
+
+## Build 171
+
+- Today: switching view (Tasks / Projects / Appointments) never jumps to
+  the top. `_scrollFor` remembers each view's offset (`_spots`); a view
+  you haven't visited opens at the offset you were at. (Replaces build
+  163's "a mode switch starts at the top"; the user asked, idea
+  1798053342188346.)

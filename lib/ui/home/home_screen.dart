@@ -93,15 +93,26 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int? _filter;
 
-  /// One scroll controller per view, kept while Today is open; a view
-  /// starts at the top when you switch to it.
+  /// One scroll controller per view. Switching view never jumps to the
+  /// top (build 169, the user's request): a view you've been to comes
+  /// back where you left it; a new one opens at the same spot as the one
+  /// you were on (as far as it goes).
   final _scrolls = <String, ScrollController>{};
+  final _spots = <String, double>{};
   String? _lastMode;
   int _modeSwitches = 0;
   ScrollController _scrollFor(String mode) {
-    if (_lastMode != null && _lastMode != mode) {
+    final last = _lastMode;
+    if (last != null && last != mode) {
       _modeSwitches++;
-      final old = _scrolls.remove(mode);
+      final old = _scrolls.remove(last);
+      final here = old != null && old.hasClients ? old.offset : 0.0;
+      _spots[last] = here;
+      _scrolls.remove(mode)?.dispose();
+      _scrolls[mode] = ScrollController(
+        initialScrollOffset: _spots[mode] ?? here,
+        keepScrollOffset: false,
+      );
       // Let go of it after this frame (the old list may still hold it).
       if (old != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
@@ -263,8 +274,8 @@ class _HomeScreenState extends State<HomeScreen> {
               key: PageStorageKey(
                 'today-${StoreScope.of(context).pref('today_mode') ?? 'tasks'}-$_modeSwitches',
               ),
-              // Today keeps its own spot: taps and rebuilds never send it
-              // back to the top. Changing view starts that view at the top.
+              // Today keeps its own spot: taps, rebuilds and changing view
+              // never send it back to the top.
               controller: _scrollFor(
                 StoreScope.of(context).pref('today_mode') ?? 'tasks',
               ),
