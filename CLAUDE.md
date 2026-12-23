@@ -550,3 +550,6 @@ the user).
   tag page). On task, appointment, note, habit, plant, shopping, package
   forms and the list/project editor (projects: pref `tags.list.<id>`,
   `TaskStore.listTags`, in `TagHits.lists`).
+- `pickList` (Move to): tabs Lists (+ Inbox) / Projects / Hobbies / Goals
+  (`ListGroup`, by top-level parent: project, folder, goal folder), opens
+  on the current list's tab.

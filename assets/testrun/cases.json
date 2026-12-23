@@ -1,6 +1,18 @@
 {
  "cases": [
   {
+   "id": "b80-m1",
+   "build": 80,
+   "area": "Tasks",
+   "title": "Move to: by section",
+   "steps": [
+    "Open a task, tap its list pill (Inbox)",
+    "Look at the tabs: Lists, Projects, Hobbies, Goals",
+    "Open a project's task and tap its list pill"
+   ],
+   "expect": "Only the chosen tab's lists show (Inbox is under Lists), so a task can't land in a project by accident. It opens on the tab the task is already in."
+  },
+  {
    "id": "b79-g1",
    "build": 79,
    "area": "Tags",

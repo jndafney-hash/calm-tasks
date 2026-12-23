@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
 import '../../core/models.dart';
+import '../../data/task_store.dart';
 import '../store_scope.dart';
 import 'when_picker.dart';
 import '../theme.dart';
@@ -20,40 +21,149 @@ class DueChoice {
   final int? minutes;
 }
 
-/// Bottom sheet listing every list, nested, plus Inbox.
-Future<ListChoice?> pickList(BuildContext context, {int? current}) {
-  final index = StoreScope.read(context).index;
-  return showModalBottomSheet<ListChoice>(
-    context: context,
-    isScrollControlled: true,
-    builder: (context) {
-      final scheme = Theme.of(context).colorScheme;
-      Widget row(String name, Color color, int depth, int? id) => ListTile(
+/// The part of the app a list belongs to, by its top-level parent: plain
+/// lists (with Inbox), projects, hobbies (folders) or goals.
+enum ListGroup {
+  lists('Lists', Icons.checklist_rounded, Color(0xFF4A7FC1)),
+  projects('Projects', Icons.rocket_launch_outlined, Color(0xFF4E8F5B)),
+  hobbies('Hobbies', Icons.palette_outlined, Color(0xFF7BAE5F)),
+  goals('Goals', Icons.flag_rounded, Color(0xFF2F6B4A));
+
+  const ListGroup(this.label, this.icon, this.color);
+  final String label;
+  final IconData icon;
+  final Color color;
+}
+
+/// [ListGroup] of a top-level list.
+ListGroup listGroupOf(TaskStore store, TaskList top) => top.isProject
+    ? ListGroup.projects
+    : top.isFolder
+    ? (store.pref('goal.${top.id}') == '1'
+          ? ListGroup.goals
+          : ListGroup.hobbies)
+    : ListGroup.lists;
+
+/// Bottom sheet to move a task: tabs for Lists (with Inbox), Projects,
+/// Hobbies and Goals, so a task doesn't land in a project by mistake.
+/// Opens on the tab the task is in.
+Future<ListChoice?> pickList(BuildContext context, {int? current}) =>
+    showModalBottomSheet<ListChoice>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _ListPicker(current: current),
+    );
+
+class _ListPicker extends StatefulWidget {
+  const _ListPicker({this.current});
+  final int? current;
+
+  @override
+  State<_ListPicker> createState() => _ListPickerState();
+}
+
+class _ListPickerState extends State<_ListPicker> {
+  ListGroup? _group;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    // Every list, nested, under its top-level group.
+    final byGroup = {for (final g in ListGroup.values) g: <(TaskList, int)>[]};
+    ListGroup? currentGroup;
+    var top = ListGroup.lists;
+    for (final (l, depth) in store.index.listTree(sections: true)) {
+      if (depth == 0) top = listGroupOf(store, l);
+      byGroup[top]!.add((l, depth));
+      if (l.id == widget.current) currentGroup = top;
+    }
+    final group = _group ?? currentGroup ?? ListGroup.lists;
+
+    Widget row(String name, Color color, int depth, int? id) {
+      final on = widget.current == id;
+      return ListTile(
         contentPadding: EdgeInsets.only(left: 24.0 + depth * 22, right: 24),
         leading: ListDot(color, size: 12),
-        title: Text(name),
-        trailing: current == id
-            ? Icon(Icons.check_rounded, color: scheme.primary)
-            : null,
+        title: Text(
+          name,
+          style: TextStyle(fontWeight: on ? FontWeight.w700 : null),
+        ),
+        trailing: on ? Icon(Icons.check_rounded, color: scheme.primary) : null,
         onTap: () => Navigator.pop(context, ListChoice(id)),
       );
-      return ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.7,
-        ),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.only(bottom: 24),
-          children: [
-            _SheetTitle('Move to list'),
-            row('Inbox', scheme.outline, 0, null),
-            for (final (l, depth) in index.listTree(sections: true))
-              row(l.name, Color(l.color), depth, l.id),
-          ],
-        ),
-      );
-    },
-  );
+    }
+
+    final rows = byGroup[group]!;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.75,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SheetTitle('Move to'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Wrap(
+              runSpacing: 8,
+              children: [
+                for (final g in ListGroup.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      shape: const StadiumBorder(),
+                      showCheckmark: false,
+                      avatar: Icon(
+                        g.icon,
+                        size: 18,
+                        color: g == group ? Colors.white : g.color,
+                      ),
+                      label: Text(
+                        g == ListGroup.lists
+                            ? g.label
+                            : '${g.label} · ${byGroup[g]!.length}',
+                      ),
+                      labelStyle: TextStyle(
+                        color: g == group ? Colors.white : null,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      selectedColor: g.color,
+                      backgroundColor: g.color.withValues(alpha: 0.10),
+                      side: BorderSide(color: g.color.withValues(alpha: 0.3)),
+                      selected: g == group,
+                      onSelected: (_) => setState(() => _group = g),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                if (group == ListGroup.lists)
+                  row('Inbox', scheme.outline, 0, null),
+                for (final (l, depth) in rows)
+                  row(l.name, Color(l.color), depth, l.id),
+                if (rows.isEmpty && group != ListGroup.lists)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'No ${group.label.toLowerCase()} yet.',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Bottom sheet: quick dates, a calendar, and an optional time.
