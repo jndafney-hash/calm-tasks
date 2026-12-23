@@ -788,7 +788,28 @@ the user).
   stars, effort, stage, Spark (`ideaSparks`), `ideaQuestions` answers;
   saved on ProjectEntry (`q`, `s`, `e`, `g`) via `saveEntry`.
 - Case editor: title first; your sections + New section, like New idea.
-- Next (user's request, waiting on their stores): shopping revamp: saved
-  products with store links, usuals/restock reminders, recipe →
-  ingredients, price memory (live prices only where an official API exists,
-  e.g. Kroger).
+
+## Shopping revamp (build 147)
+
+User shops groceries at Walmart (mostly), H-E-B, Target; retail at Best
+Buy, Amazon, Michaels. Goal: one-stop shop, never forget things.
+- Stores (`core/shop_stores.dart`, pref `shop_stores`): `storePresets`
+  (each store's own site search with {q}); default = the user's six. Own
+  stores: name, website (search = Google `site:`), optional search link.
+  `StoresScreen` (ui/tools/shop_extras.dart), app bar storefront button.
+- Item sheet `WhereToBuy`: a chip per store → `ShoppingList.linkFor`
+  (saved product link ★ > Walmart id > store search with brand). ⋮ /
+  long press: save link (`saveLink` finds the store by domain; dialog
+  prefilled from clipboard, never saved silently), price (`setPrice`).
+  `ShopOption.links` (`l`) / `prices` (`p`, other than hp/wp), `cheapest`.
+- Usuals (pref `shop_usuals` {key: {n, d: days bought, e: every, z:
+  snoozed until}}): `toggle` → `bought`. `buyEvery` = median gap (≥ 2
+  buys) or set. `RunningLow` card when due and not on the list; × snoozes
+  3 days. `showUsuals` sheet: tick + Add, save a usual, ⏱ how often.
+- Recipes: `showRecipeAdd` — a pasted recipe link (`platform/recipe_fetch`,
+  only that URL is fetched; schema.org JSON-LD `recipeIngredient`) or a
+  Food recipe's ingredients; added `asIs` (no "2 milk" qty parsing) with
+  `ref: recipe:<name>` (item shows For: <name>).
+- Live prices: none yet. Best Buy has a free official Products API (user
+  key) = the realistic next step; Walmart's needs approval; H-E-B,
+  Target, Amazon, Michaels have no public price API (don't scrape).

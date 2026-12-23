@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../core/shop_options.dart';
+import '../core/shop_stores.dart';
 
 import 'dart:convert';
 
@@ -256,11 +257,19 @@ class ShoppingList extends ChangeNotifier {
 
   /// Adds [name] ("2 milk" = two), linked if it was linked before. An
   /// item already on the list just comes back / gets one more.
-  Future<void> add(String text, {String section = ''}) async {
+  /// [asIs]: keep the text whole ("1 cup sour cream" from a recipe).
+  Future<void> add(
+    String text, {
+    String section = '',
+    String? ref,
+    bool asIs = false,
+  }) async {
     var name = text.trim();
     if (name.isEmpty) return;
     var qty = 1;
-    final m = RegExp(r'^(\d{1,2})\s*[x×]?\s+(.+)$').firstMatch(name);
+    final m = asIs
+        ? null
+        : RegExp(r'^(\d{1,2})\s*[x×]?\s+(.+)$').firstMatch(name);
     if (m != null) {
       qty = int.parse(m.group(1)!).clamp(1, 99);
       name = m.group(2)!.trim();
@@ -284,9 +293,182 @@ class ShoppingList extends ChangeNotifier {
         walmartId: opt?.walmartId ?? known[knownKey(name)],
         optionId: opt?.id,
         section: section,
+        ref: ref,
       ),
       ...items,
     ]);
+  }
+
+  // ---------------------------------------------------------- stores
+
+  /// Your stores, in your order (pref `shop_stores`).
+  List<StoreDef> get stores => parseStores(_store.pref('shop_stores'));
+
+  Future<void> setStores(List<StoreDef> l) async {
+    await _store.setPref('shop_stores', encodeStores(l));
+    notifyListeners();
+  }
+
+  StoreDef? storeById(String id) =>
+      stores.where((s) => s.id == id).firstOrNull ??
+      storePresets.where((s) => s.id == id).firstOrNull;
+
+  /// Where [i] opens at [s]: your saved product there, else a search for
+  /// it (with the brand you picked).
+  Uri linkFor(ShopItem i, StoreDef s) {
+    final o = optionOf(i);
+    final saved = o?.links[s.id];
+    final u = saved == null ? null : Uri.tryParse(saved);
+    if (u != null && u.hasScheme) return u;
+    if (s.id == 'walmart' && (o?.walmartId ?? i.walmartId) != null) {
+      return walmartProductUri((o?.walmartId ?? i.walmartId)!);
+    }
+    final words = [if (o != null && o.brand.isNotEmpty) o.brand, i.name];
+    return s.searchUri(words.join(' '));
+  }
+
+  /// Saves [url] as [i]'s exact product at the store it's from (found by
+  /// its website); returns that store, or null if no store of yours
+  /// owns the link. Makes an option for it if none is picked.
+  Future<StoreDef?> saveLink(ShopItem i, String url, {StoreDef? at}) async {
+    final u = linkIn(url) ?? Uri.tryParse(url.trim());
+    if (u == null || !u.hasScheme) return null;
+    final s =
+        at ?? [...stores, ...storePresets].where((s) => s.owns(u)).firstOrNull;
+    if (s == null) return null;
+    var o = optionOf(i);
+    o ??= ShopOption(id: newOptionId());
+    o = o.withLink(s.id, u.toString());
+    await saveOption(i.name, o);
+    if (i.optionId != o.id) await choose(i.id, o.id);
+    return s;
+  }
+
+  Future<void> setPrice(ShopItem i, String storeId, double? price) async {
+    var o = optionOf(i) ?? ShopOption(id: newOptionId());
+    o = o.withPrice(storeId, price);
+    await saveOption(i.name, o);
+    if (i.optionId != o.id) await choose(i.id, o.id);
+  }
+
+  // ---------------------------------------------------------- usuals
+
+  /// What you buy (pref `shop_usuals`): name key → {n: name, d: [days
+  /// ticked off], e: every N days you set, z: snoozed until day}.
+  Map<String, Map<String, Object?>> get _usuals {
+    try {
+      final j = jsonDecode(_store.pref('shop_usuals') ?? '{}');
+      return {
+        if (j is Map)
+          for (final e in j.entries)
+            if (e.value is Map)
+              '${e.key}': Map<String, Object?>.from(e.value as Map),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _saveUsuals(Map<String, Map<String, Object?>> u) async {
+    await _store.setPref('shop_usuals', jsonEncode(u));
+    notifyListeners();
+  }
+
+  int get _today => dayNumber(_store.now);
+
+  static List<int> _days(Map<String, Object?> u) => [
+    if (u['d'] is List)
+      for (final d in u['d'] as List)
+        if (d is num) d.toInt(),
+  ];
+
+  /// Notes that you bought [name] today (once a day).
+  Future<void> bought(String name) async {
+    final k = knownKey(name);
+    final all = _usuals;
+    final u = all[k] ?? {};
+    final days = _days(u);
+    if (!days.contains(_today)) days.add(_today);
+    all[k] = {
+      ...u,
+      'n': name.trim(),
+      'd': days.length > 20 ? days.sublist(days.length - 20) : days,
+    }..remove('z');
+    await _saveUsuals(all);
+  }
+
+  /// Things you buy, most often first: (name, times bought, every N days).
+  List<({String name, int times, int? every, int? dueIn})> get usuals {
+    final out = [
+      for (final e in _usuals.entries)
+        (
+          name: '${e.value['n'] ?? e.key}',
+          times: _days(e.value).length,
+          every: buyEvery(
+            _days(e.value),
+            every: (e.value['e'] as num?)?.toInt(),
+          ),
+          dueIn: dueIn(
+            _days(e.value),
+            _today,
+            every: (e.value['e'] as num?)?.toInt(),
+          ),
+        ),
+    ]..sort((a, b) => b.times.compareTo(a.times));
+    return out;
+  }
+
+  /// Usuals that are probably running low and aren't on the list.
+  List<({String name, int times, int? every, int? dueIn})> get runningLow {
+    final onList = {
+      for (final i in items)
+        if (!i.done) knownKey(i.name),
+    };
+    final u = _usuals;
+    return [
+      for (final x in usuals)
+        if (x.dueIn != null &&
+            x.dueIn! <= 0 &&
+            !onList.contains(knownKey(x.name)) &&
+            ((u[knownKey(x.name)]?['z'] as num?)?.toInt() ?? 0) <= _today)
+          x,
+    ];
+  }
+
+  /// "Not yet": hides it from Running low for a few days.
+  Future<void> snooze(String name, {int days = 3}) async {
+    final all = _usuals;
+    final k = knownKey(name);
+    all[k] = {...?all[k], 'n': name, 'z': _today + days};
+    await _saveUsuals(all);
+  }
+
+  /// Sets how often you buy [name] (null: learn it from when you buy).
+  Future<void> setEvery(String name, int? days) async {
+    final all = _usuals;
+    final k = knownKey(name);
+    final u = {...?all[k], 'n': name};
+    if (days == null || days <= 0) {
+      u.remove('e');
+    } else {
+      u['e'] = days;
+    }
+    all[k] = u;
+    await _saveUsuals(all);
+  }
+
+  /// Saves something as a usual without buying it.
+  Future<void> addUsual(String name) async {
+    final all = _usuals;
+    final k = knownKey(name);
+    if (name.trim().isEmpty) return;
+    all[k] = {...?all[k], 'n': name.trim()};
+    await _saveUsuals(all);
+  }
+
+  Future<void> forgetUsual(String name) async {
+    final all = _usuals..remove(knownKey(name));
+    await _saveUsuals(all);
   }
 
   ShopProduct productOf(ShopItem i) =>
@@ -369,6 +551,7 @@ class ShoppingList extends ChangeNotifier {
   /// Ticks an item; one from a #shopping task ticks that subtask too.
   Future<void> toggle(String id) async {
     final item = items.where((i) => i.id == id).firstOrNull;
+    if (item != null && !item.done) await bought(item.name);
     await _save([
       for (final i in items)
         if (i.id == id) i.copyWith(done: !i.done) else i,

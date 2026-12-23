@@ -11,6 +11,7 @@ import '../../data/shopping_list.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import '../task/task_detail_screen.dart';
+import 'shop_extras.dart';
 import '../tags/tag_text.dart';
 import '../tags/tags_section.dart';
 import '../widgets/bubble_card.dart';
@@ -124,6 +125,13 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
           appBar: AppBar(
             title: const Text('Shopping list'),
             actions: [
+              IconButton(
+                key: const ValueKey('shop-stores'),
+                tooltip: 'My stores',
+                icon: const Icon(Icons.storefront_rounded),
+                onPressed: () =>
+                    Navigator.of(context).push(StoresScreen.route()),
+              ),
               const TrashButton(section: TrashSection.shopping),
               if (got.isNotEmpty)
                 TextButton(
@@ -165,7 +173,36 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('shop-usuals'),
+                      style: OutlinedButton.styleFrom(
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: () => showUsuals(context, list),
+                      icon: const Icon(Icons.bookmarks_outlined, size: 18),
+                      label: const Text('My usuals'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('shop-recipe'),
+                      style: OutlinedButton.styleFrom(
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: () => showRecipeAdd(context, list),
+                      icon: const Icon(Icons.menu_book_rounded, size: 18),
+                      label: const Text('From a recipe'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              RunningLow(list: list),
               Row(
                 children: [
                   Expanded(
@@ -1010,6 +1047,12 @@ class _ItemSheetState extends State<_ItemSheet> {
                     ),
                   ),
                   // Where it came from: open it.
+                  if (item.ref?.startsWith('recipe:') ?? false)
+                    Chip(
+                      shape: const StadiumBorder(),
+                      avatar: const Icon(Icons.menu_book_rounded, size: 16),
+                      label: Text('For: ${item.ref!.substring(7)}'),
+                    ),
                   if (_fromTask(item) case final t?)
                     ActionChip(
                       key: const ValueKey('item-from'),
@@ -1022,6 +1065,8 @@ class _ItemSheetState extends State<_ItemSheet> {
                     ),
                 ],
               ),
+              const SizedBox(height: 8),
+              WhereToBuy(list: _list, item: item),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -1147,21 +1192,12 @@ class _Options extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Which one', style: Theme.of(context).textTheme.titleSmall),
-        Wrap(
-          spacing: 4,
-          children: [
-            TextButton.icon(
-              onPressed: () => Links.open(hebSearchUri(item.name)),
-              icon: const Icon(Icons.search_rounded, size: 18),
-              label: const Text('Look up on H-E-B'),
-            ),
-            TextButton.icon(
-              onPressed: () => Links.open(walmartSearchUri(item.name)),
-              icon: const Icon(Icons.search_rounded, size: 18),
-              label: const Text('Look up on Walmart'),
-            ),
-          ],
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            'Which one',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
         ),
         if (options.isEmpty)
           Padding(
@@ -1302,6 +1338,8 @@ class _OptionEditorState extends State<_OptionEditor> {
         walmartPrice: parsePrice(_wp.text),
         walmartAisle: _wa.text.trim(),
         walmartId: walmartIdFrom(_wl.text),
+        links: _o?.links ?? const {},
+        prices: _o?.prices ?? const {},
       ),
     );
     // A new option, or the picked one changed: use it.

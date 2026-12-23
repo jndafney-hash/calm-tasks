@@ -23,7 +23,65 @@ class ShopOption {
     this.walmartPrice,
     this.walmartAisle = '',
     this.walmartId,
+    this.links = const {},
+    this.prices = const {},
   });
+
+  /// Your exact product at each store (store id → link).
+  final Map<String, String> links;
+
+  /// Prices at your other stores (store id → price).
+  final Map<String, double> prices;
+
+  /// Its price at any store by id ('heb', 'walmart', 'target'…).
+  double? priceAt(String storeId) => switch (storeId) {
+    'heb' => hebPrice,
+    'walmart' => walmartPrice,
+    _ => prices[storeId],
+  };
+
+  /// The cheapest store with a price, and that price.
+  (String, double)? get cheapest {
+    final all = {'heb': ?hebPrice, 'walmart': ?walmartPrice, ...prices};
+    if (all.isEmpty) return null;
+    final e = all.entries.reduce((a, b) => b.value < a.value ? b : a);
+    return (e.key, e.value);
+  }
+
+  ShopOption withLink(String storeId, String? url) => ShopOption(
+    id: id,
+    brand: brand,
+    size: size,
+    hebPrice: hebPrice,
+    hebAisle: hebAisle,
+    walmartPrice: walmartPrice,
+    walmartAisle: walmartAisle,
+    walmartId: walmartId,
+    links: {
+      for (final e in links.entries)
+        if (e.key != storeId) e.key: e.value,
+      if (url != null && url.isNotEmpty) storeId: url,
+    },
+    prices: prices,
+  );
+
+  ShopOption withPrice(String storeId, double? price) => ShopOption(
+    id: id,
+    brand: brand,
+    size: size,
+    hebPrice: storeId == 'heb' ? price : hebPrice,
+    hebAisle: hebAisle,
+    walmartPrice: storeId == 'walmart' ? price : walmartPrice,
+    walmartAisle: walmartAisle,
+    walmartId: walmartId,
+    links: links,
+    prices: {
+      for (final e in prices.entries)
+        if (e.key != storeId) e.key: e.value,
+      if (price != null && storeId != 'heb' && storeId != 'walmart')
+        storeId: price,
+    },
+  );
 
   final String id;
   final String brand;
@@ -67,6 +125,8 @@ class ShopOption {
     'wp': ?walmartPrice,
     if (walmartAisle.isNotEmpty) 'wa': walmartAisle,
     'w': ?walmartId,
+    if (links.isNotEmpty) 'l': links,
+    if (prices.isNotEmpty) 'p': prices,
   };
 
   static ShopOption? fromJson(Object? j) {
@@ -83,6 +143,16 @@ class ShopOption {
       walmartPrice: num_(j['wp']),
       walmartAisle: str(j['wa']),
       walmartId: w is String && isWalmartId(w) ? w : null,
+      links: {
+        if (j['l'] is Map)
+          for (final e in (j['l'] as Map).entries)
+            if (e.value is String) '${e.key}': e.value as String,
+      },
+      prices: {
+        if (j['p'] is Map)
+          for (final e in (j['p'] as Map).entries)
+            if (e.value is num) '${e.key}': (e.value as num).toDouble(),
+      },
     );
   }
 }

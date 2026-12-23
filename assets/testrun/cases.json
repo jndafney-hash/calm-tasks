@@ -2,6 +2,110 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-shop-stores",
+   "build": 147,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "Your stores",
+   "why": "Shopping list › the storefront button lists your stores: Walmart, H-E-B, Target, Best Buy, Amazon, Michaels to start. Add one we know in one tap, or your own with its website. Drag to reorder.",
+   "steps": [
+    "Shopping list › storefront button",
+    "Add a store › pick Costco (or type your own with a website)",
+    "Drag it up; remove one you don't use"
+   ],
+   "expect": "Your stores show in that order in every item's Where to buy."
+  },
+  {
+   "id": "c-shop-where",
+   "build": 147,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "Where to buy: open it at any store",
+   "why": "Each item's sheet has a chip per store. Tap one to search that store for it (with the brand you picked).",
+   "steps": [
+    "Tap an item, e.g. Laundry detergent",
+    "Tap Target in Where to buy",
+    "Back; tap Amazon"
+   ],
+   "expect": "Each store's app or site opens on a search for it."
+  },
+  {
+   "id": "c-shop-mylink",
+   "build": 147,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "The detergent you always buy",
+   "why": "Save your exact product: in the store's app tap Share › Copy link, then in the item tap Save a link. The chip gets a ★ and opens that product from then on, every time you add it.",
+   "steps": [
+    "In Target's app, copy the link to your detergent",
+    "Calm Tasks: item › Save a link › Save",
+    "Remove the item, add it again, tap Target"
+   ],
+   "expect": "It opens straight to your detergent, not a search. A link from a store you don't have says to add it first."
+  },
+  {
+   "id": "c-shop-price",
+   "build": 147,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 2,
+   "title": "Prices at each store",
+   "why": "⋮ on a store chip › What it costs there. The cheapest store's chip is highlighted once two stores have a price.",
+   "steps": [
+    "Item › ⋮ on Walmart › price 11.97",
+    "⋮ on Target › price 13.49"
+   ],
+   "expect": "Both chips show their price; Walmart's stands out as cheapest."
+  },
+  {
+   "id": "c-shop-usuals",
+   "build": 147,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "My usuals",
+   "why": "My usuals lists what you buy, most often first, plus anything you save there (towels, detergent). Tick what you need and Add. ⏱ sets how often you buy it, or leave it to learn.",
+   "steps": [
+    "Shopping list › My usuals",
+    "Save a usual: Towels",
+    "Tick Towels, Add"
+   ],
+   "expect": "Towels lands on the list. Tick it off when bought: it's remembered."
+  },
+  {
+   "id": "c-shop-low",
+   "build": 147,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "Running low?",
+   "why": "Things you've bought at least twice (or set a schedule for) show in Running low? at the top when it's about time again. + adds it, × hides it for 3 days.",
+   "steps": [
+    "My usuals › ⏱ on something › Every week (or buy it twice)",
+    "Wait until it's due (or set it on something bought a week+ ago)",
+    "Open the list"
+   ],
+   "expect": "It shows under Running low?, with how often you buy it."
+  },
+  {
+   "id": "c-shop-recipe",
+   "build": 147,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "Shop for a recipe",
+   "why": "From a recipe: paste a recipe page's link (most recipe sites work) or pick one of your Food recipes. Untick what you have, pick the section, Add.",
+   "steps": [
+    "Copy a spinach dip recipe link from your browser",
+    "Shopping list › From a recipe › Paste",
+    "Untick what you have, Add"
+   ],
+   "expect": "The ingredients land in Grocery, whole (\"1 cup sour cream\"), each saying For: <recipe>."
+  },
+  {
    "id": "c-shop-tags",
    "build": 145,
    "added": "2026-12-23",
