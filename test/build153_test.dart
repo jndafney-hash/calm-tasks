@@ -115,7 +115,9 @@ void main() {
       Habit(id: 0, name: 'Floss', color: 0xFF3F9A5B, createdAt: DateTime(2026)),
     );
     await _app(tester, store);
-    await tester.tap(find.text('Habits').last);
+    await tester.tap(find.text('Tools'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tool-habits')));
     await tester.pumpAndSettle();
     expect(find.text('Floss'), findsOneWidget);
     expect(find.text('Your goals'), findsNothing);

@@ -1072,3 +1072,32 @@ run's branch and the branches pushed last. It turns the project yellow
 - `ShopOption` gained `image` and `names` (stores not in your list);
   `ShoppingList.optionFrom / addImported / importOptions`.
 - Idea 1798059481934494.
+
+## Build 179: Home / Tools / Settings
+
+- Bar (`app.dart` RootShell): Home (Today) · Tools · + · your shortcut
+  (pref `bar_slot`, default `tool:calendar`; hold it to change) · Settings.
+  IndexedStack = [HomeScreen, ToolsScreen, SettingsScreen].
+- `ui/hub/tools_hub.dart`: `allTools` (ToolDef id/label/icon/color/open),
+  `toolBadge` live counts, shortcuts (pref `shortcuts`, keys
+  `tool:<id>` / `project:<id>` / `list:<id>`), `pickShortcut`. Calendar,
+  Notes, Habits open as `ToolPage` (back arrow + own +); `calendarDay` is
+  the Calendar tool's day (widget links set it via `openCalendar`).
+- `ui/hub/all_tasks_screen.dart` (filters open/today/upcoming/overdue/
+  no date/done, list picker, search, sort; prefs `alltasks.*`) and
+  `all_projects_screen.dart`.
+- + tap = `showAddAnything` (grouped Plan/Life/Get/Make); hold = the
+  Today view's own add (`addForView(…, 0)`).
+- Joke/quote: `DailyCard(greeting:)` replaces Today's greeting text;
+  swipe greeting → joke → quote. Share sheet (joke/quote/both), tap the
+  punchline or the eye to hide it again. No separate Today card.
+- `VibeSync.refetchLogo` + "Get the icon from GitHub again" in the logo
+  sheet (cache-busted raw URL, default branch from the repo API).
+- Each tool on Home (`ui/hub/home_tools.dart`): pref `home.<id>` =
+  pill / card / off (`HomeShowPicker` in the Tools tile's hold menu).
+  The 7 classic pills default to pill, the rest to off. `HomeToolCards`
+  (under ToolsBar) draws a BubbleCard per carded tool from `cardLines`.
+- Home sections fold: `FoldChevron` (habit_widgets.dart). HABITS (pref
+  `home.collapsed.habits`) folds water/routine/fitness cards only; habit
+  circles always show. PRODUCTIVITY (pref `home.collapsed.productivity`,
+  read in `_body`) hides the Tasks/Projects/Appointments switch + list.

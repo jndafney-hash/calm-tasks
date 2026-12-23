@@ -21,6 +21,19 @@ import '../settings/test_run_screen.dart';
 import '../../core/money.dart';
 import '../../data/money_store.dart';
 import '../money/money_screen.dart';
+import '../hub/home_tools.dart';
+import '../hub/tools_hub.dart';
+
+/// The pills this row always had (their own live labels).
+const _classic = {
+  'focus',
+  'shopping',
+  'money',
+  'packages',
+  'food',
+  'plants',
+  'testrun',
+};
 
 /// One productivity tool on the Today bar.
 class ToolPill {
@@ -74,83 +87,101 @@ class ToolsBar extends StatelessWidget {
             )
             .length;
         final minutes = store.focusOnDay(store.now);
-        final pills = <ToolPill>[
-          if (focus != null && focus.run == null)
-            ToolPill(
-              Icons.timer_outlined,
-              minutes == 0
-                  ? 'Focus timer'
-                  : 'Focus · ${formatFocusMinutes(minutes)}',
-              scheme.primary,
-              (c) => Navigator.of(c).push(FocusScreen.route()),
-              id: 'focus',
-            ),
-          ToolPill(
-            Icons.shopping_basket_outlined,
-            shop.left == 0 ? 'Shopping' : 'Shopping · ${shop.left}',
-            walmartBlue,
-            (c) => Navigator.of(c).push(ShoppingScreen.route()),
-            id: 'shopping',
-          ),
-          ToolPill(
-            Icons.account_balance_wallet_outlined,
-            () {
-              if (money.locked) return 'Money';
-              final n = store.now;
-              final s = monthSums(money.ledger, n.year, n.month);
-              return s.spent == 0 ? 'Money' : 'Money · ${cash(s.spent)} spent';
-            }(),
-            moneyGreen,
-            MoneyScreen.open,
-            id: 'money',
-          ),
-          ToolPill(
-            Icons.local_shipping_outlined,
-            soon > 0
-                ? '$soon out for delivery'
-                : active.isEmpty
-                ? 'Packages'
-                : 'Packages · ${active.length}',
-            soon > 0 ? const Color(0xFFE08A1E) : const Color(0xFF8A6BBE),
-            (c) => Navigator.of(c).push(PackagesScreen.route()),
-            id: 'packages',
-          ),
-          ToolPill(
-            Icons.restaurant_rounded,
-            () {
-              final k = food.loaded
-                  ? food.totalsOn(store.now)['kcal'] ?? 0
-                  : 0.0;
-              return k == 0
-                  ? 'Food journal'
-                  : 'Food · ${formatNutrient(k)} kcal';
-            }(),
-            foodColor,
-            (c) => Navigator.of(c).push(FoodJournalScreen.route()),
-            id: 'food',
-          ),
-          ToolPill(
-            Icons.local_florist_outlined,
-            plants.plants.isEmpty
-                ? 'Plants'
-                : plants.thirsty == 0
-                ? 'Plants · ${plants.plants.length}'
-                : '${plants.thirsty} thirsty',
-            plants.thirsty > 0 ? waterBlue : plantGreen,
-            (c) => Navigator.of(c).push(PlantsScreen.route()),
-            id: 'plants',
-          ),
-          ToolPill(
-            Icons.fact_check_outlined,
-            // Ideas waiting to send · cases waiting to be tested.
-            'Test Run · ${run.unsent} idea${run.unsent == 1 ? '' : 's'} · '
-            '${run.toTest.length} to test',
-            const Color(0xFFCC8A2E),
-            (c) => Navigator.of(c).push(TestRunScreen.route()),
-            id: 'testrun',
-          ),
-          for (final e in extra) e(context),
-        ];
+        final pills =
+            <ToolPill>[
+              if (focus != null && focus.run == null)
+                ToolPill(
+                  Icons.timer_outlined,
+                  minutes == 0
+                      ? 'Focus timer'
+                      : 'Focus · ${formatFocusMinutes(minutes)}',
+                  scheme.primary,
+                  (c) => Navigator.of(c).push(FocusScreen.route()),
+                  id: 'focus',
+                ),
+              ToolPill(
+                Icons.shopping_basket_outlined,
+                shop.left == 0 ? 'Shopping' : 'Shopping · ${shop.left}',
+                walmartBlue,
+                (c) => Navigator.of(c).push(ShoppingScreen.route()),
+                id: 'shopping',
+              ),
+              ToolPill(
+                Icons.account_balance_wallet_outlined,
+                () {
+                  if (money.locked) return 'Money';
+                  final n = store.now;
+                  final s = monthSums(money.ledger, n.year, n.month);
+                  return s.spent == 0
+                      ? 'Money'
+                      : 'Money · ${cash(s.spent)} spent';
+                }(),
+                moneyGreen,
+                MoneyScreen.open,
+                id: 'money',
+              ),
+              ToolPill(
+                Icons.local_shipping_outlined,
+                soon > 0
+                    ? '$soon out for delivery'
+                    : active.isEmpty
+                    ? 'Packages'
+                    : 'Packages · ${active.length}',
+                soon > 0 ? const Color(0xFFE08A1E) : const Color(0xFF8A6BBE),
+                (c) => Navigator.of(c).push(PackagesScreen.route()),
+                id: 'packages',
+              ),
+              ToolPill(
+                Icons.restaurant_rounded,
+                () {
+                  final k = food.loaded
+                      ? food.totalsOn(store.now)['kcal'] ?? 0
+                      : 0.0;
+                  return k == 0
+                      ? 'Food journal'
+                      : 'Food · ${formatNutrient(k)} kcal';
+                }(),
+                foodColor,
+                (c) => Navigator.of(c).push(FoodJournalScreen.route()),
+                id: 'food',
+              ),
+              ToolPill(
+                Icons.local_florist_outlined,
+                plants.plants.isEmpty
+                    ? 'Plants'
+                    : plants.thirsty == 0
+                    ? 'Plants · ${plants.plants.length}'
+                    : '${plants.thirsty} thirsty',
+                plants.thirsty > 0 ? waterBlue : plantGreen,
+                (c) => Navigator.of(c).push(PlantsScreen.route()),
+                id: 'plants',
+              ),
+              ToolPill(
+                Icons.fact_check_outlined,
+                // Ideas waiting to send · cases waiting to be tested.
+                'Test Run · ${run.unsent} idea${run.unsent == 1 ? '' : 's'} · '
+                '${run.toTest.length} to test',
+                const Color(0xFFCC8A2E),
+                (c) => Navigator.of(c).push(TestRunScreen.route()),
+                id: 'testrun',
+              ),
+              for (final e in extra) e(context),
+              // Tools that weren't pills before: on the row if you chose Pill.
+              for (final t in allTools)
+                if (!_classic.contains(t.id) &&
+                    homeShowOf(store, t.id) == HomeShow.pill)
+                  ToolPill(
+                    t.icon,
+                    [t.label, ?toolBadge(store, t.id)].join(' · '),
+                    t.color,
+                    t.open,
+                    id: t.id,
+                  ),
+            ]..removeWhere(
+              (p) =>
+                  _classic.contains(p.id) &&
+                  homeShowOf(store, p.id) != HomeShow.pill,
+            );
         // Your order first (long-press and drag), new pills at the end.
         final order = (store.pref('tools_order') ?? '')
             .split(',')

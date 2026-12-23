@@ -319,6 +319,8 @@ class HabitStrip extends StatelessWidget {
               !glasses.contains(h) && !cards.any((c) => c.id == h.categoryId),
         )
         .toList();
+    // On Today the cards fold away under HABITS; the circles stay.
+    final folded = waterCards && store.pref('home.collapsed.habits') == '1';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -326,7 +328,18 @@ class HabitStrip extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 14, 12, 4),
           child: Row(
             children: [
-              Text('HABITS', style: text.titleSmall),
+              if (waterCards)
+                FoldChevron(
+                  key: const ValueKey('fold-habits'),
+                  folded: folded,
+                  onTap: () => store.setPref(
+                    'home.collapsed.habits',
+                    folded ? '0' : '1',
+                  ),
+                  child: Text('HABITS', style: text.titleSmall),
+                )
+              else
+                Text('HABITS', style: text.titleSmall),
               const SizedBox(width: 8),
               Text(
                 '$done/${due.length}',
@@ -370,12 +383,28 @@ class HabitStrip extends StatelessWidget {
             ],
           ),
         ),
-        for (final g in glasses) WaterCard(habit: g, day: day),
-        for (final c in cards)
-          if (isFitnessCategory(c))
-            FitnessCard(key: ValueKey('fitness-${c.id}'), category: c, day: day)
-          else
-            RoutineCard(category: c, day: day),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: folded
+              ? const SizedBox(width: double.infinity)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final g in glasses) WaterCard(habit: g, day: day),
+                    for (final c in cards)
+                      if (isFitnessCategory(c))
+                        FitnessCard(
+                          key: ValueKey('fitness-${c.id}'),
+                          category: c,
+                          day: day,
+                        )
+                      else
+                        RoutineCard(category: c, day: day),
+                  ],
+                ),
+        ),
         if (row.isNotEmpty)
           SizedBox(
             height: row.any((h) => h.isAmount) ? 128 : 114,
@@ -383,7 +412,7 @@ class HabitStrip extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.fromLTRB(
                 14,
-                glasses.isEmpty && cards.isEmpty ? 0 : 10,
+                folded || (glasses.isEmpty && cards.isEmpty) ? 0 : 10,
                 14,
                 0,
               ),
@@ -398,6 +427,45 @@ class HabitStrip extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A section title you tap to fold or unfold, with a turning chevron.
+class FoldChevron extends StatelessWidget {
+  const FoldChevron({
+    super.key,
+    required this.folded,
+    required this.onTap,
+    required this.child,
+  });
+  final bool folded;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(12),
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          child,
+          const SizedBox(width: 2),
+          AnimatedRotation(
+            turns: folded ? -0.25 : 0,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutBack,
+            child: Icon(
+              Icons.expand_more_rounded,
+              size: 20,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The locale's first day of the week, as a DateTime weekday.

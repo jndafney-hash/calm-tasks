@@ -74,7 +74,8 @@ void main() {
     expect(savedPlaces(store).first.address, '5 Elm St, Portland');
     // Where got the address; the pill now says Home.
     expect(find.text('5 Elm St, Portland'), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
+    // (The bottom bar has a Home tab too since build 179.)
+    expect(find.text('Home'), findsNWidgets(2));
   });
 
   testWidgets('Settings: add your own place with an icon and color', (

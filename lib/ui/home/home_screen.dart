@@ -15,6 +15,7 @@ import '../../core/task_logic.dart';
 import '../habits/habit_widgets.dart';
 import '../settings/settings_screen.dart';
 import '../task/task_detail_screen.dart';
+import '../hub/home_tools.dart';
 import '../store_scope.dart';
 import 'all_screens.dart';
 import '../widgets/check_circle.dart';
@@ -212,6 +213,8 @@ class _HomeScreenState extends State<HomeScreen> {
     DateTime now,
     bool projects,
   ) {
+    final prodOpen =
+        StoreScope.of(context).pref('home.collapsed.productivity') != '1';
     final store = StoreScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
@@ -349,7 +352,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           ),
                           const SizedBox(height: 4),
-                          Text(greeting(now), style: text.displaySmall),
+                          DailyCard(greeting: greeting(now)),
                           if (weather.shown != null)
                             Padding(
                               padding: const EdgeInsets.only(top: 6, bottom: 2),
@@ -407,7 +410,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SliverToBoxAdapter(child: UpdateCard()),
                 const SliverToBoxAdapter(child: ToolsBar()),
-                const SliverToBoxAdapter(child: DailyCard()),
+                const SliverToBoxAdapter(child: HomeToolCards()),
                 const SliverToBoxAdapter(child: FoodTodayCard()),
                 SliverToBoxAdapter(
                   child: HabitStrip(
@@ -416,95 +419,119 @@ class _HomeScreenState extends State<HomeScreen> {
                     waterCards: true,
                   ),
                 ),
+                // PRODUCTIVITY: Tasks / Projects / Appointments, folds away.
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                    child: Builder(
-                      builder: (context) {
-                        final mode = projects
-                            ? 'projects'
-                            : _appointments(context)
-                            ? 'appointments'
-                            : 'tasks';
-                        // Shrinks a little if needed so the whole word
-                        // ("Appointments") always shows.
-                        Widget label(String m, String text) => FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            text,
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              color: m == mode
-                                  ? Colors.white
-                                  : todayModeColor(m),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        );
-                        final switcher = SegmentedButton<String>(
-                          showSelectedIcon: false,
-                          style: SegmentedButton.styleFrom(
-                            selectedBackgroundColor: todayModeColor(mode),
-                            backgroundColor: scheme.surfaceContainerLowest,
-                            side: BorderSide(
-                              color: todayModeColor(mode)
-                                  .withValues(alpha: 0.45),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            textStyle: Theme.of(context).textTheme.labelLarge
-                                ?.copyWith(fontSize: 13.5),
-                          ),
-                          segments: [
-                            ButtonSegment(
-                              value: 'tasks',
-                              label: label('tasks', 'Tasks'),
-                            ),
-                            ButtonSegment(
-                              value: 'projects',
-                              label: label('projects', 'Projects'),
-                            ),
-                            ButtonSegment(
-                              value: 'appointments',
-                              label: label('appointments', 'Appointments'),
-                            ),
-                          ],
-                          selected: {mode},
-                          onSelectionChanged: (v) =>
-                              store.setPref('today_mode', v.first),
-                        );
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            switcher,
-                            // Changes with the view, like "All habits".
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                key: const ValueKey('all-for-view'),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: todayModeColor(mode),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                                onPressed: () =>
-                                    Navigator.of(context).push(allRoute(mode)),
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 200),
-                                  child: Text(switch (mode) {
-                                    'projects' => 'All projects',
-                                    'appointments' => 'All appointments',
-                                    _ => 'All tasks',
-                                  }, key: ValueKey(mode)),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
+                    padding: const EdgeInsets.fromLTRB(24, 14, 12, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FoldChevron(
+                        key: const ValueKey('fold-productivity'),
+                        folded: !prodOpen,
+                        onTap: () => store.setPref(
+                          'home.collapsed.productivity',
+                          prodOpen ? '1' : '0',
+                        ),
+                        child: Text('PRODUCTIVITY', style: text.titleSmall),
+                      ),
                     ),
                   ),
                 ),
-                if (projects)
+                if (prodOpen)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                      child: Builder(
+                        builder: (context) {
+                          final mode = projects
+                              ? 'projects'
+                              : _appointments(context)
+                              ? 'appointments'
+                              : 'tasks';
+                          // Shrinks a little if needed so the whole word
+                          // ("Appointments") always shows.
+                          Widget label(String m, String text) => FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              text,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                color: m == mode
+                                    ? Colors.white
+                                    : todayModeColor(m),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          );
+                          final switcher = SegmentedButton<String>(
+                            showSelectedIcon: false,
+                            style: SegmentedButton.styleFrom(
+                              selectedBackgroundColor: todayModeColor(mode),
+                              backgroundColor: scheme.surfaceContainerLowest,
+                              side: BorderSide(
+                                color: todayModeColor(mode)
+                                    .withValues(alpha: 0.45),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              textStyle: Theme.of(context).textTheme.labelLarge
+                                  ?.copyWith(fontSize: 13.5),
+                            ),
+                            segments: [
+                              ButtonSegment(
+                                value: 'tasks',
+                                label: label('tasks', 'Tasks'),
+                              ),
+                              ButtonSegment(
+                                value: 'projects',
+                                label: label('projects', 'Projects'),
+                              ),
+                              ButtonSegment(
+                                value: 'appointments',
+                                label: label('appointments', 'Appointments'),
+                              ),
+                            ],
+                            selected: {mode},
+                            onSelectionChanged: (v) =>
+                                store.setPref('today_mode', v.first),
+                          );
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              switcher,
+                              // Changes with the view, like "All habits".
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  key: const ValueKey('all-for-view'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: todayModeColor(mode),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  onPressed: () =>
+                                      Navigator.of(context)
+                                          .push(allRoute(mode)),
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 200),
+                                    child: Text(switch (mode) {
+                                      'projects' => 'All projects',
+                                      'appointments' => 'All appointments',
+                                      _ => 'All tasks',
+                                    }, key: ValueKey(mode)),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                if (!prodOpen)
+                  const SliverToBoxAdapter(child: SizedBox(height: 120))
+                else if (projects)
                   ..._projectMode(context, groups)
                 else if (_appointments(context))
                   ...appointmentSlivers(context)

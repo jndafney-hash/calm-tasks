@@ -36,6 +36,8 @@ void main() {
     final store = await _app(tester);
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Task').last);
+    await tester.pumpAndSettle();
     // No keyboard by itself: nothing has focus until you tap.
     expect(
       FocusManager.instance.primaryFocus?.context?.widget,
@@ -49,6 +51,8 @@ void main() {
 
     // Next new task: the pop-up offers it back.
     await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Task').last);
     await tester.pumpAndSettle();
     expect(find.text('Pick up where you left off?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('draft-no')));
@@ -65,6 +69,8 @@ void main() {
   ) async {
     await _app(tester);
     await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Task').last);
     await tester.pumpAndSettle();
     final pill = find.widgetWithText(InkWell, 'Inbox').first;
     expect(

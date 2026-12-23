@@ -147,7 +147,9 @@ void main() {
       ),
     );
     await _app(tester, store);
-    await tester.tap(find.text('Habits').last);
+    await tester.tap(find.text('Tools'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tool-habits')));
     await tester.pumpAndSettle();
     expect(find.text('HYGIENE'), findsOneWidget);
     expect(find.text('HABITS'), findsNothing);

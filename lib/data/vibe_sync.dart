@@ -458,6 +458,42 @@ class VibeSync {
     }
   }
 
+  /// Fetches the repo's icon again (you changed it on GitHub): replaces
+  /// the logo when one is found, keeps the old one otherwise. False if
+  /// the project follows no repo or no icon was found.
+  Future<bool> refetchLogo(int listId) async {
+    final full = repoOf(listId);
+    if (full == null) return false;
+    var branch = 'main';
+    final (c, b) = await _get(Uri.parse('https://api.github.com/repos/$full'));
+    if (c == 200) {
+      final m = RegExp(r'"default_branch"\s*:\s*"([^"]+)"')
+          .firstMatch(utf8.decode(b, allowMalformed: true));
+      if (m != null) branch = m.group(1)!;
+    }
+    // Past GitHub's few-minute cache of the old picture.
+    final bust = store.now.millisecondsSinceEpoch;
+    for (final p in iconPaths) {
+      final (code, bytes) = await _get(
+        Uri.parse('https://raw.githubusercontent.com/$full/$branch/$p?v=$bust'),
+      );
+      if (code == 200 && _isPng(bytes)) {
+        final path = await saveLogo(listId, bytes);
+        if (path == null) return false;
+        final old = store.pref('logo.$listId');
+        await store.setPref('logo.$listId', path);
+        await store.setPref('vibe.logo_tried.$listId', '1');
+        if (old != null && old.isNotEmpty && old != path) {
+          try {
+            await File(old).delete();
+          } catch (_) {}
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Saves the logo file; tests replace it.
   Future<String?> Function(int id, List<int> bytes) saveLogo = _saveLogoFile;
 

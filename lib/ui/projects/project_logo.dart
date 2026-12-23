@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/task_store.dart';
 import '../../platform/file_vault.dart';
+import '../../data/vibe_sync.dart';
 import 'logo_crop.dart';
 
 /// A project's own picture (e.g. the app's icon), pref `logo.<listId>`:
@@ -207,6 +208,28 @@ Future<void> showProjectIconSheet(
                 ),
               ],
             ),
+            if (VibeSync.of(store).repoOf(listId) != null)
+              TextButton.icon(
+                key: const ValueKey('logo-refetch'),
+                onPressed: () async {
+                  final nav = Navigator.of(context);
+                  final messenger = ScaffoldMessenger.of(context);
+                  final ok = await VibeSync.of(store).refetchLogo(listId);
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        ok
+                            ? 'Got the newest icon from GitHub.'
+                            : 'No icon found in the repo (icon.png, '
+                                  'logo.png or the app icon).',
+                      ),
+                    ),
+                  );
+                  if (ok) nav.pop();
+                },
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Get the icon from GitHub again'),
+              ),
             if (hasLogo) ...[
               const SizedBox(height: 4),
               TextButton.icon(

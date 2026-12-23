@@ -89,6 +89,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Task').last);
+    await tester.pumpAndSettle();
     expect(find.text('TASK'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Dentist');
     FocusManager.instance.primaryFocus?.unfocus();

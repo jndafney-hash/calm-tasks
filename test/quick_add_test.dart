@@ -25,6 +25,8 @@ void main() {
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Task').last);
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField).first,
       'Stretch every weekday 9am',
@@ -41,6 +43,8 @@ void main() {
     expect(t.repeat, const Repeat.weekdaysOnly());
     expect((t.due, t.dueMinutes, t.reminder), (DateTime(2026, 12, 21), 540, 0));
 
+    await tester.ensureVisible(find.bySemanticsLabel('Mark done'));
+    await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Mark done'));
     await tester.pumpAndSettle();
     expect(find.text('Done · back tomorrow'), findsOneWidget);
@@ -52,6 +56,8 @@ void main() {
 
     // ✕ keeps the words as typed.
     await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Task').last);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField).first,
@@ -70,6 +76,8 @@ void main() {
     // Left empty: nothing is added.
     final n = store.index.tasks.length;
     await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Task').last);
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();

@@ -63,14 +63,14 @@ void main() {
 
   testWidgets('+ in Appointments opens the appointment sheet', (tester) async {
     await _open(tester, mode: 'appointments');
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.longPress(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     expect(find.text('Add appointment'), findsOneWidget);
   });
 
   testWidgets('+ in Projects; hold for everything; Calendar', (tester) async {
     final store = await _open(tester, mode: 'projects');
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.longPress(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     // Layer 1: Add project. Hold it: layer 2 fans out Hobby and Goal.
     expect(find.text('Add project'), findsOneWidget);
@@ -92,7 +92,7 @@ void main() {
     expect(GoalStore.of(store).goals.single.name, 'Run a 10k');
 
     // Tap (no hold) adds a project.
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.longPress(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add project'));
     await tester.pumpAndSettle();
@@ -101,9 +101,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await store.setPref('today_mode', 'tasks');
-    await tester.longPress(find.byType(FloatingActionButton));
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    expect(find.text('Add anything'), findsOneWidget);
+    expect(find.text('Add something'), findsOneWidget);
     expect(find.text('Test Run idea'), findsOneWidget);
     await tester.tap(find.text('Appointment'));
     await tester.pumpAndSettle();
@@ -114,7 +114,7 @@ void main() {
     // Calendar: task or appointment on the picked day.
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const ValueKey('tool-add-Calendar')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Add on'), findsOneWidget);
     await tester.tap(find.text('Appointment'));

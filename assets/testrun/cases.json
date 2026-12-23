@@ -2,6 +2,152 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-nav-home-tools-settings",
+   "build": 179,
+   "added": "2026-12-23",
+   "area": "Navigation",
+   "priority": 1,
+   "title": "New bottom bar: Home, Tools, +, your shortcut, Settings",
+   "why": "Today is Home; every tool lives in Tools; Settings has its own tab.",
+   "steps": [
+    "Look at the bottom bar",
+    "Tap Tools, then a few tools (Calendar, Notes, Habits & goals, Shopping, Money)",
+    "Use the back arrow to return to Tools",
+    "Tap Settings, scroll to the bottom"
+   ],
+   "expect": "Bar reads Home · Tools · + · Calendar · Settings. Tools shows every tool as a tile (live counts like '2 today', '3 to buy'). Each tool opens with a back arrow; Calendar, Notes and Habits have their own + at the bottom right. Settings scrolls all the way clear of the bar.",
+   "idea": "1798055858027296"
+  },
+  {
+   "id": "c-nav-shortcuts",
+   "build": 179,
+   "added": "2026-12-23",
+   "area": "Navigation",
+   "priority": 1,
+   "title": "Shortcuts: pin tools, projects and lists; choose the bar's button",
+   "why": "Your own quick ways in.",
+   "steps": [
+    "Tools › Shortcuts › Add, pick a project",
+    "Hold a tool tile › Add to shortcuts",
+    "Hold a tool tile › Put on the bar",
+    "Hold the bar's shortcut button (left of Settings) and pick something else"
+   ],
+   "expect": "Shortcuts show as colored chips at the top of Tools (× removes one) and open the project / tool. The bar's 4th button changes to what you picked and opens it.",
+   "idea": "1798055858027296"
+  },
+  {
+   "id": "c-nav-all-tasks",
+   "build": 179,
+   "added": "2026-12-23",
+   "area": "Tasks",
+   "priority": 1,
+   "title": "Tools › Tasks: every task with search, filter and sort",
+   "why": "The accumulated list for Tasks.",
+   "steps": [
+    "Tools › Tasks",
+    "Try Open / Today / Upcoming / Overdue / No date / Done",
+    "All lists › pick a project",
+    "Type in Search; change the sort (top right)"
+   ],
+   "expect": "The list follows each filter; the list picker narrows to that project or list; search matches titles and notes; sort is Due date / Newest / A–Z / Priority and is remembered. + adds a task (into the picked list).",
+   "idea": "1798055858027296"
+  },
+  {
+   "id": "c-home-pill-card",
+   "build": 179,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Any tool on Home as a pill or a card",
+   "why": "Choose how each tool shows on Home.",
+   "steps": [
+    "Tools › hold a tool (try Tasks, Calendar, Shopping)",
+    "On Home: pick Card (or Pill, or Off)",
+    "Go to Home and look under the pill row"
+   ],
+   "expect": "Card: a tinted card like the water card with the tool's live summary (e.g. '2 due today' and the first few tasks, '3 to buy' and the items, next appointments); tapping it opens the tool. Pill: it joins the pill row. Off: it's gone from Home. Your choice sticks.",
+   "idea": "1798055858027296"
+  },
+  {
+   "id": "c-home-fold",
+   "build": 179,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "PRODUCTIVITY and HABITS fold away on Home",
+   "why": "Group the cards; fold what you don't need.",
+   "steps": [
+    "On Home, tap HABITS (the chevron turns)",
+    "Tap PRODUCTIVITY above the Tasks / Projects / Appointments switch",
+    "Close and reopen the app; tap both again"
+   ],
+   "expect": "HABITS folds the water, hygiene and fitness cards but the loose habit circles stay put. PRODUCTIVITY folds the switch and its whole list. Each stays folded after restarting until you tap it again.",
+   "idea": "1798055858027296"
+  },
+  {
+   "id": "c-plus-menu",
+   "build": 179,
+   "added": "2026-12-23",
+   "area": "Navigation",
+   "priority": 1,
+   "title": "+ opens a menu of everything you can add",
+   "why": "One place for every kind of new thing.",
+   "steps": [
+    "Tap + anywhere on Home, Tools or Settings",
+    "Look at the groups, tap a few (Goal, Plant, Package, Test Run idea)",
+    "Hold + instead"
+   ],
+   "expect": "Tap: 'Add something' pops up in a wave with Plan (Task, Appointment, Project, Note), Life (Habit, Goal, Food, Plant), Get (Shopping, Package), Make (Test Run idea, Drafts). Each opens the right editor. Hold: the quick add for the Today view you're on (task, appointment, or the project bubbles).",
+   "idea": "1798048003215079"
+  },
+  {
+   "id": "c-joke-behind-greeting",
+   "build": 179,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Swipe 'Good morning' for the joke and quote",
+   "why": "No separate card: less scrolling.",
+   "steps": [
+    "On Home, swipe the greeting left",
+    "Tap for the punchline, then tap the punchline (or the eye) to hide it",
+    "Swipe left again for the quote; swipe right twice to get back"
+   ],
+   "expect": "The greeting slides into the joke card, then the quote card; dots show where you are. The punchline hides again when tapped. The old joke card further down is gone.",
+   "idea": "1798048321711452"
+  },
+  {
+   "id": "c-joke-share",
+   "build": 179,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 2,
+   "title": "Share the joke, the quote, or both",
+   "why": "Send today's laugh to someone.",
+   "steps": [
+    "Swipe the greeting to the joke",
+    "Tap the share icon in the card",
+    "Pick Both"
+   ],
+   "expect": "Android's share sheet opens with the joke (with punchline) and the quote with its author.",
+   "idea": "1798048321711452"
+  },
+  {
+   "id": "c-logo-refetch",
+   "build": 179,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Changed your app's icon on GitHub? Get it again",
+   "why": "Vibe code projects only fetched the icon once.",
+   "steps": [
+    "Open a Vibe code project",
+    "Tap its logo/icon to open the picture sheet",
+    "Tap 'Get the icon from GitHub again'"
+   ],
+   "expect": "A snackbar says it got the newest icon and the project shows the new one everywhere (list, board, widget after it refreshes)."
+  },
+  {
    "id": "c-link-import-shop",
    "build": 177,
    "added": "2026-12-23",

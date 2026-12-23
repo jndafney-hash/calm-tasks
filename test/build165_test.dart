@@ -98,14 +98,31 @@ void main() {
     );
     await tester.pumpAndSettle();
     final card = find.byKey(const ValueKey('daily-card'));
-    await tester.ensureVisible(card);
+    // Build 179: it lives behind the greeting. Swipe it for the joke.
+    expect(find.text('Good morning'), findsOneWidget);
+    expect(find.text('DAD JOKE OF THE DAY'), findsNothing);
+    await tester.drag(card, const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(find.text('DAD JOKE OF THE DAY'), findsOneWidget);
+    expect(find.text('Good morning'), findsNothing);
     final joke = DailyPicks(store).today('j');
     expect(find.text(joke.text), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('daily-reveal')));
     await tester.pumpAndSettle();
     expect(find.text(joke.more), findsOneWidget);
+    // Hide it again, then show it.
+    await tester.tap(find.byKey(const ValueKey('daily-hide')));
+    await tester.pumpAndSettle();
+    expect(find.text(joke.more), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('daily-reveal')));
+    await tester.pumpAndSettle();
+    // Share: the joke, the quote, or both.
+    await tester.tap(find.byKey(const ValueKey('daily-share')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('daily-share-b')));
+    await tester.pumpAndSettle();
+    expect(lastShared, contains(joke.more));
+    expect(lastShared, contains(DailyPicks(store).today('q').text));
     await tester.tap(find.byKey(const ValueKey('daily-up')));
     await tester.pumpAndSettle();
     expect(DailyPicks(store).ratings[joke.id], 1);
@@ -124,5 +141,13 @@ void main() {
     await tester.longPress(card);
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('fav-${joke.id}')), findsOneWidget);
+    Navigator.of(tester.element(find.byKey(ValueKey('fav-${joke.id}')))).pop();
+    await tester.pumpAndSettle();
+    // Swipe back twice: the greeting again.
+    await tester.drag(card, const Offset(300, 0));
+    await tester.pumpAndSettle();
+    await tester.drag(card, const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Good morning'), findsOneWidget);
   });
 }

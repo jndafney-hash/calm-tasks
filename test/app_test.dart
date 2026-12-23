@@ -31,8 +31,10 @@ void main() {
     );
     expect(find.text('Say hello to Calm Tasks'), findsOneWidget);
 
-    // Quick add.
+    // Quick add: + opens the menu, Task.
     await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Task').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Buy flowers');
     await tester.pumpAndSettle();
@@ -77,10 +79,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Notes tab: + makes a note, typing saves it, it shows as a card.
-    await tester.tap(find.text('Notes'));
+    await tester.tap(find.text('Tools'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tool-notes')));
     await tester.pumpAndSettle();
     expect(find.text('Your notes live here'), findsOneWidget);
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const ValueKey('tool-add-Notes')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Standup');
     await tester.pump(const Duration(milliseconds: 600));

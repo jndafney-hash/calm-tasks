@@ -8,7 +8,11 @@ import '../task/task_detail_screen.dart';
 import '../../core/dates.dart';
 import '../appointments/appointments.dart';
 import '../habits/edit_habit_screen.dart';
+import '../food/food_journal_screen.dart';
+import '../habits/goals_ui.dart' show GoalEditor;
 import '../home/home_screen.dart';
+import '../plants/plants_screen.dart' show AddPlantScreen;
+import '../tools/packages_screen.dart';
 import '../notes/notes_screen.dart';
 import '../settings/test_run_screen.dart';
 import '../store_scope.dart';
@@ -66,70 +70,122 @@ Future<void> addForView(
   };
 }
 
-/// Long-press on +: add anything, from anywhere.
+/// The + menu: everything you can add, in groups, popping up in a wave.
 Future<void> showAddAnything(BuildContext context, {DateTime? day}) =>
     showAddMenu(
       context,
-      title: 'Add anything',
-      choices: [
-        AddChoice(
-          Icons.check_circle_outline_rounded,
-          'Task',
-          todayModeColor('tasks'),
-          (c) => newTask(c, day: day),
-        ),
-        AddChoice(
-          Icons.event_available_rounded,
-          'Appointment',
-          todayModeColor('appointments'),
-          (c) => showAppointmentSheet(c, day: day),
-        ),
-        AddChoice(
-          Icons.work_outline_rounded,
-          'Project',
-          todayModeColor('projects'),
-          (c) => newProject(c),
-        ),
-        AddChoice(
-          Icons.sticky_note_2_outlined,
-          'Note',
-          const Color(0xFFC98A2E),
-          (c) => newNote(c),
-        ),
-        AddChoice(
-          Icons.eco_outlined,
-          'Habit',
-          const Color(0xFF2E8B6E),
-          (c) => Navigator.of(c).push(EditHabitScreen.route()),
-        ),
-        AddChoice(
-          Icons.shopping_basket_outlined,
-          'Shopping',
-          const Color(0xFF0071DC),
-          (c) => Navigator.of(c).push(ShoppingScreen.route()),
-        ),
-        AddChoice(
-          Icons.lightbulb_outline_rounded,
-          'Test Run idea',
-          const Color(0xFFCC8A2E),
-          (c) => Navigator.of(c).push(IdeaEditor.route()),
-        ),
-        // Not new, but always here: words you set aside.
-        AddChoice(
-          Icons.edit_note_rounded,
-          'Drafts',
-          const Color(0xFF7A7A7A),
-          (c) => Navigator.of(c).push(DraftsScreen.route()),
-        ),
-      ],
+      title: 'Add something',
+      groups: {
+        'Plan': [
+          AddChoice(
+            Icons.check_circle_outline_rounded,
+            'Task',
+            todayModeColor('tasks'),
+            (c) => newTask(c, day: day),
+          ),
+          AddChoice(
+            Icons.event_available_rounded,
+            'Appointment',
+            todayModeColor('appointments'),
+            (c) => showAppointmentSheet(c, day: day),
+          ),
+          AddChoice(
+            Icons.work_outline_rounded,
+            'Project',
+            todayModeColor('projects'),
+            (c) => newProject(c),
+          ),
+          AddChoice(
+            Icons.sticky_note_2_outlined,
+            'Note',
+            const Color(0xFFC98A2E),
+            (c) => newNote(c),
+          ),
+        ],
+        'Life': [
+          AddChoice(
+            Icons.eco_outlined,
+            'Habit',
+            const Color(0xFF2E8B6E),
+            (c) => Navigator.of(c).push(EditHabitScreen.route()),
+          ),
+          AddChoice(
+            Icons.flag_outlined,
+            'Goal',
+            const Color(0xFF7A5BC9),
+            (c) => Navigator.of(c).push(GoalEditor.route()),
+          ),
+          AddChoice(
+            Icons.restaurant_rounded,
+            'Food',
+            const Color(0xFFE07A3F),
+            (c) => Navigator.of(c).push(FoodJournalScreen.route()),
+          ),
+          AddChoice(
+            Icons.local_florist_outlined,
+            'Plant',
+            const Color(0xFF4CAF50),
+            (c) => Navigator.of(c).push(AddPlantScreen.route()),
+          ),
+        ],
+        'Get': [
+          AddChoice(
+            Icons.shopping_basket_outlined,
+            'Shopping',
+            const Color(0xFF0071DC),
+            (c) => Navigator.of(c).push(ShoppingScreen.route()),
+          ),
+          AddChoice(
+            Icons.local_shipping_outlined,
+            'Package',
+            const Color(0xFF8A6BBE),
+            (c) => Navigator.of(c).push(PackagesScreen.route()),
+          ),
+        ],
+        'Make': [
+          AddChoice(
+            Icons.lightbulb_outline_rounded,
+            'Test Run idea',
+            const Color(0xFFCC8A2E),
+            (c) => Navigator.of(c).push(IdeaEditor.route()),
+          ),
+          // Not new, but always here: words you set aside.
+          AddChoice(
+            Icons.edit_note_rounded,
+            'Drafts',
+            const Color(0xFF7A7A7A),
+            (c) => Navigator.of(c).push(DraftsScreen.route()),
+          ),
+        ],
+      },
     );
 
 /// A small sheet of round, colored choices that pop in one after another.
 Future<void> showAddMenu(
   BuildContext context, {
   required String title,
-  required List<AddChoice> choices,
+  List<AddChoice> choices = const [],
+  Map<String, List<AddChoice>>? groups,
 }) async {
+  final g = groups ?? {'': choices};
+  var n = 0;
+  Widget pop(AddChoice c, BuildContext sheet) {
+    final i = n++;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 300 + 35 * i),
+      curve: Curves.easeOutBack,
+      builder: (_, v, child) => Transform.translate(
+        offset: Offset(0, 24 * (1 - v)),
+        child: Transform.scale(
+          scale: 0.6 + 0.4 * v,
+          child: Opacity(opacity: v.clamp(0, 1), child: child),
+        ),
+      ),
+      child: _Bubble(choice: c, onTap: () => Navigator.of(sheet).pop(c)),
+    );
+  }
+
   final picked = await showModalBottomSheet<AddChoice>(
     context: context,
     showDragHandle: true,
@@ -141,27 +197,33 @@ Future<void> showAddMenu(
           children: [
             Text(title, style: Theme.of(sheet).textTheme.titleLarge),
             const SizedBox(height: 16),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 4,
-              runSpacing: 10,
-              children: [
-                for (final (i, c) in choices.indexed)
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: 1),
-                    duration: Duration(milliseconds: 260 + 40 * i),
-                    curve: Curves.easeOutBack,
-                    builder: (_, v, child) => Transform.scale(
-                      scale: 0.6 + 0.4 * v,
-                      child: Opacity(opacity: v.clamp(0, 1), child: child),
-                    ),
-                    child: _Bubble(
-                      choice: c,
-                      onTap: () => Navigator.of(sheet).pop(c),
-                    ),
+            for (final e in g.entries) ...[
+              if (e.key.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+                  child: Row(
+                    children: [
+                      Text(
+                        e.key.toUpperCase(),
+                        style: Theme.of(sheet).textTheme.labelSmall?.copyWith(
+                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.w800,
+                          color: Theme.of(sheet).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(child: Divider()),
+                    ],
                   ),
-              ],
-            ),
+                ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 4,
+                runSpacing: 8,
+                children: [for (final c in e.value) pop(c, sheet)],
+              ),
+              const SizedBox(height: 6),
+            ],
           ],
         ),
       ),

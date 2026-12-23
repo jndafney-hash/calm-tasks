@@ -157,7 +157,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Habits').last);
+    await tester.tap(find.text('Tools'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tool-habits')));
     await tester.pumpAndSettle();
     // Goals have their own tab (build 153).
     expect(find.text('Your goals'), findsNothing);

@@ -4,18 +4,25 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/daily_lines.dart';
 import '../../data/daily_picks.dart';
+import '../../platform/links.dart';
 import '../store_scope.dart';
 import '../widgets/bubble_card.dart';
 
 const _jokeColor = Color(0xFFF2A33A);
 const _quoteColor = Color(0xFF7E8CE0);
 
-/// Today's dad joke, and with a swipe, today's quote. Tap the joke for
-/// the punchline. Thumbs up / down teach it what you like: a thumbs down
+/// Today's dad joke, and with a swipe, today's quote. With [greeting]
+/// it lives behind Today's "Good morning": swipe the greeting left for
+/// the joke, again for the quote (no card of its own, less scrolling).
+/// Tap the joke for the punchline, tap the punchline to hide it again.
+/// Share sends the joke, the quote, or both. Thumbs up / down teach it what you like: a thumbs down
 /// swaps it straight away and never shows it again. Hold for your
 /// favorites.
 class DailyCard extends StatefulWidget {
-  const DailyCard({super.key});
+  const DailyCard({super.key, this.greeting});
+
+  /// Shown first, big, as Today's heading.
+  final String? greeting;
 
   /// Off in widget tests (it moves Today's other cards down); its own
   /// tests turn it on.
@@ -25,15 +32,24 @@ class DailyCard extends StatefulWidget {
   State<DailyCard> createState() => _DailyCardState();
 }
 
+/// What was last sent to the share sheet (tests read it).
+@visibleForTesting
+String? lastShared;
+
 class _DailyCardState extends State<DailyCard> {
-  var _side = 0; // 0 joke, 1 quote
+  var _side = 0; // index into _pages
   var _revealed = false;
   var _dir = 1; // which way the last swipe went
   double _drag = 0;
 
-  String get _kind => _side == 0 ? 'j' : 'q';
+  /// 'g' greeting, 'j' joke, 'q' quote.
+  List<String> get _pages =>
+      widget.greeting == null ? const ['j', 'q'] : const ['g', 'j', 'q'];
+  String get _kind => _pages[_side];
+  bool get _isJoke => _kind == 'j';
 
   void _go(int side) {
+    side = side.clamp(0, _pages.length - 1);
     if (side == _side) return;
     setState(() {
       _dir = side > _side ? 1 : -1;
@@ -52,7 +68,7 @@ class _DailyCardState extends State<DailyCard> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            _side == 0
+            _isJoke
                 ? 'Got it: fewer jokes like that one'
                 : 'Got it: fewer quotes like that one',
           ),
@@ -67,26 +83,79 @@ class _DailyCardState extends State<DailyCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (!DailyCard.enabled) return const SizedBox.shrink();
+    final g = widget.greeting;
+    final text = Theme.of(context).textTheme;
+    if (!DailyCard.enabled) {
+      return g == null
+          ? const SizedBox.shrink()
+          : Text(g, style: text.displaySmall);
+    }
     final store = StoreScope.of(context);
     final picks = DailyPicks(store);
+    final scheme = Theme.of(context).colorScheme;
+    Widget swipe(Widget child) => GestureDetector(
+      key: const ValueKey('daily-card'),
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: (_) => _drag = 0,
+      onHorizontalDragUpdate: (d) => _drag += d.delta.dx,
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (_drag < -40 || v < -250) _go(_side + 1);
+        if (_drag > 40 || v > 250) _go(_side - 1);
+      },
+      onLongPress: () => _favorites(context, picks),
+      child: child,
+    );
+    if (_kind == 'g') {
+      // The greeting, with a quiet hint that there's more behind it.
+      return swipe(
+        TweenAnimationBuilder<double>(
+          key: const ValueKey('daily-greeting'),
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutBack,
+          builder: (_, t, child) => Opacity(
+            opacity: t.clamp(0, 1),
+            child: Transform.translate(
+              offset: Offset(-24 * (1 - t) * -_dir, 0),
+              child: child,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(g!, style: text.displaySmall),
+              Row(
+                children: [
+                  for (final i in [0, 1, 2]) _dot(i, _jokeColor),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      'Swipe for today’s joke and quote',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final line = picks.today(_kind);
     final rating = picks.ratings[line.id] ?? 0;
-    final color = _side == 0 ? _jokeColor : _quoteColor;
-    final scheme = Theme.of(context).colorScheme;
+    final color = _isJoke ? _jokeColor : _quoteColor;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: GestureDetector(
-        key: const ValueKey('daily-card'),
-        onHorizontalDragStart: (_) => _drag = 0,
-        onHorizontalDragUpdate: (d) => _drag += d.delta.dx,
-        onHorizontalDragEnd: (d) {
-          final v = d.primaryVelocity ?? 0;
-          if (_drag < -40 || v < -250) _go(1);
-          if (_drag > 40 || v > 250) _go(0);
-        },
-        onLongPress: () => _favorites(context, picks),
-        child: BubbleCard(
+      padding: g == null
+          ? const EdgeInsets.fromLTRB(16, 12, 16, 0)
+          : const EdgeInsets.only(top: 4, bottom: 2),
+      child: swipe(
+        BubbleCard(
           tint: color,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 6, 6),
@@ -126,7 +195,7 @@ class _DailyCardState extends State<DailyCard> {
                     Row(
                       children: [
                         Icon(
-                          _side == 0
+                          _isJoke
                               ? Icons.sentiment_very_satisfied_rounded
                               : Icons.format_quote_rounded,
                           color: color,
@@ -135,7 +204,7 @@ class _DailyCardState extends State<DailyCard> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            _side == 0
+                            _isJoke
                                 ? 'DAD JOKE OF THE DAY'
                                 : 'QUOTE OF THE DAY',
                             maxLines: 1,
@@ -149,31 +218,24 @@ class _DailyCardState extends State<DailyCard> {
                           ),
                         ),
                         // Which side: tap a dot to switch too.
-                        for (final i in const [0, 1])
-                          GestureDetector(
-                            key: ValueKey('daily-dot-$i'),
-                            onTap: () => _go(i),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 220),
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: 3,
-                                vertical: 8,
-                              ),
-                              width: i == _side ? 16 : 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: i == _side
-                                    ? color
-                                    : color.withValues(alpha: 0.3),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                            ),
+                        for (final i in [
+                          for (var k = 0; k < _pages.length; k++) k,
+                        ])
+                          _dot(i, color),
+                        IconButton(
+                          key: const ValueKey('daily-share'),
+                          tooltip: 'Share',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(
+                            Icons.ios_share_rounded,
+                            size: 19,
+                            color: color,
                           ),
+                          onPressed: () => _share(context, picks),
+                        ),
                         IconButton(
                           key: const ValueKey('daily-another'),
-                          tooltip: _side == 0
-                              ? 'Another joke'
-                              : 'Another quote',
+                          tooltip: _isJoke ? 'Another joke' : 'Another quote',
                           visualDensity: VisualDensity.compact,
                           icon: Icon(
                             Icons.shuffle_rounded,
@@ -190,7 +252,7 @@ class _DailyCardState extends State<DailyCard> {
                     const SizedBox(height: 4),
                     Padding(
                       padding: const EdgeInsets.only(right: 10),
-                      child: _side == 0
+                      child: _isJoke
                           ? _joke(context, line, color)
                           : _quote(context, line),
                     ),
@@ -198,8 +260,10 @@ class _DailyCardState extends State<DailyCard> {
                       children: [
                         Expanded(
                           child: Text(
-                            _side == 0
-                                ? 'Swipe for a quote'
+                            _kind == 'j'
+                                ? (g == null
+                                      ? 'Swipe for a quote'
+                                      : 'Swipe: quote ›  ‹ greeting')
                                 : 'Swipe back for the joke',
                             style: TextStyle(
                               fontSize: 11.5,
@@ -264,12 +328,33 @@ class _DailyCardState extends State<DailyCard> {
               alignment: Alignment.centerLeft,
               child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
             ),
-            child: Text(
-              line.more,
-              key: const ValueKey('daily-punchline'),
-              style: text.titleMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w800,
+            child: GestureDetector(
+              onTap: () => setState(() => _revealed = false),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      line.more,
+                      key: const ValueKey('daily-punchline'),
+                      style: text.titleMedium?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('daily-hide'),
+                    tooltip: 'Hide the punchline',
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      Icons.visibility_off_outlined,
+                      size: 18,
+                      color: color.withValues(alpha: 0.8),
+                    ),
+                    onPressed: () => setState(() => _revealed = false),
+                  ),
+                ],
               ),
             ),
           ),
@@ -297,6 +382,56 @@ class _DailyCardState extends State<DailyCard> {
           ),
       ],
     );
+  }
+
+  Widget _dot(int i, Color color) => GestureDetector(
+    key: ValueKey('daily-dot-$i'),
+    onTap: () => _go(i),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
+      width: i == _side ? 16 : 7,
+      height: 7,
+      decoration: BoxDecoration(
+        color: i == _side ? color : color.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(4),
+      ),
+    ),
+  );
+
+  Future<void> _share(BuildContext context, DailyPicks picks) async {
+    final joke = picks.today('j'), quote = picks.today('q');
+    final j = '${joke.text}\n${joke.more}';
+    final q = '“${quote.text}”${quote.more.isEmpty ? '' : ' — ${quote.more}'}';
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (k, icon, label) in [
+              ('j', Icons.sentiment_very_satisfied_rounded, 'The joke'),
+              ('q', Icons.format_quote_rounded, 'The quote'),
+              ('b', Icons.auto_awesome_rounded, 'Both'),
+            ])
+              ListTile(
+                key: ValueKey('daily-share-$k'),
+                leading: Icon(icon, color: k == 'q' ? _quoteColor : _jokeColor),
+                title: Text(label),
+                onTap: () => Navigator.pop(c, k),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (pick == null) return;
+    lastShared = switch (pick) {
+      'j' => j,
+      'q' => q,
+      _ => 'Dad joke of the day:\n$j\n\nQuote of the day:\n$q',
+    };
+    await Links.share(lastShared!);
   }
 
   Future<void> _favorites(BuildContext context, DailyPicks picks) =>

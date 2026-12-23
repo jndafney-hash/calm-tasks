@@ -11,10 +11,9 @@ import 'core/dates.dart';
 import 'data/task_store.dart';
 import 'platform/app_updater.dart';
 import 'platform/home_widget_bridge.dart';
-import 'ui/calendar/calendar_screen.dart';
 import 'ui/home/home_screen.dart';
-import 'ui/notes/notes_screen.dart';
-import 'ui/habits/habits_screen.dart';
+import 'ui/hub/tools_hub.dart';
+import 'ui/settings/settings_screen.dart';
 import 'ui/habits/log_sheet.dart';
 import 'ui/plants/plants_screen.dart';
 import 'ui/projects/project_screen.dart';
@@ -80,7 +79,6 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   StreamSubscription<String>? _actions;
 
   /// The calendar's chosen day: + adds there while the calendar is open.
-  final _calendarDay = ValueNotifier<DateTime>(dayOf(DateTime.now()));
 
   @override
   void initState() {
@@ -103,7 +101,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     if (store != _store) {
       _store?.rolls.removeListener(_rolled);
       // The app's clock, not the phone's: tests run on a fixed day.
-      if (_store == null) _calendarDay.value = dayOf(store.now);
+      if (_store == null) calendarDay.value = dayOf(store.now);
       _store = store..rolls.addListener(_rolled);
       focusTimer = FocusController.of(store);
       // Moves the old Projects goals into Habits (once).
@@ -142,7 +140,6 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     rootTabRequest.removeListener(_tabRequested);
     WidgetsBinding.instance.removeObserver(this);
     _actions?.cancel();
-    _calendarDay.dispose();
     super.dispose();
   }
 
@@ -159,6 +156,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       widget.widgets.flush();
     }
   }
+
+  final _fabKey = GlobalKey();
 
   void _tabRequested() {
     final t = rootTabRequest.value;
@@ -209,12 +208,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       });
     } else if (action.startsWith('calendar:')) {
       nav.popUntil((r) => r.isFirst);
-      final day = parseDateKey(arg);
-      if (day != null) _calendarDay.value = day;
-      setState(() => _tab = 1);
+      setState(() => _tab = 0);
+      openCalendar(nav.context, day: parseDateKey(arg));
     } else if (action == 'habits') {
       nav.popUntil((r) => r.isFirst);
-      setState(() => _tab = 3);
+      setState(() => _tab = 0);
+      openHabits(nav.context);
     } else if (action.startsWith('log_habit:')) {
       // From the Habits widget: a habit with fields opens its log form.
       final id = int.tryParse(arg);
@@ -253,10 +252,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
                 index: _tab,
                 children: [
                   for (final (i, tab) in [
-                    HomeScreen(onHabits: () => setState(() => _tab = 3)),
-                    CalendarScreen(selected: _calendarDay),
-                    const NotesScreen(),
-                    const HabitsScreen(),
+                    HomeScreen(onHabits: () => openHabits(context)),
+                    const ToolsScreen(),
+                    const SettingsScreen(),
                   ].indexed)
                     // Hidden tabs stay built but stop animating.
                     TickerMode(enabled: i == _tab, child: tab),
@@ -268,28 +266,26 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           height: 64,
           child: Bouncy(
             child: Semantics(
-              label: 'Add (hold for more)',
+              label: 'Add (hold for a quick add)',
               child: GestureDetector(
-                // Hold: add anything, from anywhere.
-                onLongPress: () => showAddAnything(
-                  context,
-                  day: _tab == 1 ? _calendarDay.value : null,
-                ),
+                // Hold: straight to adding what Today shows.
+                onLongPress: () {
+                  final box =
+                      _fabKey.currentContext?.findRenderObject() as RenderBox?;
+                  addForView(
+                    context,
+                    0,
+                    anchor: box == null
+                        ? null
+                        : box.localToGlobal(Offset.zero) & box.size,
+                  );
+                },
                 child: Builder(
                   builder: (fab) => FloatingActionButton(
+                    key: _fabKey,
                     elevation: 6,
-                    // Tap: add what you're looking at.
-                    onPressed: () {
-                      final box = fab.findRenderObject() as RenderBox?;
-                      addForView(
-                        context,
-                        _tab,
-                        day: _tab == 1 ? _calendarDay.value : null,
-                        anchor: box == null
-                            ? null
-                            : box.localToGlobal(Offset.zero) & box.size,
-                      );
-                    },
+                    // Tap: the menu of everything you can add.
+                    onPressed: () => showAddAnything(context),
                     child: const Icon(Icons.add_rounded, size: 30),
                   ),
                 ),
@@ -306,38 +302,52 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           shape: const CircularNotchedRectangle(),
           notchMargin: 8,
           padding: EdgeInsets.zero,
-          child: Row(
-            children: [
-              _Tab(
-                icon: Icons.wb_sunny_outlined,
-                activeIcon: Icons.wb_sunny_rounded,
-                label: 'Today',
-                selected: _tab == 0,
-                onTap: () => setState(() => _tab = 0),
-              ),
-              _Tab(
-                icon: Icons.calendar_month_outlined,
-                activeIcon: Icons.calendar_month_rounded,
-                label: 'Calendar',
-                selected: _tab == 1,
-                onTap: () => setState(() => _tab = 1),
-              ),
-              const SizedBox(width: 80),
-              _Tab(
-                icon: Icons.sticky_note_2_outlined,
-                activeIcon: Icons.sticky_note_2_rounded,
-                label: 'Notes',
-                selected: _tab == 2,
-                onTap: () => setState(() => _tab = 2),
-              ),
-              _Tab(
-                icon: Icons.eco_outlined,
-                activeIcon: Icons.eco_rounded,
-                label: 'Habits',
-                selected: _tab == 3,
-                onTap: () => setState(() => _tab = 3),
-              ),
-            ],
+          child: Builder(
+            builder: (context) {
+              final slot = shortcutOf(store, barSlot(store))!;
+              return Row(
+                children: [
+                  _Tab(
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
+                    label: 'Home',
+                    selected: _tab == 0,
+                    onTap: () => setState(() => _tab = 0),
+                  ),
+                  _Tab(
+                    icon: Icons.grid_view_outlined,
+                    activeIcon: Icons.grid_view_rounded,
+                    label: 'Tools',
+                    selected: _tab == 1,
+                    onTap: () => setState(() => _tab = 1),
+                  ),
+                  const SizedBox(width: 80),
+                  _Tab(
+                    key: const ValueKey('bar-slot'),
+                    icon: slot.icon,
+                    activeIcon: slot.icon,
+                    label: slot.label,
+                    selected: false,
+                    tint: slot.color,
+                    onTap: () => slot.open(context),
+                    onLongPress: () async {
+                      final k = await pickShortcut(
+                        context,
+                        title: 'This bar button opens…',
+                      );
+                      if (k != null) await store.setPref('bar_slot', k);
+                    },
+                  ),
+                  _Tab(
+                    icon: Icons.settings_outlined,
+                    activeIcon: Icons.settings_rounded,
+                    label: 'Settings',
+                    selected: _tab == 2,
+                    onTap: () => setState(() => _tab = 2),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -347,6 +357,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
 class _Tab extends StatelessWidget {
   const _Tab({
+    super.key,
+    this.tint,
+    this.onLongPress,
     required this.icon,
     required this.activeIcon,
     required this.label,
@@ -359,6 +372,10 @@ class _Tab extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  /// The shortcut button's own color for its icon.
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
@@ -370,6 +387,7 @@ class _Tab extends StatelessWidget {
         button: true,
         child: InkResponse(
           onTap: onTap,
+          onLongPress: onLongPress,
           radius: 40,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -386,11 +404,13 @@ class _Tab extends StatelessWidget {
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(selected ? activeIcon : icon, color: color),
+                child: Icon(selected ? activeIcon : icon, color: tint ?? color),
               ),
               const SizedBox(height: 4),
               Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
                   color: color,
