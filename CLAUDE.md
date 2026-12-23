@@ -582,3 +582,13 @@ the user).
   search suggestions + saved-place pills. Appointment sheet, Details ›
   Address dialog, and the appointment page's Where card (`_WhereCard`,
   first address field). New address boxes must use it too.
+- Test Run cases (assets/testrun/cases.json, top-level `rev`): each has
+  `added` (date), `priority` 1 red … 4 white (default 3), `why` ("What
+  this checks"), `steps`, `expect`, `build` (hidden until that build is
+  installed). Bump `rev` and rewrite the list as changes ship: Refresh
+  (top bar) fetches it from main on GitHub (`testrun_cases_latest`), old
+  ids drop off. Replace stale cases rather than piling them up.
+- Ideas and Testing share `TestRunFilterBar` (search, Section, Priority,
+  Tag) and `MetaRow` on cards; your priority/section/tags live in pref
+  `testrun_meta` (key → p/s/t). Works files a case at once (shrinks away,
+  Undo); Problem opens the note, File it sends it on.

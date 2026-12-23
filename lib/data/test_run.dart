@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -6,20 +7,101 @@ import 'package:flutter/services.dart';
 import '../core/notes.dart';
 import '../core/tags.dart';
 import '../core/testrun.dart';
+import '../core/update_info.dart';
 import 'task_store.dart';
 
 /// The case log (Settings › Test run). Prefs: `testrun_results` (case id
 /// → result), `testrun_ideas` (typed suggestions), `testrun_sent`
 /// (suggestion key → when sent).
 class TestRun extends ChangeNotifier {
-  TestRun(this._store, {Future<String> Function()? loadCases}) {
+  TestRun(
+    this._store, {
+    Future<String> Function()? loadCases,
+    Future<String> Function()? fetchCases,
+    int? build,
+  }) : _fetch = fetchCases ?? _fetchLatest,
+       _build = build ?? appBuild {
     _store.addListener(notifyListeners);
     (loadCases ?? () => rootBundle.loadString('assets/testrun/cases.json'))()
         .then((raw) {
-          _bundled = parseCases(raw);
+          _shipped = raw;
           notifyListeners();
         })
         .catchError((Object _) {});
+  }
+
+  /// The newest list of cases, as published with each release.
+  static const latestUrl =
+      'https://raw.githubusercontent.com/jndafney-hash/calm-tasks/main/'
+      'assets/testrun/cases.json';
+
+  static Future<String> _fetchLatest() async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final req = await client.getUrl(Uri.parse(latestUrl));
+      final res = await req.close().timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) throw HttpException('${res.statusCode}');
+      return await res.transform(utf8.decoder).join();
+    } finally {
+      client.close();
+    }
+  }
+
+  final Future<String> Function() _fetch;
+
+  /// The installed build; cases for later builds wait for the update.
+  final int _build;
+
+  String _shipped = '';
+  String? _parsedFrom;
+  List<TestCase> _all = const [];
+
+  /// Every shipped case: the refreshed list if it's newer than the one
+  /// the app came with (pref `testrun_cases_latest`).
+  List<TestCase> get _allShipped {
+    final latest = _store.pref('testrun_cases_latest') ?? '';
+    final raw = latest.isNotEmpty && casesRev(latest) >= casesRev(_shipped)
+        ? latest
+        : _shipped;
+    if (raw != _parsedFrom) {
+      _parsedFrom = raw;
+      _all = parseCases(raw);
+    }
+    return _all;
+  }
+
+  bool _ready(TestCase c) => _build == 0 || c.build <= _build;
+
+  List<TestCase> get _bundled => [
+    for (final c in _allShipped)
+      if (_ready(c)) c,
+  ];
+
+  /// Cases for changes that arrive with the next update.
+  int get comingWithUpdate => _allShipped.where((c) => !_ready(c)).length;
+
+  /// When Refresh last brought a list.
+  DateTime? get refreshedAt =>
+      DateTime.tryParse(_store.pref('testrun_cases_at') ?? '');
+
+  /// Fetches the newest cases: old ones drop off, new ones appear.
+  /// (new, retired) counts, or null if it couldn't be reached.
+  Future<(int, int)?> refreshCases() async {
+    final before = {for (final c in _bundled) c.id};
+    final String raw;
+    try {
+      raw = await _fetch();
+    } catch (_) {
+      return null;
+    }
+    if (parseCases(raw).isEmpty) return null;
+    await _store.setPref('testrun_cases_at', _store.now.toIso8601String());
+    if (casesRev(raw) >= casesRev(_shipped)) {
+      await _store.setPref('testrun_cases_latest', raw);
+    }
+    final after = {for (final c in _bundled) c.id};
+    return (after.difference(before).length, before.difference(after).length);
   }
 
   static final _forStore = Expando<TestRun>();
@@ -30,7 +112,6 @@ class TestRun extends ChangeNotifier {
   static void use(TaskStore store, TestRun run) => _forStore[store] = run;
 
   final TaskStore _store;
-  List<TestCase> _bundled = const [];
 
   /// Your own cases first, then the ones each build ships with.
   List<TestCase> get cases => [...mine, ..._bundled];
@@ -53,6 +134,7 @@ class TestRun extends ChangeNotifier {
     required String title,
     required String what,
     required String expect,
+    ItemMeta? meta,
   }) async {
     final c = TestCase(
       id: id ?? 'my-${_store.now.microsecondsSinceEpoch}',
@@ -71,6 +153,7 @@ class TestRun extends ChangeNotifier {
       l.insert(0, c);
     }
     await _saveMine(l);
+    if (meta != null) await setMeta(c.id, meta);
     return c;
   }
 
@@ -123,6 +206,60 @@ class TestRun extends ChangeNotifier {
 
   Future<void> setSort(TestRunSort v) => _store.setPref('testrun_sort', v.name);
 
+  /// Testing tab: which answers to show (pref `testrun_show`).
+  CaseFilter get show => CaseFilter.values.firstWhere(
+    (v) => v.name == _store.pref('testrun_show'),
+    orElse: () => CaseFilter.toTest,
+  );
+
+  Future<void> setShow(CaseFilter v) => _store.setPref('testrun_show', v.name);
+
+  // ----------------------------------------- priority, section, tags
+
+  ItemMeta meta(String key) => ItemMeta.fromJson(_map('testrun_meta')[key]);
+
+  Future<void> setMeta(String key, ItemMeta m) async {
+    final all = _map('testrun_meta');
+    if (m.isEmpty) {
+      all.remove(key);
+    } else {
+      all[key] = m.toJson();
+    }
+    await _store.setPref('testrun_meta', jsonEncode(all));
+  }
+
+  int priorityOf(TestCase c) => meta(c.id).priority ?? c.priority;
+  String sectionOfCase(TestCase c) => meta(c.id).section ?? c.section;
+
+  /// Bug reports start orange, other ideas yellow.
+  int ideaPriority(Suggestion s) => meta(s.key).priority ?? (s.bug ? 2 : 3);
+  String ideaSection(Suggestion s) => meta(s.key).section ?? sectionOf(s.from);
+
+  List<String> tagsOf(String key) => meta(key).tags;
+
+  /// Every tag used on ideas and cases, A–Z.
+  List<String> get allTags {
+    final t = <String>{};
+    for (final v in _map('testrun_meta').values) {
+      t.addAll(ItemMeta.fromJson(v).tags);
+    }
+    return t.toList()..sort();
+  }
+
+  /// Filters, shared by Ideas and Testing: priority (0 = all, pref
+  /// `testrun_prio`) and tag ('' = all, pref `testrun_tag`).
+  int get priorityFilter =>
+      int.tryParse(_store.pref('testrun_prio') ?? '') ?? 0;
+  Future<void> setPriorityFilter(int p) => _store.setPref('testrun_prio', '$p');
+  String get tagFilter => _store.pref('testrun_tag') ?? '';
+  Future<void> setTagFilter(String t) => _store.setPref('testrun_tag', t);
+
+  /// Testing tab: one section only, or '' for all (pref `testrun_section`).
+  String get sectionFilter => _store.pref('testrun_section') ?? '';
+
+  Future<void> setSectionFilter(String v) =>
+      _store.setPref('testrun_section', v);
+
   /// [items] in the chosen order. Queue: numbered first (1, 2…), then the
   /// rest as they were. A–Z by [text]. Source: grouped by [source]
   /// (A–Z), queue order inside.
@@ -131,6 +268,8 @@ class TestRun extends ChangeNotifier {
     required String Function(T) key,
     required String Function(T) text,
     required String Function(T) source,
+    DateTime? Function(T)? added,
+    int Function(T)? priority,
   }) {
     final q = queue;
     final pos = {for (var i = 0; i < items.length; i++) key(items[i]): i};
@@ -155,6 +294,19 @@ class TestRun extends ChangeNotifier {
       case TestRunSort.source:
         out.sort((a, b) {
           final c = source(a).toLowerCase().compareTo(source(b).toLowerCase());
+          return c != 0 ? c : byQueue(a, b);
+        });
+      case TestRunSort.newest:
+        // Newest first; without a date, later in the list counts as newer.
+        out.sort((a, b) {
+          final da = added?.call(a), db = added?.call(b);
+          if (da != null && db != null && da != db) return db.compareTo(da);
+          if ((da == null) != (db == null)) return da != null ? -1 : 1;
+          return pos[key(b)]!.compareTo(pos[key(a)]!);
+        });
+      case TestRunSort.priority:
+        out.sort((a, b) {
+          final c = (priority?.call(a) ?? 2).compareTo(priority?.call(b) ?? 2);
           return c != 0 ? c : byQueue(a, b);
         });
     }

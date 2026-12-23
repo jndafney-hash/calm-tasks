@@ -16,9 +16,29 @@ class TestCase {
     this.mine = false,
     this.steps = const [],
     this.idea,
+    this.added,
+    this.priority = 3,
+    this.why = '',
   });
 
   final String id;
+
+  /// When it was added to Test Run (shipped cases: the day the change was
+  /// made).
+  final DateTime? added;
+
+  /// 1 red (most important), 2 orange, 3 yellow, 4 white (least).
+  final int priority;
+
+  /// What this checks and why it changed: a reminder before you test.
+  final String why;
+
+  /// [area] tidied into one of the app's sections.
+  String get section => sectionOf(area);
+
+  /// Everything you can search for.
+  String get searchText =>
+      [title, area, why, what, expect, ...steps].join('\n').toLowerCase();
 
   /// A checklist of actions, done in order (cases made from your ideas,
   /// or your own case with one step per line).
@@ -51,6 +71,9 @@ class TestCase {
     'expect': expect,
     if (steps.isNotEmpty) 'steps': steps,
     if (idea != null) 'idea': idea,
+    if (added != null) 'added': added!.toIso8601String().substring(0, 10),
+    if (priority != 3) 'priority': priority,
+    if (why.isNotEmpty) 'why': why,
   };
 
   static TestCase? fromJson(Object? j, {bool mine = false}) {
@@ -71,6 +94,9 @@ class TestCase {
             if (x is String && x.trim().isNotEmpty) x.trim(),
       ],
       idea: j['idea'] as String?,
+      added: j['added'] is String ? DateTime.tryParse(j['added']) : null,
+      priority: ((j['priority'] as num?)?.toInt() ?? 3).clamp(1, 4),
+      why: j['why'] as String? ?? '',
     );
   }
 }
@@ -87,7 +113,125 @@ List<TestCase> parseCases(String raw, {bool mine = false}) {
   }
 }
 
+/// The list's revision (`rev`), so a refreshed list only replaces an
+/// older one.
+int casesRev(String raw) {
+  try {
+    final j = jsonDecode(raw);
+    return j is Map ? (j['rev'] as num?)?.toInt() ?? 0 : 0;
+  } on FormatException {
+    return 0;
+  }
+}
+
+/// Priority names, 1 (red) … 4 (white).
+String priorityName(int p) => switch (p) {
+  1 => 'Urgent',
+  2 => 'High',
+  3 => 'Medium',
+  _ => 'Low',
+};
+
+/// The app's sections, for filing ideas and cases.
+const appSections = [
+  'Today',
+  'Tasks',
+  'Projects',
+  'Appointments',
+  'Calendar',
+  'Notes',
+  'Habits',
+  'Food',
+  'Water',
+  'Shopping',
+  'Packages',
+  'Plants',
+  'Tags',
+  'Focus',
+  'Trash can',
+  'Test Run',
+  'Settings',
+  'Widgets',
+  'Everywhere',
+];
+
+/// What you set on an idea or case yourself: priority, section, tags
+/// (pref `testrun_meta`, by case id or idea key).
+class ItemMeta {
+  const ItemMeta({this.priority, this.section, this.tags = const []});
+  final int? priority;
+  final String? section;
+  final List<String> tags;
+
+  ItemMeta copyWith({int? priority, String? section, List<String>? tags}) =>
+      ItemMeta(
+        priority: priority ?? this.priority,
+        section: section ?? this.section,
+        tags: tags ?? this.tags,
+      );
+
+  bool get isEmpty => priority == null && section == null && tags.isEmpty;
+
+  Map<String, Object?> toJson() => {
+    if (priority != null) 'p': priority,
+    if (section != null) 's': section,
+    if (tags.isNotEmpty) 't': tags,
+  };
+
+  static ItemMeta fromJson(Object? j) => j is Map
+      ? ItemMeta(
+          priority: (j['p'] as num?)?.toInt().clamp(1, 4),
+          section: j['s'] as String?,
+          tags: [
+            if (j['t'] case final List l)
+              for (final x in l)
+                if (x is String) x,
+          ],
+        )
+      : const ItemMeta();
+}
+
+/// Old and odd area names, and idea sources, folded into the app's
+/// sections.
+String sectionOf(String area) {
+  final a = area.toLowerCase();
+  if (a.startsWith('project')) return 'Projects';
+  if (a.startsWith('appointment') || a.startsWith('all appointments')) {
+    return 'Appointments';
+  }
+  if (a.startsWith('note')) return 'Notes';
+  if (a.startsWith('habit')) return 'Habits';
+  if (a.startsWith('task') || a.startsWith('all tasks') || a == 'lists') {
+    return 'Tasks';
+  }
+  if (a.startsWith('plant')) return 'Plants';
+  if (a.startsWith('package')) return 'Packages';
+  if (a.startsWith('all projects')) return 'Projects';
+  if (a.startsWith('test run')) return 'Test Run';
+  if (a.startsWith('tasks')) return 'Tasks';
+  if (a.startsWith('shopping')) return 'Shopping';
+  if (a.startsWith('food')) return 'Food';
+  if (a.contains('widget')) return 'Widgets';
+  if (a.startsWith('hygiene') || a.startsWith('weather')) return 'Today';
+  if (a.startsWith('today')) return 'Today';
+  if (a.startsWith('backup')) return 'Settings';
+  if (a.startsWith('look') || a == 'start here') return 'Everywhere';
+  if (a.startsWith('dates')) return 'Appointments';
+  return area.isEmpty ? 'Other' : area;
+}
+
 enum Verdict { works, problem }
+
+/// What the Testing tab shows.
+enum CaseFilter {
+  toTest('To test'),
+  works('Worked'),
+  problem('Problem'),
+  all('All');
+
+  const CaseFilter(this.label);
+  final String label;
+}
 
 /// ✓ / ✗ and notes for one case.
 class CaseResult {
@@ -309,8 +453,10 @@ String caseReport(
 /// Test Run's sort menu.
 enum TestRunSort {
   queue('Queue order'),
+  newest('Date added'),
   az('A–Z'),
-  source('Source');
+  source('Section'),
+  priority('Priority');
 
   const TestRunSort(this.label);
   final String label;

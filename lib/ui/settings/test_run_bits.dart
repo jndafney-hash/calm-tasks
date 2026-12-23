@@ -238,3 +238,504 @@ class SortButton extends StatelessWidget {
     ],
   );
 }
+
+/// Brings the newest test cases: ones for old changes drop off, new
+/// ones appear (your answers and own cases stay).
+class RefreshCasesButton extends StatefulWidget {
+  const RefreshCasesButton({super.key, required this.run});
+  final TestRun run;
+
+  @override
+  State<RefreshCasesButton> createState() => _RefreshCasesButtonState();
+}
+
+class _RefreshCasesButtonState extends State<RefreshCasesButton>
+    with SingleTickerProviderStateMixin {
+  late final _spin = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go() async {
+    if (_spin.isAnimating) return;
+    final messenger = ScaffoldMessenger.of(context);
+    _spin.repeat();
+    final r = await widget.run.refreshCases();
+    if (!mounted) return;
+    _spin
+      ..stop()
+      ..reset();
+    final soon = widget.run.comingWithUpdate;
+    final text = switch (r) {
+      null => "Couldn't get the newest cases. Check the connection.",
+      (0, 0) => 'Cases are up to date',
+      (final added, final gone) => [
+        if (added > 0) '$added new case${added == 1 ? '' : 's'}',
+        if (gone > 0) '$gone old one${gone == 1 ? '' : 's'} cleared',
+      ].join(' · '),
+    };
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            soon == 0 ? text : '$text · $soon more come with the next update',
+          ),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Refresh cases',
+    onPressed: _go,
+    icon: RotationTransition(
+      turns: _spin,
+      child: const Icon(Icons.refresh_rounded),
+    ),
+  );
+}
+
+// ------------------------------------------- priority, section, tags
+
+/// Red (most important) → orange → yellow → white (least).
+Color priorityColor(int p) => switch (p) {
+  1 => const Color(0xFFE5484D),
+  2 => const Color(0xFFF76B15),
+  3 => const Color(0xFFF5C400),
+  _ => const Color(0xFFFFFFFF),
+};
+
+class PriorityDot extends StatelessWidget {
+  const PriorityDot(this.priority, {super.key, this.size = 12});
+  final int priority;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: priorityColor(priority),
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+      ),
+    ),
+  );
+}
+
+/// Pick a priority: four colored dots with names.
+class PriorityPicker extends StatelessWidget {
+  const PriorityPicker({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (var p = 1; p <= 4; p++)
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: ChoiceChip(
+              showCheckmark: false,
+              shape: const StadiumBorder(),
+              selected: value == p,
+              selectedColor: priorityColor(p).withValues(alpha: 0.35),
+              avatar: PriorityDot(p),
+              label: Text(priorityName(p)),
+              onSelected: (_) => onChanged(p),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+Future<String?> _pickSection(BuildContext context, String current) =>
+    showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final s in {current, ...appSections})
+                ChoiceChip(
+                  shape: const StadiumBorder(),
+                  label: Text(s),
+                  selected: s == current,
+                  onSelected: (_) => Navigator.pop(context, s),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+/// A tag to add: type a new one or tap one you've used.
+Future<String?> pickTag(BuildContext context, TestRun run) {
+  final c = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (d) {
+      void done() {
+        final t = c.text.trim().replaceAll('#', '').replaceAll(' ', '-');
+        Navigator.pop(d, t.isEmpty ? null : t.toLowerCase());
+      }
+
+      return AlertDialog(
+        title: const Text('Add a tag'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: c,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'e.g. ui, crash, idea',
+                prefixText: '#',
+              ),
+              onSubmitted: (_) => done(),
+            ),
+            if (run.allTags.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final t in run.allTags)
+                    ActionChip(
+                      shape: const StadiumBorder(),
+                      label: Text('#$t'),
+                      onPressed: () => Navigator.pop(d, t),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(onPressed: done, child: const Text('Add')),
+        ],
+      );
+    },
+  ).whenComplete(
+    () => Future<void>.delayed(const Duration(milliseconds: 400), c.dispose),
+  );
+}
+
+/// Priority, section and tags on an idea or case card; tap any to change.
+class MetaRow extends StatelessWidget {
+  const MetaRow({
+    super.key,
+    required this.run,
+    required this.itemKey,
+    required this.priority,
+    required this.section,
+    this.extra = const [],
+  });
+
+  final TestRun run;
+  final String itemKey;
+  final int priority;
+  final String section;
+
+  /// Read-only labels after the tags (date added…).
+  final List<String> extra;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final m = run.meta(itemKey);
+    Widget pill({
+      Widget? lead,
+      required String text,
+      VoidCallback? onTap,
+      String? tooltip,
+      Color? tint,
+    }) {
+      final c = tint ?? scheme.onSurfaceVariant;
+      final body = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(
+          color: c.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (lead != null) ...[lead, const SizedBox(width: 5)],
+            Text(text, style: TextStyle(fontSize: 12, color: c)),
+          ],
+        ),
+      );
+      if (onTap == null) return body;
+      return Tooltip(
+        message: tooltip ?? text,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: body,
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        PopupMenuButton<int>(
+          tooltip: 'Priority',
+          initialValue: priority,
+          onSelected: (p) => run.setMeta(itemKey, m.copyWith(priority: p)),
+          itemBuilder: (_) => [
+            for (var p = 1; p <= 4; p++)
+              PopupMenuItem(
+                value: p,
+                child: Row(
+                  children: [
+                    PriorityDot(p, size: 14),
+                    const SizedBox(width: 10),
+                    Text(priorityName(p)),
+                  ],
+                ),
+              ),
+          ],
+          child: pill(
+            lead: PriorityDot(priority, size: 10),
+            text: priorityName(priority),
+          ),
+        ),
+        pill(
+          lead: Icon(
+            Icons.folder_open_rounded,
+            size: 13,
+            color: scheme.onSurfaceVariant,
+          ),
+          text: section,
+          tooltip: 'Change section',
+          onTap: () async {
+            final s = await _pickSection(context, section);
+            if (s != null) await run.setMeta(itemKey, m.copyWith(section: s));
+          },
+        ),
+        for (final t in m.tags)
+          pill(
+            text: '#$t',
+            tint: scheme.primary,
+            tooltip: 'Remove #$t',
+            onTap: () =>
+                run.setMeta(itemKey, m.copyWith(tags: [...m.tags]..remove(t))),
+          ),
+        pill(
+          lead: Icon(Icons.add_rounded, size: 13, color: scheme.primary),
+          text: 'Tag',
+          tint: scheme.primary,
+          tooltip: 'Add a tag',
+          onTap: () async {
+            final t = await pickTag(context, run);
+            if (t != null && !m.tags.contains(t)) {
+              await run.setMeta(itemKey, m.copyWith(tags: [...m.tags, t]));
+            }
+          },
+        ),
+        for (final e in extra) pill(text: e),
+      ],
+    );
+  }
+}
+
+/// The same search and filters on Ideas and Testing: search, the tab's
+/// own chips, then Section, Priority and Tag.
+class TestRunFilterBar extends StatelessWidget {
+  const TestRunFilterBar({
+    super.key,
+    required this.run,
+    required this.search,
+    required this.onSearch,
+    required this.sections,
+    this.hint = 'Search',
+    this.chips = const [],
+  });
+
+  final TestRun run;
+  final TextEditingController search;
+  final VoidCallback onSearch;
+
+  /// Section → how many, among what's shown.
+  final Map<String, int> sections;
+  final String hint;
+  final List<Widget> chips;
+
+  @override
+  Widget build(BuildContext context) {
+    final section = run.sectionFilter;
+    final prio = run.priorityFilter;
+    final tag = run.tagFilter;
+    final tags = run.allTags;
+    Widget menuChip<T>({
+      required String tooltip,
+      required Widget avatar,
+      required String label,
+      required bool on,
+      required T value,
+      required ValueChanged<T> onSelected,
+      required List<PopupMenuEntry<T>> items,
+    }) => Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: PopupMenuButton<T>(
+        tooltip: tooltip,
+        initialValue: value,
+        onSelected: onSelected,
+        itemBuilder: (_) => items,
+        child: Chip(
+          shape: const StadiumBorder(),
+          backgroundColor: on
+              ? Theme.of(context).colorScheme.secondaryContainer
+              : null,
+          avatar: avatar,
+          label: Text('$label ▾'),
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: search,
+          onChanged: (_) => onSearch(),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () {
+                      search.clear();
+                      onSearch();
+                    },
+                  ),
+            filled: true,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(28),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              ...chips,
+              menuChip<String>(
+                tooltip: 'Section',
+                avatar: const Icon(Icons.folder_open_rounded, size: 18),
+                label: section.isEmpty ? 'All sections' : section,
+                on: section.isNotEmpty,
+                value: section,
+                onSelected: run.setSectionFilter,
+                items: [
+                  CheckedPopupMenuItem(
+                    value: '',
+                    checked: section.isEmpty,
+                    child: const Text('All sections'),
+                  ),
+                  for (final s in {
+                    ...sections.keys,
+                    if (section.isNotEmpty) section,
+                  }.toList()..sort())
+                    CheckedPopupMenuItem(
+                      value: s,
+                      checked: section == s,
+                      child: Text('$s · ${sections[s] ?? 0}'),
+                    ),
+                ],
+              ),
+              menuChip<int>(
+                tooltip: 'Priority',
+                avatar: prio == 0
+                    ? const Icon(Icons.flag_outlined, size: 18)
+                    : PriorityDot(prio),
+                label: prio == 0 ? 'Any priority' : priorityName(prio),
+                on: prio != 0,
+                value: prio,
+                onSelected: run.setPriorityFilter,
+                items: [
+                  CheckedPopupMenuItem(
+                    value: 0,
+                    checked: prio == 0,
+                    child: const Text('Any priority'),
+                  ),
+                  for (var p = 1; p <= 4; p++)
+                    CheckedPopupMenuItem(
+                      value: p,
+                      checked: prio == p,
+                      child: Row(
+                        children: [
+                          PriorityDot(p, size: 14),
+                          const SizedBox(width: 10),
+                          Text(priorityName(p)),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+              menuChip<String>(
+                tooltip: 'Tag',
+                avatar: const Icon(Icons.sell_outlined, size: 18),
+                label: tag.isEmpty ? 'Any tag' : '#$tag',
+                on: tag.isNotEmpty,
+                value: tag,
+                onSelected: run.setTagFilter,
+                items: [
+                  CheckedPopupMenuItem(
+                    value: '',
+                    checked: tag.isEmpty,
+                    child: const Text('Any tag'),
+                  ),
+                  for (final t in tags)
+                    CheckedPopupMenuItem(
+                      value: t,
+                      checked: tag == t,
+                      child: Text('#$t'),
+                    ),
+                  if (tags.isEmpty)
+                    const PopupMenuItem(
+                      enabled: false,
+                      value: '',
+                      child: Text('No tags yet: add one on a card'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -83,7 +83,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Weekly review screen');
+    await tester.enterText(
+      find.byKey(const ValueKey('idea-quick')),
+      'Weekly review screen',
+    );
     await tester.tap(find.byTooltip('Add'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox).first);
@@ -92,19 +95,20 @@ void main() {
 
     await tester.tap(find.textContaining('Testing'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Problem').first);
+    final problem = find.widgetWithText(OutlinedButton, 'Problem').first;
+    await tester.ensureVisible(problem);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Problem').first);
+    await tester.tap(problem);
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byType(TextField).first,
+      find.byKey(const ValueKey('case-note')),
       'Save screen never opened',
     );
     await tester.pumpAndSettle();
     final t = TestRun.of(store);
     expect(t.problems, 1);
     expect(t.resultOf(t.cases.first.id).note, 'Save screen never opened');
-    expect(find.text('Send report to Claude'), findsOneWidget);
+    expect(find.text('Send 1 answer to Claude'), findsOneWidget);
 
     // Sending moves the tested case to Sent; the list is just what's new.
     final id = t.cases.first.id;
@@ -113,7 +117,7 @@ void main() {
       SystemChannels.platform,
       (call) async => null,
     );
-    await tester.tap(find.text('Send report to Claude'));
+    await tester.tap(find.text('Send 1 answer to Claude'));
     for (var i = 0; i < 5; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -123,8 +127,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(t.active.length, before - 1);
     expect(t.problems, 0);
-    expect(find.textContaining('Moved 1 tested to'), findsOneWidget);
-    expect(find.text('Send report to Claude'), findsNothing);
+    expect(find.textContaining('Sent 1 answer to Claude'), findsOneWidget);
+    expect(find.text('Send 1 answer to Claude'), findsNothing);
     // A second report can't repeat it.
     expect(
       caseReport(t.active, t.results),
@@ -207,13 +211,19 @@ void main() {
     await tester.pumpAndSettle();
 
     // Enter adds the idea.
-    await tester.enterText(find.byType(TextField), 'Dark widgets');
+    await tester.enterText(
+      find.byKey(const ValueKey('idea-quick')),
+      'Dark widgets',
+    );
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
     expect(TestRun.of(store).suggestions.single.text, 'Dark widgets');
 
     // Half-typed idea survives leaving.
-    await tester.enterText(find.byType(TextField), 'Half an idea');
+    await tester.enterText(
+      find.byKey(const ValueKey('idea-quick')),
+      'Half an idea',
+    );
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Test Run'));
@@ -222,7 +232,7 @@ void main() {
 
     await tester.tap(find.textContaining('Testing'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Write a test case'));
+    await tester.tap(find.text('Write a case'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'What to test'),
@@ -230,16 +240,22 @@ void main() {
     );
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Write a test case'));
+    await tester.tap(find.text('Write a case'));
     await tester.pumpAndSettle();
-    expect(find.text('Scan with flashlight'), findsOneWidget);
+    expect(
+      find.text('Scan with flashlight', skipOffstage: false),
+      findsOneWidget,
+    );
     await tester.enterText(
       find.widgetWithText(TextField, 'Steps'),
       '1. Open Food\n2. Tap scan',
     );
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('Scan with flashlight'), findsOneWidget);
+    expect(
+      find.text('Scan with flashlight', skipOffstage: false),
+      findsOneWidget,
+    );
     expect(TestRun.of(store).mine.single.what, '1. Open Food\n2. Tap scan');
   });
 

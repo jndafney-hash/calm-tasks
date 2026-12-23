@@ -1,1382 +1,621 @@
 {
+ "rev": 2,
  "cases": [
   {
-   "id": "b90-l1",
-   "build": 90,
-   "area": "Appointments",
-   "title": "Saved places on an appointment's page",
-   "steps": [
-    "Add something, swipe the picker to Appointment (or open an appointment)",
-    "Look under the date: Where box with your saved places",
-    "Tap one, leave the page, come back"
-   ],
-   "expect": "The pills are there; the tapped place fills Where and is kept (it shows in Details as the address)."
-  },
-  {
-   "id": "b90-l2",
-   "build": 90,
-   "area": "Tasks",
-   "title": "Saved places in any Address detail",
-   "steps": [
-    "On any task, Details › Add › Address",
-    "Tap a saved place pill, Save"
-   ],
-   "expect": "The address fills in from the pill; typing 4+ letters also suggests places."
-  },
-  {
-   "id": "b90-h1",
-   "build": 90,
-   "area": "Habits",
-   "title": "Logging a workout with units",
-   "steps": [
-    "Log a Fitness habit",
-    "Type Time as “30 min” or “1h 20m”, Distance as “3.1 mi”",
-    "Tap Log it"
-   ],
-   "expect": "It saves. Anything it can't read shows a red hint under that box instead of a grey button."
-  },
-  {
-   "id": "b90-h2",
-   "build": 90,
-   "area": "Habits",
-   "title": "Save says what's missing",
-   "steps": [
-    "New habit, leave the name empty (or pick days and untick all)",
-    "Tap Save"
-   ],
-   "expect": "A message says what to fix; nothing is lost."
-  },
-  {
-   "id": "b90-t1",
-   "build": 90,
+   "id": "c-testrun-tests",
+   "build": 92,
+   "added": "2026-12-23",
    "area": "Test Run",
+   "priority": 1,
+   "title": "Testing tab: search, filters and sort",
+   "why": "Testing was a long mixed list. Now you can search, filter by answer and section, and sort.",
+   "steps": [
+    "Settings › Test Run › Testing",
+    "Type a word (like “water”) in Search cases",
+    "Tap Worked, Problem, All, then To test",
+    "Tap All sections ▾ and pick one",
+    "Sort (top bar) › Date added, then Priority, then Section"
+   ],
+   "expect": "Search narrows the cards at once (and offers matches in other answers). Each chip and sort changes the list; your choice is kept next time."
+  },
+  {
+   "id": "c-testrun-answer",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Works and Problem file the case away",
+   "why": "Answering a case now sends it to the Trash can › Finished, smoothly, with Undo.",
+   "steps": [
+    "On a case tap Works",
+    "Tap Undo on the message",
+    "On another case tap Problem, type what went wrong, tap File it"
+   ],
+   "expect": "Works: the card shrinks away; Undo brings it back. Problem: the note box opens first; File it moves it away. Both show up under Worked / Problem and in the Trash can › Finished."
+  },
+  {
+   "id": "c-testrun-refresh",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Refresh brings the newest cases",
+   "why": "You can't always update before testing. Refresh drops cases for old changes and adds new ones.",
+   "steps": [
+    "Settings › Test Run",
+    "Tap the round-arrow Refresh button at the top"
+   ],
+   "expect": "The arrow spins, then a message says what changed (or “Cases are up to date”). Cases for changes your phone doesn't have yet wait for the update."
+  },
+  {
+   "id": "c-testrun-meta",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Priority, section and tags on every card",
+   "why": "Ideas and cases now share one design: a priority color, a section and tags you can change right on the card.",
+   "steps": [
+    "On a case, tap its priority pill and pick Urgent (red)",
+    "Tap its section pill and pick another section",
+    "Tap + Tag, type “ui”, Add",
+    "Do the same on an idea in the Ideas tab"
+   ],
+   "expect": "The card's color follows the priority (red, orange, yellow, white). The new section and #ui show right away and are kept."
+  },
+  {
+   "id": "c-testrun-filters",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Same filters on Ideas and Testing",
+   "why": "Section, priority and tag filters work the same on both tabs.",
+   "steps": [
+    "Ideas: tap Any priority ▾ › Urgent",
+    "Switch to Testing",
+    "Tap Any tag ▾ › #ui, then All sections ▾ › a section",
+    "Search “#ui”"
+   ],
+   "expect": "Both tabs show only matching cards; the filters carry over between tabs; search finds tags too."
+  },
+  {
+   "id": "c-testrun-write",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 3,
+   "title": "Writing a case: priority, section, tags",
+   "why": "When you write your own case you can set all three at once.",
+   "steps": [
+    "Testing › Write a case",
+    "Pick a priority color, a section and add a tag",
+    "Type a title and steps, Save"
+   ],
+   "expect": "Your case appears with that color, section and tag, labeled Yours."
+  },
+  {
+   "id": "c-testrun-why",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 3,
+   "title": "Each case says what it checks",
+   "why": "So you remember what you're testing before you start.",
+   "steps": [
+    "Open any case on Testing"
+   ],
+   "expect": "Under the title: section, date added and priority (if not normal), then a light box “What this checks: …”, then numbered steps you can tick."
+  },
+  {
+   "id": "c-testrun-link",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
    "title": "Idea or bug from any page",
+   "why": "Every page now ends with a link so you can note an idea the moment you have it.",
    "steps": [
-    "Scroll to the bottom of Today, Calendar, Notes, Habits, Lists, a project, Shopping, Packages, Plants, Settings, a task…",
-    "Tap “Idea or bug? Add it to Test Run”, pick Suggestion or Bug report, type, Add it"
+    "Scroll to the bottom of Today (also try Calendar, Notes, Shopping, a task)",
+    "Tap “Idea or bug? Add it to Test Run”",
+    "Pick Bug report, type something, tap Add it",
+    "Tap Open on the message"
    ],
-   "expect": "It lands in Test Run › Ideas filed under that page (sort by Source to group them), and the report to Claude says [Bug · Shopping] or [Idea · Today]."
+   "expect": "It lands in Test Run › Ideas filed under the page it came from. Sort › Section groups ideas by page."
   },
   {
-   "id": "b82-p1",
-   "build": 82,
+   "id": "c-places-everywhere",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Appointments",
+   "priority": 1,
+   "title": "Saved places wherever you type an address",
+   "why": "Your saved-place pills were missing from some address boxes.",
+   "steps": [
+    "Add something › swipe the picker to Appointment",
+    "Under the date, find Where with your saved places",
+    "Tap one, leave the page and come back",
+    "On any task: Details › Add › Address, tap a saved place, Save"
+   ],
+   "expect": "The pills show in every address box; tapping one fills the address and it stays. Typing 4+ letters still suggests places."
+  },
+  {
+   "id": "c-habit-log",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Logging a workout with units",
+   "why": "“Log it” used to go grey with no reason if you typed “30 min” or “3.1 mi”.",
+   "steps": [
+    "Habits › a Fitness habit with Time or Distance › log it",
+    "Type Time as “30 min”, “1h 20m” or “25:30”; Distance as “3.1 mi”",
+    "Tap Log it",
+    "Try “abc” in Time"
+   ],
+   "expect": "Real entries save. Something it can't read shows a red hint under that box."
+  },
+  {
+   "id": "c-habit-save",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "New habit Save says what's missing",
+   "why": "Save used to grey out silently.",
+   "steps": [
+    "Habits › + › Fitness",
+    "Leave the name empty and tap Save",
+    "Type a name, Save"
+   ],
+   "expect": "First tap: a message “Give the habit a name first”. With a name it saves and shows under Fitness."
+  },
+  {
+   "id": "c-keep-place",
+   "build": 92,
+   "added": "2026-12-23",
    "area": "Everywhere",
-   "title": "Pages keep your place",
+   "priority": 1,
+   "title": "Pages remember where you were",
+   "why": "Leaving a page used to send you back to the top.",
    "steps": [
-    "Scroll far down Settings (or Shopping, a project, Test Run, a list)",
-    "Go back, then open it again",
-    "Switch Today between Tasks, Projects and Appointments after scrolling each",
-    "Close and reopen the app"
+    "Scroll halfway down Today, a project and Settings",
+    "Go to another tab and back; also close and reopen the app"
    ],
-   "expect": "Each page and each Today view opens where you left it, even after a restart. Every project and list remembers its own spot."
+   "expect": "Each page opens where you left it. Each Today view (Tasks, Projects, Appointments) keeps its own spot."
   },
   {
-   "id": "b82-d1",
-   "build": 82,
+   "id": "c-drafts",
+   "build": 92,
+   "added": "2026-12-23",
    "area": "Everywhere",
-   "title": "Unsent text comes back selected",
+   "priority": 1,
+   "title": "Unsent text comes back, selected",
+   "why": "Text you typed but didn't save used to be lost.",
    "steps": [
-    "Start a new appointment (or shopping item, package, plant, list, habit, subtask, quick add), type, then leave without saving",
-    "Open it again"
+    "Start a new appointment (or quick add, shopping item, plant, list, habit), type a few words",
+    "Close it without saving, then open it again",
+    "Type a letter",
+    "Now save it and open a new one"
    ],
-   "expect": "Your words are back and highlighted, ready to delete, copy or cut. After you save, the next one starts empty."
+   "expect": "Your words are back and fully selected, so one key replaces them (or copy/cut). After saving, the next one starts empty."
   },
   {
-   "id": "b81-w1",
-   "build": 81,
+   "id": "c-water-accurate",
+   "build": 92,
+   "added": "2026-12-23",
    "area": "Today",
-   "title": "Water shows the real share of your goal",
+   "priority": 3,
+   "title": "Water glass fills to your true progress",
+   "why": "The glass is wider at the top, so half your goal looked less than half full.",
    "steps": [
-    "Set a water goal of 8 glasses, log 4",
-    "Look at the glass on Today"
+    "Set the water goal (e.g. 64 oz) and log half of it",
+    "Look at the glass on Today; same for the hygiene orb"
    ],
-   "expect": "The glass looks half full (the glass is wider at the top, so the line sits a little above halfway). The marks are spaced the same way."
+   "expect": "At half your goal the glass holds half its water (the level sits a bit below the middle line because of the shape). The marks match."
   },
   {
-   "id": "b81-w2",
-   "build": 81,
+   "id": "c-water-slosh",
+   "build": 92,
+   "added": "2026-12-23",
    "area": "Today",
-   "title": "Routine orb matches the steps done",
+   "priority": 3,
+   "title": "Water jiggles when you scroll",
+   "why": "For liveliness: water and the hygiene orb react to scrolling.",
    "steps": [
-    "Do 1 of 4 steps of a hygiene routine"
+    "On Today, scroll up and down quickly",
+    "Stop and watch for two seconds"
    ],
-   "expect": "The orb looks a quarter full of foam (by amount, not height)."
+   "expect": "The water leans and wobbles, the orb's foam bounces, then both settle and stop (no endless motion)."
   },
   {
-   "id": "b81-s1",
-   "build": 81,
-   "area": "Today",
-   "title": "Scroll to slosh",
-   "steps": [
-    "Scroll Today up and down, quickly and slowly"
-   ],
-   "expect": "The water leans and wobbles, the foam tips and its bubbles jiggle, then they settle on their own. Nothing keeps moving when you stop."
-  },
-  {
-   "id": "b80-m1",
-   "build": 80,
+   "id": "c-picker-swipe",
+   "build": 89,
+   "added": "2026-12-23",
    "area": "Tasks",
-   "title": "Where it goes: swipe Lists › Projects › Appointment",
+   "priority": 1,
+   "title": "Where it goes: Lists › Projects › Appointment",
+   "why": "Everything you added was being treated as a list item.",
    "steps": [
-    "Add a task, tap its list pill (Inbox)",
-    "Swipe left: Projects, then Appointment (or tap the pills)",
-    "On Projects, tap ⌄ next to a hobby to open what's inside"
+    "Tap + to add something",
+    "Under the title, swipe the picker left: Lists, then Projects (Hobbies/Projects/Goals fold open with ⌄), then Appointment",
+    "Pick a project; then swipe to Appointment and tap Make it an appointment"
    ],
-   "expect": "Lists shows only Inbox and to-do lists (not Appointments). Projects groups Hobbies, Projects, Goals with nested parts folded. It opens on the page the task is on."
+   "expect": "The page color and kicker change with the choice (TASK green-blue, PROJECT TASK green, APPOINTMENT teal). An appointment gets a date and time."
   },
   {
-   "id": "b80-m2",
-   "build": 80,
+   "id": "c-move-to",
+   "build": 89,
+   "added": "2026-12-23",
    "area": "Tasks",
-   "title": "Make it an appointment",
+   "priority": 3,
+   "title": "Move to: grouped picker",
+   "why": "So a task doesn't land in a project by accident.",
    "steps": [
-    "On the Appointment page tap “Make it an appointment”"
+    "Open a task › Move to"
    ],
-   "expect": "The page turns coral with an APPOINTMENT label; the task moves to Appointments and the calendar with a day and 9:00 AM if it had no time."
+   "expect": "Lists, Projects, Hobbies and Goals are separate groups; the current place is marked."
   },
   {
-   "id": "b80-m3",
-   "build": 80,
-   "area": "Tasks",
-   "title": "The entry page follows where it's going",
-   "steps": [
-    "Open a plain task, a project's task and an appointment"
-   ],
-   "expect": "Blue with TASK, green with PROJECT TASK, coral with APPOINTMENT."
-  },
-  {
-   "id": "b79-g1",
-   "build": 79,
+   "id": "c-tags",
+   "build": 89,
+   "added": "2026-12-23",
    "area": "Tags",
+   "priority": 1,
    "title": "Tags section on every entry",
+   "why": "One place to add tags on tasks, appointments, notes, habits, plants, shopping, packages and lists.",
    "steps": [
-    "Open a task, an appointment, a note, a habit, a project (Edit), a plant, a shopping item and a package",
-    "Look for the row of tag pills"
+    "Open a task: under the title, see tag pills",
+    "Tap a pill to add or remove it",
+    "Tap ⋯ +n, search, or type a new tag and tap New tag"
    ],
-   "expect": "Each shows your most-used tags as pills (up to two lines), this entry's tags first and filled in. A ⋯ +n pill holds the rest."
+   "expect": "Tags show as pills (up to two lines); ⋯ opens all tags with search. Changes show in the text and on the Tags page."
   },
   {
-   "id": "b79-g2",
-   "build": 79,
-   "area": "Tags",
-   "title": "Tap to add or take off",
-   "steps": [
-    "Tap a tag pill",
-    "Tap it again"
-   ],
-   "expect": "The first tap adds #tag to the entry (it fills with color); the second takes it out. Typing # still adds tags as before."
-  },
-  {
-   "id": "b79-g3",
-   "build": 79,
-   "area": "Tags",
-   "title": "⋯ search and new tags",
-   "steps": [
-    "Tap ⋯ +n",
-    "Search for a tag and tap it",
-    "Type a new word and tap “New tag #word”"
-   ],
-   "expect": "Search finds every tag; tapping toggles it; a new tag is added to the entry."
-  },
-  {
-   "id": "b79-g4",
-   "build": 79,
-   "area": "Tags",
-   "title": "Project tags",
-   "steps": [
-    "Edit a project, add a tag, Save",
-    "Open that tag (tap it anywhere)"
-   ],
-   "expect": "The tag's page lists the project under “Projects and lists”."
-  },
-  {
-   "id": "b78-t1",
-   "build": 78,
+   "id": "c-trash",
+   "build": 89,
+   "added": "2026-12-23",
    "area": "Trash can",
-   "title": "One trash can",
+   "priority": 1,
+   "title": "One Trash can for the whole app",
+   "why": "Deleted and finished things from every section now live in one place.",
    "steps": [
-    "Delete a task, a project, a note, a shopping item and a plant",
-    "Tap the trash can at the top of Today (or Notes, Habits, Shopping…)",
-    "Tap All, then each section chip"
+    "Delete a task, a note and a shopping item",
+    "Tap the trash icon at the top of Today (or that section)",
+    "Search, switch Deleted / Finished, tap Restore on one"
    ],
-   "expect": "Everything you deleted is in Deleted, grouped by where it came from, each in its own color. Opened from a section it starts filtered to that section."
+   "expect": "Each shows in its section's color; Restore puts it back with everything inside. Deleted things go after 30 days."
   },
   {
-   "id": "b78-t2",
-   "build": 78,
-   "area": "Trash can",
-   "title": "Restore puts it all back",
-   "steps": [
-    "Delete a project that has tasks, subtasks and a note",
-    "Trash can › Restore it"
-   ],
-   "expect": "The project comes back with its tasks, subtasks, details, files and notes (a goal stays a goal)."
-  },
-  {
-   "id": "b78-t3",
-   "build": 78,
-   "area": "Trash can",
-   "title": "Search and Finished",
-   "steps": [
-    "Type in “Search the trash”",
-    "Open Finished: done tasks, archived projects and habits, bought shopping, tested cases",
-    "Restore a done task"
-   ],
-   "expect": "Search matches names and details across every section. Restoring a done task makes it not done again."
-  },
-  {
-   "id": "b78-t4",
-   "build": 78,
-   "area": "Trash can",
-   "title": "Delete forever / Empty",
-   "steps": [
-    "Tap the red bin on one item",
-    "⋯ › Empty deleted"
-   ],
-   "expect": "Both ask first. Deleted things also go by themselves after 30 days (the row shows days left)."
-  },
-  {
-   "id": "b77-n1",
-   "build": 77,
+   "id": "c-new-task-page",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Tasks",
-   "title": "+ opens the full task",
+   "priority": 3,
+   "title": "New task opens the full page",
+   "why": "So you can set details while creating it.",
    "steps": [
-    "Today: tap +",
-    "Type “Call the dentist tomorrow 9am”, add a note and a subtask",
-    "Go back",
-    "Tap + again and go straight back"
+    "Tap + › New task"
    ],
-   "expect": "The full task page opens (subtasks, details, files, notes). The sparkle line shows Tomorrow · 9:00 AM; going back saves it with that date and time and the note. An empty one isn't added. ✕ on the sparkle line keeps the words as typed."
+   "expect": "The full task page opens: title, date, notes, subtasks, files and tags, with the smart-add hint."
   },
   {
-   "id": "b76-t1",
-   "build": 76,
-   "area": "Test Run",
-   "title": "Trash can",
-   "steps": [
-    "Testing: mark a case ✓ Works",
-    "Mark another ✗ Problem and write a note, then leave and come back",
-    "Tap the trash can at the top",
-    "Open Finished, tap Restore on one"
-   ],
-   "expect": "✓ leaves Testing right away; ✗ stays until you leave, then it's gone too. Both are in Trash can › Finished. Restore puts one back on Testing, unchecked. Nothing else brings them back."
-  },
-  {
-   "id": "b76-t2",
-   "build": 76,
-   "area": "Test Run",
-   "title": "Delete and restore",
-   "steps": [
-    "Testing: ⋯ on any case › Delete case",
-    "Ideas: tap ✕ on an idea",
-    "Trash can › Deleted: Restore one; delete a typed idea forever"
-   ],
-   "expect": "Deleted things leave the lists (Undo on the snackbar) and sit in Deleted until restored. Delete forever asks first."
-  },
-  {
-   "id": "b76-q1",
-   "build": 76,
-   "area": "Test Run",
-   "title": "Queue order",
-   "steps": [
-    "Tap “Set order” on a case or idea, pick #1",
-    "Sort button (top) › Queue order"
-   ],
-   "expect": "Numbered ones come first in number order (#1 on top), then the rest. Clear removes the number."
-  },
-  {
-   "id": "b76-o1",
-   "build": 76,
-   "area": "Test Run",
-   "title": "Sort menu",
-   "steps": [
-    "Sort › A–Z",
-    "Sort › Source",
-    "Leave and come back"
-   ],
-   "expect": "A–Z orders by name; Source groups ideas by where they came from (Task, Appointment, Project · …, Note…) and cases by area. The choice is remembered."
-  },
-  {
-   "id": "b76-l1",
-   "build": 76,
-   "area": "Test Run",
-   "title": "Open the source",
-   "steps": [
-    "Add #testrun to an appointment and to a task in a project",
-    "Test Run › Ideas: tap the underlined “From: …”"
-   ],
-   "expect": "It says Appointment / Project · <name> / Task and opens that item."
-  },
-  {
-   "id": "b75-s1",
-   "build": 75,
+   "id": "c-projects-green",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Projects",
-   "title": "Hobbies and Goals sections",
+   "priority": 3,
+   "title": "Projects, hobbies and goals in greens",
+   "why": "Projects got natural green shades; hobbies and goals are their own sections.",
    "steps": [
-    "Today › Projects",
-    "Scroll down past the buttons"
+    "Today › Projects view",
+    "Open a hobby, a project and a goal"
    ],
-   "expect": "Two sections: Hobbies (count, “The fun stuff”, + Hobby) then Goals (count, “The serious, long-term ones”, + Goal). An empty one says what goes there."
+   "expect": "Three groups with their own greens; pages tinted to match."
   },
   {
-   "id": "b75-r1",
-   "build": 75,
+   "id": "c-projects-plus",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Projects",
-   "title": "Layered + on Projects",
+   "priority": 3,
+   "title": "Project + button (hold for more)",
+   "why": "Adding projects got a radial menu.",
    "steps": [
-    "Today › Projects, tap +",
-    "Tap “Add project”",
-    "Tap + again, press and hold the Add project bubble",
-    "Tap Hobby, then try Goal"
+    "Today › Projects › tap +",
+    "Now hold +"
    ],
-   "expect": "Tap: one green bubble pops up (Add project). Hold it: Hobby and Goal fan out above it. Each opens its New … box with green colors to pick."
+   "expect": "Tap: Add project. Hold: bubbles for Hobby and Goal."
   },
   {
-   "id": "b75-c1",
-   "build": 75,
-   "area": "Projects",
-   "title": "Projects are all green",
-   "steps": [
-    "Look at the Projects view: the switch, New hobby / New goal, headings, flags",
-    "Make a new hobby, goal and project"
-   ],
-   "expect": "Everything is a shade of green (leaf for hobbies, forest for goals); the color choices are greens."
-  },
-  {
-   "id": "b75-l1",
-   "build": 75,
+   "id": "c-place-pills",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Appointments",
-   "title": "Saved places",
+   "priority": 3,
+   "title": "Saved places with icons and colors",
+   "why": "Saved places show as colored pills under Where.",
    "steps": [
-    "Settings › Saved places: tap Home, search its address, pick an icon and color, Save",
-    "Add a place (e.g. Gym) with its own icon and color",
-    "New appointment: tap the Home / Gym pill under Where",
-    "Tap “Set Work” when Work has no address yet"
+    "New appointment › Where",
+    "Tap Save a place, give it an icon and color"
    ],
-   "expect": "The pill fills Where with that address (and turns solid). Set Work opens the editor first, then fills Where. Home and Work can't be deleted; your own places can."
+   "expect": "The new place appears as a pill; tapping fills the address."
   },
   {
-   "id": "b74-s1",
-   "build": 74,
-   "area": "Test Run",
-   "title": "Sent reports leave the list",
-   "steps": [
-    "Test Run › Testing: mark one case Works and one Problem",
-    "Tap Send report to Claude and send it",
-    "Look at the Testing list",
-    "Tap the box icon (Sent) top right",
-    "Tap Test again on one"
-   ],
-   "expect": "After sending, those two cases are gone from Testing (a note says they moved to Sent, with Undo). Sent shows them under the report's date and time with your notes. Test again puts that case back on Testing, unmarked."
-  },
-  {
-   "id": "b74-s2",
-   "build": 74,
-   "area": "Test Run",
-   "title": "Sent ideas leave the list",
-   "steps": [
-    "Ideas: tick an idea, Send to Claude",
-    "Open Sent (box icon)"
-   ],
-   "expect": "The idea leaves Ideas right away (Undo in the note) and is under Sent › Ideas, with Send again."
-  },
-  {
-   "id": "b73-r1",
-   "build": 73,
+   "id": "c-appt-address",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Appointments",
-   "title": "Repeating appointment",
+   "priority": 3,
+   "title": "Address opens directions",
+   "why": "The separate Directions link was removed: the address itself is the link.",
    "steps": [
-    "Today › Appointments › New appointment",
-    "Tap a day in the calendar (no Type a date field anymore)",
-    "Under Repeat, tap e.g. “Every Wednesday” (or Custom…)",
-    "Add appointment",
-    "Tick it done on the card"
+    "Open an appointment with an address",
+    "Tap the address"
    ],
-   "expect": "The card shows ↻ Every week on Wed; ticking it moves it to the next one instead of finishing it."
+   "expect": "Google Maps opens with directions."
   },
   {
-   "id": "b72-a1",
-   "build": 72,
-   "area": "Today",
-   "title": "“All …” link follows the view",
-   "steps": [
-    "On Today, look under Tasks · Projects · Appointments",
-    "Switch views and watch the link (All tasks / All projects / All appointments)",
-    "Tap it in each view"
-   ],
-   "expect": "All tasks: every open task by list, Done at the end. All projects: every project under its goal or hobby, archived ones too. All appointments: coming up, then past ones by month."
-  },
-  {
-   "id": "b72-p1",
-   "build": 72,
-   "area": "Today",
-   "title": "+ adds what you're looking at",
-   "steps": [
-    "Tasks view: tap +",
-    "Projects view: tap +",
-    "Appointments view: tap +",
-    "Calendar: pick a day, tap +"
-   ],
-   "expect": "Tasks → new task. Projects → Project / Hobby / Goal bubbles. Appointments → New appointment. Calendar → Task or Appointment on that day (the appointment starts on that day)."
-  },
-  {
-   "id": "b72-p2",
-   "build": 72,
-   "area": "Today",
-   "title": "Hold + to add anything",
-   "steps": [
-    "On any tab, press and hold +",
-    "Try each bubble"
-   ],
-   "expect": "Bubbles pop in: Task, Appointment, Project, Note, Habit, Shopping, Test Run idea; each opens the right place."
-  },
-  {
-   "id": "b67-m1",
-   "build": 67,
+   "id": "c-appt-repeat",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Appointments",
-   "title": "Search a place for an appointment",
+   "priority": 3,
+   "title": "Repeat pills on appointments",
+   "why": "Repeat pills replaced typing a date.",
    "steps": [
-    "Today › Appointments › New appointment",
-    "In Where, type part of a place or address (4+ letters) and wait a moment",
-    "Tap one of the suggestions",
-    "Tap “Check it on Google Maps”, then come back",
-    "Add the appointment"
+    "New appointment › Repeat: try Weekly"
    ],
-   "expect": "Suggestions appear under the field; tapping one fills in the full address; Google Maps opens on that place."
+   "expect": "The pill highlights; the appointment repeats on the calendar."
   },
   {
-   "id": "b67-m2",
-   "build": 74,
+   "id": "c-plus-view",
+   "build": 89,
+   "added": "2026-12-22",
+   "area": "Today",
+   "priority": 3,
+   "title": "+ follows the view you're in",
+   "why": "Tapping + adds what fits the Today view; holding shows every kind.",
+   "steps": [
+    "On Today › Appointments tap +",
+    "Switch to Tasks, tap +",
+    "Hold +"
+   ],
+   "expect": "Appointments view adds an appointment, Tasks a task; holding shows the add-anything bubbles."
+  },
+  {
+   "id": "c-all-link",
+   "build": 89,
+   "added": "2026-12-22",
+   "area": "Today",
+   "priority": 4,
+   "title": "All tasks / projects / appointments",
+   "why": "A link at the end of each Today view opens everything of that kind.",
+   "steps": [
+    "Scroll to the end of a Today view",
+    "Tap All …"
+   ],
+   "expect": "A full list opens, grouped and in the view's color."
+  },
+  {
+   "id": "c-appt-search",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Appointments",
-   "title": "Address on the card opens directions",
+   "priority": 3,
+   "title": "Address suggestions while typing",
+   "why": "Where suggests real places as you type (only your typed text is sent).",
    "steps": [
-    "On an appointment card with a place, tap the underlined address"
+    "New appointment › Where: type “starbucks” slowly"
    ],
-   "expect": "Google Maps opens with directions there. There's no separate Directions link anymore."
+   "expect": "After a moment, suggestions appear; tapping one fills the full address."
   },
   {
-   "id": "b67-p1",
-   "build": 67,
+   "id": "c-testrun-pill",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Today",
-   "title": "Test Run pill",
+   "priority": 4,
+   "title": "Today pills: Test Run, reorder",
+   "why": "Test Run got a pill on Today, and the pills can be reordered.",
    "steps": [
-    "Look at the pill row on Today (Focus timer, Shopping…)",
-    "Find Test Run (it shows new ideas or how many you've tested)",
-    "Tap it"
+    "Today pill row: find Test Run",
+    "Long-press a pill and drag it"
    ],
-   "expect": "Opens Test Run."
+   "expect": "Test Run opens; the new order is kept."
   },
   {
-   "id": "b67-p2",
-   "build": 67,
+   "id": "c-today-colors",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Today",
-   "title": "Rearrange the pills",
+   "priority": 4,
+   "title": "Today views in their own color",
+   "why": "Each Today view has its color, fading in as you scroll; weather stays clear at the top.",
    "steps": [
-    "Long-press a pill until it lifts",
-    "Drag it left or right and let go",
-    "Close and reopen the app"
+    "Switch Tasks / Projects / Appointments",
+    "Scroll down slowly"
    ],
-   "expect": "The pill grows a little while held, drops where you let go, and the order is kept. A quick tap still opens it."
+   "expect": "The page color changes per view and deepens as you scroll."
   },
   {
-   "id": "b67-w1",
-   "build": 67,
-   "area": "Today",
-   "title": "Weather stays clear at the top",
+   "id": "c-backlog",
+   "build": 89,
+   "added": "2026-12-22",
+   "area": "Tasks",
+   "priority": 3,
+   "title": "Backlog instead of Anytime",
+   "why": "Undated tasks are now Backlog; project tasks stay in Projects.",
    "steps": [
-    "Turn on Weather in Settings",
-    "Go to Today at the top, tap the weather pill",
-    "Scroll down slowly",
-    "Switch between Tasks, Projects, Appointments"
+    "Today › Tasks",
+    "Scroll to Backlog"
    ],
-   "expect": "At the top the weather animation shows clearly; as you scroll, the view's color (blue / purple / coral) fades in over the whole page."
+   "expect": "Undated tasks are under Backlog; no project tasks appear in the Tasks view."
   },
   {
-   "id": "b66-b1",
-   "build": 66,
-   "area": "Today",
-   "title": "Backlog",
-   "steps": [
-    "Add a task with no date (Oil change)",
-    "Look at Today › Tasks",
-    "Open a task's date and tap Backlog"
-   ],
-   "expect": "Undated tasks sit under BACKLOG (it used to say Anytime); the date picker's Backlog pill takes the date off."
-  },
-  {
-   "id": "b66-p1",
-   "build": 66,
-   "area": "Today",
-   "title": "No project tasks in Tasks",
-   "steps": [
-    "Add a task inside a project",
-    "Look at Today › Tasks",
-    "Open the Calendar on its day (give it a date)"
-   ],
-   "expect": "It's not in Tasks (and not in the tasks-left count); it is in its project and on the calendar."
-  },
-  {
-   "id": "b66-g1",
-   "build": 66,
-   "area": "Projects",
-   "title": "Hobbies and goals",
-   "steps": [
-    "Today › Projects › New goal, name it Start a business",
-    "New hobby, name it Clay",
-    "Add a project to each",
-    "On Clay's ⋯ tap Make it a goal, then Make it a hobby"
-   ],
-   "expect": "GOALS (green) and HOBBIES (purple) are separate groups; switching moves it between them."
-  },
-  {
-   "id": "b66-c1",
-   "build": 66,
-   "area": "Today",
-   "title": "Three colors",
-   "steps": [
-    "Switch between Tasks, Projects and Appointments"
-   ],
-   "expect": "The whole page takes the view's color: blue, purple, coral (appointment cards and the New appointment sheet are coral too)."
-  },
-  {
-   "id": "b63-d1",
-   "build": 63,
+   "id": "c-dates",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Appointments",
-   "title": "Picked date sticks",
+   "priority": 1,
+   "title": "Picking dates and times",
+   "why": "Picked appointment dates used to reset.",
    "steps": [
-    "Today › Appointments › New appointment",
-    "Tap Next week",
-    "Type a name",
-    "Tap a different day in the calendar",
-    "Add appointment"
+    "New appointment: tap a day pill, then the inline calendar",
+    "Tap Morning / Afternoon / Night",
+    "Settings: change the Morning time"
    ],
-   "expect": "It's saved on the day you tapped last (it used to jump back to tomorrow)."
+   "expect": "The picked date stays; time pills use your Settings times."
   },
   {
-   "id": "b63-d2",
-   "build": 63,
+   "id": "c-reminders",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Appointments",
-   "title": "Type a date",
+   "priority": 3,
+   "title": "Several reminders, remote appointments",
+   "why": "Tasks and appointments can have more than one reminder; online ones get a Join link.",
    "steps": [
-    "New appointment",
-    "In Type a date, try 1/5, then Dec 30, then fri",
-    "Add appointment"
+    "New appointment › add two reminders",
+    "Mark it remote and paste a meeting link"
    ],
-   "expect": "The calendar and heading follow what you type; a date that already passed this year means next year; nonsense shows a hint in red."
+   "expect": "Both reminders fire; the card shows Join."
   },
   {
-   "id": "b63-d3",
-   "build": 63,
-   "area": "Dates",
-   "title": "Day and time pills",
-   "steps": [
-    "Open a task › its date",
-    "Try Today, Tomorrow, Next week, Next month, Anytime",
-    "Tap Morning, Afternoon, Night, Other time, No time",
-    "Done"
-   ],
-   "expect": "Same picker as appointments; Next week = next Monday, Next month = same day next month; the time pills show their times."
-  },
-  {
-   "id": "b63-d4",
-   "build": 63,
-   "area": "Settings",
-   "title": "Change what Morning means",
-   "steps": [
-    "Settings › Time shortcuts",
-    "Tap Morning, set 7:30 AM",
-    "New appointment › Morning"
-   ],
-   "expect": "The pill says Morning · 7:30 AM and the appointment is at 7:30."
-  },
-  {
-   "id": "b63-c1",
-   "build": 63,
-   "area": "Today",
-   "title": "Each view has its color",
-   "steps": [
-    "Today: tap Tasks",
-    "Tap Projects",
-    "Tap Appointments"
-   ],
-   "expect": "Tasks is blue, Projects purple, Appointments coral: the selected tab and its New button match."
-  },
-  {
-   "id": "b63-t1",
-   "build": 63,
-   "area": "Tags",
-   "title": "#tags in plants, shopping, packages, appointments",
-   "steps": [
-    "Add a plant note with #balcony",
-    "Add a shopping item \"milk #costco\"",
-    "Add a package named \"Shoes #gift\"",
-    "Add an appointment titled \"Dentist #health\"",
-    "Open the tags list (search › tags) and tap each tag"
-   ],
-   "expect": "Tags turn colored as you type (with suggestions), show colored on the cards, and each tag's page lists the plant / item / package."
-  },
-  {
-   "id": "b63-i1",
-   "build": 63,
-   "area": "Test Run",
-   "title": "#testrun from anywhere",
-   "steps": [
-    "Put #testrun in a plant note",
-    "Put #testrun in a shopping item",
-    "Put #testrun in a habit log note",
-    "Open Settings › Test Run › Ideas"
-   ],
-   "expect": "Each shows up as an idea, labeled From: Plant / Shopping / Habit log."
-  },
-  {
-   "id": "b63-i2",
-   "build": 63,
-   "area": "Test Run",
-   "title": "New idea with details, steps and a screenshot",
-   "steps": [
-    "Ideas › New idea",
-    "Type the idea, details and a few steps (one per line)",
-    "Tap Screenshot and pick one",
-    "Leave the page and come back: it's all still there",
-    "Tap Add idea",
-    "Tick it and Send 1 to Claude, pick Claude"
-   ],
-   "expect": "The idea card shows details · N steps · 1 file and a thumbnail; the share sheet sends the text with the screenshot attached."
-  },
-  {
-   "id": "b63-i3",
-   "build": 63,
-   "area": "Test Run",
-   "title": "Ideas become checklist cases",
-   "steps": [
-    "Open Testing",
-    "Find a case marked From your idea (once Claude has made some)",
-    "Tick its steps one by one",
-    "Mark Problem on one and send the report"
-   ],
-   "expect": "Steps tick off with a progress bar; the idea moves to Now test cases on the Ideas tab; the report shows which steps were ticked."
-  },
-  {
-   "id": "b63-n1",
-   "build": 63,
-   "area": "Test Run",
-   "title": "Test Run spelling",
-   "steps": [
-    "Open Settings"
-   ],
-   "expect": "It says Test Run (capital R) in Settings and on the page title."
-  },
-  {
-   "id": "b59-a2",
-   "build": 59,
-   "area": "Appointments",
-   "title": "Appointments separate from tasks",
-   "do": "Add an appointment for today. Look at Today › Tasks, then Today › Appointments, then the Calendar.",
-   "expect": "It's not in Tasks (and doesn't count toward tasks left), it is in Appointments, and the Calendar shows it alongside your tasks and project tasks."
-  },
-  {
-   "id": "b59-h1",
-   "build": 59,
-   "area": "Projects",
-   "title": "Hobbies and big New buttons",
-   "do": "Today › Projects. Then Today › Tasks.",
-   "expect": "Areas are now called Hobbies (New hobby, No hobby, Move to another hobby). New hobby and New task are big rounded buttons like New appointment; New task adds to the list you've filtered to."
-  },
-  {
-   "id": "b59-f1",
-   "build": 59,
+   "id": "c-focus",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Focus",
-   "title": "New clock dial",
-   "do": "Open the Focus timer pill and Start focus. Watch a minute, then Pause and Resume.",
-   "expect": "The colored wedge winds up when it starts and slowly shrinks; a small dot glides around the edge each minute. Paused stops all movement. Big time under the dial."
+   "priority": 4,
+   "title": "Focus timer clock",
+   "why": "The focus timer got a clock dial with a shrinking wedge.",
+   "steps": [
+    "Start a focus session on a task"
+   ],
+   "expect": "A wind-up animation, then the wedge shrinks and the second hand glides; stats are bubbly."
   },
   {
-   "id": "b57-p1",
-   "build": 57,
+   "id": "c-plants",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Plants",
-   "title": "Add plants",
-   "do": "Today › Plants pill › Add a plant: tap the photo to pick a picture, search the guide (e.g. pothos), name it, set where it lives › Save. Add one that isn't in the guide too.",
-   "expect": "Cards with your photos, sorted thirstiest first; each shows when to water and a water bar."
+   "priority": 3,
+   "title": "Plants with photos and care guide",
+   "why": "Plants can have photos, care tips and a watering schedule.",
+   "steps": [
+    "Tools › Plants › add a plant with a photo, pick its kind"
+   ],
+   "expect": "Card shows the photo; the page shows care tips and when to water."
   },
   {
-   "id": "b57-p2",
-   "build": 57,
-   "area": "Plants",
-   "title": "Water and care info",
-   "do": "Tap the drop on a card. Then open a plant.",
-   "expect": "A drop falls and the button bounces; Undo works. The plant page shows light, water, humidity, temperature, pets, care level, tips, about and your notes (kept when you leave)."
+   "id": "c-shopping-options",
+   "build": 89,
+   "added": "2026-12-22",
+   "area": "Shopping",
+   "priority": 3,
+   "title": "Shopping item options and store prices",
+   "why": "Items can carry brand and size, with store prices and aisle order.",
+   "steps": [
+    "Shopping › add an item › set brand and size",
+    "Switch store"
+   ],
+   "expect": "Prices and aisles show where known; the list sorts by aisle in store."
   },
   {
-   "id": "b57-p3",
-   "build": 57,
-   "area": "Plants",
-   "title": "Plant widget",
-   "do": "Add the Plants widget to your home screen. Tap Watered on it.",
-   "expect": "It shows your thirstiest plant's photo in a ring (leaning and faded when thirsty). Watered plays a short drop + perk-up animation, then shows the next plant. The app shows the watering next time you open it."
-  },
-  {
-   "id": "b57-i1",
-   "build": 57,
+   "id": "c-project-logo",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Projects",
-   "title": "Project icon and files",
-   "do": "Open a project › ⋯ › Change icon or picture: pick an icon, then try Use my own picture. ⋯ › Add files.",
-   "expect": "The icon or picture shows in the ring on the project page and the Today card. Added files appear in the Files block."
+   "priority": 4,
+   "title": "Project logos",
+   "why": "Projects can have a picture.",
+   "steps": [
+    "Open a project › tap its icon › pick a picture"
+   ],
+   "expect": "The picture shows on the project page and its Today card."
   },
   {
-   "id": "b57-s1",
-   "build": 57,
-   "area": "Shopping",
-   "title": "Options for an item",
-   "do": "Shopping › add milk › tap it › Add an option: brand, size (Gallon), H-E-B price + aisle, Walmart price + aisle, Walmart link › Save. Add a second one (Half gallon).",
-   "expect": "Both show under Which one with each store's price and aisle; tap one to pick it. The cheaper store's price is green."
-  },
-  {
-   "id": "b57-s2",
-   "build": 57,
-   "area": "Shopping",
-   "title": "Compare and totals",
-   "do": "Pick options on a few items, change How many.",
-   "expect": "Each row shows the option and both prices × quantity; the top shows each store's total and which is cheaper."
-  },
-  {
-   "id": "b57-s3",
-   "build": 57,
-   "area": "Shopping",
-   "title": "Shopping in the store",
-   "do": "Tap At H-E-B (or At Walmart).",
-   "expect": "Only that store's prices and aisles show, and the list is in aisle order."
-  },
-  {
-   "id": "b57-s4",
-   "build": 57,
-   "area": "Shopping",
-   "title": "Remembered next time + cart",
-   "do": "Remove milk, add milk again. Then Send to Walmart cart.",
-   "expect": "Milk comes back with the option you picked last time; the cart gets the linked Walmart product."
-  },
-  {
-   "id": "b55-l1",
-   "build": 55,
+   "id": "c-project-blocks",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Projects",
-   "title": "App logos on projects",
-   "do": "Save the TrailerSaver and Calm Tasks logo pictures to your phone. Open each project › ⋯ › Add a logo › pick the picture.",
-   "expect": "The logo shows inside the progress ring on the project page and on its card on Today › Projects. ⋯ › Remove logo brings the icon back."
+   "priority": 3,
+   "title": "Project pages built from blocks",
+   "why": "Project pages are made of blocks you add.",
+   "steps": [
+    "Open a project › Add block: task list, shopping list, note, files"
+   ],
+   "expect": "Each block appears and can be used in place."
   },
   {
-   "id": "b55-r1",
-   "build": 55,
-   "area": "Reminders",
-   "title": "Several reminders on a task",
-   "do": "Open a task with a date and time › Remind me › tick 1 day before, 1 hour before and At time of task › Set 3.",
-   "expect": "The pill says '1 day before + 2 more'. Each one notifies at its time (try a task a few minutes out with 10 min before + at time)."
+   "id": "c-packages",
+   "build": 89,
+   "added": "2026-12-22",
+   "area": "Packages",
+   "priority": 3,
+   "title": "Package status",
+   "why": "UPS and FedEx can show live status with your free developer keys; others by hand.",
+   "steps": [
+    "Packages › add a tracking number",
+    "Without keys, set the status by hand"
+   ],
+   "expect": "Status shows on the card; no keys = manual status works."
   },
   {
-   "id": "b55-r2",
-   "build": 55,
-   "area": "Reminders",
-   "title": "Several reminders on an appointment",
-   "do": "New appointment › tap 1 day before and 1 hour before (and At the time if you like) › Add.",
-   "expect": "The card shows '1 day before + 1 more' and both notify."
-  },
-  {
-   "id": "b55-r3",
-   "build": 55,
-   "area": "Reminders",
-   "title": "Old reminders still work",
-   "do": "Look at a task that had a reminder before this update.",
-   "expect": "Its reminder is still there and still notifies; Remind me shows it ticked."
-  },
-  {
-   "id": "b53-a1",
-   "build": 53,
-   "area": "Appointments",
-   "title": "Remote with a Zoom link",
-   "do": "New appointment › Remote › paste a Zoom link (or the paste button) › Add. Tap Join Zoom on the card.",
-   "expect": "The card says Remote · Zoom; Join opens the Zoom app (or browser) into that meeting."
-  },
-  {
-   "id": "b52-k1",
-   "build": 52,
+   "id": "c-water-amounts",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Today",
-   "title": "Half-screen bug",
-   "do": "Type somewhere (e.g. quick add), close it, switch to another app or take a call, come back to Today.",
-   "expect": "Today fills the whole screen and + stays in the bottom bar."
+   "priority": 3,
+   "title": "Water quick amounts",
+   "why": "Quick buttons 16.9 / 32 / 64, which you can edit.",
+   "steps": [
+    "Today water card › quick amounts",
+    "Long-press one to change it"
+   ],
+   "expect": "Tapping adds that amount; edited amounts are kept (also on the widget)."
   },
   {
-   "id": "b52-t1",
-   "build": 52,
-   "area": "Test run",
-   "title": "Enter adds an idea; drafts are kept",
-   "do": "Settings › Test run › Ideas: type an idea and press Enter. Type another, leave the screen without adding, come back.",
-   "expect": "Enter adds the first one. The half-typed one is still in the box."
-  },
-  {
-   "id": "b52-t2",
-   "build": 52,
-   "area": "Test run",
-   "title": "Write your own case",
-   "do": "Testing › Write a test case: area (or tap one), what to test, numbered steps on separate lines, what should happen. Leave halfway, come back, then Save.",
-   "expect": "Your text was kept; the case shows at the top under its area with your steps, and ⋯ edits or deletes it."
-  },
-  {
-   "id": "b52-t3",
-   "build": 52,
-   "area": "Test run",
-   "title": "Your cases in the report",
-   "do": "Mark your case ✗ with a note › Send report to Claude.",
-   "expect": "The report includes your note plus the case's steps and what should happen."
-  },
-  {
-   "id": "b51-p1",
-   "build": 51,
-   "area": "Projects",
-   "title": "Make areas",
-   "do": "Today › Projects › + Area (or tap a suggestion). Make Video games, Clay and Vibe coding with your own colors.",
-   "expect": "Each shows as a colored heading. ⋯ lets you rename, recolor, move up/down and delete."
-  },
-  {
-   "id": "b51-p2",
-   "build": 51,
-   "area": "Projects",
-   "title": "Projects in an area",
-   "do": "Tap + next to Video games › Emulation setup › Create.",
-   "expect": "It opens the new project. Back on Projects it's a card under Video games with progress and next task."
-  },
-  {
-   "id": "b51-p3",
-   "build": 51,
-   "area": "Projects",
-   "title": "Build a project page",
-   "do": "In the project tap Add › Task list (name it), Add › Shopping list (name it), then add a few items to each.",
-   "expect": "Each is its own block with a name and count; Notes and Files blocks are there too."
-  },
-  {
-   "id": "b51-p4",
-   "build": 51,
-   "area": "Projects",
-   "title": "Arrange blocks",
-   "do": "Use a block's ⋯: Move up / Move down, Rename, collapse it by tapping its heading, Hide notes.",
-   "expect": "The order and collapsed state stay after leaving and coming back. Hidden notes come back with Add › Notes."
-  },
-  {
-   "id": "b51-p5",
-   "build": 51,
-   "area": "Projects",
-   "title": "Shopping block to Walmart",
-   "do": "In a shopping block tap Add N to Shopping list, then open the Shopping pill.",
-   "expect": "The items are on your Shopping list, ready to link and send to the Walmart cart."
-  },
-  {
-   "id": "b51-p6",
-   "build": 51,
-   "area": "Projects",
-   "title": "Old projects and moving",
-   "do": "Open a project you had before. Then ⋯ › Move to another area.",
-   "expect": "Old tasks, sections, notes and files all still there. Moving puts its card under the other area."
-  },
-  {
-   "id": "b51-p7",
-   "build": 51,
-   "area": "Projects",
-   "title": "Delete an area safely",
-   "do": "Delete an area that has a project in it.",
-   "expect": "It warns that the projects stay; they show under No area."
-  },
-  {
-   "id": "b48-a1",
-   "build": 48,
-   "area": "Appointments",
-   "title": "Appointments tab",
-   "do": "Today › tap Appointments in the Tasks | Projects | Appointments switch.",
-   "expect": "The page turns teal; New appointment button; empty message the first time. The app remembers the tab."
-  },
-  {
-   "id": "b48-a2",
-   "build": 48,
-   "area": "Appointments",
-   "title": "Add an appointment",
-   "do": "New appointment › Dentist, pick a date and time, a place, a note, reminder 1 hour before › Add.",
-   "expect": "Shows under its day with the time, place, note and reminder. A notification comes 1 hour before."
-  },
-  {
-   "id": "b48-a3",
-   "build": 48,
-   "area": "Appointments",
-   "title": "Place, details, done",
-   "do": "Tap the place line. Tap the card. Tick the circle.",
-   "expect": "Place opens Maps; the card opens the usual task details (edit time, place, note); ticking moves it to Past."
-  },
-  {
-   "id": "b48-a4",
-   "build": 48,
-   "area": "Appointments",
-   "title": "Calendar and Today",
-   "do": "Look at the calendar on that day, and the Tasks tab on the appointment's day.",
-   "expect": "It shows there too, in the teal Appointments list."
-  },
-  {
-   "id": "b46-w1",
-   "build": 46,
-   "area": "Water",
-   "title": "Quick amounts on the widget",
-   "do": "Water widget: tap +16.9, +32 and +64. Then tap the pencil, change one amount, save, and look at the widget again.",
-   "expect": "Each adds that many oz with the fill animation; undo takes the last one off. The pencil opens the app's Quick amounts box, and the widget shows the new amount. (Only shows when your water habit counts oz/ml, not glasses.)"
-  },
-  {
-   "id": "b46-w2",
-   "build": 46,
-   "area": "Water",
-   "title": "Quick amounts on Today",
-   "do": "On the Today water card, tap a +16.9 chip, then the small pencil.",
-   "expect": "Adds 16.9; the pencil opens the same editor, and Reset brings back 16.9 / 32 / 64."
-  },
-  {
-   "id": "b41-t1",
-   "build": 41,
-   "area": "Test run",
-   "title": "Ideas from #testrun",
-   "do": "Add a task: Bigger checkboxes #testrun. Open Settings › Test run › Ideas.",
-   "expect": "It's listed (without the tag), From: Task. Typing an idea at the top adds it too."
-  },
-  {
-   "id": "b41-t2",
-   "build": 41,
-   "area": "Test run",
-   "title": "Send a batch",
-   "do": "Tick two ideas › Send 2 to Claude › pick Claude (or Copy).",
-   "expect": "Claude gets a numbered list. Back in the app, Mark sent moves them to Sent; Send again brings one back."
-  },
-  {
-   "id": "b41-t3",
-   "build": 41,
-   "area": "Test run",
-   "title": "Send the report",
-   "do": "In Testing, mark one ✓ and one ✗ with a note › Send report to Claude.",
-   "expect": "Claude gets the counts, each problem with your note, and notes on working cases."
-  },
-  {
-   "id": "b42-s1",
-   "build": 42,
+   "id": "c-no-swipe-tick",
+   "build": 89,
+   "added": "2026-12-22",
    "area": "Tasks",
+   "priority": 1,
    "title": "No swipe to tick",
-   "do": "Drag a task to the right, then to the left past halfway.",
-   "expect": "Right does nothing. Left deletes it with Undo; a short drag snaps back. Tick tasks with the circle."
+   "why": "Swiping right used to tick tasks by accident.",
+   "steps": [
+    "Swipe a task right",
+    "Swipe a task left"
+   ],
+   "expect": "Right does nothing; left still deletes (with Undo)."
   },
   {
-   "id": "b40-a1",
-   "build": 40,
-   "area": "Start here",
-   "title": "Back up before anything else",
-   "do": "Settings › Backup › Back up now, and save the file somewhere you can find it.",
-   "expect": "The Save screen opens; you see Backup saved."
+   "id": "c-food",
+   "build": 89,
+   "added": "2026-12-22",
+   "area": "Food",
+   "priority": 3,
+   "title": "Food journal",
+   "why": "Search foods, scan barcodes, recipes and nutrient goals.",
+   "steps": [
+    "Food › search “banana” and add it",
+    "Scan a barcode"
+   ],
+   "expect": "Entries add to today; the Today food card updates."
   },
   {
-   "id": "b40-a2",
-   "build": 40,
-   "area": "Start here",
-   "title": "Install the update",
-   "do": "Settings › Updates: install the newest build.",
-   "expect": "It downloads, Android's installer opens, and the app comes back on the new build."
-  },
-  {
-   "id": "b40-a3",
-   "build": 40,
-   "area": "Start here",
-   "title": "Everything is still there",
-   "do": "Look through Today, a few notes (photos, voice, drawings), Habits and the water card.",
-   "expect": "Nothing missing. (The update adds new tables for the food journal.)"
-  },
-  {
-   "id": "b40-b1",
-   "build": 40,
-   "area": "Today tools bar",
-   "title": "Pills scroll sideways",
-   "do": "Swipe the pill row left.",
-   "expect": "Focus timer, Shopping, Packages and Food journal, each with its own color."
-  },
-  {
-   "id": "b40-b2",
-   "build": 40,
-   "area": "Today tools bar",
-   "title": "Focus timer still works",
-   "do": "Start a short timer, lock the phone and wait.",
-   "expect": "Countdown notification; alarm at the end; tapping the notification opens the timer."
-  },
-  {
-   "id": "b40-b3",
-   "build": 40,
-   "area": "Today tools bar",
-   "title": "Running timer card",
-   "do": "Start a timer and go back to Today.",
-   "expect": "A timer card shows above the pills with pause/resume; the Focus pill hides while it runs."
-  },
-  {
-   "id": "b40-c1",
-   "build": 40,
-   "area": "Shopping list",
-   "title": "Add with a number",
-   "do": "Type 2 milk and add. Then add milk again.",
-   "expect": "Shows milk ×2, then ×3 (no duplicate row)."
-  },
-  {
-   "id": "b40-c2",
-   "build": 40,
-   "area": "Shopping list",
-   "title": "Find on Walmart",
-   "do": "Tap an item › Find on Walmart.",
-   "expect": "The Walmart app (or site) opens with a search for it."
-  },
-  {
-   "id": "b40-c3",
-   "build": 40,
-   "area": "Shopping list",
-   "title": "Link a product",
-   "do": "In Walmart open a product › Share › Copy link. Back in Calm Tasks, tap the paste button in the item.",
-   "expect": "Says Linked to Walmart item …; the row shows a blue link icon."
-  },
-  {
-   "id": "b40-c4",
-   "build": 40,
-   "area": "Shopping list",
-   "title": "Send to Walmart cart",
-   "do": "Link two items, set one to ×2, tap Send N to Walmart cart.",
-   "expect": "Walmart opens with both in your cart at the right quantities. If Walmart shows an error or an empty cart, mark Problem and say what you saw."
-  },
-  {
-   "id": "b40-c5",
-   "build": 40,
-   "area": "Shopping list",
-   "title": "Tick, clear, delete",
-   "do": "Tick one off, tap Clear checked. Swipe another left past half the row.",
-   "expect": "Checked items move to Got it and clear away; swipe deletes with Undo; a short swipe does nothing."
-  },
-  {
-   "id": "b40-c6",
-   "build": 40,
-   "area": "Shopping list",
-   "title": "Links are remembered",
-   "do": "Clear a linked item, then add it again by name.",
-   "expect": "It comes back already linked."
-  },
-  {
-   "id": "b40-d1",
-   "build": 40,
-   "area": "Packages",
-   "title": "Connect UPS and FedEx",
-   "do": "Packages › key button › UPS: follow the steps, paste Client ID and Secret, Save. Same for FedEx with its API Key and Secret Key.",
-   "expect": "Each shows Connected. A wrong key shows “UPS didn’t accept the keys”."
-  },
-  {
-   "id": "b40-d2",
-   "build": 40,
-   "area": "Packages",
-   "title": "Add a real package",
-   "do": "Add a package › paste a real tracking number › give it a name.",
-   "expect": "Carrier guessed (\"Looks like UPS\"); within seconds the card shows a status and the last update."
-  },
-  {
-   "id": "b40-d3",
-   "build": 40,
-   "area": "Packages",
-   "title": "Scan a label",
-   "do": "Add a package › scan button › point at the label barcode.",
-   "expect": "Camera permission is asked once; the number fills in by itself."
-  },
-  {
-   "id": "b40-d4",
-   "build": 40,
-   "area": "Packages",
-   "title": "Package details",
-   "do": "Tap a package.",
-   "expect": "Timeline of updates; Open on UPS/USPS/FedEx opens the carrier page; Copy number works."
-  },
-  {
-   "id": "b40-d5",
-   "build": 40,
-   "area": "Packages",
-   "title": "Refresh and the pill",
-   "do": "Pull down on the list. Check the pill on Today on a delivery day.",
-   "expect": "Refreshes; the pill says 1 out for delivery when one is."
-  },
-  {
-   "id": "b40-d6",
-   "build": 40,
-   "area": "Packages",
-   "title": "Status by hand",
-   "do": "Add a USPS or Amazon number and open it.",
-   "expect": "Status chips (Label created … Delivered) set its status; Open on USPS still works."
-  },
-  {
-   "id": "b40-e1",
-   "build": 40,
-   "area": "Food journal",
-   "title": "Journal opens",
-   "do": "Tap Food journal.",
-   "expect": "Ring says 2,000 kcal left; Breakfast, Lunch, Dinner and Snacks are empty."
-  },
-  {
-   "id": "b40-e2",
-   "build": 40,
-   "area": "Food journal",
-   "title": "Search",
-   "do": "Breakfast + › search banana, then cheerios.",
-   "expect": "Results within a few seconds from USDA and Open Food Facts; plain foods and brands both show."
-  },
-  {
-   "id": "b40-e3",
-   "build": 40,
-   "area": "Food journal",
-   "title": "Scan a package",
-   "do": "Breakfast + › scan button › scan a cereal or snack barcode.",
-   "expect": "The product opens; calories per serving match the label."
-  },
-  {
-   "id": "b40-e4",
-   "build": 40,
-   "area": "Food journal",
-   "title": "Unknown barcode",
-   "do": "Scan something unusual (a store brand).",
-   "expect": "If not found: Enter it opens a form. Save it, scan again: now it's found."
-  },
-  {
-   "id": "b40-e5",
-   "build": 40,
-   "area": "Food journal",
-   "title": "Servings or grams",
-   "do": "Open a food, switch Servings ↔ Grams, try ½ and 2.",
-   "expect": "Calories and nutrients change with the amount."
-  },
-  {
-   "id": "b40-e6",
-   "build": 40,
-   "area": "Food journal",
-   "title": "Favorites and Recent",
-   "do": "Tap ☆ on a food. Open the Favorites and Recent tabs.",
-   "expect": "The starred food is in Favorites; what you added is in Recent."
-  },
-  {
-   "id": "b40-e7",
-   "build": 40,
-   "area": "Food journal",
-   "title": "Quick calories",
-   "do": "Add › Quick calories › 250.",
-   "expect": "A Quick add row with 250 kcal."
-  },
-  {
-   "id": "b40-e8",
-   "build": 40,
-   "area": "Food journal",
-   "title": "Make a recipe",
-   "do": "Book icon › New recipe › add 2–3 ingredients › makes 4 › Save. Log one serving.",
-   "expect": "Per-serving numbers look right (about the total ÷ 4); the logged serving matches."
-  },
-  {
-   "id": "b40-e9",
-   "build": 40,
-   "area": "Food journal",
-   "title": "Goals and pins",
-   "do": "Flag icon › change Protein goal › pin Fiber.",
-   "expect": "New goal shows on the journal and the Today card; Fiber bar appears (max 4 pins)."
-  },
-  {
-   "id": "b40-e10",
-   "build": 40,
-   "area": "Food journal",
-   "title": "All nutrients",
-   "do": "Expand All nutrients at the bottom.",
-   "expect": "Vitamins and minerals with goals; foods that list them fill in."
-  },
-  {
-   "id": "b40-e11",
-   "build": 40,
-   "area": "Food journal",
-   "title": "Change a logged food",
-   "do": "Tap a logged row: change servings, move it to Dinner. Swipe one left past half.",
-   "expect": "Updates; swipe deletes with Undo. On an empty meal the clock button copies yesterday's."
-  },
-  {
-   "id": "b40-e12",
-   "build": 40,
-   "area": "Food journal",
-   "title": "Other days",
-   "do": "Use ‹ to go back a day.",
-   "expect": "That day's log; › stops at today."
-  },
-  {
-   "id": "b40-e13",
-   "build": 40,
-   "area": "Food journal",
-   "title": "USDA key (optional)",
-   "do": "Only if searches start failing: Goals › USDA food search key (free at api.data.gov/signup).",
-   "expect": "Searches work again."
-  },
-  {
-   "id": "b40-f1",
-   "build": 40,
-   "area": "Home screen widgets",
-   "title": "Food widget",
-   "do": "Add the Food widget. Log something in the app, then go home.",
-   "expect": "Calorie ring and pinned bars update within a few seconds; tapping anywhere opens the Food journal."
-  },
-  {
-   "id": "b40-f2",
-   "build": 40,
-   "area": "Home screen widgets",
-   "title": "Habits widget",
-   "do": "Tap a habit circle, then tap the title or empty space.",
-   "expect": "The circle ticks; anything else opens the Habits tab."
-  },
-  {
-   "id": "b40-f3",
-   "build": 40,
-   "area": "Home screen widgets",
-   "title": "Other widgets still open",
-   "do": "Tap Today, Calendar and Water widgets (rows, +, days).",
-   "expect": "Each opens the right screen (these links were made tamper-proof)."
-  },
-  {
-   "id": "b40-f4",
-   "build": 40,
-   "area": "Home screen widgets",
-   "title": "Notification taps",
-   "do": "Let a task reminder fire and tap it.",
-   "expect": "Opens that task."
-  },
-  {
-   "id": "b40-g1",
-   "build": 40,
-   "area": "Backups with a password",
-   "title": "Turn on a password",
-   "do": "Settings › Backup › Protect with a password › enter it twice › Back up now.",
-   "expect": "Saved. The switch explains it can't be recovered if forgotten."
-  },
-  {
-   "id": "b40-g2",
-   "build": 40,
-   "area": "Backups with a password",
-   "title": "Restore a locked backup",
-   "do": "Restore from a backup › pick that file. Try a wrong password first.",
-   "expect": "Wrong: That password doesn't match. Right: shows what's inside, restores, restarts with everything (food log included)."
-  },
-  {
-   "id": "b40-g3",
-   "build": 40,
-   "area": "Backups with a password",
-   "title": "Weekly backup",
-   "do": "Turn on Back up every week › choose a folder (Drive works).",
-   "expect": "A file appears in the folder; with a password set it's locked too."
-  },
-  {
-   "id": "b40-g4",
-   "build": 40,
-   "area": "Backups with a password",
-   "title": "Password off",
-   "do": "Turn the password off, back up, restore that file.",
-   "expect": "No password asked."
-  },
-  {
-   "id": "b40-h1",
-   "build": 40,
-   "area": "Hygiene card and weather",
-   "title": "Hygiene card",
-   "do": "Today › Add a hygiene routine › pick steps › Add to Today. Tap bubbles.",
-   "expect": "Bubbles pop; Brush teeth needs 2 taps; tapping a done step undoes it; all done says Squeaky clean ✨."
-  },
-  {
-   "id": "b40-h2",
-   "build": 40,
-   "area": "Hygiene card and weather",
-   "title": "Card menu",
-   "do": "⋯ on the card: Choose steps, Add your own step, Remove card.",
-   "expect": "Each works; removing keeps the habits."
-  },
-  {
-   "id": "b40-h3",
-   "build": 40,
-   "area": "Hygiene card and weather",
-   "title": "Weather with location",
-   "do": "Settings › Weather on › Use my location.",
-   "expect": "Permission prompt; a temperature pill under the greeting; the sky effect matches outside and settles after about 14 seconds."
-  },
-  {
-   "id": "b40-h4",
-   "build": 40,
-   "area": "Hygiene card and weather",
-   "title": "Weather by city",
-   "do": "Deny location, search your city instead. Switch °F/°C.",
-   "expect": "Works with the typed city; units change."
-  },
-  {
-   "id": "b40-h5",
-   "build": 40,
-   "area": "Hygiene card and weather",
-   "title": "Forecast and calendar",
-   "do": "Tap the weather pill. Open the calendar month.",
-   "expect": "Hourly and 10-day forecast; day cells show weather icons for the next two weeks."
-  },
-  {
-   "id": "b40-i1",
-   "build": 40,
-   "area": "Tasks (update 5)",
-   "title": "Smart add",
-   "do": "Quick add: Water plants every Monday 6pm.",
-   "expect": "The date and repeat words highlight; the task repeats Mondays at 6 PM."
-  },
-  {
-   "id": "b40-i2",
-   "build": 40,
-   "area": "Tasks (update 5)",
-   "title": "Tick a repeating task",
-   "do": "Tick it off.",
-   "expect": "It moves to the next date; the snackbar's Undo works."
-  },
-  {
-   "id": "b40-i3",
-   "build": 40,
-   "area": "Tasks (update 5)",
-   "title": "Archive a project",
-   "do": "Archive a project, then unarchive it from Lists › Archived.",
-   "expect": "Gone from Today, calendar and widgets while archived; comes back."
-  },
-  {
-   "id": "b40-i4",
-   "build": 40,
-   "area": "Tasks (update 5)",
-   "title": "Files on a task",
-   "do": "Attach a photo to a task.",
-   "expect": "It shows on the task and in the project's Files tab."
-  },
-  {
-   "id": "b40-i5",
-   "build": 40,
-   "area": "Tasks (update 5)",
-   "title": "Reminders after restart",
-   "do": "Set a reminder 10 minutes out, restart the phone.",
-   "expect": "It still fires."
-  },
-  {
-   "id": "b40-j1",
-   "build": 40,
-   "area": "Look, privacy and battery",
-   "title": "Bubbly cards",
-   "do": "Browse Today, Habits, Notes and Calendar in light and dark mode and two color themes.",
-   "expect": "Soft tinted cards with a shine; everything readable."
-  },
-  {
-   "id": "b40-j2",
-   "build": 40,
-   "area": "Look, privacy and battery",
-   "title": "Locked note privacy",
-   "do": "Open a locked note, try a screenshot, open recent apps.",
-   "expect": "Screenshot blocked; recent-apps preview is blank."
-  },
-  {
-   "id": "b40-j3",
-   "build": 40,
-   "area": "Look, privacy and battery",
-   "title": "Battery",
-   "do": "After a normal day: phone Settings › Battery.",
-   "expect": "Calm Tasks uses very little."
+   "id": "c-weather",
+   "build": 89,
+   "added": "2026-12-22",
+   "area": "Today",
+   "priority": 4,
+   "title": "Weather on Today",
+   "why": "Live sky on Today and forecasts on the calendar (rough location, only if turned on).",
+   "steps": [
+    "Settings › turn on weather",
+    "Look at the top of Today and at the calendar"
+   ],
+   "expect": "The sky matches the weather; days show forecasts."
   }
  ]
 }

@@ -39,6 +39,7 @@ class TestRunScreen extends StatelessWidget {
           appBar: AppBar(
             title: const Text('Test Run'),
             actions: [
+              RefreshCasesButton(run: t),
               SortButton(run: t),
               // Finished, deleted and sent things live here, out of the way.
               const TrashButton(section: TrashSection.testRun),
@@ -107,9 +108,11 @@ class _IdeasState extends State<_Ideas> {
 
   final _picked = <String>{};
   bool _showMade = false;
+  final _search = TextEditingController();
 
   @override
   void dispose() {
+    _search.dispose();
     _add.dispose();
     super.dispose();
   }
@@ -146,14 +149,43 @@ class _IdeasState extends State<_Ideas> {
     final scheme = Theme.of(context).colorScheme;
     final all = widget.run.suggestions;
     final run = widget.run;
+    final newOnes = [
+      for (final s in all)
+        if (s.sentAt == null && s.caseId == null) s,
+    ];
+    final sections = <String, int>{};
+    for (final s in newOnes) {
+      final x = run.ideaSection(s);
+      sections[x] = (sections[x] ?? 0) + 1;
+    }
+    final section = run.sectionFilter;
+    final prio = run.priorityFilter;
+    final tag = run.tagFilter;
+    final q = _search.text.trim().toLowerCase();
+    bool matches(Suggestion s) =>
+        q.isEmpty ||
+        '${s.text}\n${s.from}\n${s.brief.details}\n${s.brief.steps}'
+            .toLowerCase()
+            .contains(q) ||
+        run.tagsOf(s.key).any((t) => t.contains(q.replaceAll('#', '')));
     final fresh = run.ordered(
       [
-        for (final s in all)
-          if (s.sentAt == null && s.caseId == null) s,
+        for (final s in newOnes)
+          if ((section.isEmpty || run.ideaSection(s) == section) &&
+              (prio == 0 || run.ideaPriority(s) == prio) &&
+              (tag.isEmpty || run.tagsOf(s.key).contains(tag)) &&
+              matches(s))
+            s,
       ],
       key: (s) => s.key,
       text: (s) => s.text,
-      source: (s) => s.from,
+      added: (s) => s.key.startsWith('idea:')
+          ? DateTime.fromMicrosecondsSinceEpoch(
+              int.tryParse(s.key.substring(5)) ?? 0,
+            )
+          : null,
+      priority: run.ideaPriority,
+      source: run.ideaSection,
     );
     final made = [
       for (final s in all)
@@ -177,6 +209,26 @@ class _IdeasState extends State<_Ideas> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
         children: [
+          TestRunFilterBar(
+            run: run,
+            search: _search,
+            onSearch: () => setState(() {}),
+            sections: sections,
+            hint: 'Search ideas (words or #tags)',
+            chips: [
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  showCheckmark: false,
+                  shape: const StadiumBorder(),
+                  selected: true,
+                  label: Text('New · ${newOnes.length}'),
+                  onSelected: (_) {},
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
           BigAddButton(
             icon: Icons.lightbulb_outline_rounded,
             label: 'New idea',
@@ -187,6 +239,7 @@ class _IdeasState extends State<_Ideas> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
               child: TextField(
+                key: const ValueKey('idea-quick'),
                 controller: _add,
                 minLines: 1,
                 maxLines: 4,
@@ -235,8 +288,8 @@ class _IdeasState extends State<_Ideas> {
             ),
           for (final (i, s) in fresh.indexed) ...[
             if (run.sort == TestRunSort.source &&
-                (i == 0 || fresh[i - 1].from != s.from))
-              _GroupLabel(s.from),
+                (i == 0 || run.ideaSection(fresh[i - 1]) != run.ideaSection(s)))
+              _GroupLabel(run.ideaSection(s)),
             _IdeaTile(
               run: run,
               s: s,
@@ -265,7 +318,10 @@ class _IdeasState extends State<_Ideas> {
             Padding(
               padding: const EdgeInsets.all(28),
               child: Text(
-                'No new ideas. Write one above, or add #testrun to a task.',
+                newOnes.isEmpty
+                    ? 'No new ideas. Write one above, or use the link at the '
+                          'bottom of any page.'
+                    : 'No ideas match these filters.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
@@ -331,6 +387,9 @@ class _IdeaTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: BubbleCard(
+        tint: run.ideaPriority(s) == 4
+            ? null
+            : priorityColor(run.ideaPriority(s)),
         strength: onPick == null ? 0.3 : 0.7,
         child: InkWell(
           onTap: () => Navigator.of(context).push(IdeaEditor.route(s.key)),
@@ -350,6 +409,14 @@ class _IdeaTile extends StatelessWidget {
                         s.text,
                         maxLines: 5,
                         overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 6),
+                      MetaRow(
+                        run: run,
+                        itemKey: s.key,
+                        priority: run.ideaPriority(s),
+                        section: run.ideaSection(s),
+                        extra: [if (s.bug) 'Bug report'],
                       ),
                       const SizedBox(height: 4),
                       Wrap(
@@ -426,10 +493,19 @@ class _Cases extends StatefulWidget {
 }
 
 class _CasesState extends State<_Cases> {
-  /// Cases ticked while this page is open stay where they are (so you can
-  /// add a note); they move to Checked next time.
+  /// A ✗ stays on the list until you've said what went wrong and tapped
+  /// File it; a ✓ leaves at once (with Undo).
   final _stay = <String>{};
   Set<String>? _untested;
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _filed(String id) => setState(() => _stay.remove(id));
 
   @override
   Widget build(BuildContext context) {
@@ -441,13 +517,14 @@ class _CasesState extends State<_Cases> {
       l.toList(),
       key: (c) => c.id,
       text: (c) => c.title,
-      source: (c) => c.area,
+      source: run.sectionOfCase,
+      added: (c) => c.added,
+      priority: run.priorityOf,
     );
     final untested = {
       for (final c in cases)
         if (results[c.id]?.verdict == null) c.id,
     };
-    // A ✗ stays so you can say what went wrong; a ✓ leaves at once.
     if (_untested != null) {
       _stay.addAll(
         _untested!
@@ -458,14 +535,55 @@ class _CasesState extends State<_Cases> {
     _stay.removeWhere((id) => results[id]?.verdict != Verdict.problem);
     _untested = untested;
     bool waiting(TestCase c) => untested.contains(c.id) || _stay.contains(c.id);
-    final toTest = order(cases.where(waiting));
-    final done = cases.where((c) => !waiting(c)).length;
-    // Source: grouped by area (with a count); otherwise one list.
-    final areas = <String, List<TestCase>>{};
-    for (final c in toTest) {
-      (areas[run.sort == TestRunSort.source ? c.area : ''] ??= []).add(c);
+
+    // Everything not deleted: to test, and answered (Trash can › Finished).
+    final everything = [
+      for (final c in run.cases)
+        if (!run.isTrashed(c.id)) c,
+    ];
+    final show = run.show;
+    final activeIds = {for (final c in cases) c.id};
+    bool fits(TestCase c) => switch (show) {
+      CaseFilter.toTest => activeIds.contains(c.id) && waiting(c),
+      CaseFilter.works => results[c.id]?.verdict == Verdict.works,
+      CaseFilter.problem => results[c.id]?.verdict == Verdict.problem,
+      CaseFilter.all => true,
+    };
+    final sections = <String, int>{};
+    for (final c in everything.where(fits)) {
+      final s = run.sectionOfCase(c);
+      sections[s] = (sections[s] ?? 0) + 1;
+    }
+    final section = run.sectionFilter;
+    final prio = run.priorityFilter;
+    final tag = run.tagFilter;
+    final q = _search.text.trim().toLowerCase();
+    bool matches(TestCase c) =>
+        q.isEmpty ||
+        c.searchText.contains(q) ||
+        run.tagsOf(c.id).any((t) => t.contains(q.replaceAll('#', '')));
+    final shown = order(
+      everything.where(
+        (c) =>
+            fits(c) &&
+            (section.isEmpty || run.sectionOfCase(c) == section) &&
+            (prio == 0 || run.priorityOf(c) == prio) &&
+            (tag.isEmpty || run.tagsOf(c.id).contains(tag)) &&
+            matches(c),
+      ),
+    );
+    // Search finds answered ones too, so you can get back to any card.
+    final elsewhere = q.isEmpty || show == CaseFilter.all
+        ? 0
+        : everything.where((c) => !fits(c) && matches(c)).length;
+    final groups = <String, List<TestCase>>{};
+    for (final c in shown) {
+      final g = run.sort == TestRunSort.source ? run.sectionOfCase(c) : '';
+      (groups[g] ??= []).add(c);
     }
     final ok = cases.where((c) => results[c.id]?.verdict == Verdict.works);
+    final toGo = cases.where(waiting).length;
+    final soon = run.comingWithUpdate;
     return Scaffold(
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: run.checked == 0
@@ -484,7 +602,7 @@ class _CasesState extends State<_Cases> {
                   ..showSnackBar(
                     SnackBar(
                       content: Text(
-                        'Moved ${moved.length} tested to the Trash can › Finished',
+                        'Sent ${moved.length} answer${moved.length == 1 ? '' : 's'} to Claude',
                       ),
                       action: SnackBarAction(
                         label: 'Undo',
@@ -494,17 +612,56 @@ class _CasesState extends State<_Cases> {
                   );
               },
               icon: const Icon(Icons.send_rounded),
-              label: const Text('Send report to Claude'),
+              label: Text(
+                'Send ${run.checked} answer${run.checked == 1 ? '' : 's'} to Claude',
+              ),
             ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
         children: [
-          BigAddButton(
-            icon: Icons.add_task_rounded,
-            label: 'Write a test case',
-            onPressed: () => Navigator.of(context).push(CaseEditor.route()),
+          TestRunFilterBar(
+            run: run,
+            search: _search,
+            onSearch: () => setState(() {}),
+            sections: sections,
+            hint: 'Search cases (words or #tags)',
+            chips: [
+              for (final f in CaseFilter.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(switch (f) {
+                      CaseFilter.toTest => 'To test · $toGo',
+                      CaseFilter.works => 'Worked',
+                      CaseFilter.problem => 'Problem',
+                      CaseFilter.all => 'All',
+                    }),
+                    avatar: switch (f) {
+                      CaseFilter.works => const Icon(
+                        Icons.check_rounded,
+                        color: _ok,
+                      ),
+                      CaseFilter.problem => Icon(
+                        Icons.close_rounded,
+                        color: scheme.error,
+                      ),
+                      _ => null,
+                    },
+                    selected: show == f,
+                    showCheckmark: false,
+                    shape: const StadiumBorder(),
+                    onSelected: (_) => run.setShow(f),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 14),
+          BigAddButton(
+            icon: Icons.add_task_rounded,
+            label: 'Write a case',
+            onPressed: () => Navigator.of(context).push(CaseEditor.route()),
+          ),
+          const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: SizedBox(
@@ -530,23 +687,37 @@ class _CasesState extends State<_Cases> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: Text(
-              '${ok.length} work · ${run.problems} problem'
-              '${run.problems == 1 ? '' : 's'} · '
-              '${cases.length - run.checked} to go',
+              '${ok.length} worked · ${run.problems} problem'
+              '${run.problems == 1 ? '' : 's'} · $toGo to test'
+              '${soon == 0 ? '' : ' · $soon more with the next update'}',
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
           ),
-          if (toTest.isEmpty && cases.isNotEmpty)
+          if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.all(28),
               child: Text(
-                'All tested. Send the report; finished ones are in the '
-                'Trash can.',
+                q.isNotEmpty
+                    ? 'No cases match “${_search.text.trim()}” here.'
+                    : show == CaseFilter.toTest && cases.isNotEmpty
+                    ? 'All tested. Send your answers to Claude, or tap '
+                          'Refresh for newer cases.'
+                    : 'Nothing here yet.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
             ),
-          for (final e in areas.entries) ...[
+          if (elsewhere > 0)
+            Center(
+              child: TextButton.icon(
+                onPressed: () => run.setShow(CaseFilter.all),
+                icon: const Icon(Icons.search_rounded),
+                label: Text(
+                  '$elsewhere more match in other answers · show all',
+                ),
+              ),
+            ),
+          for (final e in groups.entries) ...[
             if (e.key.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 20, 4, 6),
@@ -558,50 +729,25 @@ class _CasesState extends State<_Cases> {
             else
               const SizedBox(height: 14),
             for (final c in e.value)
-              _CaseCard(c: c, r: results[c.id] ?? const CaseResult(), run: run),
+              _CaseCard(
+                key: ValueKey(c.id),
+                c: c,
+                r: results[c.id] ?? const CaseResult(),
+                run: run,
+                onFiled: waiting(c) ? () => _filed(c.id) : null,
+              ),
           ],
-          // Checked off: in the Trash can › Finished until restored.
-          if (done > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: TextButton.icon(
-                key: const ValueKey('finished-link'),
-                onPressed: () => Navigator.of(context).push(
-                  TrashCanScreen.route(section: TrashSection.testRun, tab: 1),
-                ),
-                icon: const Icon(Icons.delete_outline_rounded),
-                label: Text('$done finished · in the Trash can'),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: TextButton.icon(
+              key: const ValueKey('finished-link'),
+              onPressed: () => Navigator.of(context).push(
+                TrashCanScreen.route(section: TrashSection.testRun, tab: 1),
               ),
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: const Text('Answered cases · in the Trash can'),
             ),
-          if (cases.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: TextButton(
-                onPressed: () async {
-                  final yes = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('Start over?'),
-                      content: const Text(
-                        'Clears every ✓, ✗ and note on this list. Sent keeps its history.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Cancel'),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: const Text('Clear'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (yes == true) await run.clearResults();
-                },
-                child: const Text('Start over'),
-              ),
-            ),
+          ),
         ],
       ),
     );
@@ -609,23 +755,66 @@ class _CasesState extends State<_Cases> {
 }
 
 class _CaseCard extends StatefulWidget {
-  const _CaseCard({required this.c, required this.r, required this.run});
+  const _CaseCard({
+    super.key,
+    required this.c,
+    required this.r,
+    required this.run,
+    this.onFiled,
+  });
   final TestCase c;
   final CaseResult r;
   final TestRun run;
+
+  /// A ✗ with its note is done: let it leave the list.
+  final VoidCallback? onFiled;
 
   @override
   State<_CaseCard> createState() => _CaseCardState();
 }
 
-class _CaseCardState extends State<_CaseCard> {
+class _CaseCardState extends State<_CaseCard>
+    with SingleTickerProviderStateMixin {
   late final _note = TextEditingController(text: widget.r.note);
   late bool _open = widget.r.note.isNotEmpty;
 
+  /// Leaving: shrinks and fades before it goes to the Trash can.
+  late final _leave = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+  );
+
   @override
   void dispose() {
+    _leave.dispose();
     _note.dispose();
     super.dispose();
+  }
+
+  Future<void> _file(Verdict v) async {
+    final run = widget.run, id = widget.c.id;
+    final messenger = ScaffoldMessenger.of(context);
+    if (v == Verdict.problem && widget.r.verdict != Verdict.problem) {
+      await run.mark(id, v);
+    }
+    await _leave.forward();
+    if (v == Verdict.works) await run.mark(id, v);
+    widget.onFiled?.call();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            v == Verdict.works
+                ? 'Works ✓ · moved to the Trash can › Finished'
+                : 'Problem filed · in the Trash can › Finished',
+          ),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => run.mark(id, null),
+          ),
+        ),
+      );
   }
 
   @override
@@ -633,10 +822,11 @@ class _CaseCardState extends State<_CaseCard> {
     final scheme = Theme.of(context).colorScheme;
     final c = widget.c, r = widget.r;
     final list = c.checklist;
+    final p = widget.run.priorityOf(c);
     final tint = switch (r.verdict) {
       Verdict.works => _ok,
       Verdict.problem => scheme.error,
-      null => scheme.primary,
+      null => p == 4 ? scheme.outline : priorityColor(p),
     };
     Widget mark(Verdict v, IconData icon, String label, Color color) {
       final on = r.verdict == v;
@@ -650,6 +840,10 @@ class _CaseCardState extends State<_CaseCard> {
               )
             : OutlinedButton.icon(
                 onPressed: () {
+                  if (v == Verdict.works && r.verdict == null) {
+                    _file(v);
+                    return;
+                  }
                   widget.run.mark(c.id, v);
                   if (v == Verdict.problem) setState(() => _open = true);
                 },
@@ -659,212 +853,287 @@ class _CaseCardState extends State<_CaseCard> {
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: BubbleCard(
-        tint: tint,
-        strength: r.verdict == null ? 0.5 : 1,
+    final curve = CurvedAnimation(parent: _leave, curve: Curves.easeInBack);
+    return SizeTransition(
+      sizeFactor: ReverseAnimation(curve),
+      child: FadeTransition(
+        opacity: ReverseAnimation(_leave),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.only(bottom: 10),
+          child: BubbleCard(
+            tint: tint,
+            strength: r.verdict == null ? 0.5 : 1,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      c.title,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  QueueChip(run: widget.run, id: c.id),
-                  PopupMenuButton<String>(
-                    tooltip: 'Case options',
-                    padding: EdgeInsets.zero,
-                    icon: Icon(
-                      Icons.more_horiz_rounded,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    onSelected: (v) async {
-                      if (v == 'edit') {
-                        Navigator.of(context).push(CaseEditor.route(c));
-                        return;
-                      }
-                      final messenger = ScaffoldMessenger.of(context);
-                      final run = widget.run;
-                      await run.trash(c.id);
-                      messenger
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: const Text('Moved to the Trash can'),
-                            action: SnackBarAction(
-                              label: 'Undo',
-                              onPressed: () => run.restore(c.id),
-                            ),
-                          ),
-                        );
-                    },
-                    itemBuilder: (_) => [
-                      if (c.mine)
-                        const PopupMenuItem(
-                          value: 'edit',
-                          child: Text('Edit case'),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          c.title,
+                          style: Theme.of(context).textTheme.titleSmall,
                         ),
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Text('Delete case'),
+                      ),
+                      const SizedBox(width: 6),
+                      QueueChip(run: widget.run, id: c.id),
+                      PopupMenuButton<String>(
+                        tooltip: 'Case options',
+                        padding: EdgeInsets.zero,
+                        icon: Icon(
+                          Icons.more_horiz_rounded,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        onSelected: (v) async {
+                          if (v == 'edit') {
+                            Navigator.of(context).push(CaseEditor.route(c));
+                            return;
+                          }
+                          final messenger = ScaffoldMessenger.of(context);
+                          final run = widget.run;
+                          await run.trash(c.id);
+                          messenger
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: const Text('Moved to the Trash can'),
+                                action: SnackBarAction(
+                                  label: 'Undo',
+                                  onPressed: () => run.restore(c.id),
+                                ),
+                              ),
+                            );
+                        },
+                        itemBuilder: (_) => [
+                          if (c.mine)
+                            const PopupMenuItem(
+                              value: 'edit',
+                              child: Text('Edit case'),
+                            ),
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: Text('Delete case'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-              if (c.idea != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: SourceLink(
-                    store: StoreScope.of(context),
-                    ideaKey: c.idea!,
-                    label:
-                        widget.run.suggestions
-                            .where((x) => x.key == c.idea)
-                            .firstOrNull
-                            ?.from ??
-                        'your idea',
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: MetaRow(
+                      run: widget.run,
+                      itemKey: c.id,
+                      priority: widget.run.priorityOf(c),
+                      section: widget.run.sectionOfCase(c),
+                      extra: [
+                        if (c.added != null) 'Added ${_day(c.added!)}',
+                        if (c.mine) 'Yours',
+                      ],
+                    ),
                   ),
-                ),
-              const SizedBox(height: 4),
-              if (c.what.isNotEmpty && (c.steps.isNotEmpty || list.isEmpty))
-                Text(c.what),
-              if (list.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: r.ticked.length / list.length,
-                          minHeight: 6,
-                          color: _ok,
-                          backgroundColor: scheme.surfaceContainerHigh,
-                        ),
+                  if (c.why.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(top: 10),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${r.ticked.where((i) => i < list.length).length}/${list.length} steps',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                for (final (i, st) in list.indexed)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () =>
-                        widget.run.tickStep(c.id, i, !r.ticked.contains(i)),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SizedBox(
-                            width: 36,
-                            height: 32,
-                            child: Checkbox(
-                              value: r.ticked.contains(i),
-                              activeColor: _ok,
-                              onChanged: (v) =>
-                                  widget.run.tickStep(c.id, i, v ?? false),
-                            ),
+                          Icon(
+                            Icons.lightbulb_outline_rounded,
+                            size: 18,
+                            color: scheme.onPrimaryContainer,
                           ),
+                          const SizedBox(width: 8),
                           Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text(
-                                '${i + 1}. $st',
-                                style: TextStyle(
-                                  decoration: r.ticked.contains(i)
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                  color: r.ticked.contains(i)
-                                      ? scheme.onSurfaceVariant
-                                      : null,
-                                ),
+                            child: Text(
+                              'What this checks: ${c.why}',
+                              style: TextStyle(
+                                color: scheme.onPrimaryContainer,
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-              ],
-              const SizedBox(height: 4),
-              if (c.expect.isNotEmpty)
-                Text(
-                  'Expect: ${c.expect}',
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 13,
-                  ),
-                ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  mark(Verdict.works, Icons.check_rounded, 'Works', _ok),
-                  const SizedBox(width: 8),
-                  mark(
-                    Verdict.problem,
-                    Icons.close_rounded,
-                    'Problem',
-                    scheme.error,
-                  ),
-                  IconButton(
-                    tooltip: _open ? 'Hide notes' : 'Add notes',
-                    onPressed: () => setState(() => _open = !_open),
-                    icon: Icon(
-                      r.note.isEmpty
-                          ? Icons.sticky_note_2_outlined
-                          : Icons.sticky_note_2_rounded,
+                  if (c.idea != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: SourceLink(
+                        store: StoreScope.of(context),
+                        ideaKey: c.idea!,
+                        label:
+                            widget.run.suggestions
+                                .where((x) => x.key == c.idea)
+                                .firstOrNull
+                                ?.from ??
+                            'your idea',
+                      ),
                     ),
+                  const SizedBox(height: 4),
+                  if (c.what.isNotEmpty && (c.steps.isNotEmpty || list.isEmpty))
+                    Text(c.what),
+                  if (list.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: r.ticked.length / list.length,
+                              minHeight: 6,
+                              color: _ok,
+                              backgroundColor: scheme.surfaceContainerHigh,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${r.ticked.where((i) => i < list.length).length}/${list.length} steps',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    for (final (i, st) in list.indexed)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () =>
+                            widget.run.tickStep(c.id, i, !r.ticked.contains(i)),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 36,
+                                height: 32,
+                                child: Checkbox(
+                                  value: r.ticked.contains(i),
+                                  activeColor: _ok,
+                                  onChanged: (v) =>
+                                      widget.run.tickStep(c.id, i, v ?? false),
+                                ),
+                              ),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    '${i + 1}. $st',
+                                    style: TextStyle(
+                                      decoration: r.ticked.contains(i)
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                      color: r.ticked.contains(i)
+                                          ? scheme.onSurfaceVariant
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: 4),
+                  if (c.expect.isNotEmpty)
+                    Text(
+                      'Expect: ${c.expect}',
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
+                    ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      mark(Verdict.works, Icons.check_rounded, 'Works', _ok),
+                      const SizedBox(width: 8),
+                      mark(
+                        Verdict.problem,
+                        Icons.close_rounded,
+                        'Problem',
+                        scheme.error,
+                      ),
+                      IconButton(
+                        tooltip: _open ? 'Hide notes' : 'Add notes',
+                        onPressed: () => setState(() => _open = !_open),
+                        icon: Icon(
+                          r.note.isEmpty
+                              ? Icons.sticky_note_2_outlined
+                              : Icons.sticky_note_2_rounded,
+                        ),
+                      ),
+                    ],
                   ),
+                  if (_open)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: TextField(
+                        key: const ValueKey('case-note'),
+                        controller: _note,
+                        minLines: 2,
+                        maxLines: 6,
+                        textCapitalization: TextCapitalization.sentences,
+                        onChanged: (v) => widget.run.note(c.id, v),
+                        decoration: InputDecoration(
+                          hintText: r.verdict == Verdict.problem
+                              ? 'What happened? What did you expect?'
+                              : 'Notes',
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  if (r.verdict == Verdict.problem && widget.onFiled != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: scheme.error,
+                          foregroundColor: scheme.onError,
+                          shape: const StadiumBorder(),
+                        ),
+                        onPressed: () => _file(Verdict.problem),
+                        icon: const Icon(Icons.inventory_2_outlined),
+                        label: const Text('File it'),
+                      ),
+                    ),
+                  if (r.verdict != null && widget.onFiled == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'Answered · in the Trash can › Finished. Tap your answer '
+                        'again to test it again.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  if (r.sentAt != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'In a report sent to Claude',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                 ],
               ),
-              if (_open)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: TextField(
-                    controller: _note,
-                    minLines: 2,
-                    maxLines: 6,
-                    textCapitalization: TextCapitalization.sentences,
-                    onChanged: (v) => widget.run.note(c.id, v),
-                    decoration: InputDecoration(
-                      hintText: r.verdict == Verdict.problem
-                          ? 'What happened? What did you expect?'
-                          : 'Notes',
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-              if (r.sentAt != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    'In a report sent to Claude',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
       ),
@@ -898,6 +1167,16 @@ class _CaseEditorState extends State<CaseEditor> {
 
   bool get _isNew => widget.existing == null;
 
+  /// Priority, section and tags you pick here.
+  late var _meta = widget.existing == null
+      ? ItemMeta(
+          priority: int.tryParse(_run.draft('case_prio')) ?? 3,
+          section: _area.text.trim().isEmpty ? null : sectionOf(_area.text),
+        )
+      : _run.meta(widget.existing!.id);
+
+  int get _prio => _meta.priority ?? widget.existing?.priority ?? 3;
+
   TextEditingController _field(String key, String? value) {
     final c = TextEditingController(text: value ?? _run.draft('case_$key'));
     if (_isNew) c.addListener(() => _run.setDraft('case_$key', c.text));
@@ -924,9 +1203,10 @@ class _CaseEditorState extends State<CaseEditor> {
       title: _title.text,
       what: _steps.text,
       expect: _expect.text,
+      meta: _meta.copyWith(priority: _prio),
     );
     if (_isNew) {
-      for (final k in ['area', 'title', 'steps', 'expect']) {
+      for (final k in ['area', 'title', 'steps', 'expect', 'prio']) {
         await _run.setDraft('case_$k', '');
       }
     }
@@ -935,7 +1215,6 @@ class _CaseEditorState extends State<CaseEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final areas = {for (final c in _run.cases) c.area}.toList();
     return Scaffold(
       appBar: AppBar(
         title: Text(_isNew ? 'New test case' : 'Edit test case'),
@@ -965,35 +1244,68 @@ class _CaseEditorState extends State<CaseEditor> {
                 ),
               ),
             ),
-          TextField(
-            controller: _area,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.next,
-            onSubmitted: (_) => _titleFocus.requestFocus(),
-            decoration: const InputDecoration(
-              labelText: 'Area',
-              hintText: 'Food journal, Widgets…',
-              border: OutlineInputBorder(),
-            ),
-          ),
+          Text('Priority', style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 6),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final a in areas)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ActionChip(
-                      label: Text(a),
-                      onPressed: () => setState(() => _area.text = a),
+          PriorityPicker(
+            value: _prio,
+            onChanged: (p) {
+              setState(() => _meta = _meta.copyWith(priority: p));
+              if (_isNew) _run.setDraft('case_prio', '$p');
+            },
+          ),
+          const SizedBox(height: 14),
+          Text('Section', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final a in appSections)
+                ChoiceChip(
+                  shape: const StadiumBorder(),
+                  showCheckmark: false,
+                  label: Text(a),
+                  selected: sectionOf(_area.text) == a,
+                  onSelected: (_) => setState(() {
+                    _area.text = a;
+                    _meta = _meta.copyWith(section: a);
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text('Tags', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in _meta.tags)
+                InputChip(
+                  shape: const StadiumBorder(),
+                  label: Text('#$t'),
+                  onDeleted: () => setState(
+                    () => _meta = _meta.copyWith(
+                      tags: [..._meta.tags]..remove(t),
                     ),
                   ),
-              ],
-            ),
+                ),
+              ActionChip(
+                shape: const StadiumBorder(),
+                avatar: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add a tag'),
+                onPressed: () async {
+                  final t = await pickTag(context, _run);
+                  if (t != null && !_meta.tags.contains(t)) {
+                    setState(
+                      () => _meta = _meta.copyWith(tags: [..._meta.tags, t]),
+                    );
+                  }
+                },
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           TextField(
             controller: _title,
             focusNode: _titleFocus,
@@ -1383,4 +1695,22 @@ class _GroupLabel extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
     child: Text(text, style: Theme.of(context).textTheme.titleMedium),
   );
+}
+
+String _day(DateTime d) {
+  const m = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${m[d.month - 1]} ${d.day}';
 }
