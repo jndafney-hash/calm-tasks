@@ -5,6 +5,8 @@ import 'package:flutter_quill/flutter_quill.dart'
     show FlutterQuillLocalizations;
 import 'package:material_ui/material_ui.dart';
 
+import 'ui/widgets/scroll_slosh.dart';
+
 import 'core/dates.dart';
 import 'data/task_store.dart';
 import 'platform/app_updater.dart';
@@ -446,6 +448,8 @@ class _ThemedAppState extends State<_ThemedApp> {
     themeAnimationDuration: const Duration(milliseconds: 350),
     // The note editor's menus need these.
     localizationsDelegates: FlutterQuillLocalizations.localizationsDelegates,
+    // Scrolling anywhere nudges the water glass, the routine orb, etc.
+    builder: (context, child) => ScrollSlosh(child: child!),
     home: widget.home,
   );
 }

@@ -557,3 +557,9 @@ the user).
   `ensureAppointmentList`, task page gives it tomorrow 9:00 if no day).
   `pickerPageOf` picks the start page; the task page is tinted by it
   (tasks blue / projects green / appointment coral) with a kicker pill.
+- Fill-type widgets draw by amount, not height (`core/fill_level.dart`:
+  `trapezoidHeightFor` for the glass, `circleHeightFor` for the orb);
+  new ones should too. Scroll slosh: `ScrollSlosh` (MaterialApp builder)
+  sums vertical scroll; a widget makes `Slosh(this, setState)` and
+  `listen(ScrollSlosh.of(context))`, then paints `tilt`/`phase`/`energy`.
+  The spring's ticker stops when it settles (battery).

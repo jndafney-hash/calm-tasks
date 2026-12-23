@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/fill_level.dart';
 import '../../core/habit_log.dart';
 import '../../core/habits.dart';
 import '../../data/task_store.dart';
 import '../store_scope.dart';
 import '../widgets/bouncy.dart';
+import '../widgets/scroll_slosh.dart';
 import 'edit_habit_screen.dart';
 import 'habit_style.dart';
 import 'habit_widgets.dart';
@@ -727,6 +729,15 @@ class _FreshOrbState extends State<FreshOrb> with TickerProviderStateMixin {
   );
   late double _from = widget.fraction;
 
+  /// Scrolling makes the foam bounce.
+  late final _slosh = Slosh(this, () => setState(() {}));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _slosh.listen(ScrollSlosh.of(context));
+  }
+
   @override
   void didUpdateWidget(FreshOrb old) {
     super.didUpdateWidget(old);
@@ -748,6 +759,7 @@ class _FreshOrbState extends State<FreshOrb> with TickerProviderStateMixin {
   void dispose() {
     _level.dispose();
     _float.dispose();
+    _slosh.dispose();
     super.dispose();
   }
 
@@ -761,6 +773,8 @@ class _FreshOrbState extends State<FreshOrb> with TickerProviderStateMixin {
           fill: _level.isAnimating ? _shown : widget.fraction,
           color: widget.color,
           float: _float.value,
+          tilt: _slosh.tilt,
+          wobble: _slosh.phase,
           surface: Theme.of(context).colorScheme.surface,
         ),
       ),
@@ -774,8 +788,16 @@ class _OrbPainter extends CustomPainter {
     required this.color,
     required this.float,
     required this.surface,
+    this.tilt = 0,
+    this.wobble = 0,
   });
 
+  /// From scrolling: lean of the foam (-1..1) and a moving phase.
+  final double tilt;
+  final double wobble;
+
+  /// Share of the goal; drawn by amount (a round orb holds less near the
+  /// top and bottom, so a quarter sits a bit higher than a quarter up).
   final double fill;
   final Color color;
   final double float;
@@ -809,11 +831,20 @@ class _OrbPainter extends CustomPainter {
     if (f > 0) {
       canvas.save();
       canvas.clipPath(Path()..addOval(circle));
-      final top = c.dy + r - 2 * r * f;
-      // Foam body with a soft wavy top.
-      final body = Path()..moveTo(c.dx - r, top);
-      for (var x = -r; x <= r; x += r / 4) {
-        body.relativeQuadraticBezierTo(r / 8, -r * 0.08, r / 4, 0);
+      final top = c.dy + r - 2 * r * (f <= 1 ? circleHeightFor(f) : f);
+      // Foam body with a soft wavy top, leaning when scrolled.
+      double y(double x) =>
+          top +
+          tilt * r * 0.35 * (x / r) +
+          math.sin(x / r * 3 + wobble * 2) * tilt.abs() * r * 0.06;
+      final body = Path()..moveTo(c.dx - r, y(-r));
+      for (var x = -r; x < r - 0.01; x += r / 4) {
+        body.quadraticBezierTo(
+          c.dx + x + r / 8,
+          y(x + r / 8) - r * 0.08,
+          c.dx + x + r / 4,
+          y(x + r / 4),
+        );
       }
       body
         ..lineTo(c.dx + r, c.dy + r)
@@ -830,8 +861,13 @@ class _OrbPainter extends CustomPainter {
       );
       // Foam bubbles below the surface.
       for (final (x, y, br) in _foam) {
-        final p = c + Offset(x * r, y * r);
-        if (p.dy - br * r < top) continue;
+        final p =
+            c +
+            Offset(
+              x * r + math.sin(wobble * 3 + y * 5) * tilt.abs() * 3,
+              y * r,
+            );
+        if (p.dy - br * r < top + tilt * r * 0.35 * x) continue;
         canvas.drawCircle(
           p,
           br * r,
@@ -891,5 +927,7 @@ class _OrbPainter extends CustomPainter {
       o.fill != fill ||
       o.float != float ||
       o.color != color ||
+      o.tilt != tilt ||
+      o.wobble != wobble ||
       o.surface != surface;
 }

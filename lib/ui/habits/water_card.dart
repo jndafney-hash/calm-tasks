@@ -3,12 +3,14 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/fill_level.dart';
 import '../../core/habits.dart';
 import '../../core/dates.dart';
 import '../../core/habit_log.dart';
 import '../../core/water.dart';
 import '../../data/task_store.dart';
 import '../store_scope.dart';
+import '../widgets/scroll_slosh.dart';
 import 'habit_widgets.dart';
 import 'log_sheet.dart';
 
@@ -494,9 +496,13 @@ class _WaterGlassState extends State<WaterGlass> with TickerProviderStateMixin {
   late double _from = widget.fraction.clamp(0.0, 1.0);
   var _rising = true;
 
+  /// Scrolling sloshes the water.
+  late final _slosh = Slosh(this, () => setState(() {}));
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _slosh.listen(ScrollSlosh.of(context));
     _swayAgain();
   }
 
@@ -536,6 +542,7 @@ class _WaterGlassState extends State<WaterGlass> with TickerProviderStateMixin {
   void dispose() {
     _splash.dispose();
     _sway.dispose();
+    _slosh.dispose();
     super.dispose();
   }
 
@@ -550,7 +557,9 @@ class _WaterGlassState extends State<WaterGlass> with TickerProviderStateMixin {
           painter: _GlassPainter(
             level: _level(widget.fraction),
             chop: 1 - Curves.easeOut.transform(t),
-            phase: _sway.value * math.pi * 2 + t * math.pi * 5,
+            phase: _sway.value * math.pi * 2 + t * math.pi * 5 + _slosh.phase,
+            tilt: _slosh.tilt,
+            shake: _slosh.energy,
             splash: _rising && t < 1 ? t : -1,
             color: widget.color,
             marks: widget.marks,
@@ -569,8 +578,16 @@ class _GlassPainter extends CustomPainter {
     required this.splash,
     required this.color,
     required this.marks,
+    this.tilt = 0,
+    this.shake = 0,
   });
 
+  /// From scrolling: lean of the surface (-1..1) and extra chop (0..1).
+  final double tilt;
+  final double shake;
+
+  /// The share of the goal (0..1, a little over while it overshoots);
+  /// drawn by amount, not height, since the glass widens upward.
   final double level;
 
   /// 1 right after a change, 0 when calm.
@@ -603,11 +620,16 @@ class _GlassPainter extends CustomPainter {
     canvas.drawPath(inside, Paint()..color = color.withValues(alpha: 0.07));
 
     final inner = top + 6;
-    final surface = bottom - (bottom - inner) * level;
+    // Widths of the inside at the bottom and at the full line.
+    final fullW =
+        (topR - topL) - (topR - topL - (botR - botL)) * 6 / (bottom - top);
+    double heightOf(double f) =>
+        f <= 1 ? trapezoidHeightFor(f, botR - botL, fullW) : 1 + (f - 1);
+    final surface = bottom - (bottom - inner) * heightOf(level);
     if (level > 0.001) {
       canvas.save();
       canvas.clipPath(inside);
-      final amp = 2.6 + 3.4 * chop;
+      final amp = 2.6 + 3.4 * chop + 3 * shake;
       Path wave(double shift, double scale, double speed) {
         final p = Path()..moveTo(0, surface);
         for (var x = 0.0; x <= w; x += 2) {
@@ -615,7 +637,7 @@ class _GlassPainter extends CustomPainter {
           final y =
               math.sin(a + phase * speed + shift) * amp * scale +
               math.sin(a * 2.3 - phase * 0.7 + shift) * amp * 0.25 * chop;
-          p.lineTo(x, surface + y);
+          p.lineTo(x, surface + y + sloshOffset(x, w, tilt, 9 * scale));
         }
         return p
           ..lineTo(w, h)
@@ -683,7 +705,7 @@ class _GlassPainter extends CustomPainter {
         ..strokeWidth = 1.4
         ..strokeCap = StrokeCap.round;
       for (var i = 1; i < marks; i++) {
-        final y = bottom - (bottom - inner) * i / marks;
+        final y = bottom - (bottom - inner) * heightOf(i / marks);
         final t = (y - top) / (bottom - top);
         final left = topL + (botL - topL) * t;
         canvas.drawLine(Offset(left + 4, y), Offset(left + 10, y), mp);
@@ -717,6 +739,8 @@ class _GlassPainter extends CustomPainter {
       o.phase != phase ||
       o.splash != splash ||
       o.color != color ||
+      o.tilt != tilt ||
+      o.shake != shake ||
       o.marks != marks;
 }
 

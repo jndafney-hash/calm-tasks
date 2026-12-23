@@ -1,6 +1,37 @@
 {
  "cases": [
   {
+   "id": "b81-w1",
+   "build": 81,
+   "area": "Today",
+   "title": "Water shows the real share of your goal",
+   "steps": [
+    "Set a water goal of 8 glasses, log 4",
+    "Look at the glass on Today"
+   ],
+   "expect": "The glass looks half full (the glass is wider at the top, so the line sits a little above halfway). The marks are spaced the same way."
+  },
+  {
+   "id": "b81-w2",
+   "build": 81,
+   "area": "Today",
+   "title": "Routine orb matches the steps done",
+   "steps": [
+    "Do 1 of 4 steps of a hygiene routine"
+   ],
+   "expect": "The orb looks a quarter full of foam (by amount, not height)."
+  },
+  {
+   "id": "b81-s1",
+   "build": 81,
+   "area": "Today",
+   "title": "Scroll to slosh",
+   "steps": [
+    "Scroll Today up and down, quickly and slowly"
+   ],
+   "expect": "The water leans and wobbles, the foam tips and its bubbles jiggle, then they settle on their own. Nothing keeps moving when you stop."
+  },
+  {
    "id": "b80-m1",
    "build": 80,
    "area": "Tasks",
