@@ -667,3 +667,28 @@ the user).
 - Case cards show a "Build N" pill; Sort › Build number (`TestRunSort.build`) groups by build, newest first.
 - Build bar (`BuildTracker`, `core/build_progress.dart`, `platform/build_watch.dart`): GitHub's public runs list every 30 s while Home is open and a build runs; ETA from recent run times; ready → Update. Hidden in dev builds.
 - New idea sets priority, section (+ New section: pref `testrun_sections`, `allSections`), tags, place in queue (`QueueStepper`, `moveToPlace`) and Add to build; drafts `newidea_meta/place/build`. Cards: "#N in queue" pill (`MetaRow.queue`); case ⋯ › `showDetailsSheet`.
+- Next build number (build 119): `nextBuildNumber(run)` = max(you + 2,
+  `nextBuildFromRuns` (a running or passed-but-unshipped check takes the
+  next main number, so +3), last sent batch (pref `testrun_sent_for`) + 2).
+  Checkout and Send now call `noteSentFor`. Runs come from
+  `refreshNextBuild` (≤ every 2 min) and `BuildTracker` → `buildsFromRuns`.
+- Priorities: 1 red Urgent … 3 yellow Medium, 5 white Low, 4 green Bug
+  (`priorityOrder`, `priorityRank`). No send buttons on Ideas/Testing.
+
+## Goal milestones and Journal (build 119)
+
+- `Milestone(value, name)` on `HabitGoal.milestones` (json `ms`);
+  `passed(before, after)` says which a progress update crossed.
+  "Check in" is now "Update progress" (card Update button too);
+  `celebrate()` pops a one-shot 🎉 dialog. `MilestoneBar` on card + screen.
+- Calendar lists a day as Tasks / Appointments / Projects
+  (`ui/calendar/journal_ui.dart` `dayKinds`, `sectionedTaskSlivers`).
+  Summary button → `DaySummaryScreen` (headline, stats, cards, mood, note),
+  saved by `JournalStore` (pref `journal`, date → `DayEntry`, core in
+  `core/journal.dart`). Calendar saves the last week's days on open
+  (`catchUpJournal`); `JournalScreen` lists them (book icon on Calendar).
+- Sending (build 119, user's request): `suggestionReport` / `batchReport`
+  hold only the user's words, details, steps, file names and refs, under
+  "Calm Tasks build N (I'm on M)": no labels, no instructions. Keep it so.
+- The mini checklist (`TestRunPlayer`) drags anywhere on screen; offset
+  saved in pref `testrun_mini_pos` ("dx,dy").

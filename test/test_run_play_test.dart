@@ -103,6 +103,16 @@ void main() {
     await t.mark('x2', null);
     await t.play('x2');
     await tester.pumpAndSettle();
+    // Drag it out of the way: it moves and remembers where.
+    final before = tester.getTopLeft(find.byKey(const ValueKey('play-x2')));
+    await tester.drag(
+      find.byIcon(Icons.drag_indicator_rounded),
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    final after = tester.getTopLeft(find.byKey(const ValueKey('play-x2')));
+    expect(after.dy, lessThan(before.dy - 200));
+    expect(store.pref('testrun_mini_pos'), isNotEmpty);
     await tester.tap(find.bySemanticsLabel('Stop testing'));
     await tester.pumpAndSettle();
     expect(t.playing, isNull);

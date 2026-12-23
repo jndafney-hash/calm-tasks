@@ -9,6 +9,7 @@ import '../habits/habit_widgets.dart';
 import '../store_scope.dart';
 import '../widgets/search_button.dart';
 import '../widgets/task_tile.dart';
+import 'journal_ui.dart';
 import 'week_grid.dart';
 import '../weather/weather_widgets.dart';
 import '../widgets/bubble_card.dart';
@@ -30,6 +31,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
   var _dir = 1;
 
   DateTime get _day => widget.selected.value;
+
+  @override
+  void initState() {
+    super.initState();
+    // The journal fills itself: each day's summary is saved.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) catchUpJournal(context);
+    });
+  }
 
   void _select(DateTime d) => setState(() {
     _dir = d.isBefore(_day) ? -1 : 1;
@@ -112,6 +122,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   tooltip: 'Next',
                   onPressed: () => _step(1),
                   icon: const Icon(Icons.chevron_right_rounded),
+                ),
+                IconButton(
+                  tooltip: 'Journal',
+                  onPressed: () =>
+                      Navigator.of(context).push(JournalScreen.route()),
+                  icon: const Icon(Icons.menu_book_rounded),
                 ),
                 const SearchButton(),
                 const SizedBox(width: 4),
@@ -307,7 +323,7 @@ class _MonthBody extends StatelessWidget {
           ),
         ),
         _DayHeader(day: day, today: today, count: tasks.length),
-        _TaskList(tasks: tasks),
+        ...sectionedTaskSlivers(context, tasks, (l) => _TaskList(tasks: l)),
         _AddOn(day: day),
         TestRunLink.sliver('Calendar'),
         const SliverToBoxAdapter(child: SizedBox(height: 72)),
@@ -510,9 +526,18 @@ class _DayBody extends StatelessWidget {
               ),
             ),
           ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: _SummaryButton(day: day),
+            ),
+          ),
+        ),
         if (anytime.isNotEmpty) ...[
           SliverToBoxAdapter(child: label('All day')),
-          _TaskList(tasks: anytime),
+          ...sectionedTaskSlivers(context, anytime, (l) => _TaskList(tasks: l)),
         ],
         if (timed.isNotEmpty) ...[
           SliverToBoxAdapter(child: label('Schedule')),
@@ -626,10 +651,14 @@ class _DayHeader extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  '${weekdayShort(day)}, ${monthShort(day)} ${day.day}'
-                      .toUpperCase(),
-                  style: text.titleSmall,
+                Flexible(
+                  child: Text(
+                    '${weekdayShort(day)}, ${monthShort(day)} ${day.day}'
+                        .toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall,
+                  ),
                 ),
                 if (isNamed) ...[
                   const SizedBox(width: 8),
@@ -653,13 +682,8 @@ class _DayHeader extends StatelessWidget {
                   ),
                 ],
                 const Spacer(),
-                if (count > 0)
-                  Text(
-                    '$count task${count == 1 ? '' : 's'}',
-                    style: text.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
+                const SizedBox(width: 8),
+                _SummaryButton(day: day),
               ],
             ),
             DayWeatherLine(day: day),
@@ -668,6 +692,24 @@ class _DayHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Opens the day's summary (and the journal from there).
+class _SummaryButton extends StatelessWidget {
+  const _SummaryButton({required this.day});
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.tonalIcon(
+    key: const ValueKey('day-summary'),
+    style: FilledButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      shape: const StadiumBorder(),
+    ),
+    onPressed: () => Navigator.of(context).push(DaySummaryScreen.route(day)),
+    icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+    label: const Text('Summary'),
+  );
 }
 
 class _TaskList extends StatelessWidget {

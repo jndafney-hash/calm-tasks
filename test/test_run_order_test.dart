@@ -83,7 +83,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Ideas').first);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.textContaining('Ideas'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // The source is a link to the task.

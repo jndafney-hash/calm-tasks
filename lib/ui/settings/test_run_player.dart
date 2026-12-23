@@ -30,6 +30,24 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
   var _folded = false;
   String? _was;
 
+  /// Where you dragged it (from its usual spot), kept in pref
+  /// `testrun_mini_pos` as "dx,dy".
+  Offset? _shift;
+
+  Offset _saved(TestRun run) {
+    final p = (StoreScope.read(context).pref('testrun_mini_pos') ?? '').split(
+      ',',
+    );
+    if (p.length != 2) return Offset.zero;
+    return Offset(double.tryParse(p[0]) ?? 0, double.tryParse(p[1]) ?? 0);
+  }
+
+  /// Keeps the card on screen.
+  Offset _clamp(Offset o, Size screen, double bottom) => Offset(
+    o.dx.clamp(-screen.width * 0.35, screen.width * 0.35),
+    o.dy.clamp(-(screen.height - bottom - 160), bottom - 40),
+  );
+
   Future<void> _full(TestRun run, TestCase c, {bool failed = false}) async {
     await run.play(null);
     final nav = appNavigator.currentState;
@@ -73,22 +91,43 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
           _was = c?.id;
           _folded = false;
         }
+        final screen = MediaQuery.sizeOf(context);
+        final bottom = MediaQuery.paddingOf(context).bottom + 92;
+        final shift = _clamp(_shift ??= _saved(run), screen, bottom);
         return Positioned(
-          left: 12,
-          right: 12,
-          bottom: MediaQuery.paddingOf(context).bottom + 92,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
-            transitionBuilder: (child, a) => SlideTransition(
-              position: Tween(
-                begin: const Offset(0, 0.4),
-                end: Offset.zero,
-              ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)),
-              child: FadeTransition(opacity: a, child: child),
+          left: 12 + shift.dx,
+          right: 12 - shift.dx,
+          bottom: bottom - shift.dy,
+          // Drag it anywhere (the grip, or any empty part of the card).
+          child: GestureDetector(
+            key: const ValueKey('mini-drag'),
+            onPanUpdate: (d) => setState(
+              () => _shift = _clamp(
+                shift + Offset(d.delta.dx, d.delta.dy),
+                screen,
+                bottom,
+              ),
             ),
-            child: c == null
-                ? const SizedBox.shrink(key: ValueKey('none'))
-                : _card(context, run, c),
+            onPanEnd: (_) {
+              final o = _shift ?? Offset.zero;
+              StoreScope.read(context).setPref(
+                'testrun_mini_pos',
+                '${o.dx.toStringAsFixed(0)},${o.dy.toStringAsFixed(0)}',
+              );
+            },
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              transitionBuilder: (child, a) => SlideTransition(
+                position: Tween(begin: const Offset(0, 0.4), end: Offset.zero)
+                    .animate(
+                      CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+                    ),
+                child: FadeTransition(opacity: a, child: child),
+              ),
+              child: c == null
+                  ? const SizedBox.shrink(key: ValueKey('none'))
+                  : _card(context, run, c),
+            ),
           ),
         );
       },
@@ -145,6 +184,12 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
                   padding: const EdgeInsets.fromLTRB(14, 8, 6, 6),
                   child: Row(
                     children: [
+                      Icon(
+                        Icons.drag_indicator_rounded,
+                        size: 18,
+                        color: scheme.outline,
+                      ),
+                      const SizedBox(width: 2),
                       PriorityDot(run.priorityOf(c), size: 11),
                       const SizedBox(width: 8),
                       Expanded(

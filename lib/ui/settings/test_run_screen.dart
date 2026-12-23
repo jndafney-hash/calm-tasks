@@ -47,8 +47,10 @@ class TestRunScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = TestRun.of(StoreScope.of(context));
+    // Which build is next comes from GitHub's runs list.
+    refreshNextBuild();
     return ListenableBuilder(
-      listenable: t,
+      listenable: Listenable.merge([t, buildsFromRuns]),
       builder: (context, _) => DefaultTabController(
         length: 3,
         initialIndex: tab,
@@ -131,6 +133,7 @@ Future<void> sendIdeas(
   );
   if (!context.mounted) return;
   final keys = batch.map((s) => s.key).toList();
+  await run.noteSentFor(nextBuildNumber(run));
   await run.markSent(keys);
   if (!context.mounted) return;
   ScaffoldMessenger.of(context)
@@ -269,29 +272,7 @@ class _IdeasState extends State<_Ideas> {
           );
       },
     );
-    // Sent in queue order: #1 first.
-    final batch = [
-      for (final s in run.inQueue(
-        fresh,
-        key: (s) => s.key,
-        priority: run.ideaPriority,
-      ))
-        if (s.sentAt == null) s,
-    ];
     return Scaffold(
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: batch.isEmpty
-          ? null
-          : FloatingActionButton.extended(
-              shape: const StadiumBorder(),
-              onPressed: () => _send(batch),
-              icon: const Icon(Icons.send_rounded),
-              label: Text(
-                batch.length == 1
-                    ? 'Send it to Claude'
-                    : 'Send all ${batch.length} to Claude',
-              ),
-            ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
         children: [
@@ -341,16 +322,7 @@ class _IdeasState extends State<_Ideas> {
             label: 'New idea',
             onPressed: () => Navigator.of(context).push(IdeaEditor.route()),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
-            child: Text(
-              'Type #testrun anywhere (tasks, appointments, notes, habits, '
-              'plants, shopping, packages) and it shows up here. Tap an idea '
-              'to add a title, steps and screenshots, then tap Send. Claude '
-              'turns each into a test case, linked back to the idea.',
-              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-            ),
-          ),
+          const SizedBox(height: 12),
           if (run.sort == TestRunSort.priority)
             ReorderableListView(
               shrinkWrap: true,
@@ -942,39 +914,6 @@ class _CasesState extends State<_Cases> {
         );
     final soon = run.comingWithUpdate;
     return Scaffold(
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: run.checked == 0
-          ? null
-          : FloatingActionButton.extended(
-              shape: const StadiumBorder(),
-              onPressed: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                await sendToClaude(
-                  context,
-                  caseReport(cases, results, build: appBuild),
-                );
-                final moved = await run.markReportSent();
-                messenger
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(
-                      persist: false,
-                      duration: const Duration(seconds: 10),
-                      content: Text(
-                        'Sent ${moved.length} answer${moved.length == 1 ? '' : 's'} to Claude',
-                      ),
-                      action: SnackBarAction(
-                        label: 'Undo',
-                        onPressed: () => run.unsend(moved),
-                      ),
-                    ),
-                  );
-              },
-              icon: const Icon(Icons.send_rounded),
-              label: Text(
-                'Send ${run.checked} answer${run.checked == 1 ? '' : 's'} to Claude',
-              ),
-            ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
         children: [
@@ -2068,7 +2007,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
         key: const ValueKey('idea-in-build'),
         secondary: const Icon(Icons.playlist_add_rounded),
         contentPadding: EdgeInsets.zero,
-        title: Text('Add to ${nextBuildLabel()}'),
+        title: Text('Add to ${nextBuildLabel(_run)}'),
         subtitle: const Text('Puts it in Home, ready to send'),
         value: _inBuild,
         onChanged: (v) {

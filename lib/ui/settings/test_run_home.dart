@@ -17,8 +17,30 @@ const _ok = Color(0xFF3DA35D);
 const _bad = Color(0xFFD9534F);
 
 /// The next build's number for labels ("build 111"), or "the next build".
-String nextBuildLabel() {
-  final n = TestRun.nextBuildAfter(appBuild);
+/// The next build as GitHub's runs show it (0 until they're fetched).
+final buildsFromRuns = ValueNotifier<int>(0);
+DateTime? _runsAt;
+
+/// Fetches the runs list (at most every 2 minutes) to know which build
+/// is next.
+Future<void> refreshNextBuild() async {
+  final f = BuildTracker.fetch ?? (appBuild > 0 ? fetchBuildRuns : null);
+  final now = DateTime.now();
+  if (f == null ||
+      (_runsAt != null && now.difference(_runsAt!).inMinutes < 2)) {
+    return;
+  }
+  _runsAt = now;
+  final r = await f();
+  if (r != null) buildsFromRuns.value = nextBuildFromRuns(r);
+}
+
+/// The build the cart will come in.
+int nextBuildNumber(TestRun run) =>
+    run.nextBuild(appBuild, fromRuns: buildsFromRuns.value);
+
+String nextBuildLabel(TestRun run) {
+  final n = nextBuildNumber(run);
   return n == 0 ? 'the next build' : 'build $n';
 }
 
@@ -46,7 +68,7 @@ Future<void> checkout(
     cases: cases,
     results: results,
     build: appBuild,
-    next: TestRun.nextBuildAfter(appBuild),
+    next: nextBuildNumber(run),
     isBug: (s) => s.bug || run.ideaPriority(s) == 4,
     about: (x) => [
       priorityName(run.ideaPriority(x)),
@@ -59,6 +81,7 @@ Future<void> checkout(
     text,
     files: [for (final s in ideas) ...s.brief.files],
   );
+  await run.noteSentFor(nextBuildNumber(run));
   final ideaKeys = [for (final s in ideas) s.key];
   final caseIds = [for (final c in cases) c.id];
   final all = [...ideaKeys, ...caseIds];
@@ -106,7 +129,7 @@ class BatchButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final inIt = run.inBatch(itemKey);
-    final label = nextBuildLabel();
+    final label = nextBuildLabel(run);
     final small = TextButton.styleFrom(
       visualDensity: VisualDensity.compact,
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -205,7 +228,7 @@ class TestRunHome extends StatelessWidget {
         if (v(c) == null) c,
     ];
     final total = items.ideas.length + items.cases.length;
-    final next = TestRun.nextBuildAfter(appBuild);
+    final next = nextBuildNumber(run);
 
     Widget ideaRow(Suggestion s) => _CartRow(
       color: priorityColor(run.ideaPriority(s)),
@@ -334,7 +357,7 @@ class TestRunHome extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 18, 8, 4),
             child: Text(
-              'Tap “Add to ${nextBuildLabel().replaceFirst('the ', '')}” on an '
+              'Tap “Add to ${nextBuildLabel(run).replaceFirst('the ', '')}” on an '
               'idea or case to put it here. Your Works and Problem answers '
               'come here by themselves.',
               textAlign: TextAlign.center,
@@ -490,7 +513,11 @@ class _CartRow extends StatelessWidget {
             Container(
               width: 10,
               height: 10,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(color: scheme.outlineVariant),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -813,6 +840,7 @@ class _Queue extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: priorityColor(run.ideaPriority(s)),
                         shape: BoxShape.circle,
+                        border: Border.all(color: scheme.outlineVariant),
                       ),
                     ),
                     Expanded(
@@ -829,8 +857,8 @@ class _Queue extends StatelessWidget {
                     Navigator.of(context).push(IdeaEditor.route(s.key)),
                 trailing: IconButton(
                   tooltip: run.inBatch(s.key)
-                      ? 'In ${nextBuildLabel()} · tap to take out'
-                      : 'Add to ${nextBuildLabel()}',
+                      ? 'In ${nextBuildLabel(run)} · tap to take out'
+                      : 'Add to ${nextBuildLabel(run)}',
                   onPressed: () => run.setInBatch(s.key, !run.inBatch(s.key)),
                   icon: Icon(
                     run.inBatch(s.key)
@@ -883,6 +911,7 @@ class _BuildTrackerState extends State<BuildTracker> {
     final f = _fetch;
     if (f == null) return;
     final r = await f();
+    if (r != null) buildsFromRuns.value = nextBuildFromRuns(r);
     if (!mounted || r == null) return;
     setState(() => _runs = r);
     _schedule();

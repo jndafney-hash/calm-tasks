@@ -2,6 +2,168 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-plain-send",
+   "build": 119,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Sends just your words",
+   "why": "Send now and the Home checkout send only what you wrote: no labels, no instructions for Claude.",
+   "steps": [
+    "Make an idea with details and a step, tap Send now",
+    "Read the message before sending",
+    "Send the cart from Home and read that one too"
+   ],
+   "expect": "“Calm Tasks build N (I'm on M)”, then your words numbered, your steps, file names and a ref. No “For this build”.",
+   "idea": "idea:1798002783575719"
+  },
+  {
+   "id": "c-mini-drag",
+   "build": 119,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Move the mini checklist",
+   "why": "Drag the small test checklist out of the way; it stays where you put it.",
+   "steps": [
+    "Tap ▶ on a case so the mini checklist shows",
+    "Drag it by the grip (⋮⋮) or any empty part up the screen",
+    "Go to another page, then start another case"
+   ],
+   "expect": "It follows your finger, stays on screen, and opens where you left it next time. Ticks and buttons still work.",
+   "idea": "idea:1798002906001335"
+  },
+  {
+   "id": "c-build-number",
+   "build": 119,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "The right next build number",
+   "why": "Home and the Add to build buttons show the build your cart will really come in, not just yours + 2.",
+   "steps": [
+    "Open Test Run › Home: NEXT BUILD shows 121 now that the 119 batch was sent",
+    "Look at an idea or case card: “Add to build 121”",
+    "Send the cart, then add something new",
+    "While a build is running on GitHub, open Home again"
+   ],
+   "expect": "After a send, the number moves up by two; while a build is running, it skips past that build too.",
+   "idea": "idea:1798002507751374"
+  },
+  {
+   "id": "c-milestones",
+   "build": 119,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Goal milestones",
+   "why": "Smaller wins on the way to a goal, each with a little celebration.",
+   "steps": [
+    "Open a goal with a target (or make one: 200 → 180 lb)",
+    "Edit: under Milestones tap “Split into 4” (or Add a milestone with a name), Save",
+    "Back on Habits: the card shows a bar with milestone dots and “Next: 195 lb · … to go”",
+    "Open the goal: the Milestones list shows each one and how far to go"
+   ],
+   "expect": "Dots fill as you pass them; reached ones show 🏆 and the date; × removes one.",
+   "idea": "idea:1797999253382361"
+  },
+  {
+   "id": "c-progress-update",
+   "build": 119,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Update progress, with a celebration",
+   "why": "Updating a goal's progress is now one tap from its card, and passing a milestone pops a small 🎉.",
+   "steps": [
+    "Tap Update on a goal card (or “Update progress” inside the goal)",
+    "Enter a number past the next milestone, Save",
+    "Tap Yay!",
+    "Enter the target number another time"
+   ],
+   "expect": "“Milestone reached!” (or “2 milestones reached!”) with what's next; reaching the target says “Goal reached!”. The list is called Progress updates.",
+   "idea": "idea:1797999370408999"
+  },
+  {
+   "id": "c-cal-sections",
+   "build": 119,
+   "added": "2026-12-23",
+   "area": "Calendar",
+   "priority": 1,
+   "title": "Calendar day in sections",
+   "why": "A day's list is split into Tasks, Appointments and Projects, each in its color.",
+   "steps": [
+    "Open Calendar and pick a day with tasks, an appointment and a project task",
+    "Switch to Day view too"
+   ],
+   "expect": "TASKS · N, APPOINTMENTS · N and PROJECTS · N headings; empty ones are hidden.",
+   "idea": "idea:1797991229847785"
+  },
+  {
+   "id": "c-summary-journal",
+   "build": 119,
+   "added": "2026-12-23",
+   "area": "Calendar",
+   "priority": 1,
+   "title": "Summary and Journal",
+   "why": "Summary turns a day into a cute journal entry; the Journal keeps every day.",
+   "steps": [
+    "In Calendar, tap Summary next to the day's date",
+    "Check the headline, stats and the Tasks / Appointments / Projects / Habits cards",
+    "Pick a mood and write a few words",
+    "Tap Journal (top right here, or the book icon on Calendar)"
+   ],
+   "expect": "The day is listed by month with its mood, headline, stats and your words; days fill in by themselves each time Calendar opens.",
+   "idea": "idea:1797991229847785"
+  },
+  {
+   "id": "c-low-priority",
+   "build": 119,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Low priority is back",
+   "why": "A white Low priority, below Medium.",
+   "steps": [
+    "Open an idea's Priority, section, tags",
+    "Pick Low",
+    "Sort Ideas by priority"
+   ],
+   "expect": "Low is white with a thin outline and sorts after Medium.",
+   "idea": "idea:1797995363043862"
+  },
+  {
+   "id": "c-appt-word",
+   "build": 119,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 2,
+   "title": "“Appointments” fits on Today",
+   "why": "The Tasks / Projects / Appointments switch shows the whole word.",
+   "steps": [
+    "Open Today and look at the switch",
+    "Tap Appointments"
+   ],
+   "expect": "“Appointments” shows in full, no “…”.",
+   "idea": "idea:1798001508105264"
+  },
+  {
+   "id": "c-no-flavor",
+   "build": 119,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Cleaner Ideas and Testing",
+   "why": "No explainer text on Ideas, and no big Send to Claude buttons on Ideas or Testing: Home is the checkout.",
+   "steps": [
+    "Open Test Run › Ideas: no “Type #testrun anywhere…” text, no send button at the bottom",
+    "Open Testing: no send button at the bottom",
+    "Send from a card (Send now) or from Home"
+   ],
+   "expect": "Sending works only from the card buttons and Home.",
+   "idea": "idea:1798001888993724"
+  },
+  {
    "id": "c-goals-habits",
    "build": 107,
    "added": "2026-12-23",

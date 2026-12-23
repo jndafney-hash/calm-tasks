@@ -1,4 +1,5 @@
 import 'package:calm_tasks/app.dart';
+import 'package:calm_tasks/core/build_progress.dart';
 import 'package:calm_tasks/core/testrun.dart';
 import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
@@ -18,6 +19,39 @@ const _cases =
     '"do":"d","expect":"e"}]}';
 
 void main() {
+  test(
+    'next build: after the one you are on, what is building, and what you sent',
+    () async {
+      expect(nextBuildFromRuns(const []), 0);
+      RunInfo r(int n, String b, String st, [String? c]) =>
+          RunInfo(number: n, branch: b, status: st, conclusion: c);
+      // Last thing was a finished main build: the next change is two up.
+      expect(nextBuildFromRuns([r(117, 'main', 'completed', 'success')]), 119);
+      // A check running: its main build (119) is taken, so 121.
+      expect(
+        nextBuildFromRuns([
+          r(118, 'claude/x', 'in_progress'),
+          r(117, 'main', 'completed', 'success'),
+        ]),
+        121,
+      );
+      // A failed check doesn't make a build.
+      expect(
+        nextBuildFromRuns([r(118, 'claude/x', 'completed', 'failure')]),
+        120,
+      );
+      // Once a batch went to Claude for 119, the cart is for 121.
+      final store = TaskStore(MemoryTaskRepository());
+      await store.load(seed: false);
+      final t = TestRun(store, loadCases: () async => _cases);
+      expect(t.nextBuild(117), 119);
+      expect(t.nextBuild(117, fromRuns: 121), 121);
+      await t.noteSentFor(119);
+      expect(t.nextBuild(117), 121);
+      expect(t.nextBuild(121), 123);
+    },
+  );
+
   test('build batch report: sorted sections, exact words', () async {
     final store = TaskStore(MemoryTaskRepository());
     await store.load(seed: false);
@@ -41,18 +75,12 @@ void main() {
       build: 109,
       next: TestRun.nextBuildAfter(109),
     );
-    expect(r, startsWith('Calm Tasks build batch for build 111'));
-    expect(
-      r,
-      contains('1 new feature · 1 bug fix · 1 problem to fix · 1 worked'),
-    );
-    expect(
-      r.indexOf('== New features =='),
-      lessThan(r.indexOf('== Bug fixes ==')),
-    );
-    expect(r, contains('== Problems to fix'));
-    expect(r, contains('   > No results for milk'));
+    expect(r, startsWith("Calm Tasks build 111 (I'm on 109)"));
+    expect(r.indexOf('Features:'), lessThan(r.indexOf('Bugs:')));
+    expect(r, contains("Didn't work:"));
+    expect(r, contains(': No results for milk'));
     expect(r, contains('✓ Calendar › Add event'));
+    expect(r, isNot(contains('For this build')));
     // Sending empties the cart.
     await t.markSent([for (final s in b.ideas) s.key]);
     await t.markReportSent(only: {'x1', 'x2'});

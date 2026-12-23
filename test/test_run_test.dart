@@ -36,10 +36,7 @@ void main() {
       'Dark mode for widgets',
       'Sort shopping by aisle',
     ]);
-    expect(
-      suggestionReport(s),
-      contains('1. Dark mode for widgets\n   [Feature] · seen on: Task'),
-    );
+    expect(suggestionReport(s), contains('1. Dark mode for widgets\n   ref '));
     await t.markSent([s.first.key]);
     expect(t.unsent, 1);
 
@@ -58,7 +55,7 @@ void main() {
     expect((bug.from, bug.bug), ('Shopping', true));
     expect(
       suggestionReport(t.suggestions),
-      contains('Total is wrong\n   [Bug fix] · seen on: Shopping'),
+      contains('Total is wrong\n   ref '),
     );
   });
 
@@ -83,7 +80,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Ideas').first);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.textContaining('Ideas'),
+      ),
+    );
     await tester.pumpAndSettle();
     await TestRun.of(store).addIdea('Weekly review screen');
     await tester.pumpAndSettle();
@@ -92,7 +94,8 @@ void main() {
     expect(find.text('Send now'), findsOneWidget);
     expect(find.textContaining('Add to'), findsOneWidget);
     expect(find.text('Link a case'), findsOneWidget);
-    expect(find.text('Send it to Claude'), findsOneWidget);
+    // No big Send button: Home sends the batch.
+    expect(find.text('Send it to Claude'), findsNothing);
 
     await tester.tap(find.textContaining('Testing'));
     await tester.pumpAndSettle();
@@ -108,17 +111,22 @@ void main() {
     await tester.pumpAndSettle();
     final t = TestRun.of(store);
     expect(t.problems, 1);
-    expect(t.resultOf(t.cases.first.id).note, 'Save screen never opened');
-    expect(find.text('Send 1 answer to Claude'), findsOneWidget);
+    final id = t.cases
+        .firstWhere((c) => t.resultOf(c.id).note == 'Save screen never opened')
+        .id;
+    // The answer is in the next build's batch by itself.
+    expect(t.inBatch(id), isTrue);
 
     // Sending moves the tested case to Sent; the list is just what's new.
-    final id = t.cases.first.id;
     final before = t.active.length;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async => null,
     );
-    await tester.tap(find.text('Send 1 answer to Claude'));
+    final sendNow = find.text('Send now').first;
+    await tester.ensureVisible(sendNow);
+    await tester.pumpAndSettle();
+    await tester.tap(sendNow);
     for (var i = 0; i < 5; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -128,8 +136,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(t.active.length, before - 1);
     expect(t.problems, 0);
-    expect(find.textContaining('Sent 1 answer to Claude'), findsOneWidget);
-    expect(find.text('Send 1 answer to Claude'), findsNothing);
+    expect(find.textContaining('Sent 1 item to Claude'), findsOneWidget);
     // A second report can't repeat it.
     expect(
       caseReport(t.active, t.results),
@@ -210,7 +217,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Ideas').first);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.textContaining('Ideas'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // New idea: a title, and what's typed is kept if you leave.
@@ -298,6 +310,11 @@ void main() {
       find.text('Scan with flashlight', skipOffstage: false),
       findsOneWidget,
     );
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextField, 'Steps'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.enterText(
       find.widgetWithText(TextField, 'Steps'),
       '1. Open Food\n2. Tap scan',
@@ -337,14 +354,12 @@ void main() {
     final mine = all.firstWhere((s) => s.key == key);
     expect(mine.brief.stepList, ['Open Plants', 'Tap Fern']);
     final r = suggestionReport([mine]);
-    // Your words are quoted exactly, with how to file it back.
-    expect(
-      r,
-      contains('More detail (exactly as I wrote it):\n   > They look tiny'),
-    );
-    expect(r, contains('"idea": its ref'));
+    // Just your words: no labels, no added instructions.
+    expect(r, contains('\n   They look tiny'));
+    expect(r, isNot(contains('my words')));
+    expect(r, isNot(contains('Test Run case')));
     expect(r, contains('2) Tap Fern'));
-    expect(r, contains('Attached: shot.png'));
+    expect(r, contains('Files: shot.png'));
     expect(r, contains('ref $key'));
     expect(store.tagged('testrun').tools.single.title, 'Fern');
 

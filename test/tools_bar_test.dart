@@ -48,7 +48,12 @@ void main() {
 
     await tester.tap(find.textContaining('Test Run'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Ideas').first);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.textContaining('Ideas'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('New idea'), findsOneWidget);
   });

@@ -141,3 +141,14 @@ BuildProgress buildProgress(
   }
   return const BuildProgress(BuildStage.idle);
 }
+
+/// The build a change sent now would come in, from the runs list (newest
+/// first): every change makes two runs, its branch check then main, and
+/// main's number is the build. A check still running (or passed and not
+/// yet on main) has the next main number taken already. 0 = not known.
+int nextBuildFromRuns(List<RunInfo> runs) {
+  if (runs.isEmpty) return 0;
+  final latest = runs.first;
+  if (!latest.isMain && (!latest.done || latest.ok)) return latest.number + 3;
+  return latest.number + 2;
+}

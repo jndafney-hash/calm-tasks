@@ -98,6 +98,7 @@ class GoalStore extends ChangeNotifier {
       categoryIds: g.categoryIds,
       habitIds: g.habitIds,
       checkIns: g.checkIns,
+      milestones: g.milestones,
       created: dayOf(_store.now),
     );
     await _save([...goals, made]);

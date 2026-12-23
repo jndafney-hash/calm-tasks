@@ -23,6 +23,20 @@ class CheckIn {
   }
 }
 
+/// A smaller win on the way ("195 lb · First 5 down").
+class Milestone {
+  const Milestone(this.value, [this.name = '']);
+  final double value;
+  final String name;
+
+  Map<String, Object?> toJson() => {'v': value, if (name.isNotEmpty) 'n': name};
+
+  static Milestone? fromJson(Object? j) {
+    if (j is! Map || j['v'] is! num) return null;
+    return Milestone((j['v'] as num).toDouble(), j['n'] as String? ?? '');
+  }
+}
+
 class HabitGoal {
   const HabitGoal({
     required this.id,
@@ -34,9 +48,13 @@ class HabitGoal {
     this.categoryIds = const [],
     this.habitIds = const [],
     this.checkIns = const [],
+    this.milestones = const [],
     this.done = false,
     this.created,
   });
+
+  /// Smaller wins between start and target, in the order you reach them.
+  final List<Milestone> milestones;
 
   final String id;
   final String name;
@@ -77,6 +95,49 @@ class HabitGoal {
   double? get left =>
       measurable && current != null ? (target! - current!).abs() : null;
 
+  bool get _down => start != null && target != null && target! < start!;
+
+  /// Whether [value] has got as far as [v] (works losing or gaining).
+  bool _past(double value, double v) => _down ? value <= v : value >= v;
+
+  /// Milestones sorted from first to reach to last.
+  List<Milestone> get sortedMilestones => [...milestones]
+    ..sort(
+      (a, b) => _down ? b.value.compareTo(a.value) : a.value.compareTo(b.value),
+    );
+
+  bool reached(Milestone m) => current != null && _past(current!, m.value);
+
+  /// The next milestone not yet reached, if any.
+  Milestone? get nextMilestone =>
+      sortedMilestones.where((m) => !reached(m)).firstOrNull;
+
+  /// 0…1 along the way from start to target where [m] sits.
+  double placeOf(Milestone m) => !measurable
+      ? 0
+      : ((m.value - start!) / (target! - start!)).clamp(0.0, 1.0);
+
+  /// The day [m] was first reached, from the check-ins.
+  DateTime? reachedOn(Milestone m) =>
+      checkIns.where((c) => _past(c.value, m.value)).firstOrNull?.day;
+
+  /// What going from [before] to [after] newly passes: milestones, and
+  /// whether the target itself was reached.
+  ({List<Milestone> milestones, bool target}) passed(
+    double? before,
+    double after,
+  ) {
+    bool newly(double v) =>
+        _past(after, v) && (before == null || !_past(before, v));
+    return (
+      milestones: [
+        for (final m in sortedMilestones)
+          if (newly(m.value)) m,
+      ],
+      target: target != null && newly(target!),
+    );
+  }
+
   /// The habits that count: those in its categories plus the single ones.
   List<Habit> habitsIn(HabitIndex index) => [
     for (final h in index.active)
@@ -93,6 +154,7 @@ class HabitGoal {
     List<int>? categoryIds,
     List<int>? habitIds,
     List<CheckIn>? checkIns,
+    List<Milestone>? milestones,
     bool? done,
   }) => HabitGoal(
     id: id,
@@ -104,6 +166,7 @@ class HabitGoal {
     categoryIds: categoryIds ?? this.categoryIds,
     habitIds: habitIds ?? this.habitIds,
     checkIns: checkIns ?? this.checkIns,
+    milestones: milestones ?? this.milestones,
     done: done ?? this.done,
     created: created,
   );
@@ -118,6 +181,7 @@ class HabitGoal {
     if (categoryIds.isNotEmpty) 'c': categoryIds,
     if (habitIds.isNotEmpty) 'h': habitIds,
     if (checkIns.isNotEmpty) 'ci': [for (final c in checkIns) c.toJson()],
+    if (milestones.isNotEmpty) 'ms': [for (final m in milestones) m.toJson()],
     if (done) 'done': true,
     if (created != null) 'at': dateKey(created!),
   };
@@ -143,6 +207,10 @@ class HabitGoal {
         if (j['ci'] case final List l)
           for (final x in l) ?CheckIn.fromJson(x),
       ]..sort((a, b) => a.day.compareTo(b.day)),
+      milestones: [
+        if (j['ms'] case final List l)
+          for (final x in l) ?Milestone.fromJson(x),
+      ],
       done: j['done'] == true,
       created: parseDateKey(j['at'] as String? ?? ''),
     );

@@ -349,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                     child: Builder(
                       builder: (context) {
                         final mode = projects
@@ -357,13 +357,20 @@ class _HomeScreenState extends State<HomeScreen> {
                             : _appointments(context)
                             ? 'appointments'
                             : 'tasks';
-                        Widget label(String m, String text) => Text(
-                          text,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(
-                            color: m == mode ? Colors.white : todayModeColor(m),
-                            fontWeight: FontWeight.w700,
+                        // Shrinks a little if needed so the whole word
+                        // ("Appointments") always shows.
+                        Widget label(String m, String text) => FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            text,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              color: m == mode
+                                  ? Colors.white
+                                  : todayModeColor(m),
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         );
                         final switcher = SegmentedButton<String>(
@@ -375,7 +382,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               color: todayModeColor(mode)
                                   .withValues(alpha: 0.45),
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
                             textStyle: Theme.of(context).textTheme.labelLarge
                                 ?.copyWith(fontSize: 13.5),
                           ),

@@ -167,8 +167,36 @@ class GoalCard extends StatelessWidget {
                     ),
                 ],
               ),
+              if (g.measurable && g.milestones.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                MilestoneBar(goal: g),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _nextLine(g),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (g.measurable && !g.done)
+                    TextButton.icon(
+                      key: ValueKey('goal-update-${g.id}'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: goalGreen,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () => checkInDialog(context, g),
+                      icon: const Icon(Icons.trending_up_rounded, size: 18),
+                      label: const Text('Update'),
+                    ),
+                ],
+              ),
               if (week.isNotEmpty) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 4),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -188,6 +216,21 @@ class GoalCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _reachedLabel(DateTime? d) =>
+    d == null ? 'Reached 🎉' : 'Reached ${monthShort(d)} ${d.day} 🎉';
+
+/// "Next milestone: 195 lb · 3 to go" / "2 of 3 milestones".
+String _nextLine(HabitGoal g) {
+  if (!g.measurable || g.milestones.isEmpty) return '';
+  final u = g.unit.isEmpty ? '' : ' ${g.unit}';
+  final n = g.nextMilestone;
+  final done = g.milestones.where(g.reached).length;
+  if (n == null) return 'All ${g.milestones.length} milestones reached 🎉';
+  final left = (n.value - (g.current ?? g.start!)).abs();
+  return 'Next: ${_num(n.value)}$u${n.name.isEmpty ? '' : ' (${n.name})'}'
+      ' · ${_num(left)}$u to go · $done/${g.milestones.length} done';
 }
 
 /// "192 lb now · 12 to go · by Jun 1" / "Set a target".
@@ -301,7 +344,7 @@ Future<void> checkInDialog(BuildContext context, HabitGoal g) async {
   final v = await showDialog<double>(
     context: context,
     builder: (d) => AlertDialog(
-      title: Text('Check in: ${g.name}'),
+      title: Text('Update progress: ${g.name}'),
       content: TextField(
         key: const ValueKey('checkin-value'),
         controller: c,
@@ -324,7 +367,275 @@ Future<void> checkInDialog(BuildContext context, HabitGoal g) async {
   );
   Future<void>.delayed(const Duration(milliseconds: 400), c.dispose);
   if (v == null || !context.mounted) return;
+  final before = g.current;
   await GoalStore.of(StoreScope.read(context)).checkIn(g.id, v);
+  if (!context.mounted) return;
+  final won = g.passed(before, v);
+  final u = g.unit.isEmpty ? '' : ' ${g.unit}';
+  if (won.target) {
+    await celebrate(context, 'Goal reached!', '${g.name} · ${_num(v)}$u');
+  } else if (won.milestones.isNotEmpty) {
+    final m = won.milestones.last;
+    final next = g
+        .copyWith(checkIns: [...g.checkIns, CheckIn(DateTime.now(), v)])
+        .nextMilestone;
+    await celebrate(
+      context,
+      won.milestones.length == 1
+          ? 'Milestone reached!'
+          : '${won.milestones.length} milestones reached!',
+      [
+        '${_num(m.value)}$u${m.name.isEmpty ? '' : ' · ${m.name}'}',
+        if (next != null) 'Next up: ${_num(next.value)}$u',
+      ].join('\n'),
+    );
+  }
+}
+
+/// A small, happy pop-up for a win: a bouncy 🎉 and a few sparkles
+/// that float up once.
+Future<void> celebrate(BuildContext context, String title, String sub) =>
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close',
+      transitionDuration: const Duration(milliseconds: 450),
+      pageBuilder: (context, _, _) => _Celebration(title: title, sub: sub),
+      transitionBuilder: (context, a, _, child) => ScaleTransition(
+        scale: CurvedAnimation(parent: a, curve: Curves.elasticOut),
+        child: FadeTransition(opacity: a, child: child),
+      ),
+    );
+
+class _Celebration extends StatefulWidget {
+  const _Celebration({required this.title, required this.sub});
+  final String title;
+  final String sub;
+
+  @override
+  State<_Celebration> createState() => _CelebrationState();
+}
+
+class _CelebrationState extends State<_Celebration>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    const sparks = ['✨', '🎉', '⭐', '✨', '🌟', '🎊'];
+    return Center(
+      child: Material(
+        color: Colors.transparent,
+        child: SizedBox(
+          width: 300,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              // Sparkles drift up and fade, once.
+              for (final (i, e) in sparks.indexed)
+                AnimatedBuilder(
+                  animation: _c,
+                  builder: (_, _) {
+                    final t = Curves.easeOut.transform(_c.value);
+                    final x =
+                        math.cos(i / sparks.length * 2 * math.pi) * 110 * t;
+                    final y = -40 - 90 * t + math.sin(i * 1.7) * 30 * t;
+                    return Transform.translate(
+                      offset: Offset(x, y),
+                      child: Opacity(
+                        opacity: (1 - t).clamp(0.0, 1.0),
+                        child: Text(e, style: const TextStyle(fontSize: 22)),
+                      ),
+                    );
+                  },
+                ),
+              Container(
+                width: 260,
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: goalGreen.withValues(alpha: 0.25),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('🎉', style: TextStyle(fontSize: 44)),
+                    const SizedBox(height: 6),
+                    Text(
+                      widget.title,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.sub,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: goalGreen,
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Yay!'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks for a milestone: the number, and an optional name.
+Future<Milestone?> milestoneDialog(BuildContext context, HabitGoal g) async {
+  final v = TextEditingController();
+  final n = TextEditingController();
+  final m = await showDialog<Milestone>(
+    context: context,
+    builder: (d) {
+      void done() {
+        final x = parseLooseNumber(v.text);
+        Navigator.pop(d, x == null ? null : Milestone(x, n.text.trim()));
+      }
+
+      return AlertDialog(
+        title: const Text('Add a milestone'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const ValueKey('milestone-value'),
+              controller: v,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'At',
+                hintText: g.measurable ? _num((g.start! + g.target!) / 2) : '',
+                suffixText: g.unit,
+              ),
+            ),
+            TextField(
+              key: const ValueKey('milestone-name'),
+              controller: n,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Name (optional)',
+                hintText: 'Halfway there',
+              ),
+              onSubmitted: (_) => done(),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(onPressed: done, child: const Text('Add')),
+        ],
+      );
+    },
+  );
+  Future<void>.delayed(const Duration(milliseconds: 400), () {
+    v.dispose();
+    n.dispose();
+  });
+  return m;
+}
+
+/// A bar from start to target with a dot at each milestone (filled once
+/// reached).
+class MilestoneBar extends StatelessWidget {
+  const MilestoneBar({super.key, required this.goal, this.height = 8});
+  final HabitGoal goal;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final g = goal;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        final dot = height + 8;
+        return SizedBox(
+          height: dot,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.centerLeft,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(height),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: g.progress),
+                  duration: const Duration(milliseconds: 700),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) => LinearProgressIndicator(
+                    value: v,
+                    minHeight: height,
+                    color: goalGreen,
+                    backgroundColor: goalGreen.withValues(alpha: 0.15),
+                  ),
+                ),
+              ),
+              for (final m in g.sortedMilestones)
+                Positioned(
+                  left: (w * g.placeOf(m) - dot / 2).clamp(0, w - dot),
+                  child: Tooltip(
+                    message: _num(m.value),
+                    child: Container(
+                      width: dot,
+                      height: dot,
+                      decoration: BoxDecoration(
+                        color: g.reached(m) ? goalGreen : scheme.surface,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: goalGreen, width: 2),
+                      ),
+                      child: g.reached(m)
+                          ? const Icon(
+                              Icons.check_rounded,
+                              size: 10,
+                              color: Colors.white,
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// A goal's page: big ring, trend, check-ins, its habits.
@@ -397,8 +708,8 @@ class GoalScreen extends StatelessWidget {
             foregroundColor: Colors.white,
             shape: const StadiumBorder(),
             onPressed: () => checkInDialog(context, g),
-            icon: const Icon(Icons.add_chart_rounded),
-            label: const Text('Check in'),
+            icon: const Icon(Icons.trending_up_rounded),
+            label: const Text('Update progress'),
           ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
@@ -444,6 +755,79 @@ class GoalScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
+              if (g.measurable) ...[
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Milestones',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    TextButton.icon(
+                      key: const ValueKey('add-milestone'),
+                      style: TextButton.styleFrom(foregroundColor: goalGreen),
+                      onPressed: () async {
+                        final m = await milestoneDialog(context, g);
+                        if (m != null) {
+                          await goals.update(
+                            g.copyWith(milestones: [...g.milestones, m]),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.flag_rounded, size: 18),
+                      label: const Text('Add'),
+                    ),
+                  ],
+                ),
+                if (g.milestones.isEmpty)
+                  Text(
+                    'Smaller wins on the way. Add one, like '
+                            '${_num((g.start! + g.target!) / 2)} ${g.unit}'
+                        .trim(),
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  )
+                else ...[
+                  const SizedBox(height: 6),
+                  MilestoneBar(goal: g, height: 10),
+                  const SizedBox(height: 4),
+                  for (final m in g.sortedMilestones)
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      leading: Icon(
+                        g.reached(m)
+                            ? Icons.emoji_events_rounded
+                            : Icons.flag_outlined,
+                        color: g.reached(m) ? goalGreen : scheme.outline,
+                      ),
+                      title: Text(
+                        [
+                          '${_num(m.value)} ${g.unit}'.trim(),
+                          if (m.name.isNotEmpty) m.name,
+                        ].join(' · '),
+                        style: TextStyle(
+                          fontWeight: g.reached(m)
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                      subtitle: Text(
+                        g.reached(m)
+                            ? _reachedLabel(g.reachedOn(m))
+                            : '${_num((m.value - (g.current ?? g.start!)).abs())} ${g.unit} to go'
+                                  .trim(),
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Remove milestone',
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                        onPressed: () => goals.update(
+                          g.copyWith(milestones: [...g.milestones]..remove(m)),
+                        ),
+                      ),
+                    ),
+                ],
+              ],
               if (g.checkIns.length >= 2) ...[
                 const SizedBox(height: 16),
                 BubbleCard(
@@ -504,7 +888,7 @@ class GoalScreen extends StatelessWidget {
               if (g.checkIns.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 Text(
-                  'Check-ins',
+                  'Progress updates',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 for (final c in g.checkIns.reversed)
@@ -559,6 +943,7 @@ class _GoalEditorState extends State<GoalEditor> {
   late DateTime? _due = _was?.due;
   late final Set<int> _cats = {...?_was?.categoryIds};
   late final Set<int> _habits = {...?_was?.habitIds};
+  late List<Milestone> _milestones = [...?_was?.milestones];
 
   @override
   void dispose() {
@@ -588,6 +973,7 @@ class _GoalEditorState extends State<GoalEditor> {
       categoryIds: _cats.toList(),
       habitIds: _habits.toList(),
       checkIns: _was?.checkIns ?? const [],
+      milestones: _milestones,
       done: _was?.done ?? false,
       created: _was?.created,
     );
@@ -641,6 +1027,7 @@ class _GoalEditorState extends State<GoalEditor> {
                 child: TextField(
                   key: const ValueKey('goal-start'),
                   controller: _start,
+                  onChanged: (_) => setState(() {}),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -655,6 +1042,7 @@ class _GoalEditorState extends State<GoalEditor> {
                 child: TextField(
                   key: const ValueKey('goal-target'),
                   controller: _target,
+                  onChanged: (_) => setState(() {}),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -706,6 +1094,79 @@ class _GoalEditorState extends State<GoalEditor> {
                   ),
               ],
             ),
+          ),
+          const SizedBox(height: 18),
+          Text('Milestones', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 2),
+          Text(
+            'Smaller wins on the way: you get a little celebration at each.',
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final m in _milestones)
+                InputChip(
+                  shape: const StadiumBorder(),
+                  avatar: const Icon(Icons.flag_rounded, size: 16),
+                  label: Text(
+                    [
+                      '${_num(m.value)} ${_unit.text.trim()}'.trim(),
+                      if (m.name.isNotEmpty) m.name,
+                    ].join(' · '),
+                  ),
+                  onDeleted: () =>
+                      setState(() => _milestones = [..._milestones]..remove(m)),
+                ),
+              ActionChip(
+                key: const ValueKey('editor-add-milestone'),
+                shape: const StadiumBorder(),
+                avatar: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add a milestone'),
+                onPressed: () async {
+                  final m = await milestoneDialog(
+                    context,
+                    HabitGoal(
+                      id: '',
+                      name: '',
+                      unit: _unit.text.trim(),
+                      start: parseLooseNumber(_start.text),
+                      target: parseLooseNumber(_target.text),
+                    ),
+                  );
+                  if (m != null) {
+                    setState(() => _milestones = [..._milestones, m]);
+                  }
+                },
+              ),
+              if (_milestones.isEmpty &&
+                  parseLooseNumber(_start.text) != null &&
+                  parseLooseNumber(_target.text) != null)
+                ActionChip(
+                  key: const ValueKey('editor-split-milestones'),
+                  shape: const StadiumBorder(),
+                  avatar: const Icon(Icons.auto_awesome_rounded, size: 18),
+                  label: const Text('Split into 4'),
+                  onPressed: () {
+                    final a = parseLooseNumber(_start.text)!;
+                    final b = parseLooseNumber(_target.text)!;
+                    setState(
+                      () => _milestones = [
+                        for (var i = 1; i <= 3; i++)
+                          Milestone(
+                            double.parse(
+                              (a + (b - a) * i / 4).toStringAsFixed(1),
+                            ),
+                            ['A quarter there', 'Halfway', 'Almost there'][i -
+                                1],
+                          ),
+                      ],
+                    );
+                  },
+                ),
+            ],
           ),
           const SizedBox(height: 20),
           Text(

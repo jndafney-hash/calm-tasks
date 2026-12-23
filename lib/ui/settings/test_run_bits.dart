@@ -311,6 +311,7 @@ Color priorityColor(int p) => switch (p) {
   1 => const Color(0xFFE5484D),
   2 => const Color(0xFFF76B15),
   3 => const Color(0xFFF5C400),
+  5 => const Color(0xFFFFFFFF),
   _ => const Color(0xFF3DA35D),
 };
 
@@ -344,22 +345,21 @@ class PriorityPicker extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
     children: [
-      for (var p = 1; p <= 4; p++)
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: ChoiceChip(
-              showCheckmark: false,
-              shape: const StadiumBorder(),
-              selected: value == p,
-              selectedColor: priorityColor(p).withValues(alpha: 0.35),
-              avatar: PriorityDot(p),
-              label: Text(priorityName(p)),
-              onSelected: (_) => onChanged(p),
-            ),
-          ),
+      for (final p in priorityOrder)
+        ChoiceChip(
+          showCheckmark: false,
+          shape: const StadiumBorder(),
+          selected: value == p,
+          selectedColor: p == 5
+              ? Theme.of(context).colorScheme.surfaceContainerHighest
+              : priorityColor(p).withValues(alpha: 0.35),
+          avatar: PriorityDot(p),
+          label: Text(priorityName(p)),
+          onSelected: (_) => onChanged(p),
         ),
     ],
   );
@@ -596,7 +596,7 @@ class MetaRow extends StatelessWidget {
           initialValue: priority,
           onSelected: (p) => run.setMeta(itemKey, m.copyWith(priority: p)),
           itemBuilder: (_) => [
-            for (var p = 1; p <= 4; p++)
+            for (final p in priorityOrder)
               PopupMenuItem(
                 value: p,
                 child: Row(
@@ -803,7 +803,7 @@ class TestRunFilterBar extends StatelessWidget {
                     checked: prio == 0,
                     child: const Text('Any priority'),
                   ),
-                  for (var p = 1; p <= 4; p++)
+                  for (final p in priorityOrder)
                     CheckedPopupMenuItem(
                       value: p,
                       checked: prio == p,

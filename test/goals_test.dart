@@ -49,6 +49,26 @@ void main() {
     );
   });
 
+  test('milestones: order, reached, what a change passes', () {
+    final g = HabitGoal(
+      id: 'g',
+      name: 'Weigh 180',
+      start: 200,
+      target: 180,
+      milestones: const [Milestone(190, 'Halfway'), Milestone(195)],
+      checkIns: [CheckIn(DateTime(2026, 12, 20), 196)],
+    );
+    expect(g.sortedMilestones.map((m) => m.value), [195, 190]);
+    expect(g.nextMilestone!.value, 195);
+    expect(g.placeOf(g.milestones.first), 0.5);
+    final p = g.passed(196, 189);
+    expect(p.milestones.map((m) => m.value), [195, 190]);
+    expect(p.target, isFalse);
+    expect(g.passed(181, 180).target, isTrue);
+    final back = HabitGoal.fromJson(g.toJson())!;
+    expect(back.milestones.first.name, 'Halfway');
+  });
+
   test('categories and single habits, and this week', () async {
     final store = await _store();
     final food = await store.addCategory(
@@ -149,21 +169,39 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('goal-start')), '200');
     await tester.enterText(find.byKey(const ValueKey('goal-target')), '180');
     await tester.enterText(find.byKey(const ValueKey('goal-unit')), 'lb');
+    await tester.pumpAndSettle();
+    // Milestones: split the way into four.
+    await tester.tap(find.byKey(const ValueKey('editor-split-milestones')));
+    await tester.pumpAndSettle();
+    expect(find.text('195 lb · A quarter there'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.widgetWithText(FilterChip, 'Nutrition').last,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.widgetWithText(FilterChip, 'Nutrition').last);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text('Weigh 180'), findsOneWidget);
     expect(find.text('200 lb now · 20 lb to go'), findsOneWidget);
+    // The card: next milestone and an Update button.
+    expect(find.textContaining('Next: 195 lb'), findsOneWidget);
+    expect(find.text('Update'), findsOneWidget);
 
     await tester.tap(find.text('Weigh 180'));
     await tester.pumpAndSettle();
     expect(find.byType(GoalScreen), findsOneWidget);
-    await tester.tap(find.text('Check in'));
+    await tester.tap(find.text('Update progress'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('checkin-value')), '190');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
+    // Passing two milestones: a little celebration.
+    expect(find.text('2 milestones reached!'), findsOneWidget);
+    await tester.tap(find.text('Yay!'));
+    await tester.pumpAndSettle();
     expect(find.text('50%'), findsOneWidget);
+    expect(find.textContaining('Reached'), findsNWidgets(2));
     expect(GoalStore.of(store).goals.single.categoryIds, isNotEmpty);
   });
 }

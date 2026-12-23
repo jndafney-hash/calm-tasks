@@ -264,7 +264,8 @@ class TestRun extends ChangeNotifier {
       });
     }
     return Map.fromEntries(
-      out.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
+      out.entries.toList()
+        ..sort((a, b) => priorityRank(a.key).compareTo(priorityRank(b.key))),
     );
   }
 
@@ -281,7 +282,7 @@ class TestRun extends ChangeNotifier {
       final ra = r[key(a)], rb = r[key(b)];
       if (ra != null && rb != null) return ra.compareTo(rb);
       if ((ra == null) != (rb == null)) return ra != null ? -1 : 1;
-      final p = priority(a).compareTo(priority(b));
+      final p = priorityRank(priority(a)).compareTo(priorityRank(priority(b)));
       return p != 0 ? p : pos[key(a)]!.compareTo(pos[key(b)]!);
     });
   }
@@ -382,6 +383,24 @@ class TestRun extends ChangeNotifier {
   /// branch, then main), so the next one is two up. 0 = not known.
   static int nextBuildAfter(int current) => current <= 0 ? 0 : current + 2;
 
+  /// The build what's in the cart now will come in: after the one you're
+  /// on, after what's already building ([fromRuns], from GitHub), and
+  /// after the build your last sent batch went to. 0 = not known.
+  int nextBuild(int current, {int fromRuns = 0}) {
+    if (current <= 0) return 0;
+    final sent = int.tryParse(_store.pref('testrun_sent_for') ?? '') ?? 0;
+    return [
+      nextBuildAfter(current),
+      fromRuns,
+      if (sent > 0) sent + 2,
+    ].reduce((a, b) => a > b ? a : b);
+  }
+
+  /// Notes that a batch went to Claude for [build].
+  Future<void> noteSentFor(int build) async {
+    if (build > 0) await _store.setPref('testrun_sent_for', '$build');
+  }
+
   // ------------------------------------------------ testing on the go
 
   /// The case open in the small checklist over the app (pref
@@ -476,7 +495,8 @@ class TestRun extends ChangeNotifier {
         });
       case TestRunSort.priority:
         out.sort((a, b) {
-          final c = (priority?.call(a) ?? 2).compareTo(priority?.call(b) ?? 2);
+          final c = priorityRank(priority?.call(a) ?? 2)
+              .compareTo(priorityRank(priority?.call(b) ?? 2));
           return c != 0 ? c : byQueue(a, b);
         });
     }
