@@ -101,3 +101,40 @@ List<(String, int)> rankTags(Iterable<String> texts) {
   );
   return out;
 }
+
+/// [text] with #[tag] added at the end (unchanged if it's there already).
+String addTag(String text, String tag) {
+  final t = tag.toLowerCase();
+  if (tagsIn(text).contains(t)) return text;
+  final trimmed = text.trimRight();
+  if (trimmed.isEmpty) return '#$t';
+  // Tags already on the last line: keep them together on it.
+  final lastLine = trimmed.split('\n').last.trim();
+  final onlyTags =
+      lastLine.isNotEmpty &&
+      lastLine
+          .split(RegExp(r'\s+'))
+          .every(
+            (w) => _tagOf(w.startsWith('#') ? w.substring(1) : '') != null,
+          );
+  return '$trimmed${onlyTags ? ' ' : '\n'}#$t';
+}
+
+/// [text] without #[tag] (any case), tidying the spaces it leaves.
+String removeTag(String text, String tag) {
+  final t = tag.toLowerCase();
+  final out = text.replaceAllMapped(_tag, (m) {
+    final word = _tagOf(m.group(1)!);
+    // Only the exact tag (#gym, not #gymnastics); keep a trailing -/_.
+    if (word != t) return m.group(0)!;
+    return m.group(0)!.substring(1 + t.length);
+  });
+  if (out == text) return text;
+  return out
+      .replaceAll(RegExp(r'[ \t]+\n'), '\n')
+      .replaceAll(RegExp(r'\n[ \t]+#'), '\n#')
+      .replaceFirst(RegExp(r'^[ \t]+'), '')
+      .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+      .trimRight();
+}

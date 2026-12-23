@@ -13,6 +13,7 @@ import '../../platform/place_search.dart';
 import '../places/saved_places.dart';
 import '../store_scope.dart';
 import '../tags/tag_text.dart';
+import '../tags/tags_section.dart';
 import '../task/task_detail_screen.dart';
 import '../widgets/big_add_button.dart';
 import '../widgets/when_picker.dart';
@@ -690,6 +691,11 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
               ),
             ),
             TagSuggestions(controller: _note),
+            TagsSection(
+              controller: _note,
+              others: [_title],
+              padding: const EdgeInsets.only(top: 12),
+            ),
             const SizedBox(height: 12),
             Row(
               children: [

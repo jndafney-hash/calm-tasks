@@ -90,7 +90,15 @@ class TaskStore extends ChangeNotifier {
     for (final o in toolThings) {
       yield o.text;
     }
+    for (final l in _index.lists) {
+      yield listTags(l.id);
+    }
   }
+
+  /// A list's or project's tags, as "#a #b" text (pref `tags.list.<id>`).
+  String listTags(int listId) => pref('tags.list.$listId') ?? '';
+  Future<void> setListTags(int listId, String text) =>
+      setPref('tags.list.$listId', tagsIn(text).map((t) => '#$t').join(' '));
 
   /// Plants, shopping items and packages (kept in prefs) as text, for
   /// #tags and #testrun.
@@ -140,6 +148,10 @@ class TaskStore extends ChangeNotifier {
       notes: [
         for (final n in _notes)
           if (has('${n.title}\n${n.body}')) n,
+      ],
+      lists: [
+        for (final l in _index.lists)
+          if (!l.archived && has(listTags(l.id))) l,
       ],
     );
   }
@@ -1530,7 +1542,11 @@ class TagHits {
     this.entries = const [],
     this.notes = const [],
     this.tools = const [],
+    this.lists = const [],
   });
+
+  /// Projects and lists.
+  final List<TaskList> lists;
 
   /// Plants, shopping items, packages.
   final List<ToolThing> tools;
@@ -1545,6 +1561,7 @@ class TagHits {
       habits.isEmpty &&
       entries.isEmpty &&
       notes.isEmpty &&
+      lists.isEmpty &&
       tools.isEmpty;
 }
 

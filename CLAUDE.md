@@ -542,3 +542,11 @@ the user).
   deleteHabit trash by default (`trash: false` for empty-new discards);
   plants/shopping/packages remove() trash too (`restoreFromTrash`).
   `TrashButton(section:)` in each section's top bar opens it filtered.
+- Tags section (`ui/tags/tags_section.dart`, `TagsSection`): pills of
+  this entry's tags then the most used, up to 2 lines, then a ⋯ +n pill
+  → sheet with search / "New tag". Tapping adds/removes "#tag" in the
+  given controller (`addTag`/`removeTag` in core/tags.dart; `others` =
+  other fields of the entry, `fixed` = tags in a note body, which open the
+  tag page). On task, appointment, note, habit, plant, shopping, package
+  forms and the list/project editor (projects: pref `tags.list.<id>`,
+  `TaskStore.listTags`, in `TagHits.lists`).

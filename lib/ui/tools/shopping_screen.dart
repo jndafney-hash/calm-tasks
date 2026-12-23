@@ -10,6 +10,7 @@ import '../../data/shopping_list.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import '../tags/tag_text.dart';
+import '../tags/tags_section.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/check_circle.dart';
 import '../widgets/task_tile.dart' show swipeThreshold;
@@ -562,6 +563,11 @@ class _ItemSheetState extends State<_ItemSheet> {
                 onTapOutside: (_) => _list.rename(item.id, _name.text),
               ),
               TagSuggestions(controller: _name),
+              TagsSection(
+                controller: _name,
+                onChanged: () => _list.rename(item.id, _name.text),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+              ),
               Row(
                 children: [
                   const Text('How many'),

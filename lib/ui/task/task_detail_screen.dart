@@ -14,8 +14,8 @@ import '../widgets/task_tile.dart';
 import 'subtask_list.dart';
 import 'task_fields_card.dart';
 import '../../core/smart_add.dart';
-import '../../core/tags.dart';
 import '../tags/tag_text.dart';
+import '../tags/tags_section.dart';
 import '../widgets/repeat_picker.dart';
 import '../widgets/file_tile.dart';
 import '../../core/focus.dart';
@@ -349,16 +349,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             controller: _title,
             padding: const EdgeInsets.fromLTRB(52, 4, 8, 0),
           ),
-          if (tagsIn('${task.title}\n${task.note}') case final tags
-              when tags.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [for (final t in tags) TagChip(tag: t)],
-              ),
-            ),
+          TagsSection(
+            controller: _note,
+            others: [_title],
+            onChanged: _scheduleSave,
+            title: false,
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+          ),
           const SizedBox(height: 14),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),

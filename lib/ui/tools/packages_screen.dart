@@ -10,6 +10,7 @@ import '../../platform/links.dart';
 import '../../platform/parcel_tracker.dart';
 import '../store_scope.dart';
 import '../tags/tag_text.dart';
+import '../tags/tags_section.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/scanner.dart';
 import '../widgets/task_tile.dart' show swipeThreshold;
@@ -641,6 +642,10 @@ class _AddParcelState extends State<_AddParcel> {
             ),
           ),
           TagSuggestions(controller: _label),
+          TagsSection(
+            controller: _label,
+            padding: const EdgeInsets.only(top: 12),
+          ),
           const SizedBox(height: 16),
           FilledButton(onPressed: _save, child: const Text('Add')),
         ],

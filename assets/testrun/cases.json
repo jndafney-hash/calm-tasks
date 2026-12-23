@@ -1,6 +1,51 @@
 {
  "cases": [
   {
+   "id": "b79-g1",
+   "build": 79,
+   "area": "Tags",
+   "title": "Tags section on every entry",
+   "steps": [
+    "Open a task, an appointment, a note, a habit, a project (Edit), a plant, a shopping item and a package",
+    "Look for the row of tag pills"
+   ],
+   "expect": "Each shows your most-used tags as pills (up to two lines), this entry's tags first and filled in. A ⋯ +n pill holds the rest."
+  },
+  {
+   "id": "b79-g2",
+   "build": 79,
+   "area": "Tags",
+   "title": "Tap to add or take off",
+   "steps": [
+    "Tap a tag pill",
+    "Tap it again"
+   ],
+   "expect": "The first tap adds #tag to the entry (it fills with color); the second takes it out. Typing # still adds tags as before."
+  },
+  {
+   "id": "b79-g3",
+   "build": 79,
+   "area": "Tags",
+   "title": "⋯ search and new tags",
+   "steps": [
+    "Tap ⋯ +n",
+    "Search for a tag and tap it",
+    "Type a new word and tap “New tag #word”"
+   ],
+   "expect": "Search finds every tag; tapping toggles it; a new tag is added to the entry."
+  },
+  {
+   "id": "b79-g4",
+   "build": 79,
+   "area": "Tags",
+   "title": "Project tags",
+   "steps": [
+    "Edit a project, add a tag, Save",
+    "Open that tag (tap it anywhere)"
+   ],
+   "expect": "The tag's page lists the project under “Projects and lists”."
+  },
+  {
    "id": "b78-t1",
    "build": 78,
    "area": "Trash can",

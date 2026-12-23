@@ -9,6 +9,7 @@ import 'categories_screen.dart';
 import 'habit_pickers.dart';
 import 'habit_style.dart';
 import '../tags/tag_text.dart';
+import '../tags/tags_section.dart';
 
 /// Create or edit a habit: category, name, icon, color, done-or-amount
 /// (tap size, glass look), fields to log, schedule, reminder.
@@ -237,6 +238,11 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
           TagSuggestions(
             controller: _name,
             padding: const EdgeInsets.fromLTRB(70, 6, 0, 0),
+          ),
+          TagsSection(
+            controller: _name,
+            onChanged: () => setState(() {}),
+            padding: const EdgeInsets.only(top: 16),
           ),
           label('Icon'),
           IconPicker(

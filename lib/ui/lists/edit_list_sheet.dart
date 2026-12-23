@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models.dart';
 import '../../core/palette.dart';
 import '../store_scope.dart';
+import '../tags/tags_section.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/check_circle.dart';
 
@@ -36,9 +37,15 @@ class _EditListState extends State<_EditList> {
   late int _color = widget.list?.color ?? listColors.first;
   late int? _parent = widget.parentId;
   late ListKind _kind = widget.list?.kind ?? ListKind.list;
+  late final _tags = TextEditingController(
+    text: widget.list == null
+        ? ''
+        : StoreScope.read(context).listTags(widget.list!.id),
+  );
 
   @override
   void dispose() {
+    _tags.dispose();
     _name.dispose();
     super.dispose();
   }
@@ -49,11 +56,18 @@ class _EditListState extends State<_EditList> {
     final store = StoreScope.read(context);
     final l = widget.list;
     if (l == null) {
-      await store.addList(name, color: _color, parentId: _parent, kind: _kind);
+      final made = await store.addList(
+        name,
+        color: _color,
+        parentId: _parent,
+        kind: _kind,
+      );
+      if (_tags.text.isNotEmpty) await store.setListTags(made.id, _tags.text);
     } else {
       await store.updateList(
         l.copyWith(name: name, color: _color, parentId: _parent, kind: _kind),
       );
+      await store.setListTags(l.id, _tags.text);
     }
     if (mounted) Navigator.pop(context);
   }
@@ -141,6 +155,10 @@ class _EditListState extends State<_EditList> {
               ),
             ),
             const SizedBox(height: 18),
+            TagsSection(
+              controller: _tags,
+              padding: const EdgeInsets.only(bottom: 14),
+            ),
             Text('Color', style: text.titleSmall),
             const SizedBox(height: 8),
             ColorPicker(

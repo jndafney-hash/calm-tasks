@@ -11,6 +11,7 @@ import '../../data/plants.dart';
 import '../../platform/file_vault.dart';
 import '../store_scope.dart';
 import '../tags/tag_text.dart';
+import '../tags/tags_section.dart';
 import '../widgets/bouncy.dart';
 import '../widgets/bubble_card.dart';
 
@@ -527,6 +528,15 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                       ),
                     ),
                     TagSuggestions(controller: _notes),
+                    TagsSection(
+                      controller: _notes,
+                      onChanged: () {
+                        if (p.notes != _notes.text) {
+                          _plants.update(p.copyWith(notes: _notes.text));
+                        }
+                      },
+                      padding: const EdgeInsets.only(top: 14),
+                    ),
                     if (p.watered.length > 1) ...[
                       const SizedBox(height: 16),
                       Text(
@@ -875,6 +885,10 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
                 ),
               ),
               TagSuggestions(controller: _name),
+              TagsSection(
+                controller: _name,
+                padding: const EdgeInsets.only(top: 12),
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: _place,

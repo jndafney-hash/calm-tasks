@@ -17,6 +17,7 @@ import '../../platform/file_vault.dart';
 import '../../platform/note_lock.dart';
 import '../store_scope.dart';
 import '../tags/tag_text.dart';
+import '../tags/tags_section.dart';
 import '../ink/drawing_screen.dart';
 import '../ink/ink_painter.dart';
 import 'folder_widgets.dart';
@@ -678,14 +679,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       ),
                     ),
                   ),
-                  if (tags.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [for (final t in tags) TagChip(tag: t)],
-                    ),
-                  ],
+                  TagsSection(
+                    controller: _title,
+                    fixed: tags,
+                    onChanged: _changed,
+                    padding: const EdgeInsets.only(top: 20),
+                  ),
                 ],
               ),
             ),

@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/dates.dart';
 import '../../core/habits.dart';
 import '../habits/habit_detail_screen.dart';
+import '../lists/list_detail_screen.dart';
+import '../projects/project_screen.dart';
 import '../habits/habit_style.dart';
 import '../habits/habit_widgets.dart';
 import '../notes/note_editor_screen.dart';
@@ -133,6 +135,30 @@ class TagScreen extends StatelessWidget {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
               children: [
+                if (hits.lists.isNotEmpty) ...[
+                  section('Projects and lists', hits.lists.length),
+                  Card(
+                    child: Column(
+                      children: [
+                        for (final l in hits.lists)
+                          ListTile(
+                            leading: Icon(
+                              l.isProject
+                                  ? Icons.rocket_launch_outlined
+                                  : Icons.checklist_rounded,
+                              color: Color(l.color),
+                            ),
+                            title: Text(l.name),
+                            onTap: () => Navigator.of(context).push(
+                              l.isProject
+                                  ? ProjectScreen.route(l.id)
+                                  : ListDetailScreen.route(l.id),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (hits.habits.isNotEmpty) ...[
                   section('Habits', hits.habits.length),
                   Wrap(
