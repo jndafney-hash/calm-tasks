@@ -196,6 +196,18 @@ void main() {
     expect(placeOf(store, t.id), isNull);
     expect(find.text('Remote · Zoom'), findsOneWidget);
     expect(find.text('Join Zoom'), findsOneWidget);
+
+    // Details: the Join button stands in for the link itself.
+    await tester.tap(find.text('Therapy'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('Join Zoom'),
+      find.byType(Scrollable).first,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Join Zoom'), findsOneWidget);
+    expect(find.textContaining('us02web.zoom.us'), findsNothing);
   });
 
   test('appointments stay out of Tasks but show on the calendar', () async {

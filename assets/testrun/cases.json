@@ -158,18 +158,19 @@
    "expect": "The new entry shows where it belongs (Tasks, Appointments, Projects) and both pages list each other under Related. Tapping opens it; the unlink icon removes the link only."
   },
   {
-   "id": "c-join-details",
+   "id": "c-join-replaces",
    "build": 98,
    "added": "2026-12-23",
    "area": "Appointments",
-   "priority": 2,
+   "priority": 4,
    "title": "Join button in Details",
-   "why": "The Join Zoom (Meet, Teams…) button was only on the Today card.",
+   "why": "Details shows a Join button instead of the meeting link (fix from your Problem).",
    "steps": [
     "Open a remote appointment with a meeting link",
-    "Look at Details"
+    "Look at Details",
+    "Tap ⋮ next to the button"
    ],
-   "expect": "A Join button at the top of Details opens the meeting."
+   "expect": "Only the Join button shows (no raw link); it opens the meeting. ⋮ has Copy, Edit and Remove."
   },
   {
    "id": "c-testrun-tests",

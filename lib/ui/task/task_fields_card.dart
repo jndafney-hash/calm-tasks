@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/task_store.dart';
 import '../../core/task_fields.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
@@ -39,14 +40,6 @@ class TaskFieldsCard extends StatelessWidget {
               child: Text('Details', style: text.titleMedium),
             ),
             const SizedBox(height: 4),
-            if (meetingOf(store, taskId) case final link?)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: JoinMeetingButton(link: link),
-                ),
-              ),
             for (final f in fields) _FieldRow(field: f),
             Align(
               alignment: Alignment.centerLeft,
@@ -131,6 +124,21 @@ class _FieldRow extends StatelessWidget {
         : f.kind == FieldKind.custom
         ? 'Note'
         : f.kind.label;
+    // The meeting link shows as its Join button, not the address.
+    if (f.kind == FieldKind.website &&
+        f.label == meetingLabel &&
+        f.value.trim().isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 0, 4),
+        child: Row(
+          children: [
+            JoinMeetingButton(link: f.value.trim()),
+            const Spacer(),
+            _menu(context, store, scheme),
+          ],
+        ),
+      );
+    }
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 12, right: 0),
       leading: Container(
@@ -165,37 +173,40 @@ class _FieldRow extends StatelessWidget {
                 Uri(scheme: 'smsto', path: f.uri?.path ?? f.value),
               ),
             ),
-          PopupMenuButton<String>(
-            tooltip: 'More',
-            icon: Icon(Icons.more_vert_rounded, color: scheme.onSurfaceVariant),
-            onSelected: (v) async {
-              switch (v) {
-                case 'copy':
-                  _copy(context);
-                case 'edit':
-                  final r = await editFieldDialog(
-                    context,
-                    kind: f.kind,
-                    label: f.label,
-                    value: f.value,
-                  );
-                  if (r != null) {
-                    await store.updateField(
-                      f.copyWith(label: r.$1, value: r.$2),
-                    );
-                  }
-                case 'delete':
-                  await store.deleteField(f.id);
-              }
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'copy', child: Text('Copy')),
-              PopupMenuItem(value: 'edit', child: Text('Edit')),
-              PopupMenuItem(value: 'delete', child: Text('Remove')),
-            ],
-          ),
+          _menu(context, store, scheme),
         ],
       ),
+    );
+  }
+
+  Widget _menu(BuildContext context, TaskStore store, ColorScheme scheme) {
+    final f = field;
+    return PopupMenuButton<String>(
+      tooltip: 'More',
+      icon: Icon(Icons.more_vert_rounded, color: scheme.onSurfaceVariant),
+      onSelected: (v) async {
+        switch (v) {
+          case 'copy':
+            _copy(context);
+          case 'edit':
+            final r = await editFieldDialog(
+              context,
+              kind: f.kind,
+              label: f.label,
+              value: f.value,
+            );
+            if (r != null) {
+              await store.updateField(f.copyWith(label: r.$1, value: r.$2));
+            }
+          case 'delete':
+            await store.deleteField(f.id);
+        }
+      },
+      itemBuilder: (_) => const [
+        PopupMenuItem(value: 'copy', child: Text('Copy')),
+        PopupMenuItem(value: 'edit', child: Text('Edit')),
+        PopupMenuItem(value: 'delete', child: Text('Remove')),
+      ],
     );
   }
 
