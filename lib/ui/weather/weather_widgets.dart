@@ -48,13 +48,22 @@ class WeatherPill extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  skyLabel(c.code),
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 13,
+                Flexible(
+                  child: Text(
+                    skyLabel(c.code),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
+                if (f.on(DateTime.now()) case final d?
+                    when d.sunrise != null && d.sunset != null) ...[
+                  const SizedBox(width: 8),
+                  SunTimes(day: d, size: 12),
+                ],
               ],
             ),
           ),
@@ -132,6 +141,22 @@ Future<void> showForecast(BuildContext context, WeatherService service) {
               ].join(' · '),
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
+            if (f.on(now) case final d?
+                when d.sunrise != null && d.sunset != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  SunTimes(day: d, size: 15, labels: true),
+                  const Spacer(),
+                  Text(
+                    daylight(d.sunrise!, d.sunset!),
+                    style: text.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (hours.isNotEmpty) ...[
               const SizedBox(height: 18),
               SizedBox(
@@ -552,4 +577,71 @@ class _CitySearchState extends State<_CitySearch> {
       ),
     ),
   );
+}
+
+String _clock(DateTime t, bool use24h) =>
+    formatMinutes(t.hour * 60 + t.minute, use24h: use24h);
+
+/// "10h 17m of daylight".
+String daylight(DateTime rise, DateTime set) {
+  final m = set.difference(rise).inMinutes;
+  return '${m ~/ 60}h ${m % 60}m of daylight';
+}
+
+/// Sunrise ↑ and sunset ↓ for a day.
+class SunTimes extends StatelessWidget {
+  const SunTimes({
+    super.key,
+    required this.day,
+    this.size = 13,
+    this.labels = false,
+  });
+
+  final DayForecast day;
+  final double size;
+
+  /// "Sunrise 7:24 AM" rather than just the time.
+  final bool labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = TextStyle(fontSize: size, color: scheme.onSurfaceVariant);
+    final h24 = MediaQuery.of(context).alwaysUse24HourFormat;
+    Widget one(IconData icon, Color color, String label, DateTime t) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: size + 4, color: color),
+        const SizedBox(width: 3),
+        Text(
+          labels ? '$label ${_clock(t, h24)}' : _clock(t, h24),
+          style: style,
+        ),
+      ],
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tooltip(
+          message: 'Sunrise',
+          child: one(
+            Icons.wb_twilight_rounded,
+            const Color(0xFFF5A524),
+            'Sunrise',
+            day.sunrise!,
+          ),
+        ),
+        SizedBox(width: size * 0.7),
+        Tooltip(
+          message: 'Sunset',
+          child: one(
+            Icons.nights_stay_outlined,
+            const Color(0xFFE0703B),
+            'Sunset',
+            day.sunset!,
+          ),
+        ),
+      ],
+    );
+  }
 }

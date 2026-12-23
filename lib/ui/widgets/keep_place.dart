@@ -57,8 +57,33 @@ class KeepPlace extends StatefulWidget {
 }
 
 class _KeepPlaceState extends State<KeepPlace> {
-  /// Lists already put back (each only once, when it first appears).
+  /// Lists already seen (each is put back once, when it first appears).
   final _seen = Expando<bool>();
+
+  /// Lists still waiting to go back to their spot: the page can be
+  /// shorter than the spot at first (Today fills in as cards load), so
+  /// it waits for it to grow, up to [_patience]. Where it is when the
+  /// wait starts, so a scroll of your own cancels it.
+  final _pending = Expando<(double, DateTime)>();
+  static const _patience = Duration(seconds: 3);
+
+  void _tryRestore(ScrollPosition pos) {
+    final p = _pending[pos];
+    if (p == null || !pos.hasContentDimensions) return;
+    final (saved, since) = p;
+    if (pos.isScrollingNotifier.value) {
+      _pending[pos] = null; // you're scrolling: leave it to you
+      return;
+    }
+    final late = DateTime.now().difference(since) > _patience;
+    if (pos.maxScrollExtent >= saved || late) {
+      _pending[pos] = null;
+      pos.jumpTo(saved.clamp(pos.minScrollExtent, pos.maxScrollExtent));
+    } else if (pos.maxScrollExtent > pos.pixels) {
+      // Partway now; the rest when the page has grown.
+      pos.jumpTo(pos.maxScrollExtent);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => NotificationListener<Notification>(
@@ -67,22 +92,40 @@ class _KeepPlaceState extends State<KeepPlace> {
           n.depth == 0 &&
           n.metrics.axis == Axis.vertical) {
         final pos = Scrollable.maybeOf(n.context)?.position;
-        if (pos == null || _seen[pos] == true) return false;
+        if (pos == null) return false;
+        if (_seen[pos] == true) {
+          // Grew or shrank: maybe now there's room for the saved spot.
+          if (_pending[pos] != null) {
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => _tryRestore(pos),
+            );
+          }
+          return false;
+        }
         _seen[pos] = true;
         final id = KeepPlace.idOf(n.context);
         final saved = id == null
             ? null
             : double.tryParse(StoreScope.read(context).pref('place.$id') ?? '');
         if (saved != null && saved > 0 && pos.pixels == 0) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!pos.hasContentDimensions || pos.pixels != 0) return;
-            pos.jumpTo(saved.clamp(pos.minScrollExtent, pos.maxScrollExtent));
-          });
+          _pending[pos] = (saved, DateTime.now());
+          WidgetsBinding.instance.addPostFrameCallback((_) => _tryRestore(pos));
         }
+      } else if (n is ScrollStartNotification &&
+          n.depth == 0 &&
+          n.dragDetails != null) {
+        // Your own touch: stop putting it back.
+        final pos = n.context == null
+            ? null
+            : Scrollable.maybeOf(n.context!)?.position;
+        if (pos != null) _pending[pos] = null;
       } else if (n is ScrollEndNotification &&
           n.depth == 0 &&
           n.metrics.axis == Axis.vertical) {
         final at = n.context;
+        final pos = at == null ? null : Scrollable.maybeOf(at)?.position;
+        // Not while it's still being put back (that's not your spot yet).
+        if (pos != null && _pending[pos] != null) return false;
         final id = at == null ? null : KeepPlace.idOf(at);
         if (id != null) {
           unawaited(

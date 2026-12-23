@@ -2,6 +2,36 @@
  "rev": 2,
  "cases": [
   {
+   "id": "c-today-stays",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Today stays where you were",
+   "why": "Today kept sending you back to the top. Now it waits for its cards to load, then puts you back.",
+   "steps": [
+    "Scroll far down Today",
+    "Switch to another app for a while (or close Calm Tasks) and come back",
+    "Open a task and go back; switch tabs and back"
+   ],
+   "expect": "Each time you're where you left off, not at the top. If you start scrolling while it loads, it leaves you alone."
+  },
+  {
+   "id": "c-sun",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 3,
+   "title": "Sunrise and sunset times",
+   "why": "Next to the temperature and sky you now get today's sunrise and sunset.",
+   "steps": [
+    "Weather on (Settings)",
+    "Look at the weather pill on Today",
+    "Tap it"
+   ],
+   "expect": "The pill shows the sunrise and sunset times. The forecast sheet shows Sunrise … · Sunset … and the hours of daylight."
+  },
+  {
    "id": "c-related",
    "build": 92,
    "added": "2026-12-23",
