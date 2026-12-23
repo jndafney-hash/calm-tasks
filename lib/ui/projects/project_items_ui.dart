@@ -3,11 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/blocks.dart';
 import '../../core/dates.dart';
 import '../../data/project_extras.dart';
-import '../../platform/links.dart';
 import '../store_scope.dart';
 import 'project_screen.dart' show blockIcon, ensureBlock;
 
-/// The words for each kind of item list (Research, Ideas, Questions…).
+/// The words for each kind of item list (Questions, Milestones, Decisions).
 class _Words {
   const _Words({
     required this.add,
@@ -15,30 +14,19 @@ class _Words {
     required this.what,
     required this.hint,
     required this.note,
-    this.link = 'Link (optional)',
   });
 
-  /// The add line: "Something to look up".
+  /// The add line: "Add a question".
   final String add;
 
-  /// "Research", "Idea": the form's title.
+  /// "Question": the form's title.
   final String one;
   final String what;
   final String hint;
   final String note;
-
-  /// null = no link box.
-  final String? link;
 }
 
 _Words _wordsOf(BlockKind k) => switch (k) {
-  BlockKind.ideas => const _Words(
-    add: 'Add an idea',
-    one: 'Idea',
-    what: 'The idea',
-    hint: 'Glow-in-the-dark version',
-    note: 'More about it (optional)',
-  ),
   BlockKind.questions => const _Words(
     add: 'Add a question',
     one: 'Question',
@@ -52,59 +40,15 @@ _Words _wordsOf(BlockKind k) => switch (k) {
     what: 'What will be done?',
     hint: 'First prototype works',
     note: 'Notes (optional)',
-    link: null,
   ),
-  BlockKind.decisions => const _Words(
+  _ => const _Words(
     add: 'Add a decision',
     one: 'Decision',
     what: 'What did you decide?',
     hint: 'Matte black, not gloss',
     note: 'Why (optional)',
   ),
-  BlockKind.people => const _Words(
-    add: 'Add a person',
-    one: 'Person',
-    what: 'Name',
-    hint: 'Sam at the print shop',
-    note: 'What they help with (optional)',
-    link: 'Phone, email or website (optional)',
-  ),
-  BlockKind.facts => const _Words(
-    add: 'Add key info, like Nozzle: 205 °C',
-    one: 'Key info',
-    what: 'What is it?',
-    hint: 'Nozzle temperature',
-    note: 'Value',
-  ),
-  _ => const _Words(
-    add: 'Something to look up',
-    one: 'Research',
-    what: 'What do you need to look up?',
-    hint: 'Best primer for PLA',
-    note: 'What you found (optional)',
-  ),
 };
-
-/// Where an item's link goes: an email, a phone number, else a web page.
-Uri? itemLink(String s) {
-  final t = s.trim();
-  if (t.isEmpty) return null;
-  if (t.contains('://')) return Uri.tryParse(t);
-  if (RegExp(r'^[^\s@/]+@[^\s@/]+\.[^\s@/]+$').hasMatch(t)) {
-    return Uri(scheme: 'mailto', path: t);
-  }
-  if (RegExp(r'^\+?[\d\s().-]{7,}$').hasMatch(t)) {
-    return Uri(scheme: 'tel', path: t.replaceAll(RegExp(r'[^\d+]'), ''));
-  }
-  return Uri.tryParse('https://$t');
-}
-
-/// "Nozzle: 205 °C" → ("Nozzle", "205 °C"). A link's "https:" is no label.
-(String, String) splitFact(String s) {
-  final i = s.indexOf(':');
-  if (i <= 0 || s.startsWith('//', i + 1)) return (s.trim(), '');
-  return (s.substring(0, i).trim(), s.substring(i + 1).trim());
-}
 
 /// The form for a new item (or [item], to edit it), saved to the project.
 Future<void> editItem(
@@ -136,14 +80,12 @@ class _ItemDialog extends StatefulWidget {
 class _ItemDialogState extends State<_ItemDialog> {
   late final _title = TextEditingController(text: widget.item?.title);
   late final _note = TextEditingController(text: widget.item?.note);
-  late final _url = TextEditingController(text: widget.item?.url);
   late DateTime? _day = widget.item?.day;
 
   @override
   void dispose() {
     _title.dispose();
     _note.dispose();
-    _url.dispose();
     super.dispose();
   }
 
@@ -151,25 +93,18 @@ class _ItemDialogState extends State<_ItemDialog> {
       ProjectExtras(StoreScope.read(context), widget.listId);
 
   Future<void> _save() async {
-    final title = _title.text.trim(), url = _url.text.trim();
-    if (title.isEmpty && url.isEmpty) return;
+    final title = _title.text.trim();
+    if (title.isEmpty) return;
     final x = _x, item = widget.item;
     Navigator.pop(context);
     if (item == null) {
-      await x.addItem(
-        widget.kind,
-        title,
-        url: url,
-        note: _note.text,
-        day: _day,
-      );
+      await x.addItem(widget.kind, title, note: _note.text, day: _day);
     } else {
       await x.updateItem(
         widget.kind,
         ProjectItem(
           id: item.id,
-          title: title.isEmpty ? url : title,
-          url: url,
+          title: title,
           note: _note.text.trim(),
           done: item.done,
           day: _day,
@@ -193,21 +128,6 @@ class _ItemDialogState extends State<_ItemDialog> {
           onPressed: () => x.putBack(widget.kind, item),
         ),
       ),
-    );
-  }
-
-  /// The idea becomes a task here, and is ticked off as used.
-  Future<void> _makeTask() async {
-    final store = StoreScope.read(context);
-    final x = _x, item = widget.item!;
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.pop(context);
-    final t = await store.addTask(title: item.title, listId: widget.listId);
-    final note = [item.note, item.url].where((s) => s.isNotEmpty).join('\n');
-    if (note.isNotEmpty) await store.updateTask(t.copyWith(note: note));
-    await x.toggleItem(widget.kind, item.id);
-    messenger.showSnackBar(
-      SnackBar(content: Text('“${item.title}” is now a task')),
     );
   }
 
@@ -250,13 +170,6 @@ class _ItemDialogState extends State<_ItemDialog> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(labelText: w.note),
             ),
-            if (w.link != null)
-              TextField(
-                key: const ValueKey('item-url'),
-                controller: _url,
-                keyboardType: TextInputType.url,
-                decoration: InputDecoration(labelText: w.link),
-              ),
             if (widget.kind == BlockKind.milestones)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -284,15 +197,6 @@ class _ItemDialogState extends State<_ItemDialog> {
                         icon: const Icon(Icons.close_rounded),
                       ),
                   ],
-                ),
-              ),
-            if (widget.kind == BlockKind.ideas && item != null && !item.done)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: OutlinedButton.icon(
-                  onPressed: _makeTask,
-                  icon: const Icon(Icons.check_circle_outline_rounded),
-                  label: const Text('Make it a task'),
                 ),
               ),
           ],
@@ -347,13 +251,10 @@ class _ItemsSliverState extends State<ItemsSliver> {
     if (t.isEmpty) return;
     _c.clear();
     _focus.requestFocus();
-    final (title, note) = widget.kind == BlockKind.facts
-        ? splitFact(t)
-        : (t, '');
     await ProjectExtras(
       StoreScope.read(context),
       widget.listId,
-    ).addItem(widget.kind, title, note: note);
+    ).addItem(widget.kind, t);
   }
 
   @override
@@ -406,7 +307,6 @@ class _ItemsSliverState extends State<ItemsSliver> {
   ) {
     final scheme = Theme.of(context).colorScheme;
     final k = widget.kind;
-    final link = itemLink(i.url);
     final late = i.day != null && !i.done && daysBetween(now, i.day!) < 0;
     final days = i.day == null ? 0 : daysBetween(now, i.day!);
     final when = i.day == null
@@ -414,15 +314,10 @@ class _ItemsSliverState extends State<ItemsSliver> {
         : days > 1 && !i.done
         ? '${relativeDay(i.day!, now)} · in $days days'
         : relativeDay(i.day!, now);
-    final under = [
-      if (i.note.isNotEmpty) i.note,
-      if (link != null && link.toString() != i.title)
-        link.scheme.startsWith('http') ? link.host : i.url,
-    ].join('\n');
     return ListTile(
       key: ValueKey('${k.name}-${i.id}'),
       contentPadding: const EdgeInsets.only(left: 12, right: 4),
-      leading: k.checkable
+      leading: k != BlockKind.decisions
           ? Checkbox(
               value: i.done,
               shape: const CircleBorder(),
@@ -440,7 +335,7 @@ class _ItemsSliverState extends State<ItemsSliver> {
           color: i.done ? scheme.onSurfaceVariant : null,
         ),
       ),
-      subtitle: when == null && under.isEmpty
+      subtitle: when == null && i.note.isEmpty
           ? null
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,26 +348,11 @@ class _ItemsSliverState extends State<ItemsSliver> {
                       color: late ? scheme.error : scheme.primary,
                     ),
                   ),
-                if (under.isNotEmpty)
-                  Text(under, maxLines: 4, overflow: TextOverflow.ellipsis),
+                if (i.note.isNotEmpty)
+                  Text(i.note, maxLines: 4, overflow: TextOverflow.ellipsis),
               ],
             ),
       onTap: () => editItem(context, widget.listId, k, item: i),
-      trailing: link == null
-          ? null
-          : IconButton(
-              tooltip: switch (link.scheme) {
-                'tel' => 'Call',
-                'mailto' => 'Email',
-                _ => 'Open link',
-              },
-              icon: Icon(switch (link.scheme) {
-                'tel' => Icons.call_outlined,
-                'mailto' => Icons.mail_outline_rounded,
-                _ => Icons.open_in_new_rounded,
-              }),
-              onPressed: () => Links.open(link),
-            ),
     );
   }
 }

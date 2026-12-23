@@ -14,6 +14,7 @@ class ListSummary {
     required this.done,
     required this.overdue,
     required this.dueSoon,
+    required this.next,
   });
 
   /// null = Inbox.
@@ -24,6 +25,9 @@ class ListSummary {
 
   /// Due today or within a week (not overdue).
   final int dueSoon;
+
+  /// The first open task, in Today's order.
+  final TaskItem? next;
 
   double get progress => open + done == 0 ? 0 : done / (open + done);
 }
@@ -273,7 +277,7 @@ class TaskIndex {
 
   /// Projects mode on Today: one summary per top-level list or project
   /// (Lists order), plus the Inbox if it has tasks.
-  /// Open / done counts for [l] (null = Inbox) and
+  /// Open / done counts and the next task for [l] (null = Inbox) and
   /// everything inside it.
   ListSummary summaryOf(TaskList? l, DateTime now) {
     final ids = l == null ? null : listAndDescendants(l.id);
@@ -297,6 +301,7 @@ class TaskIndex {
       done: mine.length - open.length,
       overdue: overdue,
       dueSoon: soon,
+      next: open.firstOrNull,
     );
   }
 

@@ -10,13 +10,6 @@ import '../core/testrun.dart';
 import '../core/update_info.dart';
 import 'task_store.dart';
 
-/// Not `loadString`: over 50 KB that decodes in an isolate, which never
-/// finishes in widget tests.
-Future<String> _bundledCases() async {
-  final d = await rootBundle.load('assets/testrun/cases.json');
-  return utf8.decode(Uint8List.sublistView(d));
-}
-
 /// The case log (Settings › Test run). Prefs: `testrun_results` (case id
 /// → result), `testrun_ideas` (typed suggestions), `testrun_sent`
 /// (suggestion key → when sent).
@@ -29,7 +22,7 @@ class TestRun extends ChangeNotifier {
   }) : _fetch = fetchCases ?? _fetchLatest,
        _build = build ?? appBuild {
     _store.addListener(notifyListeners);
-    (loadCases ?? _bundledCases)()
+    (loadCases ?? _loadBundled)()
         .then((raw) {
           _shipped = raw;
           notifyListeners();
@@ -59,6 +52,15 @@ class TestRun extends ChangeNotifier {
 
   /// The installed build; cases for later builds wait for the update.
   final int _build;
+
+  /// The cases the app ships with. Decoded here: past 50 KB,
+  /// loadString hands it to another isolate.
+  static Future<String> _loadBundled() async {
+    final data = await rootBundle.load('assets/testrun/cases.json');
+    return utf8.decode(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+    );
+  }
 
   String _shipped = '';
   String? _parsedFrom;

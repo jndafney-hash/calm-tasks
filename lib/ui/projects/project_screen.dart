@@ -6,6 +6,7 @@ import '../../core/models.dart';
 import '../../platform/file_vault.dart';
 import '../../data/project_extras.dart';
 import 'project_extras_ui.dart';
+import 'project_items_ui.dart';
 import 'project_logo.dart';
 import '../lists/edit_list_sheet.dart';
 import '../lists/lists_screen.dart';
@@ -50,7 +51,16 @@ class _ProjectScreenState extends State<ProjectScreen> {
 
   String get _prefKey => 'blocks.${widget.listId}';
 
-  List<ProjectBlock> _blocks(TaskStore store) => blocksOf(store, widget.listId);
+  List<ProjectBlock> _blocks(TaskStore store) {
+    final index = store.index;
+    return resolveBlocks(
+      parseBlocks(store.pref(_prefKey)),
+      sectionIds: [for (final s in index.sectionsOf(widget.listId)) s.id],
+      hasLooseTasks: index
+          .tasksInList(widget.listId, store.now, showDone: true)
+          .isNotEmpty,
+    );
+  }
 
   Future<void> _saveBlocks(List<ProjectBlock> b) =>
       StoreScope.read(context).setPref(_prefKey, encodeBlocks(b));
@@ -129,18 +139,18 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     BlockKind.notes => 'Plans, write-ups, photos, drawings.',
                     BlockKind.files => 'PDFs, screenshots, anything.',
                     BlockKind.research =>
-                      'A checklist of things to look up, with links and '
-                          'what you found.',
-                    BlockKind.ideas => 'Maybe-laters. Turn one into a task.',
+                      'Things to look up later, and what you found.',
+                    BlockKind.budget => 'Costs, what you paid, and a limit.',
+                    BlockKind.log => 'Dated updates: what you did, learned.',
+                    BlockKind.ideas => 'Maybes and "what if"s, kept for later.',
+                    BlockKind.contacts =>
+                      'People for this: tap to call or email.',
                     BlockKind.questions =>
                       'What you need answered, and the answers.',
                     BlockKind.milestones => 'Big steps and dates to reach.',
                     BlockKind.decisions => 'What you decided, and why.',
-                    BlockKind.people => 'Who to call, email or ask.',
-                    BlockKind.facts =>
-                      'Sizes, settings, model numbers, colors…',
-                    BlockKind.budget => 'Costs, what you paid, and a limit.',
-                    BlockKind.log => 'Dated updates: what you did, learned.',
+                    BlockKind.specs =>
+                      'Sizes, colors, model numbers to keep handy.',
                   }),
                   enabled:
                       k == BlockKind.tasks ||
@@ -434,13 +444,25 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     onAttach: _attach,
                   ),
                 ],
+                BlockKind.research => [ResearchSliver(listId: project.id)],
                 BlockKind.budget => [
                   BudgetSliver(listId: project.id, color: Color(project.color)),
                 ],
                 BlockKind.log => [
                   LogSliver(listId: project.id, color: Color(project.color)),
                 ],
-                _ => [ItemsSliver(listId: project.id, kind: b.kind)],
+                BlockKind.questions ||
+                BlockKind.milestones ||
+                BlockKind.decisions => [
+                  ItemsSliver(listId: project.id, kind: b.kind),
+                ],
+                BlockKind.ideas || BlockKind.contacts || BlockKind.specs => [
+                  EntrySliver(
+                    listId: project.id,
+                    kind: b.kind.name,
+                    color: Color(project.color),
+                  ),
+                ],
               },
           ],
           SliverPadding(
@@ -513,15 +535,54 @@ IconData blockIcon(BlockKind k) => switch (k) {
   BlockKind.notes => Icons.sticky_note_2_outlined,
   BlockKind.files => Icons.folder_open_rounded,
   BlockKind.research => Icons.travel_explore_rounded,
+  BlockKind.budget => Icons.savings_outlined,
+  BlockKind.log => Icons.timeline_rounded,
   BlockKind.ideas => Icons.lightbulb_outline_rounded,
+  BlockKind.contacts => Icons.contacts_outlined,
+  BlockKind.specs => Icons.straighten_rounded,
   BlockKind.questions => Icons.help_outline_rounded,
   BlockKind.milestones => Icons.flag_outlined,
   BlockKind.decisions => Icons.gavel_rounded,
-  BlockKind.people => Icons.people_outline_rounded,
-  BlockKind.facts => Icons.info_outline_rounded,
-  BlockKind.budget => Icons.savings_outlined,
-  BlockKind.log => Icons.timeline_rounded,
 };
+
+/// A section's name: the list's own name, else its kind.
+String blockTitle(TaskStore store, ProjectBlock block) =>
+    store.index.list(block.sectionId)?.name ??
+    switch (block.kind) {
+      BlockKind.tasks => 'Tasks',
+      BlockKind.shopping => 'Shopping',
+      BlockKind.specs => 'Specs',
+      final k => blockKindLabel(k),
+    };
+
+/// How many entries a section has (open ones for tasks and research).
+int blockCount(TaskStore store, int projectId, ProjectBlock block) {
+  final x = ProjectExtras(store, projectId);
+  return switch (block.kind) {
+    BlockKind.tasks ||
+    BlockKind.shopping => store.index.openCount(block.sectionId ?? projectId),
+    BlockKind.notes => store.notesFor(projectId).length,
+    BlockKind.files => store.filesFor(projectId).length,
+    BlockKind.research => x.research.where((r) => !r.done).length,
+    BlockKind.budget => x.expenses.length,
+    BlockKind.log => x.log.length,
+    BlockKind.ideas ||
+    BlockKind.contacts ||
+    BlockKind.specs => x.entries(block.kind.name).length,
+    BlockKind.questions ||
+    BlockKind.milestones ||
+    BlockKind.decisions => x.openItems(block.kind),
+  };
+}
+
+/// The sections [projectId] shows, in order.
+List<ProjectBlock> blocksOf(TaskStore store, int projectId) => resolveBlocks(
+  parseBlocks(store.pref('blocks.$projectId')),
+  sectionIds: [for (final s in store.index.sectionsOf(projectId)) s.id],
+  hasLooseTasks: store.index
+      .tasksInList(projectId, store.now, showDone: true)
+      .isNotEmpty,
+);
 
 class _BlockHeader extends StatelessWidget {
   const _BlockHeader({
@@ -547,23 +608,8 @@ class _BlockHeader extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = Color(project.color);
     final section = store.index.list(block.sectionId);
-    final title =
-        section?.name ??
-        switch (block.kind) {
-          BlockKind.tasks => 'Tasks',
-          BlockKind.shopping => 'Shopping',
-          final k => blockKindLabel(k),
-        };
-    final count = switch (block.kind) {
-      BlockKind.tasks || BlockKind.shopping => store.index.openCount(
-        block.sectionId ?? project.id,
-      ),
-      BlockKind.notes => store.notesFor(project.id).length,
-      BlockKind.files => store.filesFor(project.id).length,
-      BlockKind.budget => ProjectExtras(store, project.id).expenses.length,
-      BlockKind.log => ProjectExtras(store, project.id).log.length,
-      final k => ProjectExtras(store, project.id).count(k),
-    };
+    final title = section?.name ?? blockTitle(store, block);
+    final count = blockCount(store, project.id, block);
     final block_ = block;
     return DropToSection(
       listId: block_.backedBySection ? block_.sectionId! : project.id,
@@ -622,10 +668,19 @@ class _BlockHeader extends StatelessWidget {
                   PopupMenuItem(
                     value: 'remove',
                     child: Text(switch (block.kind) {
+                      BlockKind.notes => 'Hide notes',
+                      BlockKind.files => 'Hide files',
+                      BlockKind.research => 'Hide research',
+                      BlockKind.budget => 'Hide budget',
+                      BlockKind.log => 'Hide progress log',
+                      BlockKind.ideas => 'Hide ideas',
+                      BlockKind.contacts => 'Hide contacts',
+                      BlockKind.specs => 'Hide specs',
+                      BlockKind.questions => 'Hide questions',
+                      BlockKind.milestones => 'Hide milestones',
+                      BlockKind.decisions => 'Hide decisions',
                       _ when section != null => 'Delete list',
-                      BlockKind.tasks ||
-                      BlockKind.shopping => 'Delete these tasks',
-                      final k => 'Hide ${blockKindLabel(k).toLowerCase()}',
+                      _ => 'Delete these tasks',
                     }),
                   ),
                 ],
@@ -1126,14 +1181,40 @@ Future<void> addToProject(BuildContext context, TaskList project) {
         final n = await store.addNote(id);
         nav.push(NoteEditorScreen.route(n.id, isNew: true));
       }),
+      AddChoice(
+        Icons.travel_explore_rounded,
+        'Research',
+        const Color(0xFF2F8FBF),
+        (c) async {
+          await ensureBlock(store, id, BlockKind.research);
+          if (c.mounted) await addResearchTo(c, id);
+        },
+      ),
+      AddChoice(
+        Icons.lightbulb_outline_rounded,
+        'Idea',
+        const Color(0xFFE0A526),
+        (c) async {
+          await ensureBlock(store, id, BlockKind.ideas);
+          if (c.mounted) await addEntryTo(c, id, 'ideas');
+        },
+      ),
+      AddChoice(Icons.contacts_outlined, 'Contact', const Color(0xFFC0607A), (
+        c,
+      ) async {
+        await ensureBlock(store, id, BlockKind.contacts);
+        if (c.mounted) await addEntryTo(c, id, 'contacts');
+      }),
+      AddChoice(Icons.straighten_rounded, 'Spec', const Color(0xFF5E7C8C), (
+        c,
+      ) async {
+        await ensureBlock(store, id, BlockKind.specs);
+        if (c.mounted) await addEntryTo(c, id, 'specs');
+      }),
       for (final (k, label, color) in const [
-        (BlockKind.research, 'Research', Color(0xFF2F8FBF)),
-        (BlockKind.ideas, 'Idea', Color(0xFFCC8A2E)),
         (BlockKind.questions, 'Question', Color(0xFFB0608A)),
         (BlockKind.milestones, 'Milestone', Color(0xFFD0704A)),
         (BlockKind.decisions, 'Decision', Color(0xFF6B7A99)),
-        (BlockKind.people, 'Person', Color(0xFF2A9D8F)),
-        (BlockKind.facts, 'Key info', Color(0xFF5B7FBF)),
       ])
         AddChoice(blockIcon(k), label, color, (c) => addItemTo(c, id, k)),
       AddChoice(Icons.savings_outlined, 'Cost', const Color(0xFF3F9A5B), (

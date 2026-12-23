@@ -198,8 +198,8 @@ android/app/src/main/kotlin/.../
 - **Today modes** (pref `today_mode`): Tasks = days (Overdue … Upcoming)
   then **Anytime** (was "Someday": user found it bleak) grouped under each
   project / list (`groupByHome`). Projects = one card per top-level list or
-  project + Inbox (`TaskIndex.summaries`: progress ring, what's inside,
-  overdue / due this week, + to add), on `projectShade` (a
+  project + Inbox (`TaskIndex.summaries`: progress ring, next up with a
+  tick, overdue / due this week, notes, + to add), on `projectShade` (a
   deeper version of the theme). User picked both.
 - **Bubbly feel** (`ui/widgets/bouncy.dart`, user loves the design and
   asked for light, bubbly interactions): `Bouncy` squishes on press and
@@ -740,7 +740,17 @@ the user).
     prefs `proj.research|budget|budgetcap|log.<id>`), Today project card
     has + (`addToProject`, turns the block on via `ensureBlock`) and an
     arrow to open.
-- Build after 133:
+- Build 135:
+  - Today project cards: no Next up; one pill per section (`blocksOf`,
+    `blockTitle`, `blockCount` in project_screen.dart) with its count.
+  - Research = things to look up: search button (`searchUri`), tap to
+    write what you found (`updateResearch`, ticks it), open ones first.
+  - `BlockKind.ideas/contacts/specs`: simple lists (`ProjectEntry`,
+    prefs `proj.<kind>.<id>`, `EntrySliver`, `askEntry`); contacts call /
+    email / open via `contactUri`.
+  - Bundled cases.json is decoded with `rootBundle.load` + utf8: past
+    50 KB `loadString` uses an isolate that never finishes in widget tests.
+- Build 138:
   - Widget days (`DayNav.kt`, `widget_day_menu.xml`): Today, Habits, Water
     and Food have ‹ › (never past today), per placed widget (prefs
     `day_widgets`), back to today each new day. Days before today are
@@ -749,11 +759,6 @@ the user).
     for and do nothing if it isn't the shown day or it is locked. Food is
     read-only: its Edit opens the journal there (`food:<day>`); fields
     habits open `log_habit:<id>:<day>`. Build RemoteViews per widget id.
-  - Project cards: `projectContents` (data/project_extras.dart) counts each
-    section on the page ("2 things to research") in place of Next up.
-  - Item sections (`BlockKind.isItems`: research, ideas, questions,
-    milestones, decisions, people, facts) share `ProjectItem` (pref
-    `proj.<kind>.<id>`, the old research format) and `ItemsSliver` /
-    `editItem` (ui/projects/project_items_ui.dart). A new kind needs: the
-    enum, `blockKindLabel`, `blockCountLabel`, `blockIcon`, `_wordsOf`,
-    the Add sheet's subtitle and the + menu.
+  - `BlockKind.questions/milestones/decisions` (`isItemKind`): `ProjectItem`
+    (tick, note, date; prefs `proj.<kind>.<id>`), type-to-add `ItemsSliver`
+    / `editItem` (ui/projects/project_items_ui.dart).

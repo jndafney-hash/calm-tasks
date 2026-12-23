@@ -1,4 +1,3 @@
-import 'package:calm_tasks/core/blocks.dart';
 import 'package:calm_tasks/core/testrun.dart';
 import 'package:calm_tasks/data/drafts.dart';
 import 'package:calm_tasks/data/project_extras.dart';
@@ -131,11 +130,10 @@ void main() {
   test('project extras: research, budget, progress log', () async {
     final (store, _) = await _run();
     final x = ProjectExtras(store, 7);
-    const r = BlockKind.research;
-    await x.addItem(r, '', url: 'https://example.com/primer');
-    expect(x.items(r).single.title, 'https://example.com/primer');
-    await x.toggleItem(r, x.items(r).single.id);
-    expect(x.items(r).single.done, isTrue);
+    await x.addResearch('', url: 'https://example.com/primer');
+    expect(x.research.single.title, 'https://example.com/primer');
+    await x.toggleResearch(x.research.single.id);
+    expect(x.research.single.done, isTrue);
 
     await x.addExpense('Paint', 24.5);
     await x.addExpense('Brushes', 1200);

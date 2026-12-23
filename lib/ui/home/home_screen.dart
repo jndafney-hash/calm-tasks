@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../trash/trash_screen.dart';
 import '../../core/trash.dart';
 
-import '../../core/blocks.dart';
 import '../../core/dates.dart';
 import '../../core/palette.dart';
 import '../../core/models.dart';
@@ -21,8 +20,8 @@ import '../lists/list_detail_screen.dart';
 import '../lists/lists_screen.dart';
 import '../lists/edit_list_sheet.dart';
 import '../projects/project_logo.dart';
+import '../../core/blocks.dart';
 import '../projects/project_screen.dart';
-import '../../data/project_extras.dart';
 import '../../data/task_store.dart';
 import '../widgets/big_add_button.dart';
 import '../widgets/bouncy.dart';
@@ -1052,6 +1051,78 @@ class _NameColorDialogState extends State<_NameColorDialog> {
   );
 }
 
+/// One section of a project on Today: icon, name, how many entries.
+class _SectionCount extends StatelessWidget {
+  const _SectionCount({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.count,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final int count;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final empty = count == 0;
+    return Material(
+      color: empty ? scheme.surfaceContainer : color.withValues(alpha: 0.12),
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 5, 6, 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: empty ? scheme.onSurfaceVariant : color,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: empty ? scheme.onSurfaceVariant : scheme.onSurface,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                constraints: const BoxConstraints(minWidth: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: empty ? scheme.surfaceContainerHighest : color,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$count',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: empty ? scheme.onSurfaceVariant : Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ProjectCard extends StatelessWidget {
   const _ProjectCard({required this.summary});
 
@@ -1064,9 +1135,11 @@ class _ProjectCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final l = summary.list;
     final color = l == null ? scheme.outline : Color(l.color);
-    final contents = l != null && l.isProject
-        ? projectContents(store, l)
-        : const <(BlockKind, String)>[];
+    final isProject = l != null && l.isProject;
+    // Projects: what's in each section; plain lists: the next task.
+    final sections = isProject ? blocksOf(store, l.id) : const <ProjectBlock>[];
+    final next = isProject ? null : summary.next;
+    final use24h = MediaQuery.of(context).alwaysUse24HourFormat;
 
     void open() => Navigator.of(context).push(
       l != null && l.isProject
@@ -1145,9 +1218,7 @@ class _ProjectCard extends StatelessWidget {
                           ),
                           Text(
                             summary.open + summary.done == 0
-                                ? contents.isEmpty
-                                      ? 'Nothing here yet'
-                                      : 'No tasks yet'
+                                ? 'Nothing here yet'
                                 : '${summary.open} open · ${summary.done} done',
                             style: text.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
@@ -1181,39 +1252,89 @@ class _ProjectCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                // What's inside: "3 notes", "4 tasks", "2 things to research".
-                if (contents.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Wrap(
-                      key: ValueKey('project-contents-${l?.id}'),
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final (kind, label) in contents)
-                          Container(
-                            padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
-                            decoration: BoxDecoration(
-                              color: color.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(14),
+                if (next != null) ...[
+                  const SizedBox(height: 10),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(TaskDetailScreen.route(next.id)),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(4, 6, 8, 6),
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 40,
+                            height: 32,
+                            child: CheckCircle(
+                              done: false,
+                              color: color,
+                              onTap: () => store.toggleDone(next.id),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(blockIcon(kind), size: 15, color: color),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    label,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: text.labelMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                Text(
+                                  'NEXT UP',
+                                  style: text.labelSmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    letterSpacing: 1,
                                   ),
+                                ),
+                                Text(
+                                  next.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.bodyMedium,
                                 ),
                               ],
                             ),
+                          ),
+                          if (next.due != null)
+                            Text(
+                              [
+                                relativeDay(next.due!, store.now),
+                                if (next.dueMinutes != null)
+                                  formatMinutes(
+                                    next.dueMinutes!,
+                                    use24h: use24h,
+                                  ),
+                              ].join(' · '),
+                              style: text.labelMedium?.copyWith(
+                                color: daysBetween(store.now, next.due!) < 0
+                                    ? scheme.error
+                                    : scheme.primary,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                if (sections.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Wrap(
+                      key: ValueKey('project-summary-${l!.id}'),
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final b in sections)
+                          _SectionCount(
+                            key: ValueKey('project-sum-${l.id}-${b.key}'),
+                            icon: blockIcon(b.kind),
+                            label: blockTitle(store, b),
+                            count: blockCount(store, l.id, b),
+                            color: color,
+                            onTap: open,
                           ),
                       ],
                     ),

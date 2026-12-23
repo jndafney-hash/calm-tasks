@@ -3,7 +3,7 @@
  "cases": [
   {
    "id": "c-widget-days",
-   "build": 135,
+   "build": 138,
    "added": "2026-12-23",
    "area": "Widgets",
    "priority": 1,
@@ -18,7 +18,7 @@
   },
   {
    "id": "c-widget-lock",
-   "build": 135,
+   "build": 138,
    "added": "2026-12-23",
    "area": "Widgets",
    "priority": 1,
@@ -34,38 +34,70 @@
    "idea": "idea:1798013060457661"
   },
   {
-   "id": "c-project-contents",
+   "id": "c-project-items",
+   "build": 138,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "New project sections: Questions, Milestones, Decisions",
+   "why": "More kinds of sections for a project, shown as counts on its Today card like the others.",
+   "steps": [
+    "Open a project › Add a section › Questions",
+    "Type a question and press enter, twice",
+    "Tick one off, then tap the other and write the answer",
+    "Add Milestones, tap one to pick a date",
+    "Add Decisions and write what you decided and why"
+   ],
+   "expect": "Each line is added right away. Milestones sort by date and say how many days are left. The Today card counts what is still open.",
+   "idea": "idea:1798013997771203"
+  },
+  {
+   "id": "c-project-summary",
+   "build": 135,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Project cards sum up each section",
+   "why": "Instead of Next up, each project on Today shows its sections (tasks, notes, files, research, ideas...) with how many entries are in each.",
+   "steps": [
+    "Today › Projects",
+    "Look at a project with a few sections",
+    "Add something with the + and watch its count"
+   ],
+   "expect": "One pill per section with a count; empty ones are gray; tapping a pill opens the project.",
+   "idea": "idea:1798014277304986"
+  },
+  {
+   "id": "c-project-lookup",
    "build": 135,
    "added": "2026-12-23",
    "area": "Projects",
    "priority": 1,
-   "title": "Project cards show what is inside",
-   "why": "Instead of Next up, each project card counts what it holds: notes, tasks, things to research and so on.",
+   "title": "Research: things to look up later",
+   "why": "Research is now a to-look-up list: the search button looks it up, tapping it lets you write what you found (which ticks it off). Not-found ones stay on top.",
    "steps": [
-    "Today › Projects",
-    "Look at a project with tasks and notes",
-    "Tick a task off"
+    "Project › + › Research: add something to look up",
+    "Tap the search icon on it",
+    "Tap the item, write what you found, Save"
    ],
-   "expect": "The card says things like 3 notes, 4 tasks, 2 things to research. Finished things are not counted.",
-   "idea": "idea:1798013997771203"
+   "expect": "The search opens in the browser; after saving, it's ticked, shows your answer, and moves below the ones still to look up.",
+   "idea": "idea:1798014277304986"
   },
   {
    "id": "c-project-fields",
    "build": 135,
    "added": "2026-12-23",
    "area": "Projects",
-   "priority": 1,
-   "title": "Research checklist and new project sections",
-   "why": "Research is a checklist you type straight into. New sections: Ideas, Questions, Milestones, Decisions, People and Key info.",
+   "priority": 2,
+   "title": "New project sections: Ideas, Contacts, Specs",
+   "why": "Projects can now hold Ideas, Contacts (tap to call or email) and Specs & measurements, from Add a section or the + on Today.",
    "steps": [
-    "Open a project › + Add › Research",
-    "Type something to look up and press enter, twice",
-    "Tick one off, then tap the other and add what you found",
-    "Add an Ideas section, tap an idea › Make it a task",
-    "Try the other new sections"
+    "Project › Add a section › Contacts: add a name and phone number",
+    "Tap the call icon",
+    "Add a spec like Wall width · 112 in"
    ],
-   "expect": "Each line is added right away and what you type is kept. The idea becomes a task and is ticked off. Research you saved before is still there.",
-   "idea": "idea:1798013997771203"
+   "expect": "Each shows as its own section; the contact's icon calls/emails; specs show the value in bold. Tap any line to edit it.",
+   "idea": "idea:1798014277304986"
   },
   {
    "id": "c-address-ask",
@@ -286,7 +318,7 @@
    "title": "Project cards: +, arrow, more sections",
    "why": "On Today › Projects each project shows its icon bigger, a + to add things and an arrow to open it. Projects can have Research, Budget and Progress log sections.",
    "steps": [
-    "Today › Projects, tap + on a project: Task, Note, Research, Idea, Cost, Update…",
+    "Today › Projects, tap + on a project: Task, Note, Research, Cost, Update",
     "Add a cost",
     "Tap the arrow",
     "In the project, tap + Add: Research, Budget, Progress log"
