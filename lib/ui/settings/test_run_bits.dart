@@ -577,10 +577,14 @@ class TestRunFilterBar extends StatelessWidget {
     required this.sections,
     this.hint = 'Search',
     this.chips = const [],
+    this.top,
   });
 
   final TestRun run;
   final TextEditingController search;
+
+  /// Above the search box (the Features / Bugs pill).
+  final Widget? top;
   final VoidCallback onSearch;
 
   /// Section → how many, among what's shown.
@@ -622,6 +626,10 @@ class TestRunFilterBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (top != null) ...[
+          SizedBox(width: double.infinity, child: top),
+          const SizedBox(height: 10),
+        ],
         TextField(
           controller: search,
           onChanged: (_) => onSearch(),
@@ -834,3 +842,41 @@ Widget liftWhileDragging(Widget child, int index, Animation<double> anim) =>
       ),
       child: child,
     );
+
+/// All · Features · Bugs, at the top of Ideas and Testing.
+class KindPill extends StatelessWidget {
+  const KindPill({super.key, required this.run, required this.counts});
+  final TestRun run;
+
+  /// (features, bugs)
+  final (int, int) counts;
+
+  @override
+  Widget build(BuildContext context) => SegmentedButton<String>(
+    key: const ValueKey('kind-pill'),
+    showSelectedIcon: false,
+    style: const ButtonStyle(visualDensity: VisualDensity.compact),
+    segments: [
+      ButtonSegment(
+        value: 'all',
+        label: Text('All · ${counts.$1 + counts.$2}'),
+      ),
+      ButtonSegment(
+        value: 'features',
+        icon: const Icon(Icons.auto_awesome_outlined, size: 16),
+        label: Text('Features · ${counts.$1}'),
+      ),
+      ButtonSegment(
+        value: 'bugs',
+        icon: Icon(
+          Icons.bug_report_outlined,
+          size: 16,
+          color: priorityColor(4),
+        ),
+        label: Text('Bugs · ${counts.$2}'),
+      ),
+    ],
+    selected: {run.kind},
+    onSelectionChanged: (v) => run.setKind(v.first),
+  );
+}

@@ -628,3 +628,7 @@ the user).
   quoted with `>`, steps, files) asking for a linked case ("idea": ref,
   build). Make cases with `"idea"` set so they link. Case cards show
   "Build N". The quick sheet takes screenshots/files too.
+- Ideas and Testing: `KindPill` All / Features / Bugs (pref
+  `testrun_kind`; bug = bug report or green). Testing has no status chips:
+  it shows waiting cases; search offers "show them" for answered ones
+  (`CaseFilter.all`, chip "With answered ones" ×).

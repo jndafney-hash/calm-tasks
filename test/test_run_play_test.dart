@@ -43,6 +43,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Testing'));
     await tester.pumpAndSettle();
+    // Features / Bugs pill (bugs = green).
+    await t.setMeta('x2', const ItemMeta(priority: 4));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bugs · 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add event'), findsOneWidget);
+    expect(find.text('Search food'), findsNothing);
+    await tester.tap(find.text('Features · 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add event'), findsNothing);
+    expect(find.text('Search food'), findsOneWidget);
+    await tester.tap(find.text('All · 2'));
+    await tester.pumpAndSettle();
+    await t.setMeta('x2', const ItemMeta(priority: 3));
+    await tester.pumpAndSettle();
     // Colors in your order, numbered.
     expect(find.text('Medium · 2'), findsOneWidget);
     await tester.tap(find.byTooltip('Test it now').first);

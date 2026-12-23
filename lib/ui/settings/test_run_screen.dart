@@ -188,14 +188,20 @@ class _IdeasState extends State<_Ideas> {
       'all' => [...newOnes, ...sentOnes],
       _ => newOnes,
     };
+    bool ideaBug(Suggestion s) => s.bug || run.ideaPriority(s) == 4;
+    final ideaCounts = (
+      pool.where((s) => !ideaBug(s)).length,
+      pool.where(ideaBug).length,
+    );
     final fresh = run.ordered(
       [
         for (final s in pool)
-          if ((section.isEmpty || run.ideaSection(s) == section) &&
-              (prio == 0 || run.ideaPriority(s) == prio) &&
-              (tag.isEmpty || run.tagsOf(s.key).contains(tag)) &&
-              matches(s))
-            s,
+          if (run.kindFits(bug: ideaBug(s)))
+            if ((section.isEmpty || run.ideaSection(s) == section) &&
+                (prio == 0 || run.ideaPriority(s) == prio) &&
+                (tag.isEmpty || run.tagsOf(s.key).contains(tag)) &&
+                matches(s))
+              s,
       ],
       key: (s) => s.key,
       text: ideaTitle,
@@ -269,6 +275,7 @@ class _IdeasState extends State<_Ideas> {
             onSearch: () => setState(() {}),
             sections: sections,
             hint: 'Search ideas (words or #tags)',
+            top: KindPill(run: run, counts: ideaCounts),
             chips: [
               Padding(
                 padding: const EdgeInsets.only(right: 6),
@@ -832,12 +839,15 @@ class _CasesState extends State<_Cases> {
     ];
     final show = run.show;
     final activeIds = {for (final c in cases) c.id};
-    bool fits(TestCase c) => switch (show) {
-      CaseFilter.toTest => activeIds.contains(c.id) && waiting(c),
-      CaseFilter.works => results[c.id]?.verdict == Verdict.works,
-      CaseFilter.problem => results[c.id]?.verdict == Verdict.problem,
-      CaseFilter.all => true,
-    };
+    bool isBug(TestCase c) => run.priorityOf(c) == 4;
+    // Waiting cases; answered ones too only after "show them".
+    bool open(TestCase c) =>
+        show == CaseFilter.all ? true : activeIds.contains(c.id) && waiting(c);
+    bool fits(TestCase c) => open(c) && run.kindFits(bug: isBug(c));
+    final kindCounts = (
+      everything.where((c) => open(c) && !isBug(c)).length,
+      everything.where((c) => open(c) && isBug(c)).length,
+    );
     final sections = <String, int>{};
     for (final c in everything.where(fits)) {
       final s = run.sectionOfCase(c);
@@ -939,32 +949,15 @@ class _CasesState extends State<_Cases> {
             onSearch: () => setState(() {}),
             sections: sections,
             hint: 'Search cases (words or #tags)',
+            top: KindPill(run: run, counts: kindCounts),
             chips: [
-              for (final f in CaseFilter.values)
+              if (show == CaseFilter.all)
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(switch (f) {
-                      CaseFilter.toTest => 'To test · $toGo',
-                      CaseFilter.works => 'Worked',
-                      CaseFilter.problem => 'Problem',
-                      CaseFilter.all => 'All',
-                    }),
-                    avatar: switch (f) {
-                      CaseFilter.works => const Icon(
-                        Icons.check_rounded,
-                        color: _ok,
-                      ),
-                      CaseFilter.problem => Icon(
-                        Icons.close_rounded,
-                        color: scheme.error,
-                      ),
-                      _ => null,
-                    },
-                    selected: show == f,
-                    showCheckmark: false,
+                  child: InputChip(
                     shape: const StadiumBorder(),
-                    onSelected: (_) => run.setShow(f),
+                    label: const Text('With answered ones'),
+                    onDeleted: () => run.setShow(CaseFilter.toTest),
                   ),
                 ),
             ],
@@ -1013,7 +1006,7 @@ class _CasesState extends State<_Cases> {
               child: Text(
                 q.isNotEmpty
                     ? 'No cases match “${_search.text.trim()}” here.'
-                    : show == CaseFilter.toTest && cases.isNotEmpty
+                    : show != CaseFilter.all && cases.isNotEmpty
                     ? 'All tested. Send your answers to Claude, or tap '
                           'Refresh for newer cases.'
                     : 'Nothing here yet.',
@@ -1026,9 +1019,7 @@ class _CasesState extends State<_Cases> {
               child: TextButton.icon(
                 onPressed: () => run.setShow(CaseFilter.all),
                 icon: const Icon(Icons.search_rounded),
-                label: Text(
-                  '$elsewhere more match in other answers · show all',
-                ),
+                label: Text('$elsewhere more in answered ones · show them'),
               ),
             ),
           if (focused != null) ...[

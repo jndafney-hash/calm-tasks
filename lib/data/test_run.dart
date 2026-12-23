@@ -850,6 +850,16 @@ class TestRun extends ChangeNotifier {
     return _store.setPref('testrun_links', jsonEncode(m));
   }
 
+  /// Features or bugs or both (pref `testrun_kind`: all, features, bugs).
+  /// A bug is a bug report, or anything green.
+  String get kind => _store.pref('testrun_kind') ?? 'all';
+  Future<void> setKind(String v) => _store.setPref('testrun_kind', v);
+  bool kindFits({required bool bug}) => switch (kind) {
+    'features' => !bug,
+    'bugs' => bug,
+    _ => true,
+  };
+
   /// Ideas list: not sent yet, sent, or all (pref `testrun_idea_show`).
   String get ideaShow => _store.pref('testrun_idea_show') ?? 'new';
   Future<void> setIdeaShow(String v) => _store.setPref('testrun_idea_show', v);

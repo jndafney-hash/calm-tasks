@@ -3,7 +3,7 @@
  "cases": [
   {
    "id": "c-send-prompt",
-   "build": 104,
+   "build": 105,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
@@ -191,21 +191,19 @@
    "expect": "Only the Join button shows (no raw link); it opens the meeting. ⋮ has Copy, Edit and Remove."
   },
   {
-   "id": "c-testrun-tests",
-   "build": 98,
+   "id": "c-kind-pill",
+   "build": 105,
    "added": "2026-12-23",
    "area": "Test Run",
-   "priority": 1,
-   "title": "Search and sort cases",
-   "why": "Testing was a long mixed list. Now you can search, filter by answer and section, and sort.",
+   "priority": 4,
+   "title": "Features / Bugs pill",
+   "why": "One pill splits features from bugs; the Worked / Problem / All chips are gone (fix from your Problem).",
    "steps": [
-    "Settings › Test Run › Testing",
-    "Type a word (like “water”) in Search cases",
-    "Tap Worked, Problem, All, then To test",
-    "Tap All sections ▾ and pick one",
-    "Sort (top bar) › Date added, then Priority, then Section"
+    "Test Run › Testing: tap Bugs, then Features, then All",
+    "Do the same on Ideas",
+    "Search a word from an answered case and tap “show them”"
    ],
-   "expect": "Search narrows the cards at once (and offers matches in other answers). Each chip and sort changes the list; your choice is kept next time."
+   "expect": "Bugs shows green (bug) cards only, Features the rest; counts update. Answered ones show only after “show them” (× hides them again)."
   },
   {
    "id": "c-testrun-answer",
