@@ -33,6 +33,7 @@ import 'ui/food/food_journal_screen.dart';
 import 'ui/habits/water_card.dart';
 import 'ui/app_nav.dart';
 import 'ui/settings/test_run_player.dart';
+import 'data/goals.dart';
 
 class CalmTasksApp extends StatelessWidget {
   const CalmTasksApp({
@@ -104,6 +105,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       if (_store == null) _calendarDay.value = dayOf(store.now);
       _store = store..rolls.addListener(_rolled);
       focusTimer = FocusController.of(store);
+      // Moves the old Projects goals into Habits (once).
+      GoalStore.of(store);
     }
   }
 

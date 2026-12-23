@@ -1,3 +1,4 @@
+import 'package:calm_tasks/data/goals.dart';
 import 'package:calm_tasks/app.dart';
 import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
@@ -80,13 +81,15 @@ void main() {
     expect(find.text('Goal'), findsOneWidget);
     await tester.tap(find.text('Goal'));
     await tester.pumpAndSettle();
+    // Goal opens the Habits goal editor.
     expect(find.text('New goal'), findsWidgets);
-    await tester.enterText(find.byType(TextField).last, 'Run a 10k');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.enterText(
+      find.byKey(const ValueKey('goal-name')),
+      'Run a 10k',
+    );
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    final goal = store.index.lists.singleWhere((l) => l.name == 'Run a 10k');
-    expect(store.pref('goal.${goal.id}'), '1');
-    expect(goal.color, 0xFF2F6B4A);
+    expect(GoalStore.of(store).goals.single.name, 'Run a 10k');
 
     // Tap (no hold) adds a project.
     await tester.tap(find.byType(FloatingActionButton));

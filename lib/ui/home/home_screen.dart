@@ -34,6 +34,7 @@ import '../food/food_today_card.dart';
 import '../appointments/appointments.dart';
 import '../widgets/keep_place.dart';
 import '../settings/test_run_link.dart';
+import '../habits/goals_ui.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Anytime (grouped by project / list).
@@ -533,14 +534,8 @@ class _HomeScreenState extends State<HomeScreen> {
       for (final l in index.subLists(null))
         if (l.isFolder && !l.archived) l,
     ];
-    final areas = [
-      for (final l in folders)
-        if (!isGoal(store, l.id)) l,
-    ];
-    final goals = [
-      for (final l in folders)
-        if (isGoal(store, l.id)) l,
-    ];
+    // Goals live in Habits now; every area here is a hobby.
+    final areas = folders;
     final loose = [
       for (final l in index.subLists(null))
         if (l.isProject && !l.archived) l,
@@ -552,26 +547,11 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: BigAddButton(
-                      color: hobbyColor,
-                      icon: Icons.palette_outlined,
-                      label: 'New hobby',
-                      onPressed: () => newArea(context),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: BigAddButton(
-                      color: goalColor,
-                      icon: Icons.flag_rounded,
-                      label: 'New goal',
-                      onPressed: () => newArea(context, goal: true),
-                    ),
-                  ),
-                ],
+              BigAddButton(
+                color: hobbyColor,
+                icon: Icons.palette_outlined,
+                label: 'New hobby',
+                onPressed: () => newArea(context),
               ),
             ],
           ),
@@ -579,7 +559,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       if (folders.isEmpty && loose.isEmpty)
         const SliverToBoxAdapter(child: _AreasIntro()),
-      // Two sections inside Projects: Hobbies, then Goals.
+      // Hobbies (goals moved to Habits).
       if (folders.isNotEmpty || loose.isNotEmpty) ...[
         SliverToBoxAdapter(
           child: _KindHeading(
@@ -606,29 +586,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         if (loose.isNotEmpty)
           const SliverToBoxAdapter(child: _AreaSection(area: null)),
-        SliverToBoxAdapter(
-          child: _KindHeading(
-            'Goals',
-            Icons.flag_rounded,
-            color: goalColor,
-            count: goals.length,
-            blurb: 'The serious, long-term ones',
-            onAdd: () => newArea(context, goal: true),
-          ),
-        ),
-        if (goals.isEmpty)
-          const SliverToBoxAdapter(
-            child: _EmptyKind('No goals yet: start a business, lose weight…'),
-          ),
-        for (final a in goals)
-          SliverToBoxAdapter(
-            child: _AreaSection(
-              area: a,
-              first: a == goals.first,
-              last: a == goals.last,
-              all: goals,
-            ),
-          ),
       ],
       TestRunLink.sliver('Today'),
       const SliverToBoxAdapter(child: SizedBox(height: 72)),
@@ -735,14 +692,14 @@ class _AreasIntro extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Hobbies and goals → projects',
+                'Hobbies → projects',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 6),
               Text(
-                'Make a hobby for each fun thing you’re into (Video games, '
-                'Clay…) and a goal for each serious one (Start a business, '
-                'Lose weight…). Inside, add the projects you’re working on; '
+                'Make a hobby for each thing you’re into (Video games, '
+                'Clay…). Goals you measure (Lose weight…) live in Habits. '
+                'Inside a hobby, add the projects you’re working on; '
                 'each project holds the task lists, shopping lists, notes '
                 'and files you add to it.',
                 style: TextStyle(color: scheme.onSurfaceVariant),
@@ -763,23 +720,6 @@ class _AreasIntro extends StatelessWidget {
                       label: Text(name),
                       onPressed: () => StoreScope.read(context)
                           .addList(name, color: color, kind: ListKind.folder),
-                    ),
-                  for (final (name, color) in const [
-                    ('Start a business', 0xFF2F6B4A),
-                    ('Lose weight', 0xFF3F7D57),
-                  ])
-                    ActionChip(
-                      avatar: const Icon(Icons.flag_rounded, color: goalColor),
-                      label: Text(name),
-                      onPressed: () async {
-                        final store = StoreScope.read(context);
-                        final l = await store.addList(
-                          name,
-                          color: color,
-                          kind: ListKind.folder,
-                        );
-                        await store.setPref('goal.${l.id}', '1');
-                      },
                     ),
                 ],
               ),
@@ -909,12 +849,6 @@ class _AreaSection extends StatelessWidget {
                         _move(context, -1);
                       case 'down':
                         _move(context, 1);
-                      case 'kind':
-                        final store = StoreScope.read(context);
-                        store.setPref(
-                          'goal.${a.id}',
-                          isGoal(store, a.id) ? '' : '1',
-                        );
                       case 'delete':
                         _delete(context);
                     }
@@ -931,21 +865,9 @@ class _AreaSection extends StatelessWidget {
                         value: 'down',
                         child: Text('Move down'),
                       ),
-                    PopupMenuItem(
-                      value: 'kind',
-                      child: Text(
-                        isGoal(StoreScope.read(context), a.id)
-                            ? 'Make it a hobby'
-                            : 'Make it a goal',
-                      ),
-                    ),
-                    PopupMenuItem(
+                    const PopupMenuItem(
                       value: 'delete',
-                      child: Text(
-                        isGoal(StoreScope.read(context), a.id)
-                            ? 'Delete goal'
-                            : 'Delete hobby',
-                      ),
+                      child: Text('Delete hobby'),
                     ),
                   ],
                 ),
@@ -977,18 +899,22 @@ class _AreaSection extends StatelessWidget {
 }
 
 /// A new area: name and color.
+/// A new hobby; with [goal], a new Habits goal instead.
 Future<void> newArea(BuildContext context, {bool goal = false}) async {
+  if (goal) {
+    await Navigator.of(context).push(GoalEditor.route());
+    return;
+  }
   final store = StoreScope.read(context);
   final r = await _askNameAndColor(
     context,
-    title: goal ? 'New goal' : 'New hobby',
-    hint: goal ? 'e.g. Start a business' : 'e.g. Video games',
-    color: goal ? goalColor.toARGB32() : hobbyColor.toARGB32(),
+    title: 'New hobby',
+    hint: 'e.g. Video games',
+    color: hobbyColor.toARGB32(),
     colors: greenShades,
   );
   if (r == null) return;
-  final l = await store.addList(r.$1, color: r.$2, kind: ListKind.folder);
-  if (goal) await store.setPref('goal.${l.id}', '1');
+  await store.addList(r.$1, color: r.$2, kind: ListKind.folder);
 }
 
 /// A new project in [area] (its color), then open it.

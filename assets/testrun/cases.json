@@ -2,6 +2,38 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-goals-habits",
+   "build": 107,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Goals in Habits",
+   "why": "Goals you can measure, connected to the habit categories that get you there.",
+   "steps": [
+    "Open Habits: GOALS is at the top",
+    "Tap Set a goal: name it, Start 200 → Target 180, unit lb, pick Nutrition (and any single habits), Save",
+    "Check the card: ring, “200 lb now · 20 lb to go”, and this week's habits",
+    "Open the goal, tap Check in, enter 190, Save",
+    "Do a Nutrition habit and come back"
+   ],
+   "expect": "Ring at 50%; a trend line after two check-ins; “Nutrition N/M days” counts the week; new Nutrition habits count too."
+  },
+  {
+   "id": "c-goals-moved",
+   "build": 107,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 2,
+   "title": "Old goals moved to Habits",
+   "why": "Your old Projects goals became Habits goals; their projects and tasks stayed.",
+   "steps": [
+    "Open Today › Projects: no Goals section or New goal button",
+    "Find your old goal's projects under Hobbies",
+    "Open Habits: the same goal is under GOALS; tap Edit to set its target and categories"
+   ],
+   "expect": "Nothing lost; the goal waits for a target. + › hold Add project › Goal opens the Habits goal editor."
+  },
+  {
    "id": "c-send-prompt",
    "build": 105,
    "added": "2026-12-23",

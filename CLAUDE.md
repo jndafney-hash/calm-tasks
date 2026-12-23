@@ -632,3 +632,16 @@ the user).
   `testrun_kind`; bug = bug report or green). Testing has no status chips:
   it shows waiting cases; search offers "show them" for answered ones
   (`CaseFilter.all`, chip "With answered ones" ×).
+
+## Habit goals (build 107)
+
+- `core/goals.dart`: `HabitGoal` (name, unit, start → target, due,
+  categoryIds = whole categories, habitIds = single habits, check-ins).
+  `progress` follows check-ins (either direction); `weekSummary` gives
+  "Nutrition 5/7 days" per category plus single habits.
+- `data/goals.dart`: `GoalStore` (pref `habit_goals`). Once (pref
+  `goals_moved`), old Projects goals (pref `goal.<id>`) become goals of
+  the same name and the folder stays as a hobby with its projects.
+- UI `ui/habits/goals_ui.dart`: Goals section at the top of Habits,
+  `GoalCard`, `GoalScreen` (Check in), `GoalEditor`. Projects shows
+  hobbies only; `newArea(goal: true)` opens the goal editor.

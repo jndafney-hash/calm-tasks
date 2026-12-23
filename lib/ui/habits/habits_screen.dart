@@ -10,6 +10,7 @@ import '../store_scope.dart';
 import '../widgets/search_button.dart';
 import 'categories_screen.dart';
 import 'edit_habit_screen.dart';
+import 'goals_ui.dart';
 import 'habit_detail_screen.dart';
 import 'habit_style.dart';
 import 'habit_widgets.dart';
@@ -99,6 +100,11 @@ class HabitsScreen extends StatelessWidget {
               ),
             ),
           ),
+        ),
+        // Goals first: what the habits below are for.
+        const SliverPadding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+          sliver: SliverToBoxAdapter(child: GoalsSection()),
         ),
         if (habits.isEmpty)
           const SliverFillRemaining(hasScrollBody: false, child: _Empty())
