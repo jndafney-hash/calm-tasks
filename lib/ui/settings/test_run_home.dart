@@ -14,7 +14,9 @@ import '../widgets/bubble_card.dart';
 import 'test_run_bits.dart';
 import 'test_run_screen.dart';
 import '../search/search_screen.dart';
+import '../projects/vibe_panel.dart' show VibePanel;
 import '../store_scope.dart';
+import 'build_verdict.dart';
 
 const _ok = Color(0xFF3DA35D);
 const _bad = Color(0xFFD9534F);
@@ -44,8 +46,9 @@ Future<void> refreshNextBuild() async {
 int? debugAppBuild;
 
 /// The build the cart will come in.
-int nextBuildNumber(TestRun run) =>
-    run.nextBuild(debugAppBuild ?? appBuild, fromRuns: buildsFromRuns.value);
+int nextBuildNumber(TestRun run) => run.projectId != null
+    ? run.currentBuild + 1
+    : run.nextBuild(debugAppBuild ?? appBuild, fromRuns: buildsFromRuns.value);
 
 String nextBuildLabel(TestRun run) {
   final n = nextBuildNumber(run);
@@ -75,7 +78,8 @@ Future<void> checkout(
     ideas: ideas,
     cases: cases,
     results: results,
-    build: appBuild,
+    app: run.appName,
+    build: run.currentBuild,
     next: nextBuildNumber(run),
     isBug: run.isBugIdea,
     about: (x) => [
@@ -356,7 +360,11 @@ class TestRunHome extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Text(
-                          appBuild == 0
+                          run.projectId != null
+                              ? (run.currentBuild == 0
+                                    ? 'No builds published yet'
+                                    : 'Newest: build ${run.currentBuild}')
+                              : appBuild == 0
                               ? 'Development build'
                               : "You're on build $appBuild",
                           style: TextStyle(color: scheme.onSurfaceVariant),
@@ -365,7 +373,42 @@ class TestRunHome extends StatelessWidget {
                     ),
                   ],
                 ),
-                const BuildTracker(),
+                if (run.projectId == null)
+                  const BuildTracker()
+                else ...[
+                  VibePanel(listId: run.projectId!, dense: true),
+                  if (run.currentBuild > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Builder(
+                        builder: (context) {
+                          final b = run.currentBuild;
+                          final v = run.buildVerdict(b);
+                          return OutlinedButton.icon(
+                            key: const ValueKey('project-build-verdict'),
+                            onPressed: () => showBuildVerdict(
+                              context,
+                              run: run,
+                              build: b,
+                              listId: run.projectId,
+                            ),
+                            icon: v == null
+                                ? const Icon(Icons.fact_check_outlined)
+                                : buildVerdictMark(v),
+                            label: Text(
+                              v == null
+                                  ? 'How did build $b go?'
+                                  : 'Build $b: ${switch (v.verdict) {
+                                      Verdict.works => 'works',
+                                      Verdict.partly => 'not quite',
+                                      Verdict.problem => 'failed',
+                                    }}${v.tags.isEmpty ? '' : ' · ${v.tags.join(', ')}'}',
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 6,
@@ -1244,7 +1287,7 @@ class _BuildTrackerState extends State<BuildTracker> {
   /// The app's Test Run (null when shown on its own, as in tests).
   TestRun? get _run {
     final scope = context.getInheritedWidgetOfExactType<StoreScope>();
-    return scope?.notifier == null ? null : TestRun.of(scope!.notifier!);
+    return scope?.notifier == null ? null : TestRun.shown(scope!.notifier!);
   }
 
   BuildProgress get _p {

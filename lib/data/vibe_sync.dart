@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../core/build_progress.dart';
 import '../core/models.dart';
 import '../core/update_info.dart';
+import '../core/testrun.dart';
 import '../core/vibe.dart';
 import '../platform/file_vault.dart';
 import 'project_extras.dart';
@@ -396,6 +397,22 @@ class VibeSync {
         ),
       );
       if (c == 200) notes.add(VibeNote.parse(utf8.decode(body)));
+    }
+    // Its Test Run: changelog and cases the project publishes (this app
+    // ships its own).
+    if (r.fullName != ownRepo) {
+      final (tc, tb) = await _get(
+        Uri.parse(
+          'https://raw.githubusercontent.com/${r.fullName}/${r.branch}/'
+          '.calm/testrun.json',
+        ),
+      );
+      if (tc == 200) {
+        final raw = utf8.decode(tb, allowMalformed: true);
+        if (parseCases(raw).isNotEmpty) {
+          await store.setPref('vibe.testrun.$id', raw);
+        }
+      }
     }
     var release = 0;
     for (final path in [

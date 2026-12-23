@@ -10,10 +10,12 @@ import '../drafts/drafts.dart';
 
 import '../../core/dates.dart';
 import '../../core/testrun.dart';
-import '../../core/update_info.dart';
 import '../../data/test_run.dart';
 import '../../platform/file_vault.dart';
 import '../../platform/links.dart';
+import '../../core/models.dart';
+import '../../data/task_store.dart';
+import '../../data/vibe_sync.dart';
 import '../store_scope.dart';
 import '../widgets/big_add_button.dart';
 import '../widgets/bubble_card.dart';
@@ -51,7 +53,7 @@ class TestRunScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = TestRun.of(StoreScope.of(context));
+    final t = TestRun.shown(StoreScope.of(context));
     // Which build is next comes from GitHub's runs list; what was saved
     // for it moves into the cart.
     refreshNextBuild();
@@ -65,7 +67,7 @@ class TestRunScreen extends StatelessWidget {
         initialIndex: tab,
         child: Scaffold(
           appBar: AppBar(
-            title: const Text('Test Run'),
+            title: ProjectSwitcher(run: t),
             actions: [
               RefreshCasesButton(run: t),
               SortButton(run: t),
@@ -100,6 +102,109 @@ class TestRunScreen extends StatelessWidget {
   }
 }
 
+/// Test Run's title: which project you're testing. Tap to switch between
+/// Calm Tasks and your Vibe code projects.
+class ProjectSwitcher extends StatelessWidget {
+  const ProjectSwitcher({super.key, required this.run});
+  final TestRun run;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final projects = testRunProjects(store);
+    final scheme = Theme.of(context).colorScheme;
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text('Test Run'),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                run.appName,
+                key: const ValueKey('testrun-project'),
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (projects.isNotEmpty)
+              Icon(Icons.expand_more_rounded, size: 18, color: scheme.primary),
+          ],
+        ),
+      ],
+    );
+    if (projects.isEmpty) return title;
+    return InkWell(
+      key: const ValueKey('testrun-switch'),
+      borderRadius: BorderRadius.circular(12),
+      onTap: () async {
+        final pick = await pickTestRunProject(context, current: run.projectId);
+        if (pick == null) return;
+        await TestRun.setActive(store, pick < 0 ? null : pick);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        child: title,
+      ),
+    );
+  }
+}
+
+/// Your Vibe code projects that have their own Test Run (not this app).
+List<TaskList> testRunProjects(TaskStore store) {
+  final sync = VibeSync.of(store);
+  return [
+    for (final e in sync.links.entries)
+      if (e.key != ownRepo)
+        if (store.index.list(e.value) case final l? when !l.archived) l,
+  ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+}
+
+/// Calm Tasks (-1) or one of your Vibe code projects; null = cancelled.
+Future<int?> pickTestRunProject(
+  BuildContext context, {
+  int? current,
+  String title = 'Test Run for…',
+}) {
+  final store = StoreScope.read(context);
+  final projects = testRunProjects(store);
+  return showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(title, style: Theme.of(c).textTheme.titleMedium),
+          ListTile(
+            key: const ValueKey('pick-run-calm'),
+            leading: const Icon(Icons.spa_rounded),
+            title: const Text('Calm Tasks'),
+            trailing: current == null ? const Icon(Icons.check_rounded) : null,
+            onTap: () => Navigator.pop(c, -1),
+          ),
+          for (final l in projects)
+            ListTile(
+              key: ValueKey('pick-run-${l.id}'),
+              leading: Icon(Icons.code_rounded, color: Color(l.color)),
+              title: Text(l.name),
+              trailing: current == l.id
+                  ? const Icon(Icons.check_rounded)
+                  : null,
+              onTap: () => Navigator.pop(c, l.id),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Opens the share sheet (pick Claude); copies instead if it can't.
 Future<bool> sendToClaude(
   BuildContext context,
@@ -131,7 +236,8 @@ Future<void> sendIdeas(
 ) async {
   final text = suggestionReport(
     batch,
-    build: appBuild,
+    app: run.appName,
+    build: run.currentBuild,
     isBug: run.isBugIdea,
     about: (x) => [
       'Source: ${run.ideaSection(x)}',
@@ -1744,7 +1850,7 @@ class CaseEditor extends StatefulWidget {
 }
 
 class _CaseEditorState extends State<CaseEditor> {
-  late final TestRun _run = TestRun.of(StoreScope.read(context));
+  late final TestRun _run = TestRun.shown(StoreScope.read(context));
   late final _area = _field('area', widget.existing?.area);
   late final _title = _field('title', widget.existing?.title);
   late final _steps = _field('steps', widget.existing?.what);
@@ -1994,7 +2100,29 @@ class IdeaEditor extends StatefulWidget {
 }
 
 class _IdeaEditorState extends State<IdeaEditor> {
-  late final TestRun _run = TestRun.of(StoreScope.read(context));
+  /// From a page's link: Calm Tasks unless you switch (For: …).
+  late TestRun _run = widget.page != null
+      ? TestRun.of(StoreScope.read(context))
+      : TestRun.shown(StoreScope.read(context));
+
+  /// The page it came from, for Calm Tasks only (other projects just
+  /// get the suggestion).
+  String? get _page => _run.projectId == null ? widget.page : null;
+
+  Future<void> _switchProject() async {
+    final store = StoreScope.read(context);
+    final pick = await pickTestRunProject(
+      context,
+      current: _run.projectId,
+      title: 'This idea is for…',
+    );
+    if (pick == null || !mounted) return;
+    setState(
+      () =>
+          _run = pick < 0 ? TestRun.of(store) : TestRun.forProject(store, pick),
+    );
+  }
+
   final _vault = FileVault();
   bool get _isNew => widget.ideaKey == null;
 
@@ -2253,13 +2381,13 @@ class _IdeaEditorState extends State<IdeaEditor> {
       _text.text,
       brief: _brief,
       bug: _bug,
-      page: widget.page,
+      page: _page,
     );
     if (key == null) return;
     await _run.setMeta(
       key,
-      widget.page != null && _meta.section == null
-          ? _meta.copyWith(section: sectionOf(widget.page!))
+      _page != null && _meta.section == null
+          ? _meta.copyWith(section: sectionOf(_page!))
           : _meta,
     );
     final place = _place ?? queue.length + 1;
@@ -2555,13 +2683,32 @@ class _IdeaEditorState extends State<IdeaEditor> {
               border: OutlineInputBorder(),
             ),
           ),
+          if (_isNew && testRunProjects(StoreScope.of(context)).isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ActionChip(
+                key: const ValueKey('idea-for'),
+                shape: const StadiumBorder(),
+                avatar: Icon(
+                  _run.projectId == null
+                      ? Icons.spa_rounded
+                      : Icons.code_rounded,
+                  size: 18,
+                ),
+                label: Text('For: ${_run.appName}'),
+                onPressed: _switchProject,
+              ),
+            ),
+          ],
           if (_isNew && widget.page != null) ...[
             const SizedBox(height: 10),
-            Text(
-              'From ${widget.page}',
-              key: const ValueKey('idea-from'),
-              style: TextStyle(color: scheme.onSurfaceVariant),
-            ),
+            if (_page != null)
+              Text(
+                'From ${widget.page}',
+                key: const ValueKey('idea-from'),
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
             const SizedBox(height: 8),
             KindToggle(bug: _bug, onChanged: (b) => setState(() => _bug = b)),
           ],

@@ -123,7 +123,7 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
-    final run = TestRun.of(store);
+    final run = TestRun.shown(store);
     return ListenableBuilder(
       listenable: run,
       builder: (context, _) {

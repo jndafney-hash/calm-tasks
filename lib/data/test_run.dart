@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../core/habits.dart';
+import '../core/models.dart';
 import '../core/notes.dart';
 import '../core/tags.dart';
 import '../core/testrun.dart';
@@ -19,8 +21,11 @@ class TestRun extends ChangeNotifier {
     Future<String> Function()? loadCases,
     Future<String> Function()? fetchCases,
     int? build,
+    this.projectId,
+    this.appName = 'Calm Tasks',
   }) : _fetch = fetchCases ?? _fetchLatest,
-       _build = build ?? appBuild {
+       _build = build ?? appBuild,
+       ns = projectId == null ? '' : 'p$projectId.' {
     _store.addListener(notifyListeners);
     (loadCases ?? _loadBundled)()
         .then((raw) {
@@ -71,7 +76,7 @@ class TestRun extends ChangeNotifier {
   /// Every shipped case: the refreshed list if it's newer than the one
   /// the app came with (pref `testrun_cases_latest`).
   List<TestCase> get _allShipped {
-    final latest = _store.pref('testrun_cases_latest') ?? '';
+    final latest = _pref('testrun_cases_latest') ?? '';
     if (latest != _latestSeen || _shipped != _shippedSeen) {
       _latestSeen = latest;
       _shippedSeen = _shipped;
@@ -97,7 +102,7 @@ class TestRun extends ChangeNotifier {
 
   /// When Refresh last brought a list.
   DateTime? get refreshedAt =>
-      DateTime.tryParse(_store.pref('testrun_cases_at') ?? '');
+      DateTime.tryParse(_pref('testrun_cases_at') ?? '');
 
   /// Fetches the newest cases: old ones drop off, new ones appear.
   /// (new, retired) counts, or null if it couldn't be reached.
@@ -110,16 +115,74 @@ class TestRun extends ChangeNotifier {
       return null;
     }
     if (parseCases(raw).isEmpty) return null;
-    await _store.setPref('testrun_cases_at', _store.now.toIso8601String());
+    await _setPref('testrun_cases_at', _store.now.toIso8601String());
     if (casesAtLeastAsNew(raw, _shipped)) {
-      await _store.setPref('testrun_cases_latest', raw);
+      await _setPref('testrun_cases_latest', raw);
     }
     final after = {for (final c in _bundled) c.id};
     return (after.difference(before).length, before.difference(after).length);
   }
 
   static final _forStore = Expando<TestRun>();
+
+  /// Calm Tasks' own Test Run.
   static TestRun of(TaskStore store) => _forStore[store] ??= TestRun(store);
+
+  static final _projects = Expando<Map<int, TestRun>>();
+
+  /// Makes a project's Test Run (tests replace it).
+  static TestRun Function(TaskStore store, int listId) makeProject =
+      (store, id) => TestRun(
+        store,
+        projectId: id,
+        appName: store.index.list(id)?.name ?? 'Project',
+        build: 0,
+        loadCases: () async => store.pref('vibe.testrun.$id') ?? '',
+        fetchCases: () async => store.pref('vibe.testrun.$id') ?? '',
+      );
+
+  /// A Vibe code project's Test Run: its own ideas, results and the
+  /// cases its repo publishes (`.calm/testrun.json`).
+  static TestRun forProject(TaskStore store, int listId) =>
+      (_projects[store] ??= {})[listId] ??= makeProject(store, listId);
+
+  /// The one Test Run's pages show (pref `testrun.project`: a project
+  /// id, empty = Calm Tasks).
+  static TestRun shown(TaskStore store) {
+    final id = int.tryParse(store.pref('testrun.project') ?? '');
+    if (id == null || store.index.list(id) == null) return of(store);
+    return forProject(store, id);
+  }
+
+  static Future<void> setActive(TaskStore store, int? listId) =>
+      store.setPref('testrun.project', listId == null ? '' : '$listId');
+
+  /// Null = Calm Tasks.
+  final int? projectId;
+
+  /// What reports call it ("Calm Tasks", "Trailersaver").
+  final String appName;
+
+  /// Pref namespace: '' for Calm Tasks, `p<id>.` for a project.
+  final String ns;
+
+  String _k(String key) => key.startsWith('testrun_') ? '$ns$key' : key;
+  String? _pref(String key) => _store.pref(_k(key));
+  Future<void> _setPref(String key, String value) =>
+      _store.setPref(_k(key), value);
+  Future<void> _setQuiet(String key, String value) =>
+      _store.setQuietPref(_k(key), value);
+
+  /// The build you're on: the app's own, or the newest a project
+  /// published (what you'd be testing).
+  int get currentBuild => projectId == null ? _build : _projectBuild;
+  int get _projectBuild {
+    var b = 0;
+    for (final c in _allShipped) {
+      if (c.build > b) b = c.build;
+    }
+    return b;
+  }
 
   /// Tests: the TestRun [of] gives for [store].
   @visibleForTesting
@@ -127,14 +190,44 @@ class TestRun extends ChangeNotifier {
 
   final TaskStore _store;
 
+  /// Your verdicts on whole builds (pref `testrun_builds`).
+  Map<int, BuildVerdict> get buildVerdicts {
+    final out = <int, BuildVerdict>{};
+    for (final e in _map('testrun_builds').entries) {
+      final b = int.tryParse(e.key);
+      final v = BuildVerdict.fromJson(e.value);
+      if (b != null && v != null) out[b] = v;
+    }
+    return out;
+  }
+
+  BuildVerdict? buildVerdict(int build) => buildVerdicts[build];
+
+  Future<void> setBuildVerdict(int build, BuildVerdict? v) async {
+    final m = _map('testrun_builds');
+    if (v == null) {
+      m.remove('$build');
+    } else {
+      m['$build'] = v.toJson();
+    }
+    await _setPref('testrun_builds', jsonEncode(m));
+    notifyListeners();
+  }
+
+  /// A build's changelog: the titles of the cases it shipped.
+  List<String> changesIn(int build) => [
+    for (final c in _allShipped)
+      if (c.build == build) c.title,
+  ];
+
   /// Your own cases first, then the ones each build ships with.
   List<TestCase> get cases => [...mine, ..._bundled];
 
   /// Cases you wrote (pref `testrun_my_cases`).
   List<TestCase> get mine =>
-      parseCases(_store.pref('testrun_my_cases') ?? '', mine: true);
+      parseCases(_pref('testrun_my_cases') ?? '', mine: true);
 
-  Future<void> _saveMine(List<TestCase> l) => _store.setPref(
+  Future<void> _saveMine(List<TestCase> l) => _setPref(
     'testrun_my_cases',
     jsonEncode({
       'cases': [for (final c in l) c.toJson()],
@@ -180,14 +273,14 @@ class TestRun extends ChangeNotifier {
   }
 
   /// Text typed but not yet added (kept when you leave the screen).
-  String draft(String key) => _store.pref('testrun_draft_$key') ?? '';
+  String draft(String key) => _pref('testrun_draft_$key') ?? '';
 
   /// Unsent text: saved without redrawing anything (it's read on open).
   Future<void> setDraft(String key, String v) =>
-      _store.setQuietPref('testrun_draft_$key', v);
+      _setQuiet('testrun_draft_$key', v);
 
   Map<String, Object?> _map(String key) {
-    final raw = _store.pref(key);
+    final raw = _pref(key);
     if (raw == null || raw.isEmpty) return {};
     try {
       final j = jsonDecode(raw);
@@ -211,24 +304,24 @@ class TestRun extends ChangeNotifier {
     } else {
       m[key] = n;
     }
-    await _store.setPref('testrun_queue', jsonEncode(m));
+    await _setPref('testrun_queue', jsonEncode(m));
   }
 
   /// How both tabs are ordered (pref `testrun_sort`).
   TestRunSort get sort => TestRunSort.values.firstWhere(
-    (v) => v.name == _store.pref('testrun_sort'),
+    (v) => v.name == _pref('testrun_sort'),
     orElse: () => TestRunSort.priority,
   );
 
-  Future<void> setSort(TestRunSort v) => _store.setPref('testrun_sort', v.name);
+  Future<void> setSort(TestRunSort v) => _setPref('testrun_sort', v.name);
 
   /// Testing tab: which answers to show (pref `testrun_show`).
   CaseFilter get show => CaseFilter.values.firstWhere(
-    (v) => v.name == _store.pref('testrun_show'),
+    (v) => v.name == _pref('testrun_show'),
     orElse: () => CaseFilter.toTest,
   );
 
-  Future<void> setShow(CaseFilter v) => _store.setPref('testrun_show', v.name);
+  Future<void> setShow(CaseFilter v) => _setPref('testrun_show', v.name);
 
   // ----------------------------------------- priority, section, tags
 
@@ -241,7 +334,7 @@ class TestRun extends ChangeNotifier {
     } else {
       all[key] = m.toJson();
     }
-    await _store.setPref('testrun_meta', jsonEncode(all));
+    await _setPref('testrun_meta', jsonEncode(all));
   }
 
   int priorityOf(TestCase c) => meta(c.id).priority ?? c.priority;
@@ -254,7 +347,7 @@ class TestRun extends ChangeNotifier {
 
   /// Keys in the order you dragged them (pref `testrun_rank`). Inside a
   /// color, items go by this; ones you never moved follow, as listed.
-  List<String> get _rank => (_store.pref('testrun_rank') ?? '')
+  List<String> get _rank => (_pref('testrun_rank') ?? '')
       .split('\n')
       .where((k) => k.isNotEmpty)
       .toList();
@@ -312,7 +405,7 @@ class TestRun extends ChangeNotifier {
 
   /// Sections you made yourself (pref `testrun_sections`), after the
   /// app's own.
-  List<String> get customSections => (_store.pref('testrun_sections') ?? '')
+  List<String> get customSections => (_pref('testrun_sections') ?? '')
       .split('\n')
       .where((s) => s.trim().isNotEmpty)
       .toList();
@@ -322,10 +415,7 @@ class TestRun extends ChangeNotifier {
   Future<void> addSection(String name) {
     final n = name.trim();
     if (n.isEmpty || allSections.contains(n)) return Future.value();
-    return _store.setPref(
-      'testrun_sections',
-      [...customSections, n].join('\n'),
-    );
+    return _setPref('testrun_sections', [...customSections, n].join('\n'));
   }
 
   /// After dragging within [shown] (a filtered part of [all], both in
@@ -344,14 +434,14 @@ class TestRun extends ChangeNotifier {
   /// One color's items after a drag, top first.
   Future<void> setOrder(List<String> keys) {
     final rest = _rank.where((k) => !keys.contains(k));
-    return _store.setPref('testrun_rank', [...rest, ...keys].join('\n'));
+    return _setPref('testrun_rank', [...rest, ...keys].join('\n'));
   }
 
   // ------------------------------------------- build batch (the cart)
 
   /// Ideas and cases going to Claude together for the next build, in the
   /// order added (pref `testrun_batch`, idea keys and case ids).
-  List<String> get batch => (_store.pref('testrun_batch') ?? '')
+  List<String> get batch => (_pref('testrun_batch') ?? '')
       .split('\n')
       .where((k) => k.isNotEmpty)
       .toList();
@@ -361,7 +451,7 @@ class TestRun extends ChangeNotifier {
   Future<void> setInBatch(String key, bool on) async {
     final b = batch..remove(key);
     if (on) b.add(key);
-    await _store.setPref('testrun_batch', b.join('\n'));
+    await _setPref('testrun_batch', b.join('\n'));
     if (on && plannedFor(key) != null) await planFor(key, null);
   }
 
@@ -371,7 +461,7 @@ class TestRun extends ChangeNotifier {
   /// key → build number). They join the cart once that build is next.
   Map<String, int> get planned {
     try {
-      final j = jsonDecode(_store.pref('testrun_planned') ?? '');
+      final j = jsonDecode(_pref('testrun_planned') ?? '');
       return {
         if (j is Map)
           for (final e in j.entries)
@@ -388,10 +478,10 @@ class TestRun extends ChangeNotifier {
   Future<void> planFor(String key, int? build) async {
     final m = planned..remove(key);
     if (build != null) m[key] = build;
-    await _store.setPref('testrun_planned', jsonEncode(m));
+    await _setPref('testrun_planned', jsonEncode(m));
     if (build != null && inBatch(key)) {
       final b = batch..remove(key);
-      await _store.setPref('testrun_batch', b.join('\n'));
+      await _setPref('testrun_batch', b.join('\n'));
     }
   }
 
@@ -407,7 +497,7 @@ class TestRun extends ChangeNotifier {
     for (final k in due) {
       m.remove(k);
     }
-    await _store.setPref('testrun_planned', jsonEncode(m));
+    await _setPref('testrun_planned', jsonEncode(m));
     await addToBatch(due);
   }
 
@@ -436,7 +526,7 @@ class TestRun extends ChangeNotifier {
 
   Future<void> dropFromBatch(Iterable<String> keys) {
     final k = keys.toSet();
-    return _store.setPref(
+    return _setPref(
       'testrun_batch',
       batch.where((x) => !k.contains(x)).join('\n'),
     );
@@ -447,7 +537,7 @@ class TestRun extends ChangeNotifier {
     for (final k in keys) {
       if (!b.contains(k)) b.add(k);
     }
-    return _store.setPref('testrun_batch', b.join('\n'));
+    return _setPref('testrun_batch', b.join('\n'));
   }
 
   /// What's in the cart now: unsent ideas, and cases not yet reported.
@@ -474,7 +564,7 @@ class TestRun extends ChangeNotifier {
   /// after the build your last sent batch went to. 0 = not known.
   int nextBuild(int current, {int fromRuns = 0}) {
     if (current <= 0) return 0;
-    final sent = int.tryParse(_store.pref('testrun_sent_for') ?? '') ?? 0;
+    final sent = int.tryParse(_pref('testrun_sent_for') ?? '') ?? 0;
     return [
       nextBuildAfter(current),
       fromRuns,
@@ -486,7 +576,7 @@ class TestRun extends ChangeNotifier {
 
   /// Notes that a batch went to Claude for [build].
   Future<void> noteSentFor(int build) async {
-    if (build > 0) await _store.setPref('testrun_sent_for', '$build');
+    if (build > 0) await _setPref('testrun_sent_for', '$build');
   }
 
   // ------------------------------------------------ testing on the go
@@ -494,7 +584,7 @@ class TestRun extends ChangeNotifier {
   /// The case open in the small checklist over the app (pref
   /// `testrun_playing`), if any.
   TestCase? get playing {
-    final id = _store.pref('testrun_playing') ?? '';
+    final id = _pref('testrun_playing') ?? '';
     if (id.isEmpty || isTrashed(id)) return null;
     for (final c in cases) {
       if (c.id == id) return c;
@@ -502,7 +592,7 @@ class TestRun extends ChangeNotifier {
     return null;
   }
 
-  Future<void> play(String? id) => _store.setPref('testrun_playing', id ?? '');
+  Future<void> play(String? id) => _setPref('testrun_playing', id ?? '');
   String ideaSection(Suggestion s) => meta(s.key).section ?? sectionOf(s.from);
 
   List<String> tagsOf(String key) => meta(key).tags;
@@ -518,17 +608,15 @@ class TestRun extends ChangeNotifier {
 
   /// Filters, shared by Ideas and Testing: priority (0 = all, pref
   /// `testrun_prio`) and tag ('' = all, pref `testrun_tag`).
-  int get priorityFilter =>
-      int.tryParse(_store.pref('testrun_prio') ?? '') ?? 0;
-  Future<void> setPriorityFilter(int p) => _store.setPref('testrun_prio', '$p');
-  String get tagFilter => _store.pref('testrun_tag') ?? '';
-  Future<void> setTagFilter(String t) => _store.setPref('testrun_tag', t);
+  int get priorityFilter => int.tryParse(_pref('testrun_prio') ?? '') ?? 0;
+  Future<void> setPriorityFilter(int p) => _setPref('testrun_prio', '$p');
+  String get tagFilter => _pref('testrun_tag') ?? '';
+  Future<void> setTagFilter(String t) => _setPref('testrun_tag', t);
 
   /// Testing tab: one section only, or '' for all (pref `testrun_section`).
-  String get sectionFilter => _store.pref('testrun_section') ?? '';
+  String get sectionFilter => _pref('testrun_section') ?? '';
 
-  Future<void> setSectionFilter(String v) =>
-      _store.setPref('testrun_section', v);
+  Future<void> setSectionFilter(String v) => _setPref('testrun_section', v);
 
   /// [items] in the chosen order. Queue: numbered first (1, 2…), then the
   /// rest as they were. A–Z by [text]. Source: grouped by [source]
@@ -597,7 +685,7 @@ class TestRun extends ChangeNotifier {
     if (!key.startsWith('task:')) return fallback;
     final t = _store.index.task(int.tryParse(key.substring(5)) ?? -1);
     if (t == null) return fallback;
-    if ('${t.listId}' == _store.pref('appt_list')) return 'Appointment';
+    if ('${t.listId}' == _pref('appt_list')) return 'Appointment';
     final l = _store.index.list(t.listId);
     if (l != null && l.isProject) return 'Project · ${l.name}';
     return 'Task';
@@ -617,7 +705,7 @@ class TestRun extends ChangeNotifier {
     } else {
       m[id] = r.toJson();
     }
-    await _store.setPref('testrun_results', jsonEncode(m));
+    await _setPref('testrun_results', jsonEncode(m));
   }
 
   Future<void> mark(String id, Verdict? v) async {
@@ -689,12 +777,12 @@ class TestRun extends ChangeNotifier {
 
   Future<void> trash(String key) async {
     final m = _map('testrun_trash')..[key] = _store.now.millisecondsSinceEpoch;
-    await _store.setPref('testrun_trash', jsonEncode(m));
+    await _setPref('testrun_trash', jsonEncode(m));
   }
 
   Future<void> restore(String key) async {
     final m = _map('testrun_trash')..remove(key);
-    await _store.setPref('testrun_trash', jsonEncode(m));
+    await _setPref('testrun_trash', jsonEncode(m));
   }
 
   /// Gone for good: your own case or a typed idea is removed; a case
@@ -782,7 +870,7 @@ class TestRun extends ChangeNotifier {
         moved.add(e.key);
       }
     }
-    await _store.setPref('testrun_results', jsonEncode(m));
+    await _setPref('testrun_results', jsonEncode(m));
     await dropFromBatch(moved);
     return moved;
   }
@@ -794,13 +882,13 @@ class TestRun extends ChangeNotifier {
       final v = m[id];
       if (v is Map) v.remove('sent');
     }
-    await _store.setPref('testrun_results', jsonEncode(m));
+    await _setPref('testrun_results', jsonEncode(m));
   }
 
   /// Back from Sent to the Testing list, untested.
   Future<void> testAgain(String id) async {
     final m = _map('testrun_results')..remove(id);
-    await _store.setPref('testrun_results', jsonEncode(m));
+    await _setPref('testrun_results', jsonEncode(m));
   }
 
   /// Start over: clears the Testing list; Sent keeps its history.
@@ -809,7 +897,7 @@ class TestRun extends ChangeNotifier {
       ..removeWhere(
         (_, v) => !(v is Map && v['v'] != null && v['sent'] != null),
       );
-    await _store.setPref('testrun_results', jsonEncode(m));
+    await _setPref('testrun_results', jsonEncode(m));
   }
 
   // ------------------------------------------------------- suggestions
@@ -825,7 +913,7 @@ class TestRun extends ChangeNotifier {
     } else {
       m[key] = b.toJson();
     }
-    await _store.setPref('testrun_briefs', jsonEncode(m));
+    await _setPref('testrun_briefs', jsonEncode(m));
   }
 
   /// A bug report: marked one, or anything set to the green Bug priority.
@@ -835,7 +923,7 @@ class TestRun extends ChangeNotifier {
   Future<void> setIdeaBug(String key, bool bug) async {
     if (key.startsWith('idea:')) {
       final id = key.substring('idea:'.length);
-      await _store.setPref(
+      await _setPref(
         'testrun_ideas',
         jsonEncode([
           for (final i in _ideas())
@@ -862,7 +950,7 @@ class TestRun extends ChangeNotifier {
   /// note, plant…).
   Future<void> renameIdea(String key, String text) async {
     final id = key.substring('idea:'.length);
-    await _store.setPref(
+    await _setPref(
       'testrun_ideas',
       jsonEncode([
         for (final i in _ideas())
@@ -901,7 +989,7 @@ class TestRun extends ChangeNotifier {
         ? DateTime.fromMillisecondsSinceEpoch(sent[k]! as int)
         : null;
     final out = <Suggestion>[];
-    for (final t in _store.index.tasks) {
+    for (final t in projectId == null ? _store.index.tasks : <TaskItem>[]) {
       if (tagsIn('${t.title}\n${t.note}').contains(testrunTag)) {
         final note = withoutTag(t.note);
         final k = 'task:${t.id}';
@@ -915,7 +1003,7 @@ class TestRun extends ChangeNotifier {
         );
       }
     }
-    for (final n in _store.allNotes) {
+    for (final n in projectId != null ? <ProjectNote>[] : _store.allNotes) {
       if (n.locked) continue;
       final body = n.rich.plainText;
       if (tagsIn('${n.title}\n$body').contains(testrunTag)) {
@@ -933,7 +1021,7 @@ class TestRun extends ChangeNotifier {
         );
       }
     }
-    for (final o in _store.toolThings) {
+    for (final o in projectId != null ? <ToolThing>[] : _store.toolThings) {
       if (tagsIn(o.text).contains(testrunTag)) {
         final k = '${o.kind.name}:${o.id}';
         out.add(
@@ -946,7 +1034,7 @@ class TestRun extends ChangeNotifier {
         );
       }
     }
-    for (final h in _store.habits.habits) {
+    for (final h in projectId != null ? <Habit>[] : _store.habits.habits) {
       if (tagsIn(h.name).contains(testrunTag)) {
         final k = 'habit:${h.id}';
         out.add(
@@ -972,7 +1060,7 @@ class TestRun extends ChangeNotifier {
         );
       }
     }
-    final ideas = _store.pref('testrun_ideas');
+    final ideas = _pref('testrun_ideas');
     if (ideas != null && ideas.isNotEmpty) {
       try {
         for (final i in jsonDecode(ideas) as List) {
@@ -1010,7 +1098,7 @@ class TestRun extends ChangeNotifier {
       suggestions.where((s) => s.sentAt == null && s.caseId == null).length;
 
   List<Map<String, Object?>> _ideas() {
-    final raw = _store.pref('testrun_ideas');
+    final raw = _pref('testrun_ideas');
     if (raw == null || raw.isEmpty) return [];
     try {
       return [
@@ -1034,7 +1122,7 @@ class TestRun extends ChangeNotifier {
     final t = withoutTag(text);
     if (t.isEmpty) return null;
     final id = '${_store.now.microsecondsSinceEpoch}';
-    await _store.setPref(
+    await _setPref(
       'testrun_ideas',
       jsonEncode([
         ..._ideas(),
@@ -1055,7 +1143,7 @@ class TestRun extends ChangeNotifier {
   Future<void> removeIdea(String key) async {
     final id = key.substring('idea:'.length);
     await saveBrief(key, const IdeaBrief());
-    await _store.setPref(
+    await _setPref(
       'testrun_ideas',
       jsonEncode([
         for (final i in _ideas())
@@ -1105,13 +1193,13 @@ class TestRun extends ChangeNotifier {
     } else {
       m[ideaKey] = l.toList();
     }
-    return _store.setPref('testrun_links', jsonEncode(m));
+    return _setPref('testrun_links', jsonEncode(m));
   }
 
   /// Features or bugs or both (pref `testrun_kind`: all, features, bugs).
   /// A bug is a bug report, or anything green.
-  String get kind => _store.pref('testrun_kind') ?? 'all';
-  Future<void> setKind(String v) => _store.setPref('testrun_kind', v);
+  String get kind => _pref('testrun_kind') ?? 'all';
+  Future<void> setKind(String v) => _setPref('testrun_kind', v);
   bool kindFits({required bool bug}) => switch (kind) {
     'features' => !bug,
     'bugs' => bug,
@@ -1119,29 +1207,29 @@ class TestRun extends ChangeNotifier {
   };
 
   /// Ideas list: not sent yet, sent, or all (pref `testrun_idea_show`).
-  String get ideaShow => _store.pref('testrun_idea_show') ?? 'new';
-  Future<void> setIdeaShow(String v) => _store.setPref('testrun_idea_show', v);
+  String get ideaShow => _pref('testrun_idea_show') ?? 'new';
+  Future<void> setIdeaShow(String v) => _setPref('testrun_idea_show', v);
 
   /// Minutes from a send to its build being ready, last 6 (learned by
   /// the build bar).
   List<int> get turnarounds => [
-    for (final x in (_store.pref('testrun_turnaround') ?? '').split(','))
+    for (final x in (_pref('testrun_turnaround') ?? '').split(','))
       ?int.tryParse(x),
   ];
 
   /// Notes how long [build] took from its first send, once.
   Future<void> learnTurnaround(int build, DateTime readyAt) async {
-    if (_store.pref('testrun_turnaround_last') == '$build') return;
+    if (_pref('testrun_turnaround_last') == '$build') return;
     final firsts = [
       for (final r in sends)
         if (r.build == build) r.at,
     ]..sort();
     if (firsts.isEmpty) return;
     final m = readyAt.difference(firsts.first).inMinutes;
-    await _store.setPref('testrun_turnaround_last', '$build');
+    await _setPref('testrun_turnaround_last', '$build');
     if (m <= 0 || m > 24 * 60) return;
     final l = [...turnarounds, m];
-    await _store.setPref(
+    await _setPref(
       'testrun_turnaround',
       l.skip(l.length > 6 ? l.length - 6 : 0).join(','),
     );
@@ -1150,15 +1238,13 @@ class TestRun extends ChangeNotifier {
   /// Groups in Test Run's changelog that are folded (pref
   /// `testrun_folded`, comma list of ids).
   bool isFolded(String id) =>
-      (_store.pref('testrun_folded') ?? '').split(',').contains(id);
+      (_pref('testrun_folded') ?? '').split(',').contains(id);
   Future<void> setFolded(String id, bool folded) {
     final l = {
-      ...(_store.pref('testrun_folded') ?? '')
-          .split(',')
-          .where((x) => x.isNotEmpty),
+      ...(_pref('testrun_folded') ?? '').split(',').where((x) => x.isNotEmpty),
     };
     folded ? l.add(id) : l.remove(id);
-    return _store.setPref('testrun_folded', l.join(','));
+    return _setPref('testrun_folded', l.join(','));
   }
 
   /// Every send to Claude, newest first (pref `testrun_sends`, last 40):
@@ -1166,7 +1252,7 @@ class TestRun extends ChangeNotifier {
   /// batch can always be found again and resent.
   List<SendRecord> get sends {
     try {
-      final j = jsonDecode(_store.pref('testrun_sends') ?? '[]');
+      final j = jsonDecode(_pref('testrun_sends') ?? '[]');
       return [
         if (j is List)
           for (final e in j) ?SendRecord.fromJson(e),
@@ -1192,7 +1278,7 @@ class TestRun extends ChangeNotifier {
       files: files,
     );
     final l = [r, ...sends];
-    await _store.setPref(
+    await _setPref(
       'testrun_sends',
       jsonEncode([for (final x in l.take(40)) x.toJson()]),
     );
@@ -1200,7 +1286,7 @@ class TestRun extends ChangeNotifier {
   }
 
   /// Undo of a send: its record goes too.
-  Future<void> forgetSend(SendRecord r) => _store.setPref(
+  Future<void> forgetSend(SendRecord r) => _setPref(
     'testrun_sends',
     jsonEncode([
       for (final x in sends)
@@ -1221,7 +1307,7 @@ class TestRun extends ChangeNotifier {
         m.remove(k);
       }
     }
-    await _store.setPref('testrun_sent', jsonEncode(m));
+    await _setPref('testrun_sent', jsonEncode(m));
   }
 
   @override

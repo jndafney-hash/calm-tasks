@@ -524,6 +524,7 @@ String batchReport({
   int? next,
   String Function(Suggestion)? about,
   bool Function(Suggestion)? isBug,
+  String app = 'Calm Tasks',
 }) {
   bool bug(Suggestion x) => isBug?.call(x) ?? x.bug;
   final features = [
@@ -548,7 +549,7 @@ String batchReport({
       if (v(c) == null) c,
   ];
   final b = StringBuffer(
-    'Calm Tasks'
+    '$app'
     '${next == null || next == 0 ? '' : ' build $next'}'
     '${build == null || build == 0 ? '' : ' (I\'m on $build)'}\n',
   );
@@ -599,9 +600,10 @@ String suggestionReport(
   int? build,
   String Function(Suggestion)? about,
   bool Function(Suggestion)? isBug,
+  String app = 'Calm Tasks',
 }) {
   final b = StringBuffer(
-    'Calm Tasks${build == null || build == 0 ? '' : ' (I\'m on $build)'}\n',
+    '$app${build == null || build == 0 ? '' : ' (I\'m on $build)'}\n',
   );
   bool bug(Suggestion x) => isBug?.call(x) ?? x.bug;
   final features = [
@@ -634,6 +636,7 @@ String caseReport(
   List<TestCase> cases,
   Map<String, CaseResult> results, {
   int? build,
+  String app = 'Calm Tasks',
 }) {
   final ok = cases.where((c) => results[c.id]?.verdict == Verdict.works);
   final bad = cases.where((c) => results[c.id]?.verdict?.bad == true);
@@ -644,7 +647,7 @@ String caseReport(
   );
   final open = cases.length - ok.length - bad.length;
   final b = StringBuffer(
-    'Calm Tasks test run${build == null || build == 0 ? '' : ' on build $build'}: '
+    '$app test run${build == null || build == 0 ? '' : ' on build $build'}: '
     '${ok.length} work, ${bad.length} problem${bad.length == 1 ? '' : 's'}, '
     '$open not checked.\n',
   );
@@ -721,4 +724,80 @@ List<TestCase> searchChanges(List<TestCase> cases, String query) {
     for (final c in cases)
       if (hit(c)) c,
   ]..sort((a, b) => b.build.compareTo(a.build));
+}
+
+/// Your verdict on a whole build of a project ("Tested it"): how it went,
+/// notes, what you expected and what happened, quick tags.
+class BuildVerdict {
+  const BuildVerdict({
+    required this.verdict,
+    this.note = '',
+    this.expected = '',
+    this.happened = '',
+    this.tags = const [],
+    this.at,
+  });
+
+  final Verdict verdict;
+  final String note;
+  final String expected;
+  final String happened;
+  final List<String> tags;
+  final DateTime? at;
+
+  Map<String, Object?> toJson() => {
+    'v': verdict.name,
+    if (note.isNotEmpty) 'n': note,
+    if (expected.isNotEmpty) 'e': expected,
+    if (happened.isNotEmpty) 'h': happened,
+    if (tags.isNotEmpty) 't': tags,
+    if (at != null) 'at': at!.millisecondsSinceEpoch,
+  };
+
+  static BuildVerdict? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final v = Verdict.values.where((x) => x.name == j['v']).firstOrNull;
+    if (v == null) return null;
+    return BuildVerdict(
+      verdict: v,
+      note: j['n'] is String ? j['n'] as String : '',
+      expected: j['e'] is String ? j['e'] as String : '',
+      happened: j['h'] is String ? j['h'] as String : '',
+      tags: [
+        if (j['t'] is List)
+          for (final t in j['t'] as List)
+            if (t is String) t,
+      ],
+      at: j['at'] is int
+          ? DateTime.fromMillisecondsSinceEpoch(j['at'] as int)
+          : null,
+    );
+  }
+}
+
+/// Quick tags for a build verdict.
+const buildVerdictTags = [
+  'Crash',
+  'Didn’t open',
+  'Looks off',
+  'Slow',
+  'Wrong info',
+  'Confusing',
+  'Love it',
+];
+
+/// What Send gives Claude for a build verdict.
+String buildVerdictReport(String app, int build, BuildVerdict v) {
+  final mark = switch (v.verdict) {
+    Verdict.works => '✓ Works',
+    Verdict.partly => '− Not quite as expected',
+    Verdict.problem => '✗ Failed',
+  };
+  return [
+    '$app build $build: $mark',
+    if (v.tags.isNotEmpty) 'Tags: ${v.tags.join(', ')}',
+    if (v.expected.trim().isNotEmpty) 'What I expected: ${v.expected.trim()}',
+    if (v.happened.trim().isNotEmpty) 'What happened: ${v.happened.trim()}',
+    if (v.note.trim().isNotEmpty) 'Notes: ${v.note.trim()}',
+  ].join('\n');
 }

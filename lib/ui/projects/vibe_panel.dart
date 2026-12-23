@@ -6,7 +6,9 @@ import '../../data/vibe_sync.dart';
 import '../../platform/links.dart';
 import '../../data/test_run.dart';
 import '../settings/settings_screen.dart';
-import '../settings/test_run_screen.dart' show IdeaEditor;
+import '../../data/task_store.dart';
+import '../settings/build_verdict.dart';
+import '../settings/test_run_screen.dart' show IdeaEditor, TestRunScreen;
 import '../settings/test_run_home.dart' show clockTime;
 import '../store_scope.dart';
 import '../widgets/copy_text.dart';
@@ -78,11 +80,40 @@ class VibePanel extends StatelessWidget {
         ),
         TextButton(
           key: ValueKey('vibe-tested-$listId'),
-          onPressed: () => sync.markTested(listId, st!.build),
+          onPressed: () => showBuildVerdict(
+            context,
+            run: runFor(store, listId),
+            build: st!.build,
+            listId: listId,
+          ),
           child: const Text('Tested it'),
         ),
       ],
     ];
+    final run = runFor(store, listId);
+    final lastBuild = st?.kind == VibeKind.ready
+        ? st!.build
+        : sync.testedOf(listId);
+    final verdict = run.buildVerdict(sync.testedOf(listId));
+    final whatsNew = lastBuild > 0 && run.changesIn(lastBuild).isNotEmpty
+        ? Changelog(
+            key: ValueKey('vibe-changes-$listId'),
+            build: lastBuild,
+            lines: run.changesIn(lastBuild),
+          )
+        : null;
+    final openRun = TextButton.icon(
+      key: ValueKey('vibe-testrun-$listId'),
+      onPressed: () async {
+        final nav = Navigator.of(context);
+        await TestRun.setActive(store, repo == ownRepo ? null : listId);
+        nav.push(TestRunScreen.route());
+      },
+      icon: verdict == null
+          ? const Icon(Icons.fact_check_outlined, size: 18)
+          : buildVerdictMark(verdict),
+      label: const Text('Test Run'),
+    );
 
     final bar = st?.kind == VibeKind.building
         ? Column(
@@ -121,6 +152,7 @@ class VibePanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ?bar,
+            if (st?.kind == VibeKind.ready) ?whatsNew,
             if (actions.isNotEmpty) Wrap(spacing: 4, children: actions),
           ],
         ),
@@ -161,17 +193,102 @@ class VibePanel extends StatelessWidget {
             ],
           ),
           if (bar != null) ...[bar, const SizedBox(height: 6)],
+          ?whatsNew,
           Wrap(
             spacing: 4,
             children: [
               ...actions,
               if (st?.kind != VibeKind.question) continueBtn,
+              openRun,
             ],
           ),
           VibeIdeas(listId: listId, onSend: openSession),
           Momentum(listId: listId),
           StatusHistory(listId: listId),
         ],
+      ),
+    );
+  }
+}
+
+/// The Test Run a project's panel uses: this app's own, or the project's.
+TestRun runFor(TaskStore store, int listId) =>
+    VibeSync.of(store).repoOf(listId) == ownRepo
+    ? TestRun.of(store)
+    : TestRun.forProject(store, listId);
+
+/// "What's new in build N": a one-line summary that opens to the whole
+/// changelog.
+class Changelog extends StatefulWidget {
+  const Changelog({super.key, required this.build, required this.lines});
+  final int build;
+  final List<String> lines;
+
+  @override
+  State<Changelog> createState() => _ChangelogState();
+}
+
+class _ChangelogState extends State<Changelog> {
+  var _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l = widget.lines;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => setState(() => _open = !_open),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topLeft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _open
+                          ? 'What’s new in build ${widget.build}'
+                          : 'New: ${l.first}'
+                                '${l.length > 1 ? ' +${l.length - 1} more' : ''}',
+                      maxLines: _open ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _open ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 220),
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      size: 20,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              if (_open)
+                for (final x in l)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3, left: 2),
+                    child: Text(
+                      '• $x',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        ),
       ),
     );
   }

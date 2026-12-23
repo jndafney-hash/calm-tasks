@@ -365,7 +365,7 @@ class PriorityPicker extends StatelessWidget {
 }
 
 Future<String?> pickSection(BuildContext context, String current) {
-  final run = TestRun.of(StoreScope.read(context));
+  final run = TestRun.shown(StoreScope.read(context));
   return showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,

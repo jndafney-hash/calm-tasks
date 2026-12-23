@@ -2,6 +2,68 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-testrun-projects",
+   "build": 181,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Test Run covers all your Vibe code projects",
+   "why": "One testing tool for every project: changelog, cases, ideas, results.",
+   "steps": [
+    "Open Test Run",
+    "Tap the title (Test Run · Calm Tasks ▾) and pick another project",
+    "Look at Home, Suggestions and Testing; switch back"
+   ],
+   "expect": "Each project has its own Home (newest build, its build bar and buttons), its own ideas and its own test cases and results; nothing from Calm Tasks mixes in. Cases and the changelog appear once that project publishes .calm/testrun.json (TrailerSaver now does with its next build)."
+  },
+  {
+   "id": "c-testrun-build-verdict",
+   "build": 181,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "How did the build go? ✓ / − / ✗ with notes",
+   "why": "Your verdict on a project's whole build.",
+   "steps": [
+    "Open a Vibe code project's Test Run (or tap Tested it on the project page)",
+    "Tap 'How did build N go?'",
+    "Pick Not quite or Failed, fill What I expected / What happened, tap tags",
+    "Save (or Save & send)"
+   ],
+   "expect": "Green check / yellow minus / red X; expected and happened appear for minus and X; tags toggle. The button then shows the result mark and tags. Save & send opens the share sheet with the report for Claude.",
+   "idea": "1798056561233438"
+  },
+  {
+   "id": "c-testrun-banner-changelog",
+   "build": 181,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Ready-to-test banner shows what's new, expandable",
+   "why": "Know what to test before you open anything.",
+   "steps": [
+    "Open a Vibe code project with a build ready to test",
+    "Tap the 'New: …' line under the banner"
+   ],
+   "expect": "It shows the first change and '+N more'; tapping opens the whole list for that build and tapping again folds it. A 'Test Run' button opens that project's Test Run (with the last verdict's mark).",
+   "idea": "1798056561233438"
+  },
+  {
+   "id": "c-testrun-link-for",
+   "build": 181,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Page links default to Calm Tasks, switch to another project",
+   "why": "Ideas for other projects from anywhere in the app.",
+   "steps": [
+    "At the bottom of any page tap 'Idea or bug? Add it to Test Run'",
+    "Check the For: chip says Calm Tasks",
+    "Tap it, pick another project, type an idea, Save"
+   ],
+   "expect": "For Calm Tasks it says 'From <page>' as before. For another project the page line goes away (no page testing), and the idea lands in that project's Test Run Suggestions, not Calm Tasks'."
+  },
+  {
    "id": "c-nav-home-tools-settings",
    "build": 179,
    "added": "2026-12-23",

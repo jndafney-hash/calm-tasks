@@ -1101,3 +1101,24 @@ run's branch and the branches pushed last. It turns the project yellow
   `home.collapsed.habits`) folds water/routine/fitness cards only; habit
   circles always show. PRODUCTIVITY (pref `home.collapsed.productivity`,
   read in `_body`) hides the Tasks/Projects/Appointments switch + list.
+
+## Build 181: one Test Run for every project
+
+- `TestRun(projectId:, appName:)`: every `testrun_*` pref is namespaced
+  (`p<id>.testrun_*`) for projects. `TestRun.of` = Calm Tasks,
+  `forProject(store, id)`, `shown(store)` = pref `testrun.project`
+  (`setActive`). Test Run pages use `shown`; Tools/Today/search use `of`.
+  Projects skip #testrun tasks/notes/habits/tool things (Calm only).
+- Project cases: `VibeSync._refresh` reads `<repo>/<default>/.calm/
+  testrun.json` (same format as assets/testrun/cases.json) into pref
+  `vibe.testrun.<id>`. `currentBuild` = newest case build; `changesIn(b)`
+  = that build's titles (the changelog).
+- `BuildVerdict` (core/testrun.dart; pref `testrun_builds`) +
+  `ui/settings/build_verdict.dart` sheet (`bv-*` keys); "Tested it" and
+  Test Run Home's `project-build-verdict` open it; marks tested.
+- `ProjectSwitcher` (title) / `pickTestRunProject` / `testRunProjects`.
+  IdeaEditor: from a page = Calm Tasks; `idea-for` chip switches; other
+  projects drop the page.
+- VibePanel: `Changelog` ("New: …", expandable) and a Test Run button.
+- Reports take `app:` (project name). TrailerSaver's CLAUDE.md has the
+  `.calm/testrun.json` rule; other repos need it too.
