@@ -229,9 +229,45 @@ void main() {
     await tester.tap(find.text('New idea'));
     await tester.pumpAndSettle();
     expect(find.text('Widgets follow dark mode'), findsOneWidget);
+    // Priority, a new section, a tag and the build, right on New idea.
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('idea-add-tag')),
+      100,
+      scrollable: list,
+    );
+    await tester.tap(find.text(priorityName(1)).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('idea-new-section')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('section-name')),
+      'Widgets',
+    );
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('idea-add-tag')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'ui');
+    await tester.tap(find.text('Add').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('idea-in-build')),
+      100,
+      scrollable: list,
+    );
+    expect(find.text('#1 of 1'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('idea-in-build')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add idea'));
     await tester.pumpAndSettle();
     final idea = TestRun.of(store).suggestions.single;
+    final run = TestRun.of(store);
+    expect(run.ideaPriority(idea), 1);
+    expect(run.ideaSection(idea), 'Widgets');
+    expect(run.tagsOf(idea.key), ['ui']);
+    expect(run.inBatch(idea.key), isTrue);
+    expect(run.allSections, contains('Widgets'));
     expect(idea.text, 'Widgets follow dark mode');
     expect(idea.brief.title, 'Dark widgets');
     expect(find.text('Dark widgets'), findsOneWidget);

@@ -96,6 +96,36 @@
    "expect": "Cases grouped as “Build 111 · N”, “Build 109 · N”… newest first."
   },
   {
+   "id": "c-newidea-details",
+   "build": 115,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "New idea: priority, section, tags, queue",
+   "why": "Set everything while writing an idea, before it's added.",
+   "steps": [
+    "Test Run › Ideas › New idea: fill in Title and The idea",
+    "Pick a Priority; tap New section and add one (e.g. Widgets); Add a tag",
+    "Set Place in queue with − / + (or tap the number to type one)",
+    "Turn on Add to build N, then tap Add idea"
+   ],
+   "expect": "The card shows that color, your new section and tag, sits at the place you chose, and is in Home's batch."
+  },
+  {
+   "id": "c-card-queue",
+   "build": 115,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Queue place on cards",
+   "why": "Each idea and case card has a “#N in queue” pill; cases also have ⋯ › Priority, section, tags, queue.",
+   "steps": [
+    "Tap “#N in queue” on a card and type a new number",
+    "On a case, open ⋯ › Priority, section, tags, queue and change them"
+   ],
+   "expect": "The card moves to that place and the numbers stay 1, 2, 3… with no repeats."
+  },
+  {
    "id": "c-build-bar",
    "build": 113,
    "added": "2026-12-23",

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/testrun.dart';
 import '../../data/task_store.dart';
 import '../../data/test_run.dart';
+import '../store_scope.dart';
 import '../habits/habit_detail_screen.dart';
 import '../notes/note_editor_screen.dart';
 import '../plants/plants_screen.dart';
@@ -364,29 +365,107 @@ class PriorityPicker extends StatelessWidget {
   );
 }
 
-Future<String?> pickSection(BuildContext context, String current) =>
-    showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final s in {current, ...appSections})
-                ChoiceChip(
-                  shape: const StadiumBorder(),
-                  label: Text(s),
-                  selected: s == current,
-                  onSelected: (_) => Navigator.pop(context, s),
-                ),
-            ],
-          ),
+Future<String?> pickSection(BuildContext context, String current) {
+  final run = TestRun.of(StoreScope.read(context));
+  return showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final s in {current, ...run.allSections})
+              ChoiceChip(
+                shape: const StadiumBorder(),
+                label: Text(s),
+                selected: s == current,
+                onSelected: (_) => Navigator.pop(context, s),
+              ),
+            ActionChip(
+              key: const ValueKey('new-section'),
+              shape: const StadiumBorder(),
+              avatar: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('New section'),
+              onPressed: () async {
+                final nav = Navigator.of(context);
+                final n = await newSection(context, run);
+                if (n != null) nav.pop(n);
+              },
+            ),
+          ],
         ),
       ),
-    );
+    ),
+  );
+}
+
+/// Asks for a new section's name and keeps it for next time.
+Future<String?> newSection(BuildContext context, TestRun run) async {
+  final c = TextEditingController();
+  final name = await showDialog<String>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: const Text('New section'),
+      content: TextField(
+        key: const ValueKey('section-name'),
+        controller: c,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(hintText: 'e.g. Widgets, Sync'),
+        onSubmitted: (v) => Navigator.pop(d, v.trim()),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(d),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(d, c.text.trim()),
+          child: const Text('Add'),
+        ),
+      ],
+    ),
+  );
+  if (name == null || name.isEmpty) return null;
+  await run.addSection(name);
+  return name;
+}
+
+/// Asks for a new place in the queue (1 = sent or tested first).
+Future<int?> pickQueuePlace(BuildContext context, int now, int total) {
+  final c = TextEditingController(text: '$now');
+  return showDialog<int>(
+    context: context,
+    builder: (d) {
+      void done() {
+        final n = int.tryParse(c.text.trim());
+        Navigator.pop(d, n?.clamp(1, total));
+      }
+
+      return AlertDialog(
+        title: const Text('Place in queue'),
+        content: TextField(
+          key: const ValueKey('queue-place'),
+          controller: c,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(prefixText: '#', suffixText: 'of $total'),
+          onSubmitted: (_) => done(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(onPressed: done, child: const Text('Move')),
+        ],
+      );
+    },
+  );
+}
 
 /// A tag to add: type a new one or tap one you've used.
 Future<String?> pickTag(BuildContext context, TestRun run) {
@@ -454,12 +533,16 @@ class MetaRow extends StatelessWidget {
     required this.priority,
     required this.section,
     this.extra = const [],
+    this.queue,
   });
 
   final TestRun run;
   final String itemKey;
   final int priority;
   final String section;
+
+  /// Its place and the whole queue (keys in order), to move it.
+  final ({int place, List<String> keys})? queue;
 
   /// Read-only labels after the tags (date added…).
   final List<String> extra;
@@ -469,6 +552,7 @@ class MetaRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final m = run.meta(itemKey);
     Widget pill({
+      Key? key,
       Widget? lead,
       required String text,
       VoidCallback? onTap,
@@ -492,6 +576,7 @@ class MetaRow extends StatelessWidget {
       );
       if (onTap == null) return body;
       return Tooltip(
+        key: key,
         message: tooltip ?? text,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
@@ -561,6 +646,24 @@ class MetaRow extends StatelessWidget {
             }
           },
         ),
+        if (queue != null)
+          pill(
+            key: const ValueKey('queue-pill'),
+            lead: Icon(
+              Icons.format_list_numbered_rounded,
+              size: 13,
+              color: scheme.onSurfaceVariant,
+            ),
+            text: '#${queue!.place} in queue',
+            tooltip: 'Move in the queue',
+            onTap: () async {
+              final q = queue!;
+              final n = await pickQueuePlace(context, q.place, q.keys.length);
+              if (n != null && n != q.place) {
+                await run.moveToPlace(itemKey, n, q.keys);
+              }
+            },
+          ),
         for (final e in extra) pill(text: e),
       ],
     );
@@ -886,4 +989,173 @@ class KindPill extends StatelessWidget {
     selected: {run.kind},
     onSelectionChanged: (v) => run.setKind(v.first),
   );
+}
+
+/// One sheet for an idea's or case's priority, section, tags and place
+/// in the queue. Changes apply right away.
+Future<void> showDetailsSheet(
+  BuildContext context,
+  TestRun run, {
+  required String itemKey,
+  required int priority,
+  required String section,
+  ({int place, List<String> keys})? queue,
+}) {
+  var keys = [...?queue?.keys];
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (context) => ListenableBuilder(
+      listenable: run,
+      builder: (context, _) {
+        final theme = Theme.of(context);
+        final m = run.meta(itemKey);
+        final p = m.priority ?? priority;
+        final sec = m.section ?? section;
+        final place = keys.indexOf(itemKey) + 1;
+        Future<void> move(int to) async {
+          final n = to.clamp(1, keys.length);
+          keys = [...keys]..remove(itemKey);
+          keys.insert(n - 1, itemKey);
+          await run.moveToPlace(itemKey, n, keys);
+        }
+
+        Widget label(String t) => Padding(
+          padding: const EdgeInsets.only(top: 14, bottom: 6),
+          child: Text(t, style: theme.textTheme.labelLarge),
+        );
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Details', style: theme.textTheme.titleLarge),
+                label('Priority'),
+                PriorityPicker(
+                  value: p,
+                  onChanged: (v) =>
+                      run.setMeta(itemKey, m.copyWith(priority: v)),
+                ),
+                label('Section'),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final s in {sec, ...run.allSections})
+                      ChoiceChip(
+                        shape: const StadiumBorder(),
+                        showCheckmark: false,
+                        label: Text(s),
+                        selected: s == sec,
+                        onSelected: (_) =>
+                            run.setMeta(itemKey, m.copyWith(section: s)),
+                      ),
+                    ActionChip(
+                      shape: const StadiumBorder(),
+                      avatar: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('New section'),
+                      onPressed: () async {
+                        final n = await newSection(context, run);
+                        if (n != null) {
+                          await run.setMeta(
+                            itemKey,
+                            run.meta(itemKey).copyWith(section: n),
+                          );
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                label('Tags'),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final t in m.tags)
+                      InputChip(
+                        shape: const StadiumBorder(),
+                        label: Text('#$t'),
+                        onDeleted: () => run.setMeta(
+                          itemKey,
+                          m.copyWith(tags: [...m.tags]..remove(t)),
+                        ),
+                      ),
+                    ActionChip(
+                      shape: const StadiumBorder(),
+                      avatar: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Add a tag'),
+                      onPressed: () async {
+                        final t = await pickTag(context, run);
+                        final now = run.meta(itemKey);
+                        if (t != null && !now.tags.contains(t)) {
+                          await run.setMeta(
+                            itemKey,
+                            now.copyWith(tags: [...now.tags, t]),
+                          );
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                if (queue != null && place > 0) ...[
+                  label('Place in queue'),
+                  QueueStepper(
+                    place: place,
+                    total: keys.length,
+                    onChanged: move,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// "− #3 of 12 +", and tap the number to type one.
+class QueueStepper extends StatelessWidget {
+  const QueueStepper({
+    super.key,
+    required this.place,
+    required this.total,
+    required this.onChanged,
+  });
+  final int place;
+  final int total;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton.filledTonal(
+          tooltip: 'Earlier in the queue',
+          onPressed: place <= 1 ? null : () => onChanged(place - 1),
+          icon: const Icon(Icons.remove_rounded),
+        ),
+        const SizedBox(width: 8),
+        TextButton(
+          key: const ValueKey('queue-number'),
+          onPressed: () async {
+            final n = await pickQueuePlace(context, place, total);
+            if (n != null && n != place) onChanged(n);
+          },
+          child: Text(
+            '#$place of $total',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(width: 8),
+        IconButton.filledTonal(
+          tooltip: 'Later in the queue',
+          onPressed: place >= total ? null : () => onChanged(place + 1),
+          icon: const Icon(Icons.add_rounded),
+        ),
+      ],
+    );
+  }
 }

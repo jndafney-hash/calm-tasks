@@ -286,6 +286,31 @@ class TestRun extends ChangeNotifier {
     });
   }
 
+  /// Puts [key] at [place] (1 = first) among [queueKeys] (in queue order).
+  Future<void> moveToPlace(String key, int place, List<String> queueKeys) {
+    final l = [...queueKeys]..remove(key);
+    l.insert((place - 1).clamp(0, l.length), key);
+    return setOrder(l);
+  }
+
+  /// Sections you made yourself (pref `testrun_sections`), after the
+  /// app's own.
+  List<String> get customSections => (_store.pref('testrun_sections') ?? '')
+      .split('\n')
+      .where((s) => s.trim().isNotEmpty)
+      .toList();
+
+  List<String> get allSections => {...appSections, ...customSections}.toList();
+
+  Future<void> addSection(String name) {
+    final n = name.trim();
+    if (n.isEmpty || allSections.contains(n)) return Future.value();
+    return _store.setPref(
+      'testrun_sections',
+      [...customSections, n].join('\n'),
+    );
+  }
+
   /// After dragging within [shown] (a filtered part of [all], both in
   /// queue order): the whole queue, with [shown]'s places refilled in
   /// their new order.

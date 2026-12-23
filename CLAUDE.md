@@ -666,3 +666,4 @@ the user).
   build, ✓/✗/○, Try again = every Problem).
 - Case cards show a "Build N" pill; Sort › Build number (`TestRunSort.build`) groups by build, newest first.
 - Build bar (`BuildTracker`, `core/build_progress.dart`, `platform/build_watch.dart`): GitHub's public runs list every 30 s while Home is open and a build runs; ETA from recent run times; ready → Update. Hidden in dev builds.
+- New idea sets priority, section (+ New section: pref `testrun_sections`, `allSections`), tags, place in queue (`QueueStepper`, `moveToPlace`) and Add to build; drafts `newidea_meta/place/build`. Cards: "#N in queue" pill (`MetaRow.queue`); case ⋯ › `showDetailsSheet`.

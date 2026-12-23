@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -240,6 +241,7 @@ class _IdeasState extends State<_Ideas> {
       s: s,
       number: n,
       dragIndex: index,
+      queueKeys: [for (final x in queued) x.key],
       onSend: () =>
           s.sentAt == null ? _send([s]) : run.markSent([s.key], sent: false),
       onRemove: () async {
@@ -426,10 +428,14 @@ class _IdeaTile extends StatelessWidget {
     this.onSend,
     this.onRemove,
     this.faded = false,
+    this.queueKeys,
   });
 
   final TestRun run;
   final Suggestion s;
+
+  /// The ideas' queue, in order, for its "#N in queue" pill.
+  final List<String>? queueKeys;
 
   /// Its place in its color (#1, #2…), and where it is for dragging.
   final int? number;
@@ -554,6 +560,9 @@ class _IdeaTile extends StatelessWidget {
                   itemKey: s.key,
                   priority: p,
                   section: run.ideaSection(s),
+                  queue: queueKeys == null || number == null
+                      ? null
+                      : (place: number!, keys: queueKeys!),
                   extra: [
                     if (s.bug) 'Bug report',
                     if (sent) 'Sent ${monthShort(s.sentAt!)} ${s.sentAt!.day}',
@@ -919,6 +928,7 @@ class _CasesState extends State<_Cases> {
           number: n,
           dragIndex: index,
           openNote: openNote,
+          queueKeys: [for (final x in queued) x.id],
           onFiled: waiting(c) || c.id == focused?.id
               ? () => _filed(c.id)
               : null,
@@ -1128,7 +1138,9 @@ class _CaseCard extends StatefulWidget {
     this.number = 1,
     this.dragIndex,
     this.openNote = false,
+    this.queueKeys,
   });
+  final List<String>? queueKeys;
   final TestCase c;
   final CaseResult r;
   final TestRun run;
@@ -1282,6 +1294,22 @@ class _CaseCardState extends State<_CaseCard>
                             Navigator.of(context).push(CaseEditor.route(c));
                             return;
                           }
+                          if (v == 'details') {
+                            showDetailsSheet(
+                              context,
+                              widget.run,
+                              itemKey: c.id,
+                              priority: widget.run.priorityOf(c),
+                              section: widget.run.sectionOfCase(c),
+                              queue: widget.queueKeys == null
+                                  ? null
+                                  : (
+                                      place: widget.number,
+                                      keys: widget.queueKeys!,
+                                    ),
+                            );
+                            return;
+                          }
                           final messenger = ScaffoldMessenger.of(context);
                           final run = widget.run;
                           await run.trash(c.id);
@@ -1300,6 +1328,10 @@ class _CaseCardState extends State<_CaseCard>
                             );
                         },
                         itemBuilder: (_) => [
+                          const PopupMenuItem(
+                            value: 'details',
+                            child: Text('Priority, section, tags, queue'),
+                          ),
                           if (c.mine)
                             const PopupMenuItem(
                               value: 'edit',
@@ -1352,6 +1384,9 @@ class _CaseCardState extends State<_CaseCard>
                       itemKey: c.id,
                       priority: widget.run.priorityOf(c),
                       section: widget.run.sectionOfCase(c),
+                      queue: widget.queueKeys == null
+                          ? null
+                          : (place: widget.number, keys: widget.queueKeys!),
                       extra: [
                         if (c.added != null) 'Added ${_day(c.added!)}',
                         if (c.mine) 'Yours',
@@ -1842,6 +1877,39 @@ class _IdeaEditorState extends State<IdeaEditor> {
 
   bool get _typed => _isNew || widget.ideaKey!.startsWith('idea:');
 
+  /// A new idea's priority, section, tags, place in the queue and
+  /// whether it goes in the next build (kept as a draft).
+  late var _meta = ItemMeta.fromJson(
+    _isNew ? _decode(_run.draft('newidea_meta')) : null,
+  );
+  late int? _place = int.tryParse(_run.draft('newidea_place'));
+  late bool _inBuild = _run.draft('newidea_build') == '1';
+
+  static Object? _decode(String s) {
+    try {
+      return s.isEmpty ? null : jsonDecode(s);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<String> get _ideaQueue => [
+    for (final x in _run.inQueue(
+      [
+        for (final x in _run.suggestions)
+          if (x.sentAt == null && x.caseId == null && !_run.isTrashed(x.key)) x,
+      ],
+      key: (x) => x.key,
+      priority: _run.ideaPriority,
+    ))
+      x.key,
+  ];
+
+  void _setMeta(ItemMeta m) {
+    setState(() => _meta = m);
+    _run.setDraft('newidea_meta', jsonEncode(m.toJson()));
+  }
+
   IdeaBrief get _brief => IdeaBrief(
     title: _title.text.trim(),
     details: _details.text,
@@ -1863,9 +1931,25 @@ class _IdeaEditorState extends State<IdeaEditor> {
 
   Future<void> _add() async {
     final nav = Navigator.of(context);
+    final queue = _ideaQueue;
     final key = await _run.addIdea(_text.text, brief: _brief);
     if (key == null) return;
-    for (final k in ['text', 'title', 'details', 'steps', 'files']) {
+    await _run.setMeta(key, _meta);
+    final place = _place ?? queue.length + 1;
+    if (place <= queue.length) {
+      await _run.moveToPlace(key, place, [...queue, key]);
+    }
+    if (_inBuild) await _run.setInBatch(key, true);
+    for (final k in [
+      'text',
+      'title',
+      'details',
+      'steps',
+      'files',
+      'meta',
+      'place',
+      'build',
+    ]) {
       await _run.setDraft('newidea_$k', '');
     }
     nav.pop();
@@ -1891,6 +1975,96 @@ class _IdeaEditorState extends State<IdeaEditor> {
       c.addListener(_save);
     }
     if (_isNew) _text.addListener(_save);
+  }
+
+  List<Widget> _newDetails(BuildContext context) {
+    final theme = Theme.of(context);
+    final total = _ideaQueue.length + 1;
+    final place = (_place ?? total).clamp(1, total);
+    final sec = _meta.section ?? 'Test Run';
+    Widget label(String t) => Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 6),
+      child: Text(t, style: theme.textTheme.titleSmall),
+    );
+    return [
+      label('Priority'),
+      PriorityPicker(
+        value: _meta.priority ?? 3,
+        onChanged: (p) => _setMeta(_meta.copyWith(priority: p)),
+      ),
+      label('Section'),
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final x in {sec, ..._run.allSections})
+            ChoiceChip(
+              shape: const StadiumBorder(),
+              showCheckmark: false,
+              label: Text(x),
+              selected: x == sec,
+              onSelected: (_) => _setMeta(_meta.copyWith(section: x)),
+            ),
+          ActionChip(
+            key: const ValueKey('idea-new-section'),
+            shape: const StadiumBorder(),
+            avatar: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('New section'),
+            onPressed: () async {
+              final n = await newSection(context, _run);
+              if (n != null) _setMeta(_meta.copyWith(section: n));
+            },
+          ),
+        ],
+      ),
+      label('Tags'),
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final t in _meta.tags)
+            InputChip(
+              shape: const StadiumBorder(),
+              label: Text('#$t'),
+              onDeleted: () =>
+                  _setMeta(_meta.copyWith(tags: [..._meta.tags]..remove(t))),
+            ),
+          ActionChip(
+            key: const ValueKey('idea-add-tag'),
+            shape: const StadiumBorder(),
+            avatar: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Add a tag'),
+            onPressed: () async {
+              final t = await pickTag(context, _run);
+              if (t != null && !_meta.tags.contains(t)) {
+                _setMeta(_meta.copyWith(tags: [..._meta.tags, t]));
+              }
+            },
+          ),
+        ],
+      ),
+      label('Place in queue'),
+      QueueStepper(
+        place: place,
+        total: total,
+        onChanged: (n) {
+          setState(() => _place = n);
+          _run.setDraft('newidea_place', '$n');
+        },
+      ),
+      const SizedBox(height: 6),
+      SwitchListTile(
+        key: const ValueKey('idea-in-build'),
+        contentPadding: EdgeInsets.zero,
+        title: Text('Add to ${nextBuildLabel()}'),
+        subtitle: const Text('Puts it in Home, ready to send'),
+        value: _inBuild,
+        onChanged: (v) {
+          setState(() => _inBuild = v);
+          _run.setDraft('newidea_build', v ? '1' : '');
+        },
+      ),
+    ];
   }
 
   @override
@@ -1967,6 +2141,12 @@ class _IdeaEditorState extends State<IdeaEditor> {
                       itemKey: i.key,
                       priority: _run.ideaPriority(i),
                       section: _run.ideaSection(i),
+                      queue: i.sentAt == null && _ideaQueue.contains(i.key)
+                          ? (
+                              place: _ideaQueue.indexOf(i.key) + 1,
+                              keys: _ideaQueue,
+                            )
+                          : null,
                       extra: [if (i.bug) 'Bug report'],
                     ),
                     LinkedItems.idea(run: _run, idea: i),
@@ -2033,6 +2213,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
               border: OutlineInputBorder(),
             ),
           ),
+          if (_isNew) ..._newDetails(context),
           const SizedBox(height: 18),
           Text(
             'Screenshots and files',
