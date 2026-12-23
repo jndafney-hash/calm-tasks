@@ -2,6 +2,86 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-money-health",
+   "build": 173,
+   "added": "2026-12-23",
+   "area": "Money",
+   "priority": 1,
+   "title": "Money opens on Financial Health",
+   "why": "A calm overview first: score, this month, checkup tips.",
+   "steps": [
+    "On Today tap the Money pill in Tools",
+    "Look over the health ring, In / Out / Left and the Checkup cards"
+   ],
+   "expect": "Money opens on Health. Before a bank is connected it offers 'Connect your bank' and the gauges say what they need.",
+   "idea": "1798051183348137"
+  },
+  {
+   "id": "c-money-ledger",
+   "build": 173,
+   "added": "2026-12-23",
+   "area": "Money",
+   "priority": 1,
+   "title": "Ledger: add and edit every field",
+   "why": "Track cash and fix anything the bank got wrong.",
+   "steps": [
+    "Money › Ledger › Add",
+    "Enter Michaels, 24.99, Save",
+    "Tap the line, change amount, date, category and note, Save",
+    "Use the Income / Spending chips and search"
+   ],
+   "expect": "The line lands in the right month with a guessed category (Hobbies). Every change sticks; the chips and search filter it.",
+   "idea": "1798051183348137"
+  },
+  {
+   "id": "c-money-setup",
+   "build": 173,
+   "added": "2026-12-23",
+   "area": "Money",
+   "priority": 1,
+   "title": "Set up your own Plaid server (Sandbox)",
+   "why": "Connect banks without your keys ever living on the phone.",
+   "steps": [
+    "Money › gear › follow 'Set up your server' steps 1–5",
+    "Copy APP_KEY and ENC_KEY into the Worker's secrets",
+    "Paste the workers.dev address, Save, Connect a bank",
+    "In Plaid's screens pick any bank, sign in with user_good / pass_good"
+   ],
+   "expect": "The bank shows under Your banks; Ledger fills with transactions, Accounts shows balances and card debts (APR, minimum, due).",
+   "idea": "1798051183348137"
+  },
+  {
+   "id": "c-money-autocat",
+   "build": 173,
+   "added": "2026-12-23",
+   "area": "Money",
+   "priority": 2,
+   "title": "Auto categories + 'always for this merchant'",
+   "why": "Categories sort themselves, and learn from you.",
+   "steps": [
+    "After a sync, open a bank transaction",
+    "Pick another category and turn on 'Always for …', Save"
+   ],
+   "expect": "All of that merchant's lines move to your category, and new ones from the next sync arrive already sorted.",
+   "idea": "1798051183348137"
+  },
+  {
+   "id": "c-money-lock-score",
+   "build": 173,
+   "added": "2026-12-23",
+   "area": "Money",
+   "priority": 2,
+   "title": "Phone lock, credit score, shopping total",
+   "why": "Privacy plus the rest of the money picture.",
+   "steps": [
+    "Money › gear › turn on 'Ask for my phone's lock', go back to Today, tap Money",
+    "On Health tap Credit score, enter 720",
+    "Pick a priced listing for a shopping item, then look at Health"
+   ],
+   "expect": "Money asks for your fingerprint / PIN first; the Today pill just says Money while locked. The score shows with its change; Health shows your shopping list's rough total.",
+   "idea": "1798051183348137"
+  },
+  {
    "id": "c-today-tab-spot",
    "build": 171,
    "added": "2026-12-23",

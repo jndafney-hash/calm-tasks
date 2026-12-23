@@ -1024,3 +1024,21 @@ run's branch and the branches pushed last. It turns the project yellow
   you haven't visited opens at the offset you were at. (Replaces build
   163's "a mode switch starts at the top"; the user asked, idea
   1798053342188346.)
+
+## Build 173 (Money: Plaid through the user's own server)
+
+- `server/plaid-worker/worker.js` (Cloudflare Worker) + `SETUP.md`. Plaid
+  keys and access tokens live only there (secrets; tokens AES-GCM with
+  ENC_KEY in KV `TOKENS`). Routes: link-token, exchange, items, sync,
+  accounts (+ liabilities), remove. Bearer APP_KEY, constant-time compare.
+  Never put real secrets in the repo. Tested locally with mocks.
+- App: `core/money.dart` (Txn, MoneyCat, Plaid category map, merchant
+  rules, mergeSync keeps your edits/category/note, health score,
+  recurring), `data/money_store.dart` (prefs `money_server`, `money_key`,
+  `money.ledger|accounts|items|cursors|rules|scores|synced|lock`; sync on
+  open at most every 6 h, injectable `post`), `platform/plaid_connect.dart`
+  (plaid_flutter 6, minSdk raised to 25), `ui/money/` (Health default,
+  Ledger with every field editable, Accounts; setup walkthrough with
+  generated APP_KEY / ENC_KEY). Today Tools pill "Money". Credit scores
+  are typed in (no API for personal apps). Optional phone lock (NoteLock).
+- Idea 1798051183348137.

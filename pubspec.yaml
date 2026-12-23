@@ -49,6 +49,7 @@ dependencies:
   # Barcode scanning (food labels, package labels). Camera only while
   # the scan screen is open.
   mobile_scanner: ^7.0.0
+  plaid_flutter: ^6.0.1
 
 dev_dependencies:
   flutter_test:

@@ -18,6 +18,9 @@ import '../food/food_journal_screen.dart';
 import '../food/food_style.dart';
 import '../../data/test_run.dart';
 import '../settings/test_run_screen.dart';
+import '../../core/money.dart';
+import '../../data/money_store.dart';
+import '../money/money_screen.dart';
 
 /// One productivity tool on the Today bar.
 class ToolPill {
@@ -49,8 +52,17 @@ class ToolsBar extends StatelessWidget {
     final food = NutritionStore.of(store);
     final plants = PlantStore.of(store);
     final run = TestRun.of(store);
+    final money = MoneyStore.of(store);
     return ListenableBuilder(
-      listenable: Listenable.merge([shop, parcels, food, plants, run, ?focus]),
+      listenable: Listenable.merge([
+        shop,
+        parcels,
+        food,
+        plants,
+        run,
+        money,
+        ?focus,
+      ]),
       builder: (context, _) {
         final scheme = Theme.of(context).colorScheme;
         final active = parcels.active;
@@ -79,6 +91,18 @@ class ToolsBar extends StatelessWidget {
             walmartBlue,
             (c) => Navigator.of(c).push(ShoppingScreen.route()),
             id: 'shopping',
+          ),
+          ToolPill(
+            Icons.account_balance_wallet_outlined,
+            () {
+              if (money.locked) return 'Money';
+              final n = store.now;
+              final s = monthSums(money.ledger, n.year, n.month);
+              return s.spent == 0 ? 'Money' : 'Money · ${cash(s.spent)} spent';
+            }(),
+            moneyGreen,
+            MoneyScreen.open,
+            id: 'money',
           ),
           ToolPill(
             Icons.local_shipping_outlined,

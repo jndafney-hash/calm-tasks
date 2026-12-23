@@ -84,6 +84,8 @@ void main() {
           .first,
       const Offset(-200, 0),
     );
+    await tester.ensureVisible(find.text('Plants'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Plants'));
     await tester.pumpAndSettle();
     expect(find.text('No plants yet'), findsOneWidget);
