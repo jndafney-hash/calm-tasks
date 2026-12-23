@@ -9,6 +9,8 @@ import '../store_scope.dart';
 import '../theme.dart';
 import '../widgets/check_circle.dart';
 import '../widgets/pickers.dart';
+import '../widgets/big_add_button.dart';
+import '../appointments/appointments.dart';
 import '../widgets/reminder_permission.dart';
 import '../widgets/task_tile.dart';
 import 'subtask_list.dart';
@@ -151,7 +153,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final index = store.index;
     final task = index.task(widget.taskId);
     final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
 
     if (task == null) {
       return Scaffold(
@@ -165,6 +166,26 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       );
     }
 
+    // The page follows where the entry goes: task, project, appointment.
+    final page = task.parentId == null ? pickerPageOf(store, task.listId) : 0;
+    final shadeColor = switch (page) {
+      1 => todayModeColor('projects'),
+      2 => appointmentColor,
+      _ => todayModeColor('tasks'),
+    };
+    return Theme(
+      data: modeShade(Theme.of(context), shadeColor),
+      child: Builder(
+        builder: (context) => _page(context, task, page, shadeColor),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context, TaskItem task, int page, Color shade) {
+    final store = StoreScope.of(context);
+    final index = store.index;
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     final path = index.listPath(task.listId);
     final ancestors = index.ancestorsOf(task.id);
     final subs = index.childrenOf(task.id);
@@ -178,6 +199,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             if (task.dueMinutes != null)
               formatMinutes(task.dueMinutes!, use24h: use24h),
           ].join(' · ');
+    final kicker = task.parentId != null
+        ? 'Subtask'
+        : switch (page) {
+            1 => 'Project task',
+            2 => 'Appointment',
+            _ => 'Task',
+          };
 
     return Scaffold(
       appBar: AppBar(
@@ -266,6 +294,31 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 ],
               ),
             ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 6, bottom: 6),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: ShapeDecoration(
+                  color: shade.withValues(alpha: 0.14),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  kicker.toUpperCase(),
+                  style: TextStyle(
+                    color: shade,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+            ),
+          ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -439,7 +492,22 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     label: list?.name ?? 'Inbox',
                     onTap: () async {
                       final c = await pickList(context, current: task.listId);
-                      if (c != null) {
+                      if (c == null) return;
+                      if (c.appointment) {
+                        // Appointments need a day: tomorrow 9:00 if none.
+                        final id = await ensureAppointmentList(store);
+                        final t = store.index.task(task.id) ?? task;
+                        final day =
+                            t.due ??
+                            dayOf(store.now).add(const Duration(days: 1));
+                        await store.updateTask(
+                          t.copyWith(
+                            listId: id,
+                            due: day,
+                            dueMinutes: t.dueMinutes ?? 9 * 60,
+                          ),
+                        );
+                      } else {
                         await store.updateTask(task.copyWith(listId: c.listId));
                       }
                     },

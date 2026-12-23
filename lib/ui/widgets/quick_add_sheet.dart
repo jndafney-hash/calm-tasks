@@ -5,6 +5,7 @@ import '../../core/models.dart';
 import '../store_scope.dart';
 import '../theme.dart';
 import 'pickers.dart';
+import '../appointments/appointments.dart';
 import 'reminder_permission.dart';
 import '../tags/tag_text.dart';
 import 'repeat_picker.dart';
@@ -262,7 +263,13 @@ class _QuickAddState extends State<_QuickAdd> {
                           label: list?.name ?? 'Inbox',
                           onTap: () async {
                             final c = await pickList(context, current: _listId);
-                            if (c != null) setState(() => _listId = c.listId);
+                            if (c == null || !context.mounted) return;
+                            final id = c.appointment
+                                ? await ensureAppointmentList(
+                                    StoreScope.read(context),
+                                  )
+                                : c.listId;
+                            setState(() => _listId = id);
                           },
                         ),
                         const SizedBox(width: 8),

@@ -8,10 +8,12 @@ import 'when_picker.dart';
 import '../theme.dart';
 import 'check_circle.dart';
 
-/// The answer of [pickList]: `listId` null = Inbox.
+/// The answer of [pickList]: `listId` null = Inbox; [appointment] =
+/// make it an appointment (the caller moves it to the Appointments list).
 class ListChoice {
-  const ListChoice(this.listId);
+  const ListChoice(this.listId, {this.appointment = false});
   final int? listId;
+  final bool appointment;
 }
 
 /// The answer of [pickDue]: `due` null = someday (no date).
@@ -44,15 +46,25 @@ ListGroup listGroupOf(TaskStore store, TaskList top) => top.isProject
           : ListGroup.hobbies)
     : ListGroup.lists;
 
-/// Bottom sheet to move a task: tabs for Lists (with Inbox), Projects,
-/// Hobbies and Goals, so a task doesn't land in a project by mistake.
-/// Opens on the tab the task is in.
+/// Where an entry goes, as three pages you swipe between: Lists (Inbox and
+/// to-do lists), Projects (hobbies, projects, goals; nested parts folded)
+/// and Appointment. Opens on the page the entry is on now.
 Future<ListChoice?> pickList(BuildContext context, {int? current}) =>
     showModalBottomSheet<ListChoice>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       builder: (_) => _ListPicker(current: current),
     );
+
+/// The page of the picker an entry is on: 0 lists, 1 projects, 2 appointment.
+int pickerPageOf(TaskStore store, int? listId) {
+  if (listId == null) return 0;
+  if ('$listId' == store.pref('appt_list')) return 2;
+  final path = store.index.listPath(listId);
+  if (path.isEmpty) return 0;
+  return listGroupOf(store, path.first) == ListGroup.lists ? 0 : 1;
+}
 
 class _ListPicker extends StatefulWidget {
   const _ListPicker({this.current});
@@ -63,100 +75,73 @@ class _ListPicker extends StatefulWidget {
 }
 
 class _ListPickerState extends State<_ListPicker> {
-  ListGroup? _group;
+  late final int _start = pickerPageOf(
+    StoreScope.read(context),
+    widget.current,
+  );
+  late final _pages = PageController(initialPage: _start);
+  late int _page = _start;
+
+  /// Unfolded project rows (the current one's parents start open).
+  late final Set<int> _open = {
+    for (final l in StoreScope.read(context).index.listPath(widget.current))
+      l.id,
+  };
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _go(int i) => _pages.animateToPage(
+    i,
+    duration: const Duration(milliseconds: 320),
+    curve: Curves.easeOutCubic,
+  );
 
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final scheme = Theme.of(context).colorScheme;
-    // Every list, nested, under its top-level group.
-    final byGroup = {for (final g in ListGroup.values) g: <(TaskList, int)>[]};
-    ListGroup? currentGroup;
-    var top = ListGroup.lists;
-    for (final (l, depth) in store.index.listTree(sections: true)) {
-      if (depth == 0) top = listGroupOf(store, l);
-      byGroup[top]!.add((l, depth));
-      if (l.id == widget.current) currentGroup = top;
-    }
-    final group = _group ?? currentGroup ?? ListGroup.lists;
-
-    Widget row(String name, Color color, int depth, int? id) {
-      final on = widget.current == id;
-      return ListTile(
-        contentPadding: EdgeInsets.only(left: 24.0 + depth * 22, right: 24),
-        leading: ListDot(color, size: 12),
-        title: Text(
-          name,
-          style: TextStyle(fontWeight: on ? FontWeight.w700 : null),
-        ),
-        trailing: on ? Icon(Icons.check_rounded, color: scheme.primary) : null,
-        onTap: () => Navigator.pop(context, ListChoice(id)),
-      );
-    }
-
-    final rows = byGroup[group]!;
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.75,
-      ),
+    const tabs = [
+      ('Lists', Icons.checklist_rounded, Color(0xFF4A7FC1)),
+      ('Projects', Icons.rocket_launch_outlined, Color(0xFF4E8F5B)),
+      ('Appointment', Icons.event_rounded, Color(0xFFE07B5F)),
+    ];
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.62,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SheetTitle('Move to'),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Wrap(
-              runSpacing: 8,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Row(
               children: [
-                for (final g in ListGroup.values)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      shape: const StadiumBorder(),
-                      showCheckmark: false,
-                      avatar: Icon(
-                        g.icon,
-                        size: 18,
-                        color: g == group ? Colors.white : g.color,
+                for (final (i, (label, icon, color)) in tabs.indexed)
+                  Expanded(
+                    flex: i == 2 ? 13 : 10,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: _TabPill(
+                        label: label,
+                        icon: icon,
+                        color: color,
+                        on: _page == i,
+                        onTap: () => _go(i),
                       ),
-                      label: Text(
-                        g == ListGroup.lists
-                            ? g.label
-                            : '${g.label} · ${byGroup[g]!.length}',
-                      ),
-                      labelStyle: TextStyle(
-                        color: g == group ? Colors.white : null,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      selectedColor: g.color,
-                      backgroundColor: g.color.withValues(alpha: 0.10),
-                      side: BorderSide(color: g.color.withValues(alpha: 0.3)),
-                      selected: g == group,
-                      onSelected: (_) => setState(() => _group = g),
                     ),
                   ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.only(bottom: 24),
+          Expanded(
+            child: PageView(
+              controller: _pages,
+              onPageChanged: (i) => setState(() => _page = i),
               children: [
-                if (group == ListGroup.lists)
-                  row('Inbox', scheme.outline, 0, null),
-                for (final (l, depth) in rows)
-                  row(l.name, Color(l.color), depth, l.id),
-                if (rows.isEmpty && group != ListGroup.lists)
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'No ${group.label.toLowerCase()} yet.',
-                      style: TextStyle(color: scheme.onSurfaceVariant),
-                    ),
-                  ),
+                _listsPage(store, scheme),
+                _projectsPage(store, scheme),
+                _appointmentPage(scheme),
               ],
             ),
           ),
@@ -164,6 +149,229 @@ class _ListPickerState extends State<_ListPicker> {
       ),
     );
   }
+
+  Widget _row(
+    String name,
+    Color color,
+    int? id, {
+    double indent = 0,
+    Widget? trailing,
+  }) {
+    final on = widget.current == id;
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      contentPadding: EdgeInsets.only(left: 24 + indent, right: 12),
+      leading: ListDot(color, size: 12),
+      title: Text(
+        name,
+        style: TextStyle(fontWeight: on ? FontWeight.w700 : null),
+      ),
+      trailing:
+          trailing ??
+          (on ? Icon(Icons.check_rounded, color: scheme.primary) : null),
+      onTap: () => Navigator.pop(context, ListChoice(id)),
+    );
+  }
+
+  Widget _listsPage(TaskStore store, ColorScheme scheme) {
+    final appt = store.pref('appt_list');
+    final rows = <Widget>[_row('Inbox', scheme.outline, null)];
+    var inLists = false;
+    for (final (l, depth) in store.index.listTree(sections: true)) {
+      if (depth == 0) {
+        inLists = listGroupOf(store, l) == ListGroup.lists && '${l.id}' != appt;
+      }
+      if (inLists) {
+        rows.add(_row(l.name, Color(l.color), l.id, indent: depth * 22.0));
+      }
+    }
+    return ListView(padding: const EdgeInsets.only(bottom: 24), children: rows);
+  }
+
+  Widget _projectsPage(TaskStore store, ColorScheme scheme) {
+    final index = store.index;
+    final tops = [
+      for (final l in index.subLists(null))
+        if (!l.archived && listGroupOf(store, l) != ListGroup.lists) l,
+    ];
+    List<Widget> tree(TaskList l, int depth) {
+      final kids = [
+        for (final k in index.subLists(l.id))
+          if (!k.archived) k,
+      ];
+      final open = _open.contains(l.id);
+      return [
+        _row(
+          l.name,
+          Color(l.color),
+          l.id,
+          indent: depth * 22.0,
+          trailing: kids.isEmpty
+              ? (widget.current == l.id
+                    ? Icon(Icons.check_rounded, color: scheme.primary)
+                    : null)
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.current == l.id)
+                      Icon(Icons.check_rounded, color: scheme.primary),
+                    IconButton(
+                      tooltip: open ? 'Fold ${l.name}' : 'Open ${l.name}',
+                      onPressed: () => setState(
+                        () => open ? _open.remove(l.id) : _open.add(l.id),
+                      ),
+                      icon: AnimatedRotation(
+                        turns: open ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: const Icon(Icons.expand_more_rounded),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+        if (open)
+          for (final k in kids) ...tree(k, depth + 1),
+      ];
+    }
+
+    final groups = [ListGroup.hobbies, ListGroup.projects, ListGroup.goals];
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        for (final g in groups)
+          if (tops.where((l) => listGroupOf(store, l) == g) case final ls
+              when ls.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 2),
+              child: Row(
+                children: [
+                  Icon(g.icon, size: 18, color: g.color),
+                  const SizedBox(width: 8),
+                  Text(
+                    g.label,
+                    style: TextStyle(
+                      color: g.color,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (final l in ls) ...tree(l, 0),
+          ],
+        if (tops.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(28),
+            child: Text(
+              'No projects, hobbies or goals yet.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _appointmentPage(ColorScheme scheme) {
+    const coral = Color(0xFFE07B5F);
+    final already = _start == 2;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+      child: Column(
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: coral.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.event_rounded, color: coral, size: 36),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            already ? 'This is an appointment' : 'Make it an appointment',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'It moves to Appointments and the calendar, with a day and '
+            'time. Add where it is under Details.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 20),
+          if (!already)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: coral,
+                minimumSize: const Size.fromHeight(52),
+                shape: const StadiumBorder(),
+              ),
+              onPressed: () => Navigator.pop(
+                context,
+                const ListChoice(null, appointment: true),
+              ),
+              icon: const Icon(Icons.event_available_rounded),
+              label: const Text('Make it an appointment'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TabPill extends StatelessWidget {
+  const _TabPill({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.on,
+    required this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final Color color;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: on,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      decoration: ShapeDecoration(
+        color: on ? color : color.withValues(alpha: 0.10),
+        shape: const StadiumBorder(),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: on ? Colors.white : color),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: on ? Colors.white : color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Bottom sheet: quick dates, a calendar, and an optional time.

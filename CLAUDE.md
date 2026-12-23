@@ -550,6 +550,10 @@ the user).
   tag page). On task, appointment, note, habit, plant, shopping, package
   forms and the list/project editor (projects: pref `tags.list.<id>`,
   `TaskStore.listTags`, in `TagHits.lists`).
-- `pickList` (Move to): tabs Lists (+ Inbox) / Projects / Hobbies / Goals
-  (`ListGroup`, by top-level parent: project, folder, goal folder), opens
-  on the current list's tab.
+- `pickList` (where it goes): 3 swipe pages (PageView + pills): Lists
+  (Inbox + plain lists, not the Appointments list) / Projects (Hobbies,
+  Projects, Goals; nested folded, ⌄ opens) / Appointment ("Make it an
+  appointment" → `ListChoice(appointment: true)`; callers use
+  `ensureAppointmentList`, task page gives it tomorrow 9:00 if no day).
+  `pickerPageOf` picks the start page; the task page is tinted by it
+  (tasks blue / projects green / appointment coral) with a kicker pill.

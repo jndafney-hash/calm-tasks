@@ -4,13 +4,33 @@
    "id": "b80-m1",
    "build": 80,
    "area": "Tasks",
-   "title": "Move to: by section",
+   "title": "Where it goes: swipe Lists › Projects › Appointment",
    "steps": [
-    "Open a task, tap its list pill (Inbox)",
-    "Look at the tabs: Lists, Projects, Hobbies, Goals",
-    "Open a project's task and tap its list pill"
+    "Add a task, tap its list pill (Inbox)",
+    "Swipe left: Projects, then Appointment (or tap the pills)",
+    "On Projects, tap ⌄ next to a hobby to open what's inside"
    ],
-   "expect": "Only the chosen tab's lists show (Inbox is under Lists), so a task can't land in a project by accident. It opens on the tab the task is already in."
+   "expect": "Lists shows only Inbox and to-do lists (not Appointments). Projects groups Hobbies, Projects, Goals with nested parts folded. It opens on the page the task is on."
+  },
+  {
+   "id": "b80-m2",
+   "build": 80,
+   "area": "Tasks",
+   "title": "Make it an appointment",
+   "steps": [
+    "On the Appointment page tap “Make it an appointment”"
+   ],
+   "expect": "The page turns coral with an APPOINTMENT label; the task moves to Appointments and the calendar with a day and 9:00 AM if it had no time."
+  },
+  {
+   "id": "b80-m3",
+   "build": 80,
+   "area": "Tasks",
+   "title": "The entry page follows where it's going",
+   "steps": [
+    "Open a plain task, a project's task and an appointment"
+   ],
+   "expect": "Blue with TASK, green with PROJECT TASK, coral with APPOINTMENT."
   },
   {
    "id": "b79-g1",
