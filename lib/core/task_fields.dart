@@ -3,7 +3,9 @@
 library;
 
 /// Stored as its index: only append.
-enum FieldKind { phone, email, website, address, custom }
+/// Stored by index: add new kinds at the end. [app]: value = the app's
+/// package, label = its name.
+enum FieldKind { phone, email, website, address, custom, app }
 
 extension FieldKindText on FieldKind {
   String get label => switch (this) {
@@ -12,6 +14,7 @@ extension FieldKindText on FieldKind {
     FieldKind.website => 'Website',
     FieldKind.address => 'Address',
     FieldKind.custom => 'Custom',
+    FieldKind.app => 'App',
   };
 }
 
@@ -104,6 +107,7 @@ Uri? fieldUri(FieldKind kind, String value) {
     case FieldKind.address:
       return Uri.parse('geo:0,0?q=${Uri.encodeQueryComponent(v)}');
     case FieldKind.custom:
+    case FieldKind.app:
       return null;
   }
 }
@@ -130,6 +134,7 @@ String? validateField(FieldKind kind, String value) {
           : null;
     case FieldKind.address:
     case FieldKind.custom:
+    case FieldKind.app:
       return null;
   }
 }

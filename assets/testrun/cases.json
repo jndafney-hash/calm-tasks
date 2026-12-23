@@ -2,6 +2,84 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-today-fold",
+   "build": 149,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Upcoming and Backlog start folded",
+   "why": "Each time you open Today, Upcoming and Backlog are folded (just the heading, count and ▸). Tap the heading to open one.",
+   "steps": [
+    "Have tasks due today, next week, and undated",
+    "Open the app",
+    "Tap UPCOMING, then BACKLOG"
+   ],
+   "expect": "Only today's (and overdue / tomorrow) tasks show at first; each heading opens its tasks.",
+   "idea": "idea:1798036612919381"
+  },
+  {
+   "id": "c-today-standout",
+   "build": 149,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 2,
+   "title": "Today stands out (gently)",
+   "why": "TODAY has a sun, your theme color and a count pill, and its tasks sit on a soft tinted panel.",
+   "steps": [
+    "Open Today with a few tasks due today",
+    "Try light and dark mode"
+   ],
+   "expect": "Today's group is easy to spot but still calm; other sections look as before.",
+   "idea": "idea:1798036612919381"
+  },
+  {
+   "id": "c-app-detail",
+   "build": 149,
+   "added": "2026-12-23",
+   "area": "Tasks",
+   "priority": 1,
+   "title": "App shortcut in a task's details",
+   "why": "Details › Add detail › App lists the apps on your phone (search at the top). The one you pick shows as an Open button with its icon.",
+   "steps": [
+    "Open a task › Details › Add detail › App",
+    "Search, pick an app",
+    "Tap Open <app>"
+   ],
+   "expect": "The app opens. ⋮ › Edit picks a different app; Remove takes it off.",
+   "idea": "idea:1798036047021162"
+  },
+  {
+   "id": "c-app-appointment",
+   "build": 149,
+   "added": "2026-12-23",
+   "area": "Appointments",
+   "priority": 2,
+   "title": "App shortcut on an appointment",
+   "why": "Appointments have the same Details card, so an App detail works there too (say, your doctor's portal app).",
+   "steps": [
+    "Open an appointment › Details › Add detail › App",
+    "Pick one, tap its Open button"
+   ],
+   "expect": "The app opens from the appointment.",
+   "idea": "idea:1798036047021162"
+  },
+  {
+   "id": "c-app-project",
+   "build": 149,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "App shortcuts on a project",
+   "why": "Under a project's status: Add an app shortcut. Add as many as you like; long press one to remove it.",
+   "steps": [
+    "Open a project › Add an app shortcut",
+    "Pick Procreate (or any app); add a second",
+    "Tap one; long press the other › Remove"
+   ],
+   "expect": "Each opens its app; the removed one is gone.",
+   "idea": "idea:1798036047021162"
+  },
+  {
    "id": "c-shop-stores",
    "build": 147,
    "added": "2026-12-23",

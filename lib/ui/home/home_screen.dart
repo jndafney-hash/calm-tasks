@@ -82,7 +82,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   int? _filter;
-  final _collapsed = <Bucket>{};
+
+  /// Folded sections: Upcoming and Backlog start folded each time (▸ to
+  /// open); Today and what's due soon stay open.
+  final _collapsed = <Bucket>{Bucket.upcoming, Bucket.someday};
 
   /// Projects mode: the same tasks, grouped by project / list, on a
   /// deeper shade of the theme. Remembered.
@@ -506,6 +509,34 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (!_collapsed.contains(bucket) &&
                           bucket == Bucket.someday)
                         ..._byHome(context, tasks)
+                      else if (!_collapsed.contains(bucket) &&
+                          bucket == Bucket.today)
+                        // Today sits on a soft tinted panel, so it stands
+                        // out without shouting.
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          sliver: DecoratedSliver(
+                            key: const ValueKey('today-panel'),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: 0.07),
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                            sliver: SliverPadding(
+                              padding: const EdgeInsets.all(8),
+                              sliver: SliverList.separated(
+                                itemCount: tasks.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 8),
+                                itemBuilder: (_, i) => TaskTile(
+                                  key: ValueKey(tasks[i].id),
+                                  task: tasks[i],
+                                  showDate: false,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
                       else if (!_collapsed.contains(bucket))
                         SliverPadding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1534,15 +1565,44 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final today = bucket == Bucket.today;
     return InkWell(
+      key: ValueKey('section-${bucket.name}'),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 18, 20, 10),
         child: Row(
           children: [
-            Text(bucket.label.toUpperCase(), style: text.titleSmall),
+            if (today) ...[
+              Icon(Icons.wb_sunny_rounded, size: 18, color: scheme.primary),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              bucket.label.toUpperCase(),
+              style: today
+                  ? text.titleSmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w800,
+                    )
+                  : text.titleSmall,
+            ),
             const SizedBox(width: 8),
-            if (count > 0)
+            if (count > 0 && today)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$count',
+                  style: text.labelLarge?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              )
+            else if (count > 0)
               Text(
                 '$count',
                 style: text.titleSmall?.copyWith(

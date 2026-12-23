@@ -55,6 +55,17 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(messenger, LINKS_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "open" -> result.success(openLink(call.argument<String>("uri")))
+                // App shortcuts: list the phone's apps (off the main
+                // thread: it can take a moment), an app's icon, open one.
+                "apps" -> Thread {
+                    val l = Apps.list(this)
+                    runOnUiThread { result.success(l) }
+                }.start()
+                "appIcon" -> Thread {
+                    val b = Apps.icon(this, call.argument<String>("pkg") ?: "")
+                    runOnUiThread { result.success(b) }
+                }.start()
+                "openApp" -> result.success(Apps.open(this, call.argument<String>("pkg") ?: ""))
                 "share" -> result.success(
                     shareText(call.argument<String>("text"), call.argument<List<String>>("files") ?: emptyList()),
                 )

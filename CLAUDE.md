@@ -813,3 +813,19 @@ Buy, Amazon, Michaels. Goal: one-stop shop, never forget things.
 - Live prices: none yet. Best Buy has a free official Products API (user
   key) = the realistic next step; Walmart's needs approval; H-E-B,
   Target, Amazon, Michaels have no public price API (don't scrape).
+
+## App shortcuts (build 149)
+
+- `FieldKind.app` (index 5, kinds are stored by index: append only):
+  value = package, label = app name. Details card shows it as
+  `AppShortcutButton` ("Open <name>", the app's icon); Add detail › App
+  opens `pickPhoneApp` (ui/app_shortcuts.dart). Tasks and appointments.
+- Projects: `PrefAppShortcuts`, pref `proj.apps.<id>` ([{pkg, label}]),
+  under the status pill; long press removes.
+- Native: `Apps.kt` on channel `calm_tasks/links` (`apps`, `appIcon`,
+  `openApp`); manifest `<queries>` MAIN/LAUNCHER (no QUERY_ALL_PACKAGES).
+  Icons are cached PNGs; a bad or missing icon falls back to a plain one.
+- Today (build 149): `_collapsed` starts as {upcoming, someday} each
+  launch (not remembered, user's request). Today's header: sun, primary
+  color, count pill; its tasks on a `DecoratedSliver` (`today-panel`,
+  primary 7 %).

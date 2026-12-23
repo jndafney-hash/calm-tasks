@@ -10,6 +10,7 @@ import 'project_logo.dart';
 import '../lists/edit_list_sheet.dart';
 import '../lists/lists_screen.dart';
 import '../store_scope.dart';
+import '../app_shortcuts.dart';
 import '../widgets/task_tile.dart';
 import '../notes/note_editor_screen.dart';
 import '../lists/archive.dart';
@@ -434,6 +435,12 @@ class _ProjectScreenState extends State<ProjectScreen> {
                       child: HoldupBanner(listId: project.id),
                     ),
                   ],
+                  const SizedBox(height: 10),
+                  // Apps this project uses (Procreate, a store's app…).
+                  PrefAppShortcuts(
+                    store: StoreScope.of(context),
+                    prefKey: 'proj.apps.${project.id}',
+                  ),
                 ],
               ),
             ),

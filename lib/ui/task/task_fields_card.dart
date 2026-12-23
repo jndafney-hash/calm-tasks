@@ -7,6 +7,7 @@ import '../../platform/links.dart';
 import '../store_scope.dart';
 import '../places/saved_places.dart';
 import '../appointments/appointments.dart';
+import '../app_shortcuts.dart';
 
 IconData fieldIcon(FieldKind k) => switch (k) {
   FieldKind.phone => Icons.call_outlined,
@@ -14,6 +15,7 @@ IconData fieldIcon(FieldKind k) => switch (k) {
   FieldKind.website => Icons.link_rounded,
   FieldKind.address => Icons.place_outlined,
   FieldKind.custom => Icons.label_outline_rounded,
+  FieldKind.app => Icons.apps_rounded,
 };
 
 /// "Details" on a task page: phone numbers, emails, websites, addresses
@@ -48,7 +50,7 @@ class TaskFieldsCard extends StatelessWidget {
                 icon: const Icon(Icons.add_rounded),
                 label: Text(
                   fields.isEmpty
-                      ? 'Add a phone, email, website…'
+                      ? 'Add a phone, email, website, app…'
                       : 'Add detail',
                 ),
                 style: TextButton.styleFrom(foregroundColor: scheme.primary),
@@ -93,6 +95,15 @@ class TaskFieldsCard extends StatelessWidget {
       ),
     );
     if (kind == null || !context.mounted) return;
+    // An app: pick it from the phone's apps.
+    if (kind == FieldKind.app) {
+      final a = await pickPhoneApp(context);
+      if (a != null && context.mounted) {
+        await StoreScope.read(context)
+            .addField(taskId, FieldKind.app, a.pkg, label: a.label);
+      }
+      return;
+    }
     final r = await editFieldDialog(context, kind: kind);
     if (r != null && context.mounted) {
       await StoreScope.read(context).addField(taskId, kind, r.$2, label: r.$1);
@@ -133,6 +144,24 @@ class _FieldRow extends StatelessWidget {
         child: Row(
           children: [
             JoinMeetingButton(link: f.value.trim()),
+            const Spacer(),
+            _menu(context, store, scheme),
+          ],
+        ),
+      );
+    }
+    // An app shows as a button that opens it.
+    if (f.kind == FieldKind.app) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 0, 4),
+        child: Row(
+          children: [
+            Flexible(
+              child: AppShortcutButton(
+                pkg: f.value,
+                label: f.label.isEmpty ? 'app' : f.label,
+              ),
+            ),
             const Spacer(),
             _menu(context, store, scheme),
           ],
@@ -188,6 +217,11 @@ class _FieldRow extends StatelessWidget {
         switch (v) {
           case 'copy':
             _copy(context);
+          case 'edit' when f.kind == FieldKind.app:
+            final a = await pickPhoneApp(context);
+            if (a != null) {
+              await store.updateField(f.copyWith(label: a.label, value: a.pkg));
+            }
           case 'edit':
             final r = await editFieldDialog(
               context,
@@ -262,7 +296,7 @@ Future<(String, String)?> editFieldDialog(
                         FieldKind.email => TextInputType.emailAddress,
                         FieldKind.website => TextInputType.url,
                         FieldKind.address => TextInputType.streetAddress,
-                        FieldKind.custom => TextInputType.text,
+                        FieldKind.custom || FieldKind.app => TextInputType.text,
                       },
                       textCapitalization:
                           kind == FieldKind.custom || kind == FieldKind.address
@@ -274,7 +308,7 @@ Future<(String, String)?> editFieldDialog(
                           FieldKind.email => 'Email address',
                           FieldKind.website => 'Web address',
                           FieldKind.address => 'Address',
-                          FieldKind.custom => 'Value',
+                          FieldKind.custom || FieldKind.app => 'Value',
                         },
                         errorText: error,
                       ),

@@ -163,6 +163,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // Backlog starts folded: open it.
+      expect(find.text('Oil change'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('section-someday')));
+      await tester.pumpAndSettle();
       expect(find.text('Oil change'), findsOneWidget);
       expect(find.text('Glaze mugs'), findsNothing);
       expect(find.textContaining('BACKLOG'), findsWidgets);
