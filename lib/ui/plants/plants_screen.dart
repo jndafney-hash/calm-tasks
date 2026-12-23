@@ -14,6 +14,8 @@ import '../tags/tag_text.dart';
 import '../tags/tags_section.dart';
 import '../widgets/bouncy.dart';
 import '../widgets/bubble_card.dart';
+import '../widgets/keep_place.dart';
+import '../settings/test_run_link.dart';
 
 const plantGreen = Color(0xFF3E9B5F);
 const waterBlue = Color(0xFF3D8BD9);
@@ -78,17 +80,29 @@ class PlantsScreen extends StatelessWidget {
                     ),
                   ),
                 )
-              : GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 240,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 0.68,
-                  ),
-                  itemCount: list.length,
-                  itemBuilder: (context, i) =>
-                      _PlantCard(plant: list[i], store: plants, vault: vault),
+              : CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      sliver: SliverGrid.builder(
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 240,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
+                              childAspectRatio: 0.68,
+                            ),
+                        itemCount: list.length,
+                        itemBuilder: (context, i) => _PlantCard(
+                          plant: list[i],
+                          store: plants,
+                          vault: vault,
+                        ),
+                      ),
+                    ),
+                    TestRunLink.sliver('Plants'),
+                    const SliverToBoxAdapter(child: SizedBox(height: 72)),
+                  ],
                 ),
         );
       },
@@ -324,7 +338,10 @@ class _WaterButtonState extends State<WaterButton>
 }
 
 /// One plant: big photo, watering, care guide, tips, your notes.
-class PlantDetailScreen extends StatefulWidget {
+class PlantDetailScreen extends StatefulWidget with PlaceId {
+  @override
+  String get placeId => 'plant.$id';
+
   const PlantDetailScreen({super.key, required this.id, this.vault});
   final String id;
   final FileVault? vault;
@@ -704,8 +721,22 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
 
   bool get _editing => widget.existing != null;
 
+  late final List<Draft> _drafts = [
+    if (widget.existing == null) Draft.of(context, 'plant.name', _name),
+    if (widget.existing == null) Draft.of(context, 'plant.place', _place),
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _drafts; // brings back unsent text
+  }
+
   @override
   void dispose() {
+    for (final d in _drafts) {
+      d.dispose();
+    }
     _name.dispose();
     _place.dispose();
     _search.dispose();
@@ -752,6 +783,9 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
           await File(e.photo!).delete();
         } catch (_) {}
       }
+    }
+    for (final d in _drafts) {
+      d.sent();
     }
     nav.pop();
   }

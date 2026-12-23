@@ -10,6 +10,7 @@ import 'habit_pickers.dart';
 import 'habit_style.dart';
 import '../tags/tag_text.dart';
 import '../tags/tags_section.dart';
+import '../widgets/keep_place.dart';
 
 /// Create or edit a habit: category, name, icon, color, done-or-amount
 /// (tap size, glass look), fields to log, schedule, reminder.
@@ -92,8 +93,22 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
     _measures = c.measures;
   }
 
+  late final List<Draft> _drafts = [
+    if (_h == null && widget.idea == null)
+      Draft.of(context, 'habit.name', _name),
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _drafts; // brings back unsent text
+  }
+
   @override
   void dispose() {
+    for (final d in _drafts) {
+      d.dispose();
+    }
     _name.dispose();
     _target.dispose();
     _unit.dispose();
@@ -101,15 +116,30 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
     super.dispose();
   }
 
-  bool get _valid =>
-      _name.text.trim().isNotEmpty &&
-      (_kind == HabitKind.check ||
-          ((double.tryParse(_target.text) ?? 0) > 0 &&
-              (double.tryParse(_step.text) ?? 0) > 0)) &&
-      (_repeat != HabitRepeat.weekdays || _weekdays & 0x7F != 0);
+  /// What stops it saving, said plainly; null when it's ready.
+  String? get _missing {
+    if (_name.text.trim().isEmpty) return 'Give the habit a name first';
+    if (_kind == HabitKind.amount) {
+      if ((parseLooseNumber(_target.text) ?? 0) <= 0) {
+        return 'Set a daily goal above 0';
+      }
+      if ((parseLooseNumber(_step.text) ?? 0) <= 0) {
+        return 'Set how much one tap adds (above 0)';
+      }
+    }
+    if (_repeat == HabitRepeat.weekdays && _weekdays & 0x7F == 0) {
+      return 'Pick at least one day';
+    }
+    return null;
+  }
 
   Future<void> _save() async {
-    if (!_valid) return;
+    if (_missing case final why?) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(why)));
+      return;
+    }
     final store = StoreScope.read(context);
     final nav = Navigator.of(context);
     final base =
@@ -121,7 +151,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       color: _color,
       kind: _kind,
       target: _kind == HabitKind.amount
-          ? double.tryParse(_target.text) ?? 1
+          ? parseLooseNumber(_target.text) ?? 1
           : 1,
       unit: _kind == HabitKind.amount ? _unit.text.trim() : '',
       repeat: _repeat,
@@ -130,7 +160,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       reminderMinutes: _reminder,
       categoryId: _category,
       measures: _measures,
-      step: _kind == HabitKind.amount ? double.tryParse(_step.text) ?? 1 : 1,
+      step: _kind == HabitKind.amount ? parseLooseNumber(_step.text) ?? 1 : 1,
       glass: _kind == HabitKind.amount && _glass,
     );
     if (_h == null) {
@@ -140,6 +170,9 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
     }
     if (_reminder != null && _h?.reminderMinutes == null && mounted) {
       await ensureReminderPermission(context);
+    }
+    for (final d in _drafts) {
+      d.sent();
     }
     nav.pop();
   }
@@ -161,7 +194,8 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton(
-              onPressed: _valid ? _save : null,
+              // Always tappable: says what's missing instead of greying out.
+              onPressed: _save,
               child: const Text('Save'),
             ),
           ),

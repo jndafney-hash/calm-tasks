@@ -13,6 +13,8 @@ import '../tags/tag_text.dart';
 import '../tags/tags_section.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/scanner.dart';
+import '../widgets/keep_place.dart';
+import '../settings/test_run_link.dart';
 import '../widgets/task_tile.dart' show swipeThreshold;
 
 Color stageColor(ParcelStage s, ColorScheme scheme) => switch (s) {
@@ -131,6 +133,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
                 ),
                 for (final p in done) _ParcelCard(parcel: p, tracker: _t),
               ],
+              TestRunLink(page: 'Packages'),
             ],
           ),
         ),
@@ -550,8 +553,22 @@ class _AddParcelState extends State<_AddParcel> {
   final _label = TagTextController();
   String? _error;
 
+  late final List<Draft> _drafts = [
+    Draft.of(context, 'parcel.number', _number),
+    Draft.of(context, 'parcel.label', _label),
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _drafts; // brings back unsent text
+  }
+
   @override
   void dispose() {
+    for (final d in _drafts) {
+      d.dispose();
+    }
     _number.dispose();
     _label.dispose();
     super.dispose();
@@ -581,6 +598,9 @@ class _AddParcelState extends State<_AddParcel> {
     if (p == null) {
       setState(() => _error = 'That doesn’t look like a tracking number');
       return;
+    }
+    for (final d in _drafts) {
+      d.sent();
     }
     Navigator.pop(context);
   }

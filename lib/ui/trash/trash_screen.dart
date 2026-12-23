@@ -10,6 +10,7 @@ import '../../data/test_run.dart';
 import '../../platform/file_vault.dart';
 import '../../platform/parcel_tracker.dart';
 import '../store_scope.dart';
+import '../settings/test_run_link.dart';
 
 /// Each section's color and icon in the Trash can.
 (Color, IconData) trashStyle(TrashSection s) => switch (s) {
@@ -564,6 +565,7 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
             ),
           ),
         ],
+        TestRunLink(page: 'Trash can'),
       ],
     );
   }

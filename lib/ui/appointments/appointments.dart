@@ -19,6 +19,7 @@ import '../widgets/big_add_button.dart';
 import '../widgets/when_picker.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/check_circle.dart';
+import '../widgets/keep_place.dart';
 
 /// Today's third tab: appointments. They are ordinary tasks in an
 /// "Appointments" list (so reminders, the calendar, widgets and backups
@@ -488,6 +489,7 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _drafts;
     // Only the first time: this runs again whenever the sheet redraws
     // (keyboard, a dialog closing), which used to undo a picked date.
     if (_day != null) return;
@@ -495,8 +497,17 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
     _day = widget.day ?? DateTime(now.year, now.month, now.day + 1);
   }
 
+  late final List<Draft> _drafts = [
+    Draft.of(context, 'appt.title', _title),
+    Draft.of(context, 'appt.place', _place),
+    Draft.of(context, 'appt.note', _note),
+  ];
+
   @override
   void dispose() {
+    for (final d in _drafts) {
+      d.dispose();
+    }
     _title.dispose();
     _wait?.cancel();
     _place.dispose();
@@ -530,6 +541,9 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
       );
     } else if (!_remote && _place.text.trim().isNotEmpty) {
       await store.addField(t.id, FieldKind.address, _place.text.trim());
+    }
+    for (final d in _drafts) {
+      d.sent();
     }
     nav.pop();
   }

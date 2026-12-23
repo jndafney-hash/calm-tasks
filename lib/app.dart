@@ -5,6 +5,7 @@ import 'package:flutter_quill/flutter_quill.dart'
     show FlutterQuillLocalizations;
 import 'package:material_ui/material_ui.dart';
 
+import 'ui/widgets/keep_place.dart';
 import 'ui/widgets/scroll_slosh.dart';
 
 import 'core/dates.dart';
@@ -449,7 +450,8 @@ class _ThemedAppState extends State<_ThemedApp> {
     // The note editor's menus need these.
     localizationsDelegates: FlutterQuillLocalizations.localizationsDelegates,
     // Scrolling anywhere nudges the water glass, the routine orb, etc.
-    builder: (context, child) => ScrollSlosh(child: child!),
+    // and every page keeps its scroll place.
+    builder: (context, child) => ScrollSlosh(child: KeepPlace(child: child!)),
     home: widget.home,
   );
 }

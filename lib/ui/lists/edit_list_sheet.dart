@@ -6,6 +6,7 @@ import '../store_scope.dart';
 import '../tags/tags_section.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/check_circle.dart';
+import '../widgets/keep_place.dart';
 
 /// Create or edit a list, folder or project: type, name, color, and
 /// what it sits inside.
@@ -43,8 +44,21 @@ class _EditListState extends State<_EditList> {
         : StoreScope.read(context).listTags(widget.list!.id),
   );
 
+  late final List<Draft> _drafts = [
+    if (widget.list == null) Draft.of(context, 'list.name', _name),
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _drafts; // brings back unsent text
+  }
+
   @override
   void dispose() {
+    for (final d in _drafts) {
+      d.dispose();
+    }
     _tags.dispose();
     _name.dispose();
     super.dispose();
@@ -68,6 +82,9 @@ class _EditListState extends State<_EditList> {
         l.copyWith(name: name, color: _color, parentId: _parent, kind: _kind),
       );
       await store.setListTags(l.id, _tags.text);
+    }
+    for (final d in _drafts) {
+      d.sent();
     }
     if (mounted) Navigator.pop(context);
   }

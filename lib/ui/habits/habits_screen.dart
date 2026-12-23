@@ -15,6 +15,7 @@ import 'habit_style.dart';
 import 'habit_widgets.dart';
 import '../tags/tag_text.dart';
 import '../widgets/bubble_card.dart';
+import '../settings/test_run_link.dart';
 
 /// The Habits tab: today's progress, then a card per habit with its last
 /// seven days. Tap a day to tick it; tap the card for its page.
@@ -116,7 +117,8 @@ class HabitsScreen extends StatelessWidget {
               ),
             ),
         ],
-        const SliverToBoxAdapter(child: SizedBox(height: 120)),
+        TestRunLink.sliver('Habits'),
+        const SliverToBoxAdapter(child: SizedBox(height: 72)),
       ],
     );
   }

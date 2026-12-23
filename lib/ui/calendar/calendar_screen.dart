@@ -12,6 +12,7 @@ import '../widgets/task_tile.dart';
 import 'week_grid.dart';
 import '../weather/weather_widgets.dart';
 import '../widgets/bubble_card.dart';
+import '../settings/test_run_link.dart';
 
 /// Calendar with a Day / Week / Month switch. [selected] is shared with the
 /// shell so its + button adds tasks on the day being looked at.
@@ -308,7 +309,8 @@ class _MonthBody extends StatelessWidget {
         _DayHeader(day: day, today: today, count: tasks.length),
         _TaskList(tasks: tasks),
         _AddOn(day: day),
-        const SliverToBoxAdapter(child: SizedBox(height: 120)),
+        TestRunLink.sliver('Calendar'),
+        const SliverToBoxAdapter(child: SizedBox(height: 72)),
       ],
     );
   }
@@ -590,7 +592,8 @@ class _DayBody extends StatelessWidget {
           ),
         ],
         _AddOn(day: day),
-        const SliverToBoxAdapter(child: SizedBox(height: 120)),
+        TestRunLink.sliver('Calendar'),
+        const SliverToBoxAdapter(child: SizedBox(height: 72)),
       ],
     );
   }

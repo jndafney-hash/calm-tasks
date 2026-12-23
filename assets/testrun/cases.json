@@ -1,6 +1,64 @@
 {
  "cases": [
   {
+   "id": "b90-h1",
+   "build": 90,
+   "area": "Habits",
+   "title": "Logging a workout with units",
+   "steps": [
+    "Log a Fitness habit",
+    "Type Time as “30 min” or “1h 20m”, Distance as “3.1 mi”",
+    "Tap Log it"
+   ],
+   "expect": "It saves. Anything it can't read shows a red hint under that box instead of a grey button."
+  },
+  {
+   "id": "b90-h2",
+   "build": 90,
+   "area": "Habits",
+   "title": "Save says what's missing",
+   "steps": [
+    "New habit, leave the name empty (or pick days and untick all)",
+    "Tap Save"
+   ],
+   "expect": "A message says what to fix; nothing is lost."
+  },
+  {
+   "id": "b90-t1",
+   "build": 90,
+   "area": "Test Run",
+   "title": "Idea or bug from any page",
+   "steps": [
+    "Scroll to the bottom of Today, Calendar, Notes, Habits, Lists, a project, Shopping, Packages, Plants, Settings, a task…",
+    "Tap “Idea or bug? Add it to Test Run”, pick Suggestion or Bug report, type, Add it"
+   ],
+   "expect": "It lands in Test Run › Ideas filed under that page (sort by Source to group them), and the report to Claude says [Bug · Shopping] or [Idea · Today]."
+  },
+  {
+   "id": "b82-p1",
+   "build": 82,
+   "area": "Everywhere",
+   "title": "Pages keep your place",
+   "steps": [
+    "Scroll far down Settings (or Shopping, a project, Test Run, a list)",
+    "Go back, then open it again",
+    "Switch Today between Tasks, Projects and Appointments after scrolling each",
+    "Close and reopen the app"
+   ],
+   "expect": "Each page and each Today view opens where you left it, even after a restart. Every project and list remembers its own spot."
+  },
+  {
+   "id": "b82-d1",
+   "build": 82,
+   "area": "Everywhere",
+   "title": "Unsent text comes back selected",
+   "steps": [
+    "Start a new appointment (or shopping item, package, plant, list, habit, subtask, quick add), type, then leave without saving",
+    "Open it again"
+   ],
+   "expect": "Your words are back and highlighted, ready to delete, copy or cut. After you save, the next one starts empty."
+  },
+  {
    "id": "b81-w1",
    "build": 81,
    "area": "Today",

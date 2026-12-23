@@ -32,6 +32,8 @@ import '../weather/weather_widgets.dart';
 import '../widgets/bubble_card.dart';
 import '../food/food_today_card.dart';
 import '../appointments/appointments.dart';
+import '../widgets/keep_place.dart';
+import '../settings/test_run_link.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Anytime (grouped by project / list).
@@ -215,294 +217,304 @@ class _HomeScreenState extends State<HomeScreen> {
             }
             return false;
           },
-          child: CustomScrollView(
-            slivers: [
-              SliverSafeArea(
-                bottom: false,
-                sliver: SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            // One line, shrinking a little if the
-                            // header buttons need the room.
-                            Expanded(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  headerDate(now),
-                                  maxLines: 1,
-                                  style: text.labelMedium?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                    letterSpacing: 0.6,
+          child: Place(
+            // Each view (tasks, projects, appointments) keeps its place.
+            key: ValueKey(StoreScope.of(context).pref('today_mode')),
+            id: 'today.${StoreScope.of(context).pref('today_mode') ?? 'tasks'}',
+            child: CustomScrollView(
+              slivers: [
+                SliverSafeArea(
+                  bottom: false,
+                  sliver: SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              // One line, shrinking a little if the
+                              // header buttons need the room.
+                              Expanded(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    headerDate(now),
+                                    maxLines: 1,
+                                    style: text.labelMedium?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                      letterSpacing: 0.6,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            IconButton.filledTonal(
-                              tooltip: 'Lists and projects',
-                              style: IconButton.styleFrom(
-                                backgroundColor: scheme.surfaceContainerLowest,
-                                foregroundColor: scheme.primary,
-                                minimumSize: const Size(48, 48),
+                              IconButton.filledTonal(
+                                tooltip: 'Lists and projects',
+                                style: IconButton.styleFrom(
+                                  backgroundColor:
+                                      scheme.surfaceContainerLowest,
+                                  foregroundColor: scheme.primary,
+                                  minimumSize: const Size(48, 48),
+                                ),
+                                onPressed: () =>
+                                    Navigator.of(context)
+                                        .push(ListsScreen.route()),
+                                icon: const Icon(
+                                  Icons.format_list_bulleted_rounded,
+                                ),
                               ),
-                              onPressed: () =>
-                                  Navigator.of(context)
-                                      .push(ListsScreen.route()),
-                              icon: const Icon(
-                                Icons.format_list_bulleted_rounded,
+                              const SizedBox(width: 4),
+                              const SearchButton(),
+                              const SizedBox(width: 4),
+                              TrashButton(
+                                tonal: true,
+                                section: switch (store.pref('today_mode')) {
+                                  'projects' => TrashSection.projects,
+                                  'appointments' => TrashSection.appointments,
+                                  _ => TrashSection.tasks,
+                                },
+                              ),
+                              const SizedBox(width: 4),
+                              IconButton.filledTonal(
+                                tooltip: 'Settings',
+                                style: IconButton.styleFrom(
+                                  backgroundColor:
+                                      scheme.surfaceContainerLowest,
+                                  foregroundColor: scheme.primary,
+                                  minimumSize: const Size(48, 48),
+                                ),
+                                onPressed: () =>
+                                    Navigator.of(context)
+                                        .push(SettingsScreen.route()),
+                                icon: const Icon(Icons.settings_outlined),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(greeting(now), style: text.displaySmall),
+                          if (weather.shown != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6, bottom: 2),
+                              child: WeatherPill(
+                                service: weather,
+                                onTap: () {
+                                  _sky.currentState?.play();
+                                  showForecast(context, weather);
+                                },
                               ),
                             ),
-                            const SizedBox(width: 4),
-                            const SearchButton(),
-                            const SizedBox(width: 4),
-                            TrashButton(
-                              tonal: true,
-                              section: switch (store.pref('today_mode')) {
-                                'projects' => TrashSection.projects,
-                                'appointments' => TrashSection.appointments,
-                                _ => TrashSection.tasks,
-                              },
-                            ),
-                            const SizedBox(width: 4),
-                            IconButton.filledTonal(
-                              tooltip: 'Settings',
-                              style: IconButton.styleFrom(
-                                backgroundColor: scheme.surfaceContainerLowest,
-                                foregroundColor: scheme.primary,
-                                minimumSize: const Size(48, 48),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              if (ringTotal > 0) ...[
+                                ProgressRing(
+                                  value: ringDone / ringTotal,
+                                  color: scheme.secondary,
+                                  size: 22,
+                                  stroke: 3.5,
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  ringTotal > 0
+                                      ? '$ringDone of $ringTotal done'
+                                            '${left > 0 ? ' · $left task${left == 1 ? '' : 's'} left' : ' · enjoy it'}'
+                                      : left == 0
+                                      ? 'Nothing left for today · enjoy it'
+                                      : '$left task${left == 1 ? '' : 's'} left today · take it easy',
+                                  style: text.bodyLarge?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
                               ),
-                              onPressed: () =>
-                                  Navigator.of(context)
-                                      .push(SettingsScreen.route()),
-                              icon: const Icon(Icons.settings_outlined),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SliverToBoxAdapter(child: UpdateCard()),
+                const SliverToBoxAdapter(child: ToolsBar()),
+                const SliverToBoxAdapter(child: FoodTodayCard()),
+                SliverToBoxAdapter(
+                  child: HabitStrip(
+                    day: today,
+                    onSeeAll: widget.onHabits,
+                    waterCards: true,
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                    child: Builder(
+                      builder: (context) {
+                        final mode = projects
+                            ? 'projects'
+                            : _appointments(context)
+                            ? 'appointments'
+                            : 'tasks';
+                        Widget label(String m, String text) => Text(
+                          text,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: m == mode ? Colors.white : todayModeColor(m),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        );
+                        final switcher = SegmentedButton<String>(
+                          showSelectedIcon: false,
+                          style: SegmentedButton.styleFrom(
+                            selectedBackgroundColor: todayModeColor(mode),
+                            backgroundColor: scheme.surfaceContainerLowest,
+                            side: BorderSide(
+                              color: todayModeColor(mode)
+                                  .withValues(alpha: 0.45),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            textStyle: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(fontSize: 13.5),
+                          ),
+                          segments: [
+                            ButtonSegment(
+                              value: 'tasks',
+                              label: label('tasks', 'Tasks'),
+                            ),
+                            ButtonSegment(
+                              value: 'projects',
+                              label: label('projects', 'Projects'),
+                            ),
+                            ButtonSegment(
+                              value: 'appointments',
+                              label: label('appointments', 'Appointments'),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(greeting(now), style: text.displaySmall),
-                        if (weather.shown != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6, bottom: 2),
-                            child: WeatherPill(
-                              service: weather,
-                              onTap: () {
-                                _sky.currentState?.play();
-                                showForecast(context, weather);
-                              },
-                            ),
-                          ),
-                        const SizedBox(height: 4),
-                        Row(
+                          selected: {mode},
+                          onSelectionChanged: (v) =>
+                              store.setPref('today_mode', v.first),
+                        );
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (ringTotal > 0) ...[
-                              ProgressRing(
-                                value: ringDone / ringTotal,
-                                color: scheme.secondary,
-                                size: 22,
-                                stroke: 3.5,
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            Flexible(
-                              child: Text(
-                                ringTotal > 0
-                                    ? '$ringDone of $ringTotal done'
-                                          '${left > 0 ? ' · $left task${left == 1 ? '' : 's'} left' : ' · enjoy it'}'
-                                    : left == 0
-                                    ? 'Nothing left for today · enjoy it'
-                                    : '$left task${left == 1 ? '' : 's'} left today · take it easy',
-                                style: text.bodyLarge?.copyWith(
-                                  color: scheme.onSurfaceVariant,
+                            switcher,
+                            // Changes with the view, like "All habits".
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                key: const ValueKey('all-for-view'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: todayModeColor(mode),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                onPressed: () =>
+                                    Navigator.of(context).push(allRoute(mode)),
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 200),
+                                  child: Text(switch (mode) {
+                                    'projects' => 'All projects',
+                                    'appointments' => 'All appointments',
+                                    _ => 'All tasks',
+                                  }, key: ValueKey(mode)),
                                 ),
                               ),
                             ),
                           ],
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ),
                 ),
-              ),
-              const SliverToBoxAdapter(child: UpdateCard()),
-              const SliverToBoxAdapter(child: ToolsBar()),
-              const SliverToBoxAdapter(child: FoodTodayCard()),
-              SliverToBoxAdapter(
-                child: HabitStrip(
-                  day: today,
-                  onSeeAll: widget.onHabits,
-                  waterCards: true,
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
-                  child: Builder(
-                    builder: (context) {
-                      final mode = projects
-                          ? 'projects'
-                          : _appointments(context)
-                          ? 'appointments'
-                          : 'tasks';
-                      Widget label(String m, String text) => Text(
-                        text,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: TextStyle(
-                          color: m == mode ? Colors.white : todayModeColor(m),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      );
-                      final switcher = SegmentedButton<String>(
-                        showSelectedIcon: false,
-                        style: SegmentedButton.styleFrom(
-                          selectedBackgroundColor: todayModeColor(mode),
-                          backgroundColor: scheme.surfaceContainerLowest,
-                          side: BorderSide(
-                            color: todayModeColor(mode).withValues(alpha: 0.45),
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          textStyle: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(fontSize: 13.5),
-                        ),
-                        segments: [
-                          ButtonSegment(
-                            value: 'tasks',
-                            label: label('tasks', 'Tasks'),
-                          ),
-                          ButtonSegment(
-                            value: 'projects',
-                            label: label('projects', 'Projects'),
-                          ),
-                          ButtonSegment(
-                            value: 'appointments',
-                            label: label('appointments', 'Appointments'),
-                          ),
-                        ],
-                        selected: {mode},
-                        onSelectionChanged: (v) =>
-                            store.setPref('today_mode', v.first),
-                      );
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          switcher,
-                          // Changes with the view, like "All habits".
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              key: const ValueKey('all-for-view'),
-                              style: TextButton.styleFrom(
-                                foregroundColor: todayModeColor(mode),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              onPressed: () =>
-                                  Navigator.of(context).push(allRoute(mode)),
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 200),
-                                child: Text(switch (mode) {
-                                  'projects' => 'All projects',
-                                  'appointments' => 'All appointments',
-                                  _ => 'All tasks',
-                                }, key: ValueKey(mode)),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-              if (projects)
-                ..._projectMode(context, groups)
-              else if (_appointments(context))
-                ...appointmentSlivers(context)
-              else ...[
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                    child: BigAddButton(
-                      color: todayModeColor('tasks'),
-                      icon: Icons.add_task_rounded,
-                      label: 'New task',
-                      onPressed: () => newTask(context, listId: _filter),
-                    ),
-                  ),
-                ),
-                if (topLists.isNotEmpty)
+                if (projects)
+                  ..._projectMode(context, groups)
+                else if (_appointments(context))
+                  ...appointmentSlivers(context)
+                else ...[
                   SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: 64,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
-                        children: [
-                          _FilterChip(
-                            label: 'All',
-                            color: null,
-                            selected: _filter == null,
-                            onTap: () => setState(() => _filter = null),
-                          ),
-                          for (final l in topLists) ...[
-                            const SizedBox(width: 8),
-                            _FilterChip(
-                              label: l.name,
-                              color: Color(l.color),
-                              selected: _filter == l.id,
-                              onTap: () => setState(
-                                () => _filter = _filter == l.id ? null : l.id,
-                              ),
-                            ),
-                          ],
-                        ],
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                      child: BigAddButton(
+                        color: todayModeColor('tasks'),
+                        icon: Icons.add_task_rounded,
+                        label: 'New task',
+                        onPressed: () => newTask(context, listId: _filter),
                       ),
                     ),
                   ),
-                if (groups.isEmpty && habitsDue == 0)
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _Empty(),
-                  )
-                else
-                  for (final MapEntry(key: bucket, value: tasks)
-                      in groups.entries) ...[
+                  if (topLists.isNotEmpty)
                     SliverToBoxAdapter(
-                      child: _SectionHeader(
-                        bucket: bucket,
-                        count: tasks.where((t) => !t.isDone).length,
-                        collapsed: _collapsed.contains(bucket),
-                        onTap: () => setState(
-                          () => _collapsed.contains(bucket)
-                              ? _collapsed.remove(bucket)
-                              : _collapsed.add(bucket),
+                      child: SizedBox(
+                        height: 64,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
+                          children: [
+                            _FilterChip(
+                              label: 'All',
+                              color: null,
+                              selected: _filter == null,
+                              onTap: () => setState(() => _filter = null),
+                            ),
+                            for (final l in topLists) ...[
+                              const SizedBox(width: 8),
+                              _FilterChip(
+                                label: l.name,
+                                color: Color(l.color),
+                                selected: _filter == l.id,
+                                onTap: () => setState(
+                                  () => _filter = _filter == l.id ? null : l.id,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
-                    if (!_collapsed.contains(bucket) &&
-                        bucket == Bucket.someday)
-                      ..._byHome(context, tasks)
-                    else if (!_collapsed.contains(bucket))
-                      SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        sliver: SliverList.separated(
-                          itemCount: tasks.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (_, i) => TaskTile(
-                            key: ValueKey(tasks[i].id),
-                            task: tasks[i],
-                            showDate: bucket != Bucket.today,
+                  if (groups.isEmpty && habitsDue == 0)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _Empty(),
+                    )
+                  else
+                    for (final MapEntry(key: bucket, value: tasks)
+                        in groups.entries) ...[
+                      SliverToBoxAdapter(
+                        child: _SectionHeader(
+                          bucket: bucket,
+                          count: tasks.where((t) => !t.isDone).length,
+                          collapsed: _collapsed.contains(bucket),
+                          onTap: () => setState(
+                            () => _collapsed.contains(bucket)
+                                ? _collapsed.remove(bucket)
+                                : _collapsed.add(bucket),
                           ),
                         ),
                       ),
-                  ],
+                      if (!_collapsed.contains(bucket) &&
+                          bucket == Bucket.someday)
+                        ..._byHome(context, tasks)
+                      else if (!_collapsed.contains(bucket))
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          sliver: SliverList.separated(
+                            itemCount: tasks.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (_, i) => TaskTile(
+                              key: ValueKey(tasks[i].id),
+                              task: tasks[i],
+                              showDate: bucket != Bucket.today,
+                            ),
+                          ),
+                        ),
+                    ],
+                ],
+                TestRunLink.sliver('Today'),
+                const SliverToBoxAdapter(child: SizedBox(height: 72)),
               ],
-              const SliverToBoxAdapter(child: SizedBox(height: 120)),
-            ],
+            ),
           ),
         ),
       ],
@@ -618,7 +630,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
       ],
-      const SliverToBoxAdapter(child: SizedBox(height: 120)),
+      TestRunLink.sliver('Today'),
+      const SliverToBoxAdapter(child: SizedBox(height: 72)),
     ];
   }
 }

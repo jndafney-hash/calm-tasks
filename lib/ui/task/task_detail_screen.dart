@@ -22,10 +22,15 @@ import '../widgets/repeat_picker.dart';
 import '../widgets/file_tile.dart';
 import '../../core/focus.dart';
 import '../focus/focus_screen.dart';
+import '../widgets/keep_place.dart';
+import '../settings/test_run_link.dart';
 
 /// One task: title, when / list / priority, subtasks (renamed in place,
 /// dragged to reorder, each opens its own page, to any depth) and a note. Edits save as you type.
-class TaskDetailScreen extends StatefulWidget {
+class TaskDetailScreen extends StatefulWidget with PlaceId {
+  @override
+  String get placeId => 'task.$taskId';
+
   const TaskDetailScreen({super.key, required this.taskId, this.isNew = false});
 
   final int taskId;
@@ -643,6 +648,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
+          TestRunLink(page: 'Task'),
         ],
       ),
     );

@@ -36,7 +36,10 @@ void main() {
       'Dark mode for widgets',
       'Sort shopping by aisle',
     ]);
-    expect(suggestionReport(s), contains('1. Dark mode for widgets'));
+    expect(
+      suggestionReport(s),
+      contains('1. [Idea · Task] Dark mode for widgets'),
+    );
     await t.markSent([s.first.key]);
     expect(t.unsent, 1);
 
@@ -49,6 +52,14 @@ void main() {
     await t.markReportSent();
     expect(t.resultOf('x2').sentAt, isNotNull);
     expect(t.resultOf('x2').note, 'Camera stayed black');
+    // Added from a page's link: filed there, as a bug if it's one.
+    await t.addIdea('Total is wrong', page: 'Shopping', bug: true);
+    final bug = t.suggestions.firstWhere((x) => x.text == 'Total is wrong');
+    expect((bug.from, bug.bug), ('Shopping', true));
+    expect(
+      suggestionReport(t.suggestions),
+      contains('[Bug · Shopping] Total is wrong'),
+    );
   });
 
   testWidgets('Settings › Test run: tick a case, add a note', (tester) async {

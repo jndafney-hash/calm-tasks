@@ -16,6 +16,8 @@ import '../tools/shopping_screen.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/task_tile.dart';
 import 'tag_text.dart';
+import '../widgets/keep_place.dart';
+import '../settings/test_run_link.dart';
 
 /// Every #tag in use, with how many things have it.
 class TagsScreen extends StatelessWidget {
@@ -71,6 +73,7 @@ class TagsScreen extends StatelessWidget {
                     for (final (t, n) in tags) TagChip(tag: t, count: n),
                   ],
                 ),
+                TestRunLink(page: 'Tags'),
               ],
             ),
     );
@@ -78,7 +81,10 @@ class TagsScreen extends StatelessWidget {
 }
 
 /// Everything tagged #[tag]: tasks, habits, habit logs, notes.
-class TagScreen extends StatelessWidget {
+class TagScreen extends StatelessWidget with PlaceId {
+  @override
+  String get placeId => 'tag.$tag';
+
   const TagScreen({super.key, required this.tag});
 
   final String tag;
@@ -268,6 +274,7 @@ class TagScreen extends StatelessWidget {
                       child: TaskTile(task: t),
                     ),
                 ],
+                TestRunLink(page: 'Tags'),
               ],
             ),
     );

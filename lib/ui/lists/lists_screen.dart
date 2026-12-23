@@ -14,6 +14,7 @@ import '../tags/tag_text.dart';
 import '../tags/tags_screen.dart';
 import 'archive.dart';
 import '../widgets/bubble_card.dart';
+import '../settings/test_run_link.dart';
 
 /// Every list, nested under its parent, with open-task counts.
 class ListsScreen extends StatelessWidget {
@@ -112,6 +113,7 @@ class ListsScreen extends StatelessWidget {
                             padding: const EdgeInsets.only(right: 6),
                             child: TagChip(tag: t, count: n),
                           ),
+                        TestRunLink(page: 'Lists'),
                       ],
                     ),
                   ),

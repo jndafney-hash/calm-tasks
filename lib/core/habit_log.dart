@@ -325,21 +325,54 @@ String formatDuration(num seconds) {
 
 /// "32:10" → 1930, "1:02:03" → 3723, "45" → 45 minutes. Null if unreadable.
 int? parseDuration(String text) {
-  final t = text.trim();
+  final t = text.trim().toLowerCase().replaceAll(',', '.');
   if (t.isEmpty) return null;
-  final parts = t.split(':');
-  if (parts.length > 3) return null;
-  final nums = <int>[];
-  for (final p in parts) {
-    final n = int.tryParse(p.trim());
-    if (n == null || n < 0) return null;
-    nums.add(n);
+  // "1:30" (min:sec) or "1:02:30" (h:min:sec).
+  if (t.contains(':')) {
+    final parts = t.split(':');
+    if (parts.length > 3) return null;
+    final nums = <int>[];
+    for (final p in parts) {
+      final n = int.tryParse(p.trim());
+      if (n == null || n < 0) return null;
+      nums.add(n);
+    }
+    return switch (nums.length) {
+      1 => nums[0] * 60,
+      2 => nums[0] * 60 + nums[1],
+      _ => nums[0] * 3600 + nums[1] * 60 + nums[2],
+    };
   }
-  return switch (nums.length) {
-    1 => nums[0] * 60,
-    2 => nums[0] * 60 + nums[1],
-    _ => nums[0] * 3600 + nums[1] * 60 + nums[2],
-  };
+  // "30", "30 min", "1h 20m", "1.5 hours", "45 sec": a bare number is
+  // minutes.
+  final re = RegExp(r'(\d+(?:\.\d+)?)\s*([a-z]*)');
+  final matches = re.allMatches(t).toList();
+  if (matches.isEmpty) return null;
+  // Nothing but numbers, units and spaces.
+  if (t.replaceAll(re, '').replaceAll(RegExp(r'[\s&and]'), '').isNotEmpty) {
+    return null;
+  }
+  var seconds = 0.0;
+  for (final m in matches) {
+    final n = double.parse(m.group(1)!);
+    final u = m.group(2)!;
+    final mult = switch (u) {
+      '' || 'm' || 'min' || 'mins' || 'minute' || 'minutes' => 60,
+      'h' || 'hr' || 'hrs' || 'hour' || 'hours' => 3600,
+      's' || 'sec' || 'secs' || 'second' || 'seconds' => 1,
+      _ => -1,
+    };
+    if (mult < 0) return null;
+    seconds += n * mult;
+  }
+  return seconds.round();
+}
+
+/// The number in "3.1", "3,1", "3.1 mi", "about 5 km": the first one, or
+/// null if there is none.
+double? parseLooseNumber(String text) {
+  final m = RegExp(r'-?\d+(?:[.,]\d+)?').firstMatch(text);
+  return m == null ? null : double.tryParse(m.group(0)!.replaceAll(',', '.'));
 }
 
 /// "1.2", "12": numbers without a pointless ".0", at most 2 decimals.

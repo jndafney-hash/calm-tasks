@@ -13,6 +13,8 @@ import '../tags/tag_text.dart';
 import '../tags/tags_section.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/check_circle.dart';
+import '../widgets/keep_place.dart';
+import '../settings/test_run_link.dart';
 import '../widgets/task_tile.dart' show swipeThreshold;
 
 const walmartBlue = Color(0xFF0071DC);
@@ -34,8 +36,19 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
   final _add = TagTextController();
   final _focus = FocusNode();
 
+  late final List<Draft> _drafts = [Draft.of(context, 'shopping.add', _add)];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _drafts; // brings back unsent text
+  }
+
   @override
   void dispose() {
+    for (final d in _drafts) {
+      d.dispose();
+    }
     _add.dispose();
     _focus.dispose();
     super.dispose();
@@ -43,6 +56,9 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
 
   Future<void> _submit(ShoppingList list) async {
     final t = _add.text;
+    for (final d in _drafts) {
+      d.sent();
+    }
     _add.clear();
     await list.add(t);
     _focus.requestFocus();
@@ -126,6 +142,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                       TextField(
                         controller: _add,
                         focusNode: _focus,
+                        autofocus: _drafts.first.restored,
                         textCapitalization: TextCapitalization.sentences,
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => _submit(list),
@@ -222,6 +239,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                 ),
                 for (final i in got) _Row(item: i, list: list, mode: mode),
               ],
+              TestRunLink(page: 'Shopping'),
             ],
           ),
           floatingActionButtonLocation:

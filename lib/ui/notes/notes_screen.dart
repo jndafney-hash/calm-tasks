@@ -18,6 +18,7 @@ import 'note_editor_screen.dart';
 import 'note_style.dart';
 import '../widgets/bouncy.dart';
 import '../widgets/bubble_card.dart';
+import '../settings/test_run_link.dart';
 
 /// Which notes the Notes tab shows: all, one folder (and its subfolders),
 /// or the projects' notes. Shared so the + button adds to the open folder.
@@ -290,7 +291,8 @@ class _NotesScreenState extends State<NotesScreen> {
               ],
               _NoteGroup(notes: others, grid: grid),
             ],
-            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            TestRunLink.sliver('Notes'),
+            const SliverToBoxAdapter(child: SizedBox(height: 72)),
           ],
         );
       },

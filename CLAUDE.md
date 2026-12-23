@@ -563,3 +563,18 @@ the user).
   sums vertical scroll; a widget makes `Slosh(this, setState)` and
   `listen(ScrollSlosh.of(context))`, then paints `tilt`/`phase`/`energy`.
   The spring's ticker stops when it settles (battery).
+- Keep your place (`ui/widgets/keep_place.dart`): `KeepPlace` in the
+  MaterialApp builder saves each page's main vertical list offset
+  (`place.<id>`, `setQuietPref`, no redraw) on scroll end and restores it
+  once when the list first appears. id = nearest `PlaceId` (project.<id>,
+  list.<id>, task.<id>…; `Place` widget for Today's views) else the
+  nearest "...Screen" type name. Unsent text: `Draft(store, id,
+  controller)` (pref `draft.<id>`) on new-entry forms; restored drafts are
+  selected; call `sent()` on submit, `dispose()` before the controller.
+- Test Run link on every page: `TestRunLink(page:)` / `.sliver()` at the
+  bottom of each screen's main list → sheet (Suggestion / Bug report) →
+  `TestRun.addIdea(page:, bug:)` (idea json `p`, `b`; Suggestion.from =
+  page, `.bug`; report lines "[Bug · Page] …"). New screens get one too.
+- Habit logs read "30 min", "1h 20m", "25:30" (`parseDuration`) and
+  "3.1 mi" (`parseLooseNumber`); unreadable boxes show errorText. The habit
+  editor's Save is always enabled and says what's missing (`_missing`).

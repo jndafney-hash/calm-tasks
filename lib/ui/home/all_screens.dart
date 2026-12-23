@@ -11,6 +11,7 @@ import '../widgets/big_add_button.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/task_tile.dart';
 import 'home_screen.dart';
+import '../settings/test_run_link.dart';
 
 /// Lists that belong to Projects or Appointments, not to Tasks.
 Set<int> awayFromTasks(TaskStore store) {
@@ -125,6 +126,7 @@ class _AllTasksScreenState extends State<AllTasksScreen> {
           if (_showDone)
             for (final t in done.reversed)
               TaskTile(key: ValueKey(t.id), task: t),
+          TestRunLink(page: 'All tasks'),
         ],
       ),
     );
@@ -219,6 +221,7 @@ class AllProjectsScreen extends StatelessWidget {
               padding: EdgeInsets.all(40),
               child: Center(child: Text('No projects yet')),
             ),
+          TestRunLink(page: 'All projects'),
         ],
       ),
     );
@@ -357,6 +360,7 @@ class AllAppointmentsScreen extends StatelessWidget {
               ),
             ),
           ],
+          TestRunLink(page: 'All appointments'),
         ],
       ),
     );

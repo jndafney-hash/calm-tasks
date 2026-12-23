@@ -10,6 +10,7 @@ import 'add_food_screen.dart';
 import 'food_style.dart';
 import 'goals_screen.dart';
 import 'recipes_screen.dart';
+import '../settings/test_run_link.dart';
 
 /// The food journal: one day's meals, calories and every nutrient
 /// against its goal.
@@ -181,6 +182,7 @@ class _FoodJournalScreenState extends State<FoodJournalScreen> {
                         ],
                       ),
                     ),
+                    TestRunLink(page: 'Food'),
                   ],
                 ),
         );

@@ -17,10 +17,15 @@ import '../../core/blocks.dart';
 import '../../data/shopping_list.dart';
 import '../../data/task_store.dart';
 import '../widgets/bubble_card.dart';
+import '../widgets/keep_place.dart';
+import '../settings/test_run_link.dart';
 
 /// A project: a stack of blocks you choose and order (task lists,
 /// shopping lists, notes, files), under its area.
-class ProjectScreen extends StatefulWidget {
+class ProjectScreen extends StatefulWidget with PlaceId {
+  @override
+  String get placeId => 'project.$listId';
+
   const ProjectScreen({super.key, required this.listId, this.vault});
 
   final int listId;
@@ -419,7 +424,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
                 ],
               },
           ],
-          const SliverToBoxAdapter(child: SizedBox(height: 120)),
+          TestRunLink.sliver('Projects'),
+          const SliverToBoxAdapter(child: SizedBox(height: 72)),
         ],
       ),
     );

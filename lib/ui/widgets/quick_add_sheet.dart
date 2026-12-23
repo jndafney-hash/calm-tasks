@@ -10,6 +10,7 @@ import 'reminder_permission.dart';
 import '../tags/tag_text.dart';
 import 'repeat_picker.dart';
 import '../../core/smart_add.dart';
+import 'keep_place.dart';
 
 /// Opens the quick-add sheet. New tasks default to [day] (else Today, or no
 /// date with [someday]) and to [listId].
@@ -75,6 +76,7 @@ class _QuickAddState extends State<_QuickAdd> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _drafts;
     if (!_ready) {
       _ready = true;
       if (widget.day != null) {
@@ -85,8 +87,13 @@ class _QuickAddState extends State<_QuickAdd> {
     }
   }
 
+  late final List<Draft> _drafts = [Draft.of(context, 'quick.title', _title)];
+
   @override
   void dispose() {
+    for (final d in _drafts) {
+      d.dispose();
+    }
     _title.dispose();
     super.dispose();
   }
@@ -110,6 +117,9 @@ class _QuickAddState extends State<_QuickAdd> {
       repeat: _repeat,
     );
     // Close first: the permission question comes from the screen below.
+    for (final d in _drafts) {
+      d.sent();
+    }
     nav.pop();
     if (remind && parent.mounted) await ensureReminderPermission(parent);
   }

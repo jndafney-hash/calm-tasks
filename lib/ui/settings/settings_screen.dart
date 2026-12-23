@@ -13,6 +13,7 @@ import 'backup_card.dart';
 import '../weather/weather_widgets.dart';
 import '../../data/test_run.dart';
 import 'test_run_screen.dart';
+import 'test_run_link.dart';
 
 /// Version, updates, appearance, reminders.
 class SettingsScreen extends StatelessWidget {
@@ -138,6 +139,7 @@ class SettingsScreen extends StatelessWidget {
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
+          TestRunLink(page: 'Settings'),
         ],
       ),
     );

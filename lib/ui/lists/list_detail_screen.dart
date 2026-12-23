@@ -9,10 +9,15 @@ import '../projects/project_screen.dart';
 import 'edit_list_sheet.dart';
 import 'lists_screen.dart';
 import 'archive.dart';
+import '../widgets/keep_place.dart';
+import '../settings/test_run_link.dart';
 
 /// One list: its own tasks, then each sub-list's tasks under a header.
 /// `listId` null = Inbox.
-class ListDetailScreen extends StatefulWidget {
+class ListDetailScreen extends StatefulWidget with PlaceId {
+  @override
+  String get placeId => 'list.${listId ?? 'inbox'}';
+
   const ListDetailScreen({super.key, required this.listId});
 
   final int? listId;
@@ -232,7 +237,8 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                 ),
               ),
             ],
-          const SliverToBoxAdapter(child: SizedBox(height: 120)),
+          TestRunLink.sliver('Lists'),
+          const SliverToBoxAdapter(child: SizedBox(height: 72)),
         ],
       ),
     );

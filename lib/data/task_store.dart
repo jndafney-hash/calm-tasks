@@ -194,6 +194,14 @@ class TaskStore extends ChangeNotifier {
 
   String? pref(String key) => _prefs['pref.$key'];
 
+  /// Like [setPref] but redraws nothing: for things saved while you
+  /// scroll or type (your place on a page, unsent text).
+  Future<void> setQuietPref(String key, String value) async {
+    if (_prefs['pref.$key'] == value) return;
+    _prefs = {..._prefs, 'pref.$key': value};
+    await _repo.saveSettings({'pref.$key': value});
+  }
+
   Future<void> setPref(String key, String value) async {
     _prefs = {..._prefs, 'pref.$key': value};
     await _repo.saveSettings({'pref.$key': value});

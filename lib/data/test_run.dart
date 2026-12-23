@@ -421,6 +421,7 @@ class TestRun extends ChangeNotifier {
         sentAt: s.sentAt,
         brief: brief(s.key),
         caseId: _caseFor[s.key],
+        bug: s.bug,
       ),
   ];
 
@@ -516,7 +517,8 @@ class TestRun extends ChangeNotifier {
             Suggestion(
               key: k,
               text: i['t'] as String,
-              from: 'Test Run',
+              from: i['p'] is String ? i['p'] as String : 'Test Run',
+              bug: i['b'] == true,
               sentAt: when(k),
             ),
           );
@@ -556,7 +558,14 @@ class TestRun extends ChangeNotifier {
   }
 
   /// Adds a typed idea; its key (`idea:<id>`), or null if empty.
-  Future<String?> addIdea(String text, {IdeaBrief? brief}) async {
+  /// [page] is where it was added from ("Shopping", "Project · Garden");
+  /// [bug] marks a bug report.
+  Future<String?> addIdea(
+    String text, {
+    IdeaBrief? brief,
+    String? page,
+    bool bug = false,
+  }) async {
     final t = withoutTag(text);
     if (t.isEmpty) return null;
     final id = '${_store.now.microsecondsSinceEpoch}';
@@ -564,7 +573,12 @@ class TestRun extends ChangeNotifier {
       'testrun_ideas',
       jsonEncode([
         ..._ideas(),
-        {'id': id, 't': t},
+        {
+          'id': id,
+          't': t,
+          if (page != null && page.isNotEmpty) 'p': page,
+          if (bug) 'b': true,
+        },
       ]),
     );
     if (brief != null) await saveBrief('idea:$id', brief);

@@ -79,7 +79,7 @@ class _LogSheetState extends State<_LogSheet> {
           out[m.id] = s;
         case MeasureType.number:
         case MeasureType.distance:
-          final n = double.tryParse(t.replaceAll(',', '.'));
+          final n = parseLooseNumber(t);
           if (n == null) return null;
           out[m.id] = n;
       }
@@ -87,8 +87,19 @@ class _LogSheetState extends State<_LogSheet> {
     return out;
   }
 
+  /// [m]'s box has text that can't be read.
+  bool _bad(Measure m) {
+    final t = _fields[m.id]!.text.trim();
+    if (t.isEmpty) return false;
+    return switch (m.type) {
+      MeasureType.text => false,
+      MeasureType.duration => parseDuration(t) == null,
+      _ => parseLooseNumber(t) == null,
+    };
+  }
+
   double get _amountValue =>
-      h.isAmount ? double.tryParse(_amount.text.replaceAll(',', '.')) ?? -1 : 0;
+      h.isAmount ? parseLooseNumber(_amount.text) ?? -1 : 0;
 
   bool get _valid => _values != null && _amountValue >= 0;
 
@@ -248,7 +259,7 @@ class _LogSheetState extends State<_LogSheet> {
                 controller: _fields[m.id],
                 keyboardType: switch (m.type) {
                   MeasureType.text => TextInputType.text,
-                  MeasureType.duration => TextInputType.datetime,
+                  MeasureType.duration => TextInputType.text,
                   _ => const TextInputType.numberWithOptions(decimal: true),
                 },
                 textCapitalization: TextCapitalization.sentences,
@@ -256,10 +267,18 @@ class _LogSheetState extends State<_LogSheet> {
                 decoration: InputDecoration(
                   labelText: m.name,
                   hintText: switch (m.type) {
-                    MeasureType.duration => 'mm:ss or h:mm:ss',
+                    MeasureType.duration => '30 min, 1h 20m or 25:30',
                     MeasureType.distance => '0.0',
                     _ => null,
                   },
+                  // Say what's wrong instead of quietly greying out Log it.
+                  errorText: _bad(m)
+                      ? switch (m.type) {
+                          MeasureType.duration =>
+                            'Try 30 min, 1h 20m, or 25:30',
+                          _ => 'Type a number, like 3.1',
+                        }
+                      : null,
                   suffixText: m.type == MeasureType.duration || m.unit.isEmpty
                       ? null
                       : m.unit,

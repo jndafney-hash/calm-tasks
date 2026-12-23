@@ -145,7 +145,11 @@ class Suggestion {
     this.sentAt,
     this.brief = const IdeaBrief(),
     this.caseId,
+    this.bug = false,
   });
+
+  /// A bug report rather than a suggestion.
+  final bool bug;
 
   /// Details, steps and files added on the idea's page.
   final IdeaBrief brief;
@@ -227,10 +231,13 @@ String withoutTag(String s) => s
 
 String suggestionReport(List<Suggestion> s, {int? build}) {
   final b = StringBuffer(
-    'Calm Tasks feature ideas${build == null || build == 0 ? '' : ' (build $build)'}:\n',
+    'Calm Tasks ideas and bug reports${build == null || build == 0 ? '' : ' (build $build)'}:\n',
   );
   for (final (i, x) in s.indexed) {
-    b.writeln('${i + 1}. ${x.text.replaceAll('\n', '\n   ')}');
+    final what = x.bug ? 'Bug' : 'Idea';
+    b.writeln(
+      '${i + 1}. [$what · ${x.from}] ${x.text.replaceAll('\n', '\n   ')}',
+    );
     final d = x.brief.details.trim();
     if (d.isNotEmpty) b.writeln('   Details: ${d.replaceAll('\n', '\n   ')}');
     final steps = x.brief.stepList;

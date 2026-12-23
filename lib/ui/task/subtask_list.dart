@@ -13,6 +13,7 @@ import '../widgets/reminder_permission.dart';
 import '../widgets/task_tile.dart';
 import 'task_detail_screen.dart';
 import 'task_fields_card.dart';
+import '../widgets/keep_place.dart';
 
 /// Asks for a date / time and saves it. A new time gets an on-time
 /// reminder; no date, none.
@@ -390,8 +391,21 @@ class _AddSubtaskFieldState extends State<AddSubtaskField> {
   final _c = TextEditingController();
   final _focus = FocusNode();
 
+  late final List<Draft> _drafts = [
+    Draft.of(context, 'subtask.${widget.parentId}', _c),
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _drafts; // brings back unsent text
+  }
+
   @override
   void dispose() {
+    for (final d in _drafts) {
+      d.dispose();
+    }
     _c.dispose();
     _focus.dispose();
     super.dispose();
@@ -400,6 +414,9 @@ class _AddSubtaskFieldState extends State<AddSubtaskField> {
   Future<void> _add() async {
     final title = _c.text.trim();
     if (title.isEmpty) return;
+    for (final d in _drafts) {
+      d.sent();
+    }
     _c.clear();
     await StoreScope.read(context)
         .addTask(title: title, parentId: widget.parentId);

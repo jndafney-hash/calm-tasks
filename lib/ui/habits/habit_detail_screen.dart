@@ -11,10 +11,15 @@ import 'habit_style.dart';
 import 'habit_widgets.dart';
 import '../tags/tag_text.dart';
 import '../widgets/bubble_card.dart';
+import '../widgets/keep_place.dart';
+import '../settings/test_run_link.dart';
 
 /// One habit: streak, this month at a glance (tap a day to fix it), edit,
 /// delete; progress charts and the log for habits with fields or amounts.
-class HabitDetailScreen extends StatefulWidget {
+class HabitDetailScreen extends StatefulWidget with PlaceId {
+  @override
+  String get placeId => 'habit.$habitId';
+
   const HabitDetailScreen({super.key, required this.habitId});
 
   final int habitId;
@@ -261,6 +266,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
           HabitStats(habit: h),
           const SizedBox(height: 16),
           HabitLogList(habit: h),
+          TestRunLink(page: 'Habits'),
         ],
       ),
     );
