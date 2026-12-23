@@ -132,17 +132,16 @@ void main() {
 
     await tester.tap(find.byTooltip('Trash can'));
     await tester.pumpAndSettle();
-    expect(find.text('Finished · 2'), findsOneWidget);
-    expect(find.text('Calendar › Add'), findsOneWidget);
-    await tester.tap(find.text('Deleted · 1'));
-    await tester.pumpAndSettle();
+    // Opens on Deleted, filtered to Test Run.
+    expect(find.text('Deleted · 1'), findsOneWidget);
     expect(find.text('Food › Barcode'), findsOneWidget);
-    await tester.tap(find.text('Restore'));
+    await tester.tap(find.byTooltip('Restore'));
     await tester.pumpAndSettle();
     expect(t.isTrashed('x3'), isFalse);
     await tester.tap(find.text('Finished · 2'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Restore').first);
+    expect(find.text('Calendar › Add'), findsOneWidget);
+    await tester.tap(find.byTooltip('Restore').first);
     await tester.pumpAndSettle();
     expect(t.finished.length, 1);
     await tester.pageBack();

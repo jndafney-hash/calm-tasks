@@ -122,9 +122,11 @@ void main() {
 
     await tester.tap(find.byTooltip('Trash can'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Sent ·'), findsOneWidget);
-    expect(find.text('Save screen never opened'), findsOneWidget);
-    await tester.tap(find.text('Restore'));
+    await tester.tap(find.textContaining('Finished ·'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Save screen never opened'), findsOneWidget);
+    expect(find.textContaining('sent'), findsWidgets);
+    await tester.tap(find.byTooltip('Restore'));
     await tester.pumpAndSettle();
     expect(t.active.map((c) => c.id), contains(id));
     expect(find.textContaining('Nothing finished yet'), findsOneWidget);

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../core/shop_options.dart';
 import '../core/shopping.dart';
 import 'task_store.dart';
+import '../core/trash.dart';
 
 /// The shopping list, kept in prefs `shopping` (items) and
 /// `shopping_known` (Walmart links remembered by name). One per store.
@@ -187,13 +188,38 @@ class ShoppingList extends ChangeNotifier {
     ]);
   }
 
-  Future<void> remove(String id) => _save([
-    for (final i in items)
-      if (i.id != id) i,
-  ]);
+  /// Removes an item; a copy goes to the Trash can.
+  Future<void> remove(String id) async {
+    final i = items.where((x) => x.id == id).firstOrNull;
+    if (i != null) {
+      await _store.putInTrash(
+        TrashItem(
+          key: 'shop:$id',
+          kind: 'shop',
+          section: TrashSection.shopping,
+          title: i.name,
+          at: _store.now,
+          data: {'item': i.toJson()},
+        ),
+      );
+    }
+    await _save([
+      for (final i in items)
+        if (i.id != id) i,
+    ]);
+  }
 
-  Future<void> restore(ShopItem item, int at) =>
-      _save([...items]..insert(at.clamp(0, items.length), item));
+  Future<void> restore(ShopItem item, int at) async {
+    await _store.dropTrash('shop:${item.id}');
+    await _save([...items]..insert(at.clamp(0, items.length), item));
+  }
+
+  /// Back from the Trash can, at the end of the list.
+  Future<void> restoreFromTrash(TrashItem t) async {
+    final i = ShopItem.fromJson(t.data['item']);
+    if (i != null) await _save([...items.where((x) => x.id != i.id), i]);
+    await _store.dropTrash(t.key);
+  }
 
   Future<void> clearDone() => _save([
     for (final i in items)

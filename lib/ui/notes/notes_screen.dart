@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../trash/trash_screen.dart';
+import '../../core/trash.dart';
+
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../core/notes.dart';
@@ -186,6 +189,11 @@ class _NotesScreenState extends State<NotesScreen> {
                         icon: const Icon(Icons.folder_copy_outlined),
                       ),
                       const SearchButton(),
+                      const SizedBox(width: 8),
+                      const TrashButton(
+                        section: TrashSection.notes,
+                        tonal: true,
+                      ),
                     ],
                   ),
                 ),

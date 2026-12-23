@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../trash/trash_screen.dart';
+import '../../core/trash.dart';
+
 import '../../core/shop_options.dart';
 import '../../core/shopping.dart';
 import '../../data/shopping_list.dart';
@@ -102,6 +105,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
           appBar: AppBar(
             title: const Text('Shopping list'),
             actions: [
+              const TrashButton(section: TrashSection.shopping),
               if (got.isNotEmpty)
                 TextButton(
                   onPressed: list.clearDone,

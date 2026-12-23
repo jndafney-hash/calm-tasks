@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -6,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../core/plants.dart';
 import 'task_store.dart';
+import '../core/trash.dart';
 
 /// The user's plants (pref `plants`) and the built-in care guide.
 /// Waterings from the home screen widget arrive in pref `plants_watered`
@@ -107,18 +107,35 @@ class PlantStore extends ChangeNotifier {
     await update(p.copyWith(watered: p.watered.sublist(1)));
   }
 
+  /// Removes a plant; it goes to the Trash can (its photo is kept until
+  /// it's deleted for good there).
   Future<void> remove(String id) async {
     final p = plant(id);
+    if (p != null) {
+      await _store.putInTrash(
+        TrashItem(
+          key: 'plant:$id',
+          kind: 'plant',
+          section: TrashSection.plants,
+          title: p.name,
+          detail: p.place,
+          at: _store.now,
+          data: {'plant': p.toJson()},
+          files: [?p.photo],
+        ),
+      );
+    }
     await _save([
       for (final x in plants)
         if (x.id != id) x,
     ]);
-    final photo = p?.photo;
-    if (photo != null) {
-      try {
-        await File(photo).delete();
-      } catch (_) {}
-    }
+  }
+
+  /// Back from the Trash can.
+  Future<void> restoreFromTrash(TrashItem t) async {
+    final p = Plant.fromJson(t.data['plant']);
+    if (p != null) await _save([...plants.where((x) => x.id != p.id), p]);
+    await _store.dropTrash(t.key);
   }
 
   @override

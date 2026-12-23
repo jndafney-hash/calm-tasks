@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../core/parcels.dart';
+import '../core/trash.dart';
 import '../data/task_store.dart';
 
 /// One HTTP call: JSON (or nothing) back; `HttpException('<status>')` on
@@ -158,13 +159,39 @@ class ParcelTracker extends ChangeNotifier {
       if (p.id == id) p.copyWith(label: label.trim()) else p,
   ]);
 
-  Future<void> remove(String id) => _save([
-    for (final p in parcels)
-      if (p.id != id) p,
-  ]);
+  /// Removes a package; a copy goes to the Trash can.
+  Future<void> remove(String id) async {
+    final p = parcels.where((x) => x.id == id).firstOrNull;
+    if (p != null) {
+      await _store.putInTrash(
+        TrashItem(
+          key: 'parcel:$id',
+          kind: 'parcel',
+          section: TrashSection.packages,
+          title: p.label.trim().isEmpty ? p.number : p.label.trim(),
+          detail: p.label.trim().isEmpty ? '' : p.number,
+          at: _store.now,
+          data: {'parcel': p.toJson()},
+        ),
+      );
+    }
+    await _save([
+      for (final p in parcels)
+        if (p.id != id) p,
+    ]);
+  }
 
-  Future<void> restore(Parcel p, int at) =>
-      _save([...parcels]..insert(at.clamp(0, parcels.length), p));
+  Future<void> restore(Parcel p, int at) async {
+    await _store.dropTrash('parcel:${p.id}');
+    await _save([...parcels]..insert(at.clamp(0, parcels.length), p));
+  }
+
+  /// Back from the Trash can.
+  Future<void> restoreFromTrash(TrashItem t) async {
+    final p = Parcel.fromJson(t.data['parcel']);
+    if (p != null) await _save([p, ...parcels.where((x) => x.id != p.id)]);
+    await _store.dropTrash(t.key);
+  }
 
   /// Delivered more than 2 weeks ago: tidied away.
   Future<void> tidy() async {

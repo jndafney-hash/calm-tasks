@@ -13,6 +13,7 @@ import '../core/task_fields.dart';
 import '../core/tags.dart';
 import '../core/task_logic.dart';
 import '../core/theme_palette.dart';
+import '../core/trash.dart';
 import 'task_repository.dart';
 import '../core/focus.dart';
 
@@ -230,6 +231,7 @@ class TaskStore extends ChangeNotifier {
       await _repo.saveSettings({'widget_style': style});
     }
     _loaded = true;
+    await _expireTrash();
     notifyListeners();
   }
 
@@ -412,13 +414,38 @@ class TaskStore extends ChangeNotifier {
     await _saved();
   }
 
-  /// Deletes a task and its subtasks; returns them for [restore].
-  Future<List<TaskItem>> deleteTask(int id) async {
+  /// Deletes a task and its subtasks; returns them for [restore]. With
+  /// [trash] (the default) a copy goes to the Trash can.
+  Future<List<TaskItem>> deleteTask(int id, {bool trash = true}) async {
     final t = _index.task(id);
     if (t == null) return const [];
     final gone = [t, ..._index.descendantsOf(id)];
     final ids = gone.map((x) => x.id).toSet();
     final fields = _fields.where((f) => ids.contains(f.taskId)).toList();
+    if (trash) {
+      final files = _files.where((f) => ids.contains(f.taskId)).toList();
+      final list = _index.list(t.listId);
+      await putInTrash(
+        TrashItem(
+          key: 'task:${t.id}',
+          kind: 'task',
+          section: sectionOfTask(t),
+          title: t.title.trim().isEmpty ? 'Untitled task' : t.title.trim(),
+          detail: [
+            ?list?.name,
+            if (gone.length > 1)
+              '${gone.length - 1} subtask${gone.length == 2 ? '' : 's'}',
+          ].join(' · '),
+          at: now,
+          data: {
+            'tasks': [for (final x in gone) x.toRow()],
+            'fields': [for (final f in fields) f.toRow()],
+            'files': [for (final f in files) f.toRow()],
+          },
+          files: [for (final f in files) f.path],
+        ),
+      );
+    }
     for (final f in fields) {
       (_trashFields[f.taskId] ??= []).add(f);
     }
@@ -443,6 +470,7 @@ class TaskStore extends ChangeNotifier {
   /// Puts back tasks returned by [deleteTask] (same ids).
   Future<void> restore(List<TaskItem> tasks) async {
     if (tasks.isEmpty) return;
+    await dropTrash('task:${tasks.first.id}');
     final saved = await _repo.insertTasks(tasks);
     final back = <TaskField>[];
     for (final t in tasks) {
@@ -536,14 +564,73 @@ class TaskStore extends ChangeNotifier {
   }
 
   /// Deletes a list, its sub-lists and all their tasks, notes and files.
-  Future<void> deleteList(int id) async {
+  /// With [trash] (the default) a copy goes to the Trash can, files kept.
+  Future<void> deleteList(int id, {bool trash = true}) async {
     final listIds = _index.listAndDescendants(id);
     final taskIds = _index.tasks
         .where((t) => listIds.contains(t.listId))
         .map((t) => t.id)
         .toSet();
     final notes = _notes.where((n) => listIds.contains(n.listId)).toList();
-    final files = _files.where((f) => listIds.contains(f.listId)).toList();
+    final files = _files
+        .where(
+          (f) =>
+              listIds.contains(f.listId) ||
+              (f.taskId != null && taskIds.contains(f.taskId)),
+        )
+        .toList();
+    final l = _index.list(id);
+    if (trash && l != null) {
+      final lists = [
+        for (final x in _index.lists)
+          if (listIds.contains(x.id)) x,
+      ];
+      final tasks = [
+        for (final t in _index.tasks)
+          if (taskIds.contains(t.id)) t,
+      ];
+      final goal = pref('goal.$id') == '1';
+      await putInTrash(
+        TrashItem(
+          key: 'list:$id',
+          kind: 'list',
+          section: lists.any((x) => x.isProject || x.isFolder)
+              ? TrashSection.projects
+              : TrashSection.tasks,
+          title: l.name,
+          detail: [
+            if (goal)
+              'Goal'
+            else if (l.isFolder)
+              'Hobby'
+            else if (l.isProject)
+              'Project'
+            else
+              'List',
+            if (tasks.isNotEmpty)
+              '${tasks.length} task${tasks.length == 1 ? '' : 's'}',
+            if (notes.isNotEmpty)
+              '${notes.length} note${notes.length == 1 ? '' : 's'}',
+          ].join(' · '),
+          at: now,
+          data: {
+            'goal': goal,
+            'lists': [for (final x in lists) x.toRow()],
+            'tasks': [for (final t in tasks) t.toRow()],
+            'fields': [
+              for (final f in _fields)
+                if (taskIds.contains(f.taskId)) f.toRow(),
+            ],
+            'notes': [for (final n in notes) n.toRow()],
+            'files': [for (final f in files) f.toRow()],
+          },
+          files: [
+            for (final f in files) f.path,
+            for (final n in notes) ...n.rich.files,
+          ],
+        ),
+      );
+    }
     await _repo.deleteTasks(taskIds);
     await _repo.deleteFields(
       _fields.where((f) => taskIds.contains(f.taskId)).map((f) => f.id),
@@ -554,7 +641,9 @@ class TaskStore extends ChangeNotifier {
     await _repo.deleteLists(listIds);
     _notes = _notes.where((n) => !listIds.contains(n.listId)).toList();
     _files = _files.where((f) => !listIds.contains(f.listId)).toList();
-    if (files.isNotEmpty) onFilesRemoved?.call([for (final f in files) f.path]);
+    if (files.isNotEmpty && !trash) {
+      onFilesRemoved?.call([for (final f in files) f.path]);
+    }
     _rebuild(
       _index.lists.where((l) => !listIds.contains(l.id)).toList(),
       _index.tasks.where((t) => !taskIds.contains(t.id)).toList(),
@@ -646,7 +735,29 @@ class TaskStore extends ChangeNotifier {
     await _saved();
   }
 
-  Future<void> deleteHabit(int id) async {
+  Future<void> deleteHabit(int id, {bool trash = true}) async {
+    final h = _habits.habit(id);
+    if (trash && h != null) {
+      final entries = _entries.where((e) => e.habitId == id).toList();
+      final logs = _habitLogs.where((l) => l.habitId == id).toList();
+      await putInTrash(
+        TrashItem(
+          key: 'habit:$id',
+          kind: 'habit',
+          section: TrashSection.habits,
+          title: h.name,
+          detail: logs.isEmpty
+              ? 'No history'
+              : '${logs.length} day${logs.length == 1 ? '' : 's'} logged',
+          at: now,
+          data: {
+            'habit': h.toRow(),
+            'logs': [for (final l in logs) l.toRow()],
+            'entries': [for (final e in entries) e.toRow()],
+          },
+        ),
+      );
+    }
     await _repo.deleteHabit(id);
     _entries = _entries.where((e) => e.habitId != id).toList();
     _habitLogs = _habitLogs.where((l) => l.habitId != id).toList();
@@ -862,8 +973,24 @@ class TaskStore extends ChangeNotifier {
 
   /// Deletes a note and returns it, for Undo ([restoreNote]). Its photos
   /// stay until the next start ([noteFiles] tells what's still used).
-  Future<ProjectNote?> deleteNote(int id) async {
+  Future<ProjectNote?> deleteNote(int id, {bool trash = true}) async {
     final n = note(id);
+    if (trash && n != null) {
+      await putInTrash(
+        TrashItem(
+          key: 'note:$id',
+          kind: 'note',
+          section: n.listId > 0 ? TrashSection.projects : TrashSection.notes,
+          title: n.title.trim().isEmpty ? 'Untitled note' : n.title.trim(),
+          detail: n.locked
+              ? 'Locked note'
+              : n.rich.plainText.trim().split('\n').first,
+          at: now,
+          data: {'note': n.toRow()},
+          files: [...n.rich.files],
+        ),
+      );
+    }
     await _repo.deleteNotes([id]);
     _notes = _notes.where((n) => n.id != id).toList();
     notifyListeners();
@@ -871,6 +998,7 @@ class TaskStore extends ChangeNotifier {
   }
 
   Future<void> restoreNote(ProjectNote n) async {
+    await dropTrash('note:${n.id}');
     final saved = await _repo.insertNote(n);
     _notes = [..._notes.where((x) => x.id != saved.id), saved];
     notifyListeners();
@@ -895,7 +1023,10 @@ class TaskStore extends ChangeNotifier {
   }
 
   /// Files (photos, drawings, recordings, PDFs) any note still uses.
-  Set<String> get noteFiles => {for (final n in _notes) ...n.rich.files};
+  Set<String> get noteFiles => {
+    for (final n in _notes) ...n.rich.files,
+    for (final t in trash) ...t.files,
+  };
 
   Future<ProjectNote> addNotebookNote({int? folderId, int? color}) async {
     final saved = await _repo.insertNote(
@@ -994,7 +1125,238 @@ class TaskStore extends ChangeNotifier {
     for (final f in _files) f.path,
     for (final fs in _trashFiles.values)
       for (final f in fs) f.path,
+    for (final t in trash) ...t.files,
   };
+
+  // ------------------------------------------------------------ trash can
+
+  /// Deleted things, newest first (pref `trash_bin`). Finished things
+  /// (done tasks, archived projects…) aren't stored: the Trash can lists
+  /// them from where they are.
+  List<TrashItem> get trash => parseTrash(pref('trash_bin'));
+
+  Future<void> _saveTrash(List<TrashItem> l) =>
+      setPref('trash_bin', encodeTrash(l));
+
+  Future<void> putInTrash(TrashItem t) async {
+    final l = trash..removeWhere((x) => x.key == t.key);
+    await _saveTrash([t, ...l]);
+  }
+
+  /// Takes [key] off the trash list (it was put back another way).
+  Future<void> dropTrash(String key) async {
+    final l = trash;
+    if (!l.any((x) => x.key == key)) return;
+    await _saveTrash([
+      for (final x in l)
+        if (x.key != key) x,
+    ]);
+  }
+
+  /// Deletes [keys] for good: off the list, their files removed.
+  Future<void> purgeTrash(Iterable<String> keys) async {
+    final gone = keys.toSet();
+    final l = trash;
+    final files = [
+      for (final x in l)
+        if (gone.contains(x.key)) ...x.files,
+    ];
+    await _saveTrash([
+      for (final x in l)
+        if (!gone.contains(x.key)) x,
+    ]);
+    if (files.isNotEmpty) onFilesRemoved?.call(files);
+  }
+
+  Future<void> _expireTrash() async {
+    final old = expiredTrash(trash, now);
+    if (old.isNotEmpty) await purgeTrash(old.map((x) => x.key));
+  }
+
+  /// Which part of the app a task belongs to.
+  TrashSection sectionOfTask(TaskItem t) {
+    if ('${t.listId}' == pref('appt_list')) return TrashSection.appointments;
+    for (final id in _index.listPath(t.listId).map((l) => l.id)) {
+      final l = _index.list(id);
+      if (l != null && (l.isProject || l.isFolder)) {
+        return TrashSection.projects;
+      }
+    }
+    return TrashSection.tasks;
+  }
+
+  /// Puts a trashed task, list, note or habit back (new ids; a list or
+  /// parent that's gone since is left out). False for other kinds, which
+  /// their own stores restore (plants, shopping, packages).
+  Future<bool> restoreTrash(TrashItem t) async {
+    List<Map<String, Object?>> rows(String k) => [
+      for (final r in (t.data[k] as List?) ?? const [])
+        Map<String, Object?>.from(r as Map),
+    ];
+    switch (t.kind) {
+      case 'task':
+        await _restoreTasks(rows('tasks'), rows('fields'), rows('files'), {});
+      case 'list':
+        final ids = <int, int>{};
+        // Parents first.
+        final pending = rows('lists');
+        final known = {for (final l in _index.lists) l.id};
+        var guard = pending.length + 1;
+        while (pending.isNotEmpty && guard-- > 0) {
+          for (final r in pending.toList()) {
+            final parent = r['parent_id'] as int?;
+            if (parent != null &&
+                !ids.containsKey(parent) &&
+                pending.any((x) => x['id'] == parent)) {
+              continue;
+            }
+            pending.remove(r);
+            final old = r['id']! as int;
+            final row = {
+              ...r,
+              'id': 0,
+              'parent_id': parent == null
+                  ? null
+                  : ids[parent] ?? (known.contains(parent) ? parent : null),
+            };
+            final saved = await _repo.insertList(TaskList.fromRow(row));
+            ids[old] = saved.id;
+            _rebuild([..._index.lists, saved], _index.tasks);
+          }
+        }
+        final top = rows('lists').firstOrNull?['id'] as int?;
+        if (t.data['goal'] == true && top != null && ids[top] != null) {
+          await setPref('goal.${ids[top]}', '1');
+        }
+        final tasks = [
+          for (final r in rows('tasks')) {...r, 'list_id': ids[r['list_id']]},
+        ];
+        final files = [
+          for (final r in rows('files'))
+            {...r, 'list_id': ids[r['list_id']] ?? r['list_id']},
+        ];
+        await _restoreTasks(tasks, rows('fields'), files, ids);
+        for (final r in rows('notes')) {
+          final saved = await _repo.insertNote(
+            ProjectNote.fromRow({
+              ...r,
+              'id': 0,
+              'list_id': ids[r['list_id']] ?? 0,
+            }),
+          );
+          _notes = [..._notes, saved];
+        }
+      case 'note':
+        final r = Map<String, Object?>.from(t.data['note']! as Map);
+        final folder = r['folder_id'] as int?;
+        final saved = await _repo.insertNote(
+          ProjectNote.fromRow({
+            ...r,
+            'id': 0,
+            'list_id': _index.list(r['list_id'] as int?) == null
+                ? 0
+                : r['list_id'],
+            'folder_id': folder != null && _folders.folder(folder) != null
+                ? folder
+                : null,
+          }),
+        );
+        _notes = [..._notes, saved];
+      case 'habit':
+        final r = Map<String, Object?>.from(t.data['habit']! as Map);
+        final cat = r['category_id'] as int?;
+        final saved = await _repo.insertHabit(
+          Habit.fromRow({
+            ...r,
+            'id': 0,
+            'category_id': cat != null && _categories.any((c) => c.id == cat)
+                ? cat
+                : null,
+          }),
+        );
+        for (final l in rows('logs')) {
+          final log = HabitLog.fromRow({...l, 'habit_id': saved.id});
+          await _repo.setHabitLog(log);
+          _habitLogs = [..._habitLogs, log];
+        }
+        for (final e in rows('entries')) {
+          _entries = [
+            ..._entries,
+            await _repo.insertEntry(
+              HabitEntry.fromRow({...e, 'id': 0, 'habit_id': saved.id}),
+            ),
+          ];
+        }
+        _rebuildHabits([..._habits.habits, saved]);
+      default:
+        return false;
+    }
+    await dropTrash(t.key);
+    await _saved();
+    return true;
+  }
+
+  /// Inserts task rows (parents first) with new ids, then their fields
+  /// and files. A list that's gone since → the task goes to the Inbox.
+  Future<void> _restoreTasks(
+    List<Map<String, Object?>> tasks,
+    List<Map<String, Object?>> fields,
+    List<Map<String, Object?>> files,
+    Map<int, int> listIds,
+  ) async {
+    final ids = <int, int>{};
+    final pending = [...tasks];
+    var guard = pending.length + 1;
+    while (pending.isNotEmpty && guard-- > 0) {
+      for (final r in pending.toList()) {
+        final parent = r['parent_id'] as int?;
+        if (parent != null &&
+            !ids.containsKey(parent) &&
+            pending.any((x) => x['id'] == parent)) {
+          continue;
+        }
+        pending.remove(r);
+        final list = r['list_id'] as int?;
+        final row = {
+          ...r,
+          'id': 0,
+          'list_id': list != null && _index.list(list) != null ? list : null,
+          'parent_id': parent == null
+              ? null
+              : ids[parent] ?? (_index.task(parent) != null ? parent : null),
+        };
+        final saved = (await _repo.insertTasks([TaskItem.fromRow(row)])).single;
+        ids[r['id']! as int] = saved.id;
+        _rebuild(_index.lists, [..._index.tasks, saved]);
+      }
+    }
+    for (final f in fields) {
+      final task = ids[f['task_id']];
+      if (task == null) continue;
+      _fields = [
+        ..._fields,
+        await _repo.insertField(
+          TaskField.fromRow({...f, 'id': 0, 'task_id': task}),
+        ),
+      ];
+    }
+    for (final f in files) {
+      final task = f['task_id'] as int?;
+      final list = f['list_id'] as int?;
+      if (task != null && ids[task] == null) continue;
+      _files = [
+        ..._files,
+        await _repo.insertAttachment(
+          Attachment.fromRow({
+            ...f,
+            'id': 0,
+            'task_id': task == null ? null : ids[task],
+            'list_id': list != null && _index.list(list) != null ? list : 0,
+          }),
+        ),
+      ];
+    }
+  }
 
   /// Records a file already copied into the app's storage.
   Future<Attachment> addAttachment({

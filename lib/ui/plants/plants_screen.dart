@@ -3,6 +3,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../trash/trash_screen.dart';
+import '../../core/trash.dart';
+
 import '../../core/plants.dart';
 import '../../data/plants.dart';
 import '../../platform/file_vault.dart';
@@ -33,7 +36,10 @@ class PlantsScreen extends StatelessWidget {
         final now = plants.now;
         final list = byThirst(plants.plants, now);
         return Scaffold(
-          appBar: AppBar(title: const Text('Plants')),
+          appBar: AppBar(
+            title: const Text('Plants'),
+            actions: const [TrashButton(section: TrashSection.plants)],
+          ),
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: plantGreen,
             foregroundColor: Colors.white,

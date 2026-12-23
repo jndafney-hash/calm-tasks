@@ -109,6 +109,11 @@ void main() {
     expect(store.index.lists, isEmpty);
     expect(store.index.tasks, isEmpty);
     expect(store.notesFor(project.id), isEmpty);
+    // In the Trash can: files kept until it's deleted for good.
+    expect(removed, isEmpty);
+    expect(store.attachmentFiles, contains('/files/1/shot.png'));
+    await store.purgeTrash([store.trash.first.key]);
+    expect(store.trash.first.kind, 'note');
     expect(removed, ['/files/1/shot.png']);
   });
 

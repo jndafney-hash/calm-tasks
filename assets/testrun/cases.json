@@ -1,6 +1,52 @@
 {
  "cases": [
   {
+   "id": "b78-t1",
+   "build": 78,
+   "area": "Trash can",
+   "title": "One trash can",
+   "steps": [
+    "Delete a task, a project, a note, a shopping item and a plant",
+    "Tap the trash can at the top of Today (or Notes, Habits, Shopping…)",
+    "Tap All, then each section chip"
+   ],
+   "expect": "Everything you deleted is in Deleted, grouped by where it came from, each in its own color. Opened from a section it starts filtered to that section."
+  },
+  {
+   "id": "b78-t2",
+   "build": 78,
+   "area": "Trash can",
+   "title": "Restore puts it all back",
+   "steps": [
+    "Delete a project that has tasks, subtasks and a note",
+    "Trash can › Restore it"
+   ],
+   "expect": "The project comes back with its tasks, subtasks, details, files and notes (a goal stays a goal)."
+  },
+  {
+   "id": "b78-t3",
+   "build": 78,
+   "area": "Trash can",
+   "title": "Search and Finished",
+   "steps": [
+    "Type in “Search the trash”",
+    "Open Finished: done tasks, archived projects and habits, bought shopping, tested cases",
+    "Restore a done task"
+   ],
+   "expect": "Search matches names and details across every section. Restoring a done task makes it not done again."
+  },
+  {
+   "id": "b78-t4",
+   "build": 78,
+   "area": "Trash can",
+   "title": "Delete forever / Empty",
+   "steps": [
+    "Tap the red bin on one item",
+    "⋯ › Empty deleted"
+   ],
+   "expect": "Both ask first. Deleted things also go by themselves after 30 days (the row shows days left)."
+  },
+  {
    "id": "b77-n1",
    "build": 77,
    "area": "Tasks",

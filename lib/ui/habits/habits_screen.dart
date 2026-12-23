@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../trash/trash_screen.dart';
+import '../../core/trash.dart';
+
 import '../../core/dates.dart';
 import '../../core/habit_log.dart';
 import '../../core/habits.dart';
@@ -77,6 +80,8 @@ class HabitsScreen extends StatelessWidget {
                     ),
                   const SizedBox(width: 8),
                   const SearchButton(),
+                  const SizedBox(width: 8),
+                  const TrashButton(section: TrashSection.habits, tonal: true),
                   PopupMenuButton<String>(
                     tooltip: 'More',
                     icon: const Icon(Icons.more_vert_rounded),

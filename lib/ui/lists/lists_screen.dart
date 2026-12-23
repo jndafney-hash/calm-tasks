@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../trash/trash_screen.dart';
+import '../../core/trash.dart';
+
 import '../../core/models.dart';
 import '../projects/project_screen.dart';
 import '../store_scope.dart';
@@ -63,6 +66,8 @@ class ListsScreen extends StatelessWidget {
                     icon: const Icon(Icons.swap_vert_rounded),
                   ),
                   const SearchButton(),
+                  const SizedBox(width: 8),
+                  const TrashButton(section: TrashSection.tasks, tonal: true),
                   const SizedBox(width: 8),
                   IconButton.filledTonal(
                     tooltip: 'New list',

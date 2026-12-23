@@ -520,7 +520,7 @@ the user).
   no delete) + your own, each with an icon key (`placeIcons`) and color.
   Settings › Saved places edits them; the appointment sheet shows them
   as pills under Where ("Set Home" opens the editor first).
-- Test Run trash can (`TrashScreen`, replaces Sent): Finished (any ✓/✗,
+- Test Run trash (now part of the one Trash can; was `TrashScreen`): Finished (any ✓/✗,
   sent or not; Restore = `testAgain`), Deleted (pref `testrun_trash`,
   cases and ideas; Restore / Delete forever), Sent ideas. Testing shows
   only `toTest`; a ✓ leaves at once, a ✗ stays until the page closes.
@@ -533,3 +533,12 @@ the user).
   under it, parsed on leaving; empty (no name, note, subtasks) = dropped.
   Used by the + / Add anything / New task / Calendar day / list adds; the
   quick-add sheet is left only for the home widget's add link.
+- One Trash can (`ui/trash/trash_screen.dart`, `TrashCanScreen`; model
+  `core/trash.dart`): Deleted = pref `trash_bin` (TaskStore `putInTrash`,
+  `restoreTrash` with new ids, `purgeTrash`; 30 days then gone, files
+  kept meanwhile via noteFiles/attachmentFiles) + Test Run's deleted
+  cases/ideas; Finished = done tasks, archived lists/habits, bought
+  shopping, tested cases (computed). deleteTask/deleteList/deleteNote/
+  deleteHabit trash by default (`trash: false` for empty-new discards);
+  plants/shopping/packages remove() trash too (`restoreFromTrash`).
+  `TrashButton(section:)` in each section's top bar opens it filtered.

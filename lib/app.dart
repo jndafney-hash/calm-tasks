@@ -94,6 +94,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     final store = StoreScope.read(context);
     if (store != _store) {
       _store?.rolls.removeListener(_rolled);
+      // The app's clock, not the phone's: tests run on a fixed day.
+      if (_store == null) _calendarDay.value = dayOf(store.now);
       _store = store..rolls.addListener(_rolled);
       focusTimer = FocusController.of(store);
     }

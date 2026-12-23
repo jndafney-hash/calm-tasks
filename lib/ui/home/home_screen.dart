@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../trash/trash_screen.dart';
+import '../../core/trash.dart';
+
 import '../../core/dates.dart';
 import '../../core/palette.dart';
 import '../../core/models.dart';
@@ -224,12 +227,19 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Row(
                           children: [
+                            // One line, shrinking a little if the
+                            // header buttons need the room.
                             Expanded(
-                              child: Text(
-                                headerDate(now),
-                                style: text.labelMedium?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                  letterSpacing: 0.6,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  headerDate(now),
+                                  maxLines: 1,
+                                  style: text.labelMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    letterSpacing: 0.6,
+                                  ),
                                 ),
                               ),
                             ),
@@ -247,9 +257,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Icons.format_list_bulleted_rounded,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 4),
                             const SearchButton(),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 4),
+                            TrashButton(
+                              tonal: true,
+                              section: switch (store.pref('today_mode')) {
+                                'projects' => TrashSection.projects,
+                                'appointments' => TrashSection.appointments,
+                                _ => TrashSection.tasks,
+                              },
+                            ),
+                            const SizedBox(width: 4),
                             IconButton.filledTonal(
                               tooltip: 'Settings',
                               style: IconButton.styleFrom(

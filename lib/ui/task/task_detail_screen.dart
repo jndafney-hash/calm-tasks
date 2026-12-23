@@ -101,7 +101,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         _note.text.trim().isEmpty &&
         _store.index.childrenOf(t.id).isEmpty;
     if (empty) {
-      _store.deleteTask(t.id);
+      _store.deleteTask(t.id, trash: false);
       return;
     }
     final p = _smartOff ? null : smartParse(title, _store.now);

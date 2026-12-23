@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/dates.dart';
 import '../../core/testrun.dart';
 import '../../core/update_info.dart';
 import '../../data/test_run.dart';
@@ -13,6 +12,8 @@ import '../store_scope.dart';
 import '../widgets/big_add_button.dart';
 import '../widgets/bubble_card.dart';
 import 'test_run_bits.dart';
+import '../trash/trash_screen.dart';
+import '../../core/trash.dart';
 
 const _ok = Color(0xFF2F8F5B);
 
@@ -40,12 +41,7 @@ class TestRunScreen extends StatelessWidget {
             actions: [
               SortButton(run: t),
               // Finished, deleted and sent things live here, out of the way.
-              IconButton(
-                tooltip: 'Trash can',
-                onPressed: () =>
-                    Navigator.of(context).push(TrashScreen.route()),
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
+              const TrashButton(section: TrashSection.testRun),
               const SizedBox(width: 4),
             ],
             bottom: TabBar(
@@ -570,8 +566,9 @@ class _CasesState extends State<_Cases> {
               padding: const EdgeInsets.only(top: 10),
               child: TextButton.icon(
                 key: const ValueKey('finished-link'),
-                onPressed: () =>
-                    Navigator.of(context).push(TrashScreen.route()),
+                onPressed: () => Navigator.of(context).push(
+                  TrashCanScreen.route(section: TrashSection.testRun, tab: 1),
+                ),
                 icon: const Icon(Icons.delete_outline_rounded),
                 label: Text('$done finished · in the Trash can'),
               ),
@@ -1370,295 +1367,6 @@ class _Attachment extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Test Run › Trash can: Finished (checked off ✓/✗, sent or not),
-/// Deleted (cases and ideas) and Sent ideas. Nothing here shows on
-/// the Testing or Ideas lists until it is restored.
-class TrashScreen extends StatelessWidget {
-  const TrashScreen({super.key, this.tab = 0});
-  final int tab;
-
-  static Route<void> route({int tab = 0}) =>
-      MaterialPageRoute(builder: (_) => TrashScreen(tab: tab));
-
-  @override
-  Widget build(BuildContext context) {
-    final run = TestRun.of(StoreScope.of(context));
-    return ListenableBuilder(
-      listenable: run,
-      builder: (context, _) {
-        final finished = run.finished;
-        final deleted = run.deletedCases.length + run.deletedIdeas.length;
-        final sent = run.sentIdeaList;
-        return DefaultTabController(
-          length: 3,
-          initialIndex: tab,
-          child: Scaffold(
-            appBar: AppBar(
-              title: const Text('Trash can'),
-              bottom: TabBar(
-                tabs: [
-                  Tab(text: 'Finished · ${finished.length}'),
-                  Tab(text: 'Deleted · $deleted'),
-                  Tab(text: 'Sent ideas · ${sent.length}'),
-                ],
-              ),
-            ),
-            body: TabBarView(
-              children: [
-                _Finished(run: run, cases: finished),
-                _Deleted(run: run),
-                _SentIdeas(run: run, ideas: sent),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-String _when(DateTime d) =>
-    '${weekdayShort(d)}, ${monthShort(d)} ${d.day} · '
-    '${formatMinutes(d.hour * 60 + d.minute)}';
-
-Widget _emptyTrash(BuildContext context, String text) => Center(
-  child: Padding(
-    padding: const EdgeInsets.all(32),
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-    ),
-  ),
-);
-
-Widget _trashHeading(BuildContext context, String t) => Padding(
-  padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-  child: Text(t, style: Theme.of(context).textTheme.titleMedium),
-);
-
-class _Finished extends StatelessWidget {
-  const _Finished({required this.run, required this.cases});
-  final TestRun run;
-  final List<TestCase> cases;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (cases.isEmpty) {
-      return _emptyTrash(
-        context,
-        'Nothing finished yet. Cases you check off (✓ or ✗) move here.',
-      );
-    }
-    final results = run.results;
-    final waiting = [
-      for (final c in cases)
-        if (results[c.id]!.sentAt == null) c,
-    ];
-    // One group per report (same send time).
-    final reports = <DateTime, List<TestCase>>{};
-    for (final c in cases) {
-      final at = results[c.id]!.sentAt;
-      if (at != null) (reports[at] ??= []).add(c);
-    }
-    Widget group(List<TestCase> l) => BubbleCard(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (final c in l)
-            Builder(
-              builder: (context) {
-                final r = results[c.id]!;
-                final ok = r.verdict == Verdict.works;
-                return ListTile(
-                  leading: Icon(
-                    ok ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                    color: ok ? _ok : scheme.error,
-                  ),
-                  title: Text('${c.area} › ${c.title}'),
-                  subtitle: r.note.trim().isEmpty ? null : Text(r.note.trim()),
-                  trailing: TextButton(
-                    onPressed: () => run.testAgain(c.id),
-                    child: const Text('Restore'),
-                  ),
-                );
-              },
-            ),
-        ],
-      ),
-    );
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
-          child: Text(
-            'Restore puts a case back on Testing, unchecked.',
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-          ),
-        ),
-        if (waiting.isNotEmpty) ...[
-          _trashHeading(context, 'Not sent yet · ${waiting.length}'),
-          group(waiting),
-        ],
-        for (final e in reports.entries) ...[
-          _trashHeading(context, 'Sent · ${_when(e.key)}'),
-          group(e.value),
-        ],
-      ],
-    );
-  }
-}
-
-class _Deleted extends StatelessWidget {
-  const _Deleted({required this.run});
-  final TestRun run;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final cases = run.deletedCases;
-    final ideas = run.deletedIdeas;
-    final at = run.trashed;
-    if (cases.isEmpty && ideas.isEmpty) {
-      return _emptyTrash(
-        context,
-        'Nothing deleted. Cases and ideas you delete go here.',
-      );
-    }
-    Widget actions(String key, {required bool forever}) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TextButton(
-          onPressed: () => run.restore(key),
-          child: const Text('Restore'),
-        ),
-        if (forever)
-          IconButton(
-            tooltip: 'Delete forever',
-            onPressed: () async {
-              final yes = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Delete forever?'),
-                  content: const Text('This can’t be undone.'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancel'),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Delete'),
-                    ),
-                  ],
-                ),
-              );
-              if (yes != true) return;
-              if (key.startsWith('idea:')) {
-                await FileVault().deleteAll(run.brief(key).files);
-              }
-              await run.deleteForever(key);
-            },
-            icon: Icon(Icons.delete_forever_rounded, color: scheme.error),
-          ),
-      ],
-    );
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-      children: [
-        if (cases.isNotEmpty) ...[
-          _trashHeading(context, 'Test cases · ${cases.length}'),
-          BubbleCard(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final c in cases)
-                  ListTile(
-                    leading: const Icon(Icons.fact_check_outlined),
-                    title: Text('${c.area} › ${c.title}'),
-                    subtitle: Text('Deleted ${_when(at[c.id]!)}'),
-                    trailing: actions(c.id, forever: c.mine),
-                  ),
-              ],
-            ),
-          ),
-        ],
-        if (ideas.isNotEmpty) ...[
-          _trashHeading(context, 'Ideas · ${ideas.length}'),
-          BubbleCard(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final s in ideas)
-                  ListTile(
-                    leading: Icon(
-                      Icons.lightbulb_outline_rounded,
-                      color: scheme.primary,
-                    ),
-                    title: Text(
-                      s.text,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text('${s.from} · ${_when(at[s.key]!)}'),
-                    trailing: actions(
-                      s.key,
-                      forever: s.key.startsWith('idea:'),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _SentIdeas extends StatelessWidget {
-  const _SentIdeas({required this.run, required this.ideas});
-  final TestRun run;
-  final List<Suggestion> ideas;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (ideas.isEmpty) {
-      return _emptyTrash(
-        context,
-        'No ideas sent yet. Ideas you send to Claude move here.',
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-      children: [
-        BubbleCard(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (final s in ideas)
-                ListTile(
-                  leading: Icon(
-                    Icons.lightbulb_outline_rounded,
-                    color: scheme.primary,
-                  ),
-                  title: Text(s.text),
-                  subtitle: Text('${s.from} · ${_when(s.sentAt!)}'),
-                  trailing: TextButton(
-                    onPressed: () => run.markSent([s.key], sent: false),
-                    child: const Text('Send again'),
-                  ),
-                ),
-            ],
           ),
         ),
       ],

@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../trash/trash_screen.dart';
+import '../../core/trash.dart';
+
 import '../../core/dates.dart';
 import '../../core/parcels.dart';
 import '../../platform/links.dart';
@@ -62,6 +65,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
         appBar: AppBar(
           title: const Text('Packages'),
           actions: [
+            const TrashButton(section: TrashSection.packages),
             if (_t.loading)
               const Padding(
                 padding: EdgeInsets.all(16),

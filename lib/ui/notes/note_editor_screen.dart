@@ -188,7 +188,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (!_deleted) {
       final n = _store.note(widget.noteId);
       if (n != null && widget.isNew && _isEmpty) {
-        _store.deleteNote(n.id);
+        _store.deleteNote(n.id, trash: false);
       } else {
         _flush();
       }
