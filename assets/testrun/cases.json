@@ -2,6 +2,35 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-project-refresh",
+   "build": 183,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Refresh button on Vibe project pages",
+   "why": "Get the newest build, status and Test Run cases right away instead of waiting.",
+   "steps": [
+    "Open a Vibe code project (e.g. TrailerSaver)",
+    "Tap the refresh arrow at the top right"
+   ],
+   "expect": "The arrow spins once or twice and stops; 'Up to date' shows. The build banner, Claude's status and the Test Run card's build number update. With no internet it says \"Couldn't reach GitHub\"."
+  },
+  {
+   "id": "c-project-testrun-card",
+   "build": 183,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Test Run card with shortcuts on each project page",
+   "why": "Jump straight into that project's testing from its page.",
+   "steps": [
+    "Open a Vibe code project, scroll to the Test Run card under the GitHub panel",
+    "Tap New idea, then go back; tap Bug, Suggestions, Testing in turn",
+    "Tap 'How did it go?'"
+   ],
+   "expect": "The card shows the newest build (with your verdict mark once given). Each chip opens that project's Test Run on the right page (title says the project's name); New idea/Bug open the editor saving to that project. The project's own Ideas list stays on the page as before."
+  },
+  {
    "id": "c-testrun-projects",
    "build": 181,
    "added": "2026-12-23",

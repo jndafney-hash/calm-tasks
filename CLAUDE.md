@@ -1122,3 +1122,14 @@ run's branch and the branches pushed last. It turns the project yellow
 - VibePanel: `Changelog` ("New: …", expandable) and a Test Run button.
 - Reports take `app:` (project name). TrailerSaver's CLAUDE.md has the
   `.calm/testrun.json` rule; other repos need it too.
+
+## Build 183: project page refresh + Test Run card
+
+- `VibeSync.refreshProject(listId)`: repos/<repo> → `_refresh` (status,
+  runs, release, testrun.json) + summary if empty. `RefreshButton`
+  (`project-refresh`, project_screen.dart) spins until done, then
+  `refreshCases()` on the project's run.
+- `ProjectTestRunCard` (projects/project_test_run.dart, keys
+  `project-testrun-<id>`, `ptr-<idea|bug|ideas|testing|verdict>-<id>`):
+  sets the active Test Run then opens it. The project's Ideas list stays
+  on the page (user wants ideas as a standard field there).

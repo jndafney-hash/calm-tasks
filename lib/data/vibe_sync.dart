@@ -335,6 +335,28 @@ class VibeSync {
     await writeWidget();
   }
 
+  /// Refresh just this project now: its builds, status note, build to
+  /// test, Test Run cases and description (the project page's refresh).
+  /// False if GitHub couldn't be reached.
+  Future<bool> refreshProject(int listId) async {
+    final repo = repoOf(listId);
+    if (repo == null) return false;
+    final (code, body) = await _get(
+      Uri.parse('https://api.github.com/repos/$repo'),
+    );
+    if (code != 200) return false;
+    final r = parseRepos('[${utf8.decode(body, allowMalformed: true)}]')
+        .firstOrNull;
+    if (r == null) return false;
+    await _refresh(listId, r);
+    if (r.description.trim().isNotEmpty &&
+        (store.pref('proj.summary.$listId') ?? '').trim().isEmpty) {
+      await store.setPref('proj.summary.$listId', r.description.trim());
+    }
+    await writeWidget();
+    return true;
+  }
+
   /// A project of yours with the same name, else a new one in Vibe code.
   Future<int> _projectFor(VibeRepo r) async {
     final key = nameKey(r.name);

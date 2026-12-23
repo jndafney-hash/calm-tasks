@@ -8,7 +8,7 @@ import '../../data/test_run.dart';
 import '../settings/settings_screen.dart';
 import '../../data/task_store.dart';
 import '../settings/build_verdict.dart';
-import '../settings/test_run_screen.dart' show IdeaEditor, TestRunScreen;
+import '../settings/test_run_screen.dart' show IdeaEditor;
 import '../settings/test_run_home.dart' show clockTime;
 import '../store_scope.dart';
 import '../widgets/copy_text.dart';
@@ -94,7 +94,6 @@ class VibePanel extends StatelessWidget {
     final lastBuild = st?.kind == VibeKind.ready
         ? st!.build
         : sync.testedOf(listId);
-    final verdict = run.buildVerdict(sync.testedOf(listId));
     final whatsNew = lastBuild > 0 && run.changesIn(lastBuild).isNotEmpty
         ? Changelog(
             key: ValueKey('vibe-changes-$listId'),
@@ -102,18 +101,6 @@ class VibePanel extends StatelessWidget {
             lines: run.changesIn(lastBuild),
           )
         : null;
-    final openRun = TextButton.icon(
-      key: ValueKey('vibe-testrun-$listId'),
-      onPressed: () async {
-        final nav = Navigator.of(context);
-        await TestRun.setActive(store, repo == ownRepo ? null : listId);
-        nav.push(TestRunScreen.route());
-      },
-      icon: verdict == null
-          ? const Icon(Icons.fact_check_outlined, size: 18)
-          : buildVerdictMark(verdict),
-      label: const Text('Test Run'),
-    );
 
     final bar = st?.kind == VibeKind.building
         ? Column(
@@ -199,7 +186,6 @@ class VibePanel extends StatelessWidget {
             children: [
               ...actions,
               if (st?.kind != VibeKind.question) continueBtn,
-              openRun,
             ],
           ),
           VibeIdeas(listId: listId, onSend: openSession),

@@ -108,6 +108,11 @@ void main() {
     expect(find.text('Last worked on yesterday'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('board-toggle')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(ValueKey('board-$id')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byKey(ValueKey('board-$id')), findsOneWidget);
     expect(find.text('• Glaze test tiles'), findsOneWidget);
     // Hold a card: make it wide.
