@@ -11,9 +11,16 @@ import 'check_circle.dart';
 /// The answer of [pickList]: `listId` null = Inbox; [appointment] =
 /// make it an appointment (the caller moves it to the Appointments list).
 class ListChoice {
-  const ListChoice(this.listId, {this.appointment = false});
+  const ListChoice(
+    this.listId, {
+    this.appointment = false,
+    this.also = const [],
+  });
   final int? listId;
   final bool appointment;
+
+  /// More places a copy goes to ("Several places", build 157). null = Inbox.
+  final List<int?> also;
 }
 
 /// The answer of [pickDue]: `due` null = someday (no date).
@@ -49,13 +56,26 @@ ListGroup listGroupOf(TaskStore store, TaskList top) => top.isProject
 /// Where an entry goes, as three pages you swipe between: Lists (Inbox and
 /// to-do lists), Projects (hobbies, projects, goals; nested parts folded)
 /// and Appointment. Opens on the page the entry is on now.
-Future<ListChoice?> pickList(BuildContext context, {int? current}) =>
-    showModalBottomSheet<ListChoice>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _ListPicker(current: current),
-    );
+///
+/// [several]: opens ticking places (Copy to…); [also] are places already
+/// ticked as extra copies.
+Future<ListChoice?> pickList(
+  BuildContext context, {
+  int? current,
+  bool several = false,
+  List<int?> also = const [],
+  bool keepCurrent = true,
+}) => showModalBottomSheet<ListChoice>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => _ListPicker(
+    current: current,
+    several: several,
+    also: also,
+    keepCurrent: keepCurrent,
+  ),
+);
 
 /// The page of the picker an entry is on: 0 lists, 1 projects, 2 appointment.
 int pickerPageOf(TaskStore store, int? listId) {
@@ -67,8 +87,18 @@ int pickerPageOf(TaskStore store, int? listId) {
 }
 
 class _ListPicker extends StatefulWidget {
-  const _ListPicker({this.current});
+  const _ListPicker({
+    this.current,
+    this.several = false,
+    this.also = const [],
+    this.keepCurrent = true,
+  });
   final int? current;
+  final bool several;
+  final List<int?> also;
+
+  /// In several mode, start with the current place ticked.
+  final bool keepCurrent;
 
   @override
   State<_ListPicker> createState() => _ListPickerState();
@@ -81,6 +111,27 @@ class _ListPickerState extends State<_ListPicker> {
   );
   late final _pages = PageController(initialPage: _start);
   late int _page = _start;
+
+  /// Ticking several places: the task stays (or goes) to the first and a
+  /// copy goes to each other one.
+  late var _several = widget.several || widget.also.isNotEmpty;
+  late final List<int?> _chosen = [
+    if (widget.keepCurrent) widget.current,
+    for (final a in widget.also)
+      if (!(widget.keepCurrent && a == widget.current)) a,
+  ];
+
+  void _toggle(int? id) => setState(
+    () => _chosen.contains(id) ? _chosen.remove(id) : _chosen.add(id),
+  );
+
+  void _done() {
+    if (_chosen.isEmpty) return;
+    Navigator.pop(
+      context,
+      ListChoice(_chosen.first, also: _chosen.skip(1).toList()),
+    );
+  }
 
   /// Unfolded project rows (the current one's parents start open).
   late final Set<int> _open = {
@@ -147,6 +198,34 @@ class _ListPickerState extends State<_ListPicker> {
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _several ? 'Tick every place it goes' : 'Tap where it goes',
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+                FilterChip(
+                  key: const ValueKey('picker-several'),
+                  avatar: const Icon(Icons.library_add_rounded, size: 18),
+                  label: const Text('Several places'),
+                  selected: _several,
+                  showCheckmark: false,
+                  onSelected: (v) => setState(() {
+                    _several = v;
+                    if (!v) {
+                      _chosen
+                        ..clear()
+                        ..add(widget.current);
+                    }
+                  }),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: PageView(
               controller: _pages,
@@ -157,6 +236,32 @@ class _ListPickerState extends State<_ListPicker> {
                 _appointmentPage(scheme),
               ],
             ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            child: !_several
+                ? const SizedBox(width: double.infinity)
+                : SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                      child: FilledButton.icon(
+                        key: const ValueKey('picker-several-done'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(50),
+                          shape: const StadiumBorder(),
+                        ),
+                        onPressed: _chosen.isEmpty ? null : _done,
+                        icon: const Icon(Icons.check_rounded),
+                        label: Text(
+                          _chosen.length == 1
+                              ? 'Save to 1 place'
+                              : 'Save to ${_chosen.length} places',
+                        ),
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),
@@ -170,8 +275,28 @@ class _ListPickerState extends State<_ListPicker> {
     double indent = 0,
     Widget? trailing,
   }) {
-    final on = widget.current == id;
     final scheme = Theme.of(context).colorScheme;
+    if (_several) {
+      final ticked = _chosen.contains(id);
+      return ListTile(
+        key: ValueKey('pick-place-${id ?? 'inbox'}'),
+        contentPadding: EdgeInsets.only(left: 24 + indent, right: 12),
+        leading: ListDot(color, size: 12),
+        title: Text(
+          name,
+          style: TextStyle(fontWeight: ticked ? FontWeight.w700 : null),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?trailing,
+            Checkbox(value: ticked, onChanged: (_) => _toggle(id)),
+          ],
+        ),
+        onTap: () => _toggle(id),
+      );
+    }
+    final on = widget.current == id;
     return ListTile(
       contentPadding: EdgeInsets.only(left: 24 + indent, right: 12),
       leading: ListDot(color, size: 12),
@@ -220,13 +345,13 @@ class _ListPickerState extends State<_ListPicker> {
           l.id,
           indent: depth * 22.0,
           trailing: kids.isEmpty
-              ? (widget.current == l.id
+              ? (!_several && widget.current == l.id
                     ? Icon(Icons.check_rounded, color: scheme.primary)
                     : null)
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (widget.current == l.id)
+                    if (!_several && widget.current == l.id)
                       Icon(Icons.check_rounded, color: scheme.primary),
                     IconButton(
                       tooltip: open ? 'Fold ${l.name}' : 'Open ${l.name}',
@@ -288,7 +413,7 @@ class _ListPickerState extends State<_ListPicker> {
   Widget _appointmentPage(ColorScheme scheme) {
     const coral = Color(0xFFE07B5F);
     final already = _start == 2;
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       child: Column(
         children: [
@@ -695,4 +820,17 @@ class PropertyPill extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Copied to Clay Project and Garden" after copying to several places.
+void showCopiedTo(BuildContext context, TaskStore store, List<int?> places) {
+  final names = [
+    for (final id in places) store.index.list(id)?.name ?? 'Inbox',
+  ];
+  final text = names.length <= 2
+      ? names.join(' and ')
+      : '${names.take(names.length - 1).join(', ')} and ${names.last}';
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text('Copied to $text')));
 }

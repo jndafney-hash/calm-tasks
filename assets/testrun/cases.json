@@ -2,6 +2,54 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-changelog-fixed",
+   "build": 157,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Changelog shows every build again",
+   "why": "The changelog stopped at build 135: a list saved by Refresh kept winning over the newer one each update brings. Now the newest list wins, so each update adds its build. The build number sent with a batch no longer runs ahead when you send twice before a build starts.",
+   "steps": [
+    "Test Run home: open Changelog › Builds",
+    "Send a batch, then another before the build starts"
+   ],
+   "expect": "Builds 137 through 157 show, newest first. Both sends say the same next build.",
+   "idea": "idea:1798042423768744"
+  },
+  {
+   "id": "c-changelog-search",
+   "build": 157,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Search the changelog (#changelog)",
+   "why": "The search icon on the changelog opens the usual search with #changelog: it looks only through changes, grouped by build. A number finds a build. Plain searches list a few matching changes at the bottom.",
+   "steps": [
+    "Changelog: tap the search icon, type a word",
+    "Type #change 155",
+    "Search anything (e.g. weather): see CHANGELOG at the bottom"
+   ],
+   "expect": "Only changes show, newest build first; tapping one opens it in Test Run.",
+   "idea": "idea:1798042423768744"
+  },
+  {
+   "id": "c-several-places",
+   "build": 157,
+   "added": "2026-12-23",
+   "area": "Tasks",
+   "priority": 1,
+   "title": "Save a task to several places",
+   "why": "The place picker (the list pill on a task or in quick add) has Several places: tick every project, hobby or list it belongs to. The task stays in the first; each other gets its own copy (with open subtasks). Hold a task or appointment for Copy to… and Move to….",
+   "steps": [
+    "Open a task in Clay Project, tap the Clay pill",
+    "Tap Several places, tick another project, Save to 2 places",
+    "Hold a task: Copy to… and Move to…",
+    "Quick add: pick places, the pill shows +1"
+   ],
+   "expect": "A copy is in each place you ticked (Copied to … shows); the original stays. Typing boxes still have the phone's cut/copy/paste.",
+   "idea": "idea:1798041964278131"
+  },
+  {
    "id": "c-idea-expect",
    "build": 155,
    "added": "2026-12-23",

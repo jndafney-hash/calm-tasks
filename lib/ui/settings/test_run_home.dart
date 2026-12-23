@@ -13,6 +13,7 @@ import '../../core/update_info.dart';
 import '../widgets/bubble_card.dart';
 import 'test_run_bits.dart';
 import 'test_run_screen.dart';
+import '../search/search_screen.dart';
 import '../store_scope.dart';
 
 const _ok = Color(0xFF3DA35D);
@@ -753,13 +754,28 @@ class _Changelog extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Text(
-            'CHANGELOG',
-            style: theme.textTheme.labelLarge?.copyWith(
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.w800,
-            ),
+          padding: const EdgeInsets.fromLTRB(4, 0, 0, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'CHANGELOG',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              // Same search as everywhere, only the changelog (#changelog).
+              IconButton(
+                key: const ValueKey('changelog-search'),
+                tooltip: 'Search the changelog',
+                icon: const Icon(Icons.search_rounded),
+                onPressed: () =>
+                    Navigator.of(context)
+                        .push(SearchScreen.route(initial: '#changelog ')),
+              ),
+            ],
           ),
         ),
         if (retry.isNotEmpty) ...[

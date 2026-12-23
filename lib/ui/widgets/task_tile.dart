@@ -14,6 +14,7 @@ import '../task/subtask_list.dart';
 import '../theme.dart';
 import 'check_circle.dart';
 import 'copy_text.dart';
+import 'pickers.dart';
 import 'bouncy.dart';
 import 'bubble_card.dart';
 
@@ -314,42 +315,58 @@ Future<void> taskCopyMenu(BuildContext context, TaskItem task) async {
   final pick = await showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text(
-              task.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(
+                task.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.copy_rounded),
-            title: const Text('Copy name'),
-            onTap: () => Navigator.pop(context, 'name'),
-          ),
-          if (full != task.title.trim())
             ListTile(
-              leading: const Icon(Icons.content_copy_rounded),
-              title: const Text('Copy with notes and subtasks'),
-              onTap: () => Navigator.pop(context, 'all'),
+              leading: const Icon(Icons.copy_rounded),
+              title: const Text('Copy name'),
+              onTap: () => Navigator.pop(context, 'name'),
             ),
-          ListTile(
-            leading: const Icon(Icons.open_in_new_rounded),
-            title: const Text('Open'),
-            onTap: () => Navigator.pop(context, 'open'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete_outline_rounded),
-            title: const Text('Delete'),
-            onTap: () => Navigator.pop(context, 'delete'),
-          ),
-          const SizedBox(height: 8),
-        ],
+            if (full != task.title.trim())
+              ListTile(
+                leading: const Icon(Icons.content_copy_rounded),
+                title: const Text('Copy with notes and subtasks'),
+                onTap: () => Navigator.pop(context, 'all'),
+              ),
+            ListTile(
+              key: const ValueKey('task-copy-to'),
+              leading: const Icon(Icons.library_add_rounded),
+              title: const Text('Copy to…'),
+              subtitle: const Text('Another place, or several'),
+              onTap: () => Navigator.pop(context, 'copyTo'),
+            ),
+            ListTile(
+              key: const ValueKey('task-move-to'),
+              leading: const Icon(Icons.drive_file_move_outline),
+              title: const Text('Move to…'),
+              onTap: () => Navigator.pop(context, 'moveTo'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.open_in_new_rounded),
+              title: const Text('Open'),
+              onTap: () => Navigator.pop(context, 'open'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded),
+              title: const Text('Delete'),
+              onTap: () => Navigator.pop(context, 'delete'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     ),
   );
@@ -359,6 +376,28 @@ Future<void> taskCopyMenu(BuildContext context, TaskItem task) async {
       await copyText(context, task.title.trim(), what: 'the name');
     case 'all':
       await copyText(context, full, what: 'the task');
+    case 'copyTo':
+      final c = await pickList(
+        context,
+        current: task.listId,
+        several: true,
+        keepCurrent: false,
+      );
+      if (c == null || !context.mounted) return;
+      final places = [c.listId, ...c.also];
+      for (final id in places) {
+        await store.copyTaskTo(task.id, id);
+      }
+      if (context.mounted) showCopiedTo(context, store, places);
+    case 'moveTo':
+      final c = await pickList(context, current: task.listId);
+      if (c == null || c.appointment) return;
+      await store.updateTask(
+        (store.index.task(task.id) ?? task).copyWith(listId: c.listId),
+      );
+      for (final id in c.also) {
+        await store.copyTaskTo(task.id, id);
+      }
     case 'open':
       await Navigator.of(context).push(TaskDetailScreen.route(task.id));
     case 'delete':

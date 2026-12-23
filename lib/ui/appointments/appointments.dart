@@ -19,6 +19,7 @@ import '../widgets/when_picker.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/check_circle.dart';
 import '../widgets/keep_place.dart';
+import '../widgets/task_tile.dart';
 
 /// Today's third tab: appointments. They are ordinary tasks in an
 /// "Appointments" list (so reminders, the calendar, widgets and backups
@@ -234,6 +235,8 @@ class _AppointmentCard extends StatelessWidget {
           child: InkWell(
             onTap: () =>
                 Navigator.of(context).push(TaskDetailScreen.route(task.id)),
+            // Hold: copy, Copy to… (several places), Move to…
+            onLongPress: () => taskCopyMenu(context, task),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
               child: Row(

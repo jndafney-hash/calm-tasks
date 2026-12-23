@@ -877,3 +877,20 @@ Buy, Amazon, Michaels. Goal: one-stop shop, never forget things.
   tools: drawing, PDF, scanner, logo crop, note editor, Test Run).
 - Habits page category headings are plain (dot, name, count; tap =
   restyle). Round icons made them look like habits (build 153 bug).
+
+## Build 157
+
+- Place picker `pickList(several:, also:, keepCurrent:)`: "Several places"
+  chip ticks many; `ListChoice.also` = extra places. Callers keep/move the
+  task to `listId` and `store.copyTaskTo(id, place)` (copy + open
+  subtasks, not done) for each of `also`; `showCopiedTo` snack.
+- Task hold menu (`taskCopyMenu`, also on appointment rows): Copy to…
+  (several, current not pre-ticked) and Move to….
+- Changelog: `casesAtLeastAsNew` (rev, then newest build, then count)
+  picks between the bundled list and Refresh's saved one
+  (`testrun_cases_latest`). Rev alone kept a build-135 list forever.
+- `nextBuild`: last sent-for build counts as is (not +2): batches sent
+  before it starts join it.
+- Search: `#changelog`/`#change`/`#changes` → `changelogQuery` +
+  `searchChanges` (`ChangeMatches`, by build); plain searches show 3
+  changes + "See all". Changelog header has a search icon.

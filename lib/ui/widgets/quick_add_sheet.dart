@@ -46,6 +46,9 @@ class _QuickAdd extends StatefulWidget {
 class _QuickAddState extends State<_QuickAdd> {
   final _title = TagTextController();
   late int? _listId = widget.listId;
+
+  /// More places a copy goes to (Several places in the picker).
+  var _also = <int?>[];
   DateTime? _due;
   int? _minutes;
   var _priority = Priority.none;
@@ -107,7 +110,8 @@ class _QuickAddState extends State<_QuickAdd> {
     final parent = nav.context;
     // A task with a time reminds you at that time.
     final remind = _due != null && _minutes != null;
-    await StoreScope.read(context).addTask(
+    final store = StoreScope.read(context);
+    final made = await store.addTask(
       title: title,
       listId: _listId,
       due: _due,
@@ -116,6 +120,9 @@ class _QuickAddState extends State<_QuickAdd> {
       reminder: remind ? 0 : null,
       repeat: _repeat,
     );
+    for (final id in _also) {
+      await store.copyTaskTo(made.id, id);
+    }
     // Close first: the permission question comes from the screen below.
     for (final d in _drafts) {
       d.sent();
@@ -269,17 +276,26 @@ class _QuickAddState extends State<_QuickAdd> {
                         PropertyPill(
                           icon: Icons.circle,
                           color: list == null ? null : Color(list.color),
-                          label: list?.name ?? 'Inbox',
+                          label:
+                              '${list?.name ?? 'Inbox'}'
+                              '${_also.isEmpty ? '' : ' +${_also.length}'}',
                           arrow: true,
                           onTap: () async {
-                            final c = await pickList(context, current: _listId);
+                            final c = await pickList(
+                              context,
+                              current: _listId,
+                              also: _also,
+                            );
                             if (c == null || !context.mounted) return;
                             final id = c.appointment
                                 ? await ensureAppointmentList(
                                     StoreScope.read(context),
                                   )
                                 : c.listId;
-                            setState(() => _listId = id);
+                            setState(() {
+                              _listId = id;
+                              _also = c.also;
+                            });
                           },
                         ),
                         const SizedBox(width: 8),

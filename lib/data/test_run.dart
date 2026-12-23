@@ -63,6 +63,8 @@ class TestRun extends ChangeNotifier {
   }
 
   String _shipped = '';
+  String? _latestSeen, _shippedSeen;
+  var _useLatest = false;
   String? _parsedFrom;
   List<TestCase> _all = const [];
 
@@ -70,9 +72,12 @@ class TestRun extends ChangeNotifier {
   /// the app came with (pref `testrun_cases_latest`).
   List<TestCase> get _allShipped {
     final latest = _store.pref('testrun_cases_latest') ?? '';
-    final raw = latest.isNotEmpty && casesRev(latest) >= casesRev(_shipped)
-        ? latest
-        : _shipped;
+    if (latest != _latestSeen || _shipped != _shippedSeen) {
+      _latestSeen = latest;
+      _shippedSeen = _shipped;
+      _useLatest = latest.isNotEmpty && casesAtLeastAsNew(latest, _shipped);
+    }
+    final raw = _useLatest ? latest : _shipped;
     if (raw != _parsedFrom) {
       _parsedFrom = raw;
       _all = parseCases(raw);
@@ -106,7 +111,7 @@ class TestRun extends ChangeNotifier {
     }
     if (parseCases(raw).isEmpty) return null;
     await _store.setPref('testrun_cases_at', _store.now.toIso8601String());
-    if (casesRev(raw) >= casesRev(_shipped)) {
+    if (casesAtLeastAsNew(raw, _shipped)) {
       await _store.setPref('testrun_cases_latest', raw);
     }
     final after = {for (final c in _bundled) c.id};
@@ -473,7 +478,9 @@ class TestRun extends ChangeNotifier {
     return [
       nextBuildAfter(current),
       fromRuns,
-      if (sent > 0) sent + 2,
+      // Batches sent before that build starts go into it too (build 157:
+      // was sent + 2, so the number ran ahead with each send).
+      if (sent > 0) sent,
     ].reduce((a, b) => a > b ? a : b);
   }
 

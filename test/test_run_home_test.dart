@@ -40,14 +40,15 @@ void main() {
         nextBuildFromRuns([r(118, 'claude/x', 'completed', 'failure')]),
         120,
       );
-      // Once a batch went to Claude for 119, the cart is for 121.
+      // A batch sent for 119 before it starts: the next one joins 119
+      // (build 157; it used to jump to 121 with every send).
       final store = TaskStore(MemoryTaskRepository());
       await store.load(seed: false);
       final t = TestRun(store, loadCases: () async => _cases);
       expect(t.nextBuild(117), 119);
       expect(t.nextBuild(117, fromRuns: 121), 121);
       await t.noteSentFor(119);
-      expect(t.nextBuild(117), 121);
+      expect(t.nextBuild(117), 119);
       expect(t.nextBuild(121), 123);
     },
   );

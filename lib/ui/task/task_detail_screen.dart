@@ -543,6 +543,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       } else {
                         await store.updateTask(task.copyWith(listId: c.listId));
                       }
+                      // Several places: a copy in each of the others.
+                      for (final id in c.also) {
+                        await store.copyTaskTo(task.id, id);
+                      }
+                      if (c.also.isNotEmpty && context.mounted) {
+                        showCopiedTo(context, store, c.also);
+                      }
                     },
                   ),
                 PropertyPill(

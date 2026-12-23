@@ -313,6 +313,33 @@ class TaskStore extends ChangeNotifier {
     return saved;
   }
 
+  /// A copy of a task (and its open subtasks) in another place: same
+  /// name, notes, day, time, priority, reminders and repeat; not done.
+  Future<TaskItem?> copyTaskTo(int id, int? listId) async {
+    final t = _index.task(id);
+    if (t == null) return null;
+    Future<TaskItem> copy(TaskItem src, {int? parentId}) async {
+      final made = await addTask(
+        title: src.title,
+        listId: listId,
+        parentId: parentId,
+        due: src.due,
+        dueMinutes: src.dueMinutes,
+        priority: src.priority,
+        note: src.note,
+        reminder: src.reminder,
+        moreReminders: src.moreReminders,
+        repeat: src.repeat,
+      );
+      for (final k in _index.childrenOf(src.id)) {
+        if (!k.isDone) await copy(k, parentId: made.id);
+      }
+      return made;
+    }
+
+    return copy(t);
+  }
+
   Future<void> updateTask(TaskItem task) async {
     var changed = [task];
     final old = _index.task(task.id);

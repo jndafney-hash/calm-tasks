@@ -115,6 +115,19 @@ List<TestCase> parseCases(String raw, {bool mine = false}) {
 
 /// The list's revision (`rev`), so a refreshed list only replaces an
 /// older one.
+/// Whether case list [a] is at least as new as [b]: by format (rev),
+/// then the newest build it covers, then how many cases. (Build 157:
+/// rev alone never changed, so a list saved by Refresh at build 135 kept
+/// hiding every build the updates brought.)
+bool casesAtLeastAsNew(String a, String b) {
+  final ra = casesRev(a), rb = casesRev(b);
+  if (ra != rb) return ra > rb;
+  final ca = parseCases(a), cb = parseCases(b);
+  int top(List<TestCase> l) => l.fold(0, (m, c) => c.build > m ? c.build : m);
+  if (top(ca) != top(cb)) return top(ca) > top(cb);
+  return ca.length >= cb.length;
+}
+
 int casesRev(String raw) {
   try {
     final j = jsonDecode(raw);
@@ -627,4 +640,33 @@ enum TestRunSort {
 
   const TestRunSort(this.label);
   final String label;
+}
+
+/// "#change", "#changes" or "#changelog" at the start of a search: look
+/// only in the changelog. Returns the words after it, or null.
+String? changelogQuery(String q) {
+  final m = RegExp(
+    r'^#change(?:log|s)?\b\s*',
+    caseSensitive: false,
+  ).firstMatch(q.trimLeft());
+  return m == null ? null : q.trimLeft().substring(m.end);
+}
+
+/// Changelog entries (shipped cases) matching every word of [query],
+/// newest build first. A number finds that build ("155", "build 155").
+List<TestCase> searchChanges(List<TestCase> cases, String query) {
+  final words = [
+    for (final w in query.toLowerCase().split(RegExp(r'\s+')))
+      if (w.isNotEmpty && w != 'build') w,
+  ];
+  bool hit(TestCase c) {
+    if (c.build <= 0) return false;
+    final text = c.searchText;
+    return words.every((w) => c.build == int.tryParse(w) || text.contains(w));
+  }
+
+  return [
+    for (final c in cases)
+      if (hit(c)) c,
+  ]..sort((a, b) => b.build.compareTo(a.build));
 }
