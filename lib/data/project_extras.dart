@@ -148,9 +148,13 @@ class ProjectEntry {
     this.stars = 0,
     this.effort = '',
     this.stage = '',
+    this.files = const [],
   });
 
   final String id;
+
+  /// Ideas: screenshots shared to it (the app's Test Run files).
+  final List<String> files;
 
   /// Ideas: brainstorm answers by question key (see ideaQuestions).
   final Map<String, String> answers;
@@ -179,6 +183,7 @@ class ProjectEntry {
     stars: stars ?? this.stars,
     effort: effort ?? this.effort,
     stage: stage ?? this.stage,
+    files: files,
   );
 
   /// The idea / name / what was measured.
@@ -199,6 +204,7 @@ class ProjectEntry {
     if (stars > 0) 's': stars,
     if (effort.isNotEmpty) 'e': effort,
     if (stage.isNotEmpty) 'g': stage,
+    if (files.isNotEmpty) 'f': files,
   };
 
   static ProjectEntry? fromJson(Object? j) => j is Map && j['id'] is String
@@ -213,6 +219,11 @@ class ProjectEntry {
           stars: ((j['s'] as num?)?.toInt() ?? 0).clamp(0, 5),
           effort: '${j['e'] ?? ''}',
           stage: '${j['g'] ?? ''}',
+          files: [
+            if (j['f'] case final List l)
+              for (final x in l)
+                if (x is String) x,
+          ],
         )
       : null;
 }
@@ -401,6 +412,9 @@ class ProjectExtras {
       ];
       await _store.setPref('proj.statuslog.$listId', jsonEncode(log));
     }
+    if (VibeSync.of(_store).repoOf(listId) != null) {
+      await VibeSync.of(_store).writeWidget();
+    }
   }
 
   // Simple lists: ideas, contacts, specs ([kind] = BlockKind name).
@@ -409,15 +423,20 @@ class ProjectExtras {
   List<ProjectEntry> entries(String kind) =>
       _read(_eKey(kind), ProjectEntry.fromJson);
 
-  Future<void> addEntry(String kind, String text, {String detail = ''}) =>
-      _write(_eKey(kind), [
-        ...entries(kind).map((e) => e.toJson()),
-        ProjectEntry(
-          id: _newId(),
-          text: text.trim(),
-          detail: detail.trim(),
-        ).toJson(),
-      ]);
+  Future<void> addEntry(
+    String kind,
+    String text, {
+    String detail = '',
+    List<String> files = const [],
+  }) => _write(_eKey(kind), [
+    ...entries(kind).map((e) => e.toJson()),
+    ProjectEntry(
+      id: _newId(),
+      text: text.trim(),
+      detail: detail.trim(),
+      files: files,
+    ).toJson(),
+  ]);
 
   Future<void> updateEntry(
     String kind,

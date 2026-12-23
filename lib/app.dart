@@ -17,6 +17,8 @@ import 'ui/notes/notes_screen.dart';
 import 'ui/habits/habits_screen.dart';
 import 'ui/habits/log_sheet.dart';
 import 'ui/plants/plants_screen.dart';
+import 'ui/projects/project_screen.dart';
+import 'ui/projects/vibe_panel.dart';
 import 'ui/store_scope.dart';
 import 'ui/task/task_detail_screen.dart';
 import 'ui/theme.dart';
@@ -176,6 +178,17 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       nav.popUntil((r) => r.isFirst);
       setState(() => _tab = 0);
       editQuickAmounts(nav.context);
+    } else if (action.startsWith('open_project:')) {
+      // From the Vibe code widget.
+      final id = int.tryParse(arg);
+      if (id != null && StoreScope.read(context).index.list(id) != null) {
+        nav.popUntil((r) => r.isFirst);
+        nav.push(ProjectScreen.route(id));
+      }
+    } else if (action.startsWith('shared_images:')) {
+      // Screenshots shared from another app: pick where the idea goes.
+      nav.popUntil((r) => r.isFirst);
+      shareToIdea(nav.context, arg.split('|'));
     } else if (action == 'plants') {
       nav.popUntil((r) => r.isFirst);
       nav.push(PlantsScreen.route());

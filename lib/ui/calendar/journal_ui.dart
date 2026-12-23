@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../projects/vibe_panel.dart' show ShippedSummary;
+
 import '../settings/test_run_link.dart';
 
 import '../habits/goal_checkins.dart';
@@ -233,6 +235,7 @@ class _DaySummaryScreenState extends State<DaySummaryScreen> {
           section(DayKind.appointments, Icons.event_rounded, e.appointments),
           section(DayKind.projects, Icons.work_outline_rounded, e.projectsDone),
           GoalCheckInsSummary(day: d),
+          ShippedSummary(day: d),
           if (e.habitsDone.isNotEmpty) ...[
             const SizedBox(height: 12),
             BubbleCard(

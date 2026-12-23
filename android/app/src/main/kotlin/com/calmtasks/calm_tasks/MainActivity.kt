@@ -321,9 +321,53 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private fun actionOf(intent: Intent?): String? = try {
-        if (LaunchKey.trusted(this, intent)) readAction(intent) else null
+        if (isImageShare(intent)) sharedImages(intent!!)
+        else if (LaunchKey.trusted(this, intent)) readAction(intent) else null
     } catch (_: RuntimeException) {
         null
+    }
+
+    private fun isImageShare(intent: Intent?): Boolean =
+        (intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_SEND_MULTIPLE) &&
+            (intent?.type ?: "").startsWith("image/")
+
+    /**
+     * A screenshot shared to Calm Tasks: copied into the app's own Test Run
+     * files (at most 6 pictures, 15 MB each) so it can become an idea.
+     */
+    private fun sharedImages(intent: Intent): String? {
+        val uris = mutableListOf<Uri>()
+        if (intent.action == Intent.ACTION_SEND) {
+            @Suppress("DEPRECATION")
+            (intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))?.let { uris += it }
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris += it }
+        }
+        val dir = File(filesDir, "testrun_files").apply { mkdirs() }
+        val paths = mutableListOf<String>()
+        for ((i, uri) in uris.take(6).withIndex()) {
+            if (uri.scheme != "content") continue
+            try {
+                val out = File(dir, "${System.currentTimeMillis() * 1000 + i}_shared_${i + 1}.png")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    out.outputStream().use { o ->
+                        val buf = ByteArray(64 * 1024)
+                        var total = 0L
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            total += n
+                            if (total > 15L * 1024 * 1024) throw IllegalStateException("too big")
+                            o.write(buf, 0, n)
+                        }
+                    }
+                }
+                if (out.length() > 0) paths += out.path else out.delete()
+            } catch (_: Exception) {
+            }
+        }
+        return if (paths.isEmpty()) null else "shared_images:" + paths.joinToString("|")
     }
 
     private fun readAction(intent: Intent?): String? {
@@ -336,6 +380,8 @@ class MainActivity : FlutterFragmentActivity() {
             ACTION_OPEN_HABITS -> "habits"
             ACTION_OPEN_FOOD -> "food"
             ACTION_OPEN_PLANTS -> "plants"
+            ACTION_OPEN_PROJECT -> intent.getLongExtra(EXTRA_PROJECT, -1L)
+                .takeIf { it >= 0 }?.let { "open_project:$it" }
             ACTION_WATER_AMOUNTS -> "water_amounts"
             Focus.ACTION_OPEN_FOCUS -> "focus"
             ACTION_LOG_HABIT -> intent.getLongExtra(HabitsWidgetProvider.EXTRA_HABIT, -1L)
@@ -355,6 +401,8 @@ class MainActivity : FlutterFragmentActivity() {
         const val ACTION_OPEN_HABITS = "com.calmtasks.calm_tasks.OPEN_HABITS"
         const val ACTION_OPEN_FOOD = "com.calmtasks.calm_tasks.OPEN_FOOD"
         const val ACTION_OPEN_PLANTS = "com.calmtasks.calm_tasks.OPEN_PLANTS"
+        const val ACTION_OPEN_PROJECT = "com.calmtasks.calm_tasks.OPEN_PROJECT"
+        const val EXTRA_PROJECT = "project_id"
         const val ACTION_WATER_AMOUNTS = "com.calmtasks.calm_tasks.WATER_AMOUNTS"
         const val ACTION_LOG_HABIT = "com.calmtasks.calm_tasks.LOG_HABIT"
         const val LINKS_CHANNEL = "calm_tasks/links"

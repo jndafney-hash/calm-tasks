@@ -20,6 +20,7 @@ object Widgets {
         HabitsWidgetProvider.refreshAll(app)
         FoodWidgetProvider.refreshAll(app)
         PlantWidgetProvider.refreshAll(app)
+        VibeWidgetProvider.refreshAll(app)
         Reminders.schedule(app)
         scheduleMidnight(app)
     }

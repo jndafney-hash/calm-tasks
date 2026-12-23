@@ -2,6 +2,82 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-board",
+   "build": 161,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Project board: see everything at once",
+   "why": "The board button at the top of a project lays its parts (tasks, notes, ideas, files…) out as cards, two to a row, each with a peek inside. Hold a card to make it wide or small, move it, or hide it; tap one to open it in the list.",
+   "steps": [
+    "Open a project, tap the board button",
+    "Hold a card: Make it wide; Hide from the board",
+    "Tap a card"
+   ],
+   "expect": "Cards show what's inside; wide ones take the row; tapping opens the list right at that part.",
+   "idea": "idea:1798042280648370"
+  },
+  {
+   "id": "c-vibe-ideas",
+   "build": 161,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Ideas per vibe project, sent to Claude",
+   "why": "Each vibe project's panel counts ideas not sent yet. + adds one (with What I expect); Send to Claude shares them numbered, screenshots along, and notes when (Sent 12/23 3:40 PM · 2).",
+   "steps": [
+    "Vibe project › + : add two ideas",
+    "Send to Claude, pick Claude"
+   ],
+   "expect": "The message has the project, your build, the ideas and refs; the count goes back to none.",
+   "idea": "idea:1798042280648370"
+  },
+  {
+   "id": "c-share-screenshot",
+   "build": 161,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Share a screenshot to Calm Tasks",
+   "why": "Share a screenshot from any app and pick Calm Tasks: choose Calm Tasks (opens New idea with it attached) or one of your vibe projects (a new idea with the screenshot).",
+   "steps": [
+    "Take a screenshot, Share › Calm Tasks",
+    "Pick a project, type the idea"
+   ],
+   "expect": "The idea has the screenshot, and it goes along when you send.",
+   "idea": "idea:1798042280648370"
+  },
+  {
+   "id": "c-vibe-widget",
+   "build": 161,
+   "added": "2026-12-23",
+   "area": "Widgets",
+   "priority": 2,
+   "title": "Vibe code widget",
+   "why": "A new home screen widget lists up to four vibe projects with their light and what's going on (Claude's question, build ready, blocked reason), stuck ones first. Tap one to open it.",
+   "steps": [
+    "Add the Vibe code widget",
+    "Set a project red"
+   ],
+   "expect": "Rows show the colors and reasons; the red one is on top.",
+   "idea": "idea:1798042280648370"
+  },
+  {
+   "id": "c-momentum-shipped",
+   "build": 161,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Momentum and Shipped",
+   "why": "Each vibe project shows 12 weeks of work days and how long since the last (amber after a week). The day summary lists builds shipped that day and the week's total.",
+   "steps": [
+    "Open a vibe project",
+    "Calendar › a day's summary"
+   ],
+   "expect": "Squares fill on work days; Shipped: TrailerSaver 61 · This week: 3 builds across 2 projects.",
+   "idea": "idea:1798042280648370"
+  },
+  {
    "id": "c-vibe-sync",
    "build": 159,
    "added": "2026-12-23",

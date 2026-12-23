@@ -932,3 +932,18 @@ run's branch and the branches pushed last. It turns the project yellow
   history, GitHub and Claude dialog); Today sorts `stuckFirst`;
   Settings `VibeCard`; Test Run build card lists `buildsInFlight`.
 - CI ignores `.calm/**` pushes.
+
+## Build 161: vibe code part 2
+
+- Board view (`ui/projects/project_board.dart`): pref `proj.board.<id>`,
+  wide `proj.wide.<id>`, hidden `proj.boardhide.<id>` (block keys).
+- Per-project ideas: `ProjectEntry.files`; `VibeSync.unsentIdeas`,
+  `ideasReport`, `markIdeasSent` (`vibe.sentids.<id>`, `vibe.sends.<id>`);
+  panel `VibeIdeas`, `addVibeIdea`.
+- Shared images: MainActivity copies ACTION_SEND image/* (≤6, ≤15 MB)
+  into `testrun_files` → action `shared_images:a|b` → `shareToIdea`.
+- Widget `VibeWidgetProvider` reads `pref.vibe_widget`
+  (`VibeSync.writeWidget`, after sync / setHold / tested); rows open
+  `open_project:<id>`.
+- `vibe.shipped` log (release went up during a sync) → `ShippedSummary`
+  in the day summary. Momentum from run days kept 120 days.

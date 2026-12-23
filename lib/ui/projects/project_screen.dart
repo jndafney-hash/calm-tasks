@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/vibe_sync.dart';
+import 'project_board.dart';
 import 'vibe_panel.dart';
 
 import '../../core/dates.dart';
@@ -256,6 +257,26 @@ class _ProjectScreenState extends State<ProjectScreen> {
     await _saveBlocks(blocks);
   }
 
+  /// Headers, to scroll to a block opened from the board.
+  final _headerKeys = <String, GlobalKey>{};
+
+  /// Board card tapped: back to the list, that block open, scrolled to.
+  Future<void> _openFromBoard(ProjectBlock b) async {
+    final store = StoreScope.read(context);
+    await setBoardOn(store, widget.listId, false);
+    if (b.collapsed) await _toggle(b);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _headerKeys[b.key]?.currentContext;
+      if (c != null && c.mounted) {
+        Scrollable.ensureVisible(
+          c,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
+
   Future<void> _toggle(ProjectBlock b) async {
     final store = StoreScope.read(context);
     await _saveBlocks([
@@ -290,6 +311,19 @@ class _ProjectScreenState extends State<ProjectScreen> {
           SliverAppBar(
             pinned: true,
             actions: [
+              IconButton(
+                key: const ValueKey('board-toggle'),
+                tooltip: boardOn(store, project.id)
+                    ? 'List view'
+                    : 'Board view',
+                icon: Icon(
+                  boardOn(store, project.id)
+                      ? Icons.view_agenda_outlined
+                      : Icons.dashboard_outlined,
+                ),
+                onPressed: () =>
+                    setBoardOn(store, project.id, !boardOn(store, project.id)),
+              ),
               IconButton(
                 tooltip: _showDone ? 'Hide finished' : 'Show finished',
                 icon: Icon(
@@ -470,8 +504,20 @@ class _ProjectScreenState extends State<ProjectScreen> {
                 ),
               ),
             ),
-          for (final (i, b) in blocks.indexed) ...[
+          if (boardOn(store, project.id))
             SliverToBoxAdapter(
+              child: ProjectBoard(
+                project: project,
+                blocks: blocks,
+                onOpen: _openFromBoard,
+                onMove: (b, dir) => _blockMenu(b, dir),
+              ),
+            ),
+          for (final (i, b)
+              in (boardOn(store, project.id) ? const <ProjectBlock>[] : blocks)
+                  .indexed) ...[
+            SliverToBoxAdapter(
+              key: _headerKeys.putIfAbsent(b.key, GlobalKey.new),
               child: _BlockHeader(
                 block: b,
                 project: project,

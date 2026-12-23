@@ -40,6 +40,8 @@
     <string name="plant_watered">Watered</string>
     <string name="plant_description">Your thirstiest plant with its photo. Tap Watered and watch it perk up.</string>
     <string name="food_title">Food</string>
+    <string name="vibe_title">Vibe code</string>
+    <string name="vibe_description">Your vibe code projects: what\'s waiting on you, blocked or moving. Tap one to open it.</string>
     <string name="food_description">Calories left today and the nutrients you pin. Tap to open the food journal.</string>
     <string name="water_title">Water</string>
     <string name="water_description">A glass that fills up. Tap + to add a glass without opening the app.</string>

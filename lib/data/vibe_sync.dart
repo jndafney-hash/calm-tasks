@@ -9,6 +9,7 @@ import '../core/models.dart';
 import '../core/update_info.dart';
 import '../core/vibe.dart';
 import '../platform/file_vault.dart';
+import 'project_extras.dart';
 import 'task_store.dart';
 
 /// A GET: (status code, body bytes). Status 0 = couldn't reach it.
@@ -115,8 +116,153 @@ class VibeSync {
     return repoOf(listId) == ownRepo && build > t ? build : t;
   }
 
-  Future<void> markTested(int listId, int build) =>
-      store.setPref('vibe.tested.$listId', '$build');
+  Future<void> markTested(int listId, int build) async {
+    await store.setPref('vibe.tested.$listId', '$build');
+    await writeWidget();
+  }
+
+  /// Builds that came out, newest first: (project, build, when). Pref
+  /// `vibe.shipped`, last 200. Shown in the day summary.
+  List<(int, int, DateTime)> get shipped {
+    try {
+      final j = jsonDecode(store.pref('vibe.shipped') ?? '[]');
+      return [
+        if (j is List)
+          for (final e in j)
+            if (e is Map &&
+                e['p'] is num &&
+                e['b'] is num &&
+                DateTime.tryParse('${e['at']}') != null)
+              (
+                (e['p'] as num).toInt(),
+                (e['b'] as num).toInt(),
+                DateTime.parse('${e['at']}'),
+              ),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _noteShipped(int id, int build) => store.setPref(
+    'vibe.shipped',
+    jsonEncode([
+      {'p': id, 'b': build, 'at': store.now.toIso8601String()},
+      for (final (p, b, at) in shipped.take(199))
+        {'p': p, 'b': b, 'at': at.toIso8601String()},
+    ]),
+  );
+
+  // Per-project ideas, sent to Claude like Test Run batches.
+
+  Set<String> _sentIds(int id) {
+    try {
+      final j = jsonDecode(store.pref('vibe.sentids.$id') ?? '[]');
+      return {if (j is List) ...j.map((e) => '$e')};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// The project's ideas not sent to Claude yet.
+  List<ProjectEntry> unsentIdeas(int id) {
+    final sent = _sentIds(id);
+    return [
+      for (final e in ProjectExtras(store, id).entries('ideas'))
+        if (!sent.contains(e.id)) e,
+    ];
+  }
+
+  /// Sends, newest first: (when, how many ideas).
+  List<(DateTime, int)> sendsOf(int id) {
+    try {
+      final j = jsonDecode(store.pref('vibe.sends.$id') ?? '[]');
+      return [
+        if (j is List)
+          for (final e in j)
+            if (e is Map && DateTime.tryParse('${e['at']}') != null)
+              (DateTime.parse('${e['at']}'), (e['n'] as num?)?.toInt() ?? 0),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// The message for Claude: the ideas as you wrote them, numbered.
+  String ideasReport(int id) {
+    final l = store.index.list(id);
+    final tested = testedOf(id);
+    final b = StringBuffer(
+      '${l?.name ?? 'Project'}'
+      '${tested > 0 ? " (I'm on build $tested)" : ''}\n',
+    );
+    final repo = repoOf(id);
+    if (repo != null) b.writeln('Repo: $repo');
+    b.writeln('\nNew ideas:');
+    for (final (i, e) in unsentIdeas(id).indexed) {
+      b.writeln('\n${i + 1}. ${e.text.trim()}');
+      if (e.detail.trim().isNotEmpty) b.writeln('   ${e.detail.trim()}');
+      if (e.files.isNotEmpty) {
+        b.writeln(
+          '   Files: ${e.files.map((f) => f.split('/').last).join(', ')}',
+        );
+      }
+      b.writeln('   ref vibe:$id:${e.id}');
+    }
+    return b.toString().trimRight();
+  }
+
+  /// Notes the unsent ideas as sent (and when, for the Sent log).
+  Future<void> markIdeasSent(int id) async {
+    final ideas = unsentIdeas(id);
+    if (ideas.isEmpty) return;
+    await store.setPref(
+      'vibe.sentids.$id',
+      jsonEncode([..._sentIds(id), ...ideas.map((e) => e.id)]),
+    );
+    await store.setPref(
+      'vibe.sends.$id',
+      jsonEncode([
+        {'at': store.now.toIso8601String(), 'n': ideas.length},
+        for (final (at, n) in sendsOf(id).take(49))
+          {'at': at.toIso8601String(), 'n': n},
+      ]),
+    );
+  }
+
+  /// The home screen widget's rows (pref `vibe_widget`): stuck first.
+  Future<void> writeWidget() async {
+    final rows = <(int, Map<String, Object?>)>[];
+    for (final e in links.entries) {
+      final l = store.index.list(e.value);
+      if (l == null || l.archived) continue;
+      final h = ProjectExtras(store, l.id).status;
+      final v = stateOf(l.id);
+      final rank = switch (h.status) {
+        ProjectStatus.red => 0,
+        ProjectStatus.yellow => 1,
+        ProjectStatus.green => 2,
+      };
+      rows.add((
+        rank,
+        {
+          'id': l.id,
+          'n': l.name,
+          's': h.status.name,
+          't': h.reason.isNotEmpty
+              ? h.reason
+              : (v != null && v.text.isNotEmpty)
+              ? v.text
+              : 'Moving',
+        },
+      ));
+    }
+    rows.sort((a, b) => a.$1.compareTo(b.$1));
+    await store.setPref(
+      'vibe_widget',
+      jsonEncode([for (final r in rows.take(4)) r.$2]),
+    );
+  }
 
   /// What the project needs now; null if it isn't a vibe project.
   VibeState? stateOf(int listId) {
@@ -185,6 +331,7 @@ class VibeSync {
       if (!fresh) continue;
       await _refresh(id, r);
     }
+    await writeWidget();
   }
 
   /// A project of yours with the same name, else a new one in Vibe code.
@@ -268,13 +415,26 @@ class VibeSync {
         if (x.started != null)
           x.started!.toLocal().toIso8601String().substring(0, 10),
     }.toList()..sort();
+    // Keep the days of work from earlier syncs too (about 4 months).
+    final old = snapshotOf(id);
+    final cutoff = store.now
+        .subtract(const Duration(days: 120))
+        .toIso8601String()
+        .substring(0, 10);
+    final allDays = {
+      ...?old?.commitDays,
+      ...days,
+    }.where((d) => d.compareTo(cutoff) >= 0).toList()..sort();
+    if (old != null && release > old.release && old.release > 0) {
+      await _noteShipped(id, release);
+    }
     final snap = VibeSnapshot(
       repo: r.fullName,
-      note: newestNote(notes) ?? snapshotOf(id)?.note,
+      note: newestNote(notes) ?? old?.note,
       runs: runs,
       release: release,
       at: store.now,
-      commitDays: days,
+      commitDays: allDays,
     );
     await store.setPref('vibe.snap.$id', jsonEncode(snap.toJson()));
   }
