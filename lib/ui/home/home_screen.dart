@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/vibe_sync.dart';
+import '../projects/vibe_panel.dart';
+
 import '../trash/trash_screen.dart';
 import '../../core/trash.dart';
 
@@ -67,6 +70,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _weather = w..addListener(_weatherChanged);
       w.refresh();
       ParcelTracker.of(StoreScope.read(context)).refresh();
+      // Vibe code projects: GitHub news (at most every 15 minutes).
+      VibeSync.of(StoreScope.read(context)).sync();
     }
   }
 
@@ -927,7 +932,8 @@ class _AreaSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          for (final l in projects)
+          // Stuck projects first: red, then waiting on you, then the rest.
+          for (final l in stuckFirst(store, projects))
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _ProjectCard(summary: index.summaryOf(l, store.now)),
@@ -1402,6 +1408,7 @@ class _ProjectCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (isProject) VibePanel(listId: l.id, dense: true),
                 if (sections.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Padding(
@@ -1729,4 +1736,19 @@ class _Empty extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Red projects first, then yellow, then green, keeping your order.
+List<TaskList> stuckFirst(TaskStore store, List<TaskList> projects) {
+  int rank(TaskList l) => switch (ProjectExtras(store, l.id).status.status) {
+    ProjectStatus.red => 0,
+    ProjectStatus.yellow => 1,
+    ProjectStatus.green => 2,
+  };
+  final ranks = {for (final l in projects) l.id: rank(l)};
+  final order = {for (final (i, l) in projects.indexed) l.id: i};
+  return [...projects]..sort((a, b) {
+    final r = ranks[a.id]!.compareTo(ranks[b.id]!);
+    return r != 0 ? r : order[a.id]!.compareTo(order[b.id]!);
+  });
 }

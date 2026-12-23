@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import '../core/vibe.dart';
 import 'task_store.dart';
+import 'vibe_sync.dart';
 
 /// A link or finding saved while researching (a how-to, a part, a
 /// review). [url] is optional.
@@ -221,7 +223,14 @@ enum ProjectStatus { green, yellow, red }
 
 /// What's holding a project up (pref `proj.status.<id>`).
 class ProjectHold {
-  const ProjectHold(this.status, {this.reason = '', this.taskId});
+  const ProjectHold(
+    this.status, {
+    this.reason = '',
+    this.taskId,
+    this.since,
+    this.back,
+    this.auto,
+  });
   static const none = ProjectHold(ProjectStatus.green);
 
   final ProjectStatus status;
@@ -232,10 +241,31 @@ class ProjectHold {
   /// Yellow: the task it's waiting on.
   final int? taskId;
 
+  /// When it turned this color.
+  final DateTime? since;
+
+  /// Red: when to check if it's still blocked.
+  final DateTime? back;
+
+  /// Set by a vibe code project's GitHub (a question from Claude, a
+  /// build to test, a failed build), not by you. Not stored.
+  final VibeState? auto;
+
+  ProjectHold copyWith({DateTime? since}) => ProjectHold(
+    status,
+    reason: reason,
+    taskId: taskId,
+    since: since ?? this.since,
+    back: back,
+    auto: auto,
+  );
+
   Map<String, Object?> toJson() => {
     's': status.name,
     if (reason.isNotEmpty) 'r': reason,
     't': ?taskId,
+    if (since != null) 'at': since!.toIso8601String(),
+    if (back != null) 'b': back!.toIso8601String(),
   };
 
   static ProjectHold parse(String? raw) {
@@ -250,6 +280,8 @@ class ProjectHold {
         st,
         reason: '${j['r'] ?? ''}',
         taskId: (j['t'] as num?)?.toInt(),
+        since: DateTime.tryParse('${j['at'] ?? ''}'),
+        back: DateTime.tryParse('${j['b'] ?? ''}'),
       );
     } catch (_) {
       return none;
@@ -291,19 +323,85 @@ class ProjectExtras {
   ProjectHold get hold => ProjectHold.parse(_store.pref(_hKey));
 
   /// Yellow clears by itself once the task it waits on is done (or gone).
+  /// A vibe code project turns yellow while Claude waits on you (a
+  /// question, a build to test, a failed build); red you set stays red.
   ProjectHold get status {
-    final h = hold;
+    var h = hold;
     if (h.status == ProjectStatus.yellow && h.taskId != null) {
       final t = _store.index.task(h.taskId!);
-      if (t == null || t.isDone) return ProjectHold.none;
+      if (t == null || t.isDone) h = ProjectHold.none;
+    }
+    if (h.status != ProjectStatus.red) {
+      final v = VibeSync.of(_store).stateOf(listId);
+      if (v != null && v.needsYou) {
+        return ProjectHold(
+          ProjectStatus.yellow,
+          reason: v.kind == VibeKind.question
+              ? 'Claude asks: ${v.text}'
+              : v.text,
+          auto: v,
+        );
+      }
     }
     return h;
   }
 
-  Future<void> setHold(ProjectHold h) => _store.setPref(
-    _hKey,
-    h.status == ProjectStatus.green ? '' : jsonEncode(h.toJson()),
-  );
+  /// Every color change (pref `proj.statuslog.<id>`): [(status, when)].
+  List<(ProjectStatus, DateTime)> get statusLog {
+    try {
+      final j = jsonDecode(_store.pref('proj.statuslog.$listId') ?? '[]');
+      return [
+        if (j is List)
+          for (final e in j)
+            if (e is Map)
+              if (ProjectStatus.values
+                      .where((v) => v.name == e['s'])
+                      .firstOrNull
+                  case final s?)
+                if (DateTime.tryParse('${e['at']}') case final at?) (s, at),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// The color of each of the last [days] days, oldest first (the color
+  /// it had at the end of that day; green before anything was set).
+  List<ProjectStatus> statusDays(int days) {
+    final log = statusLog;
+    final today = DateTime(_store.now.year, _store.now.month, _store.now.day);
+    return [
+      for (var i = days - 1; i >= 0; i--)
+        () {
+          final end = today.subtract(Duration(days: i - 1));
+          var s = ProjectStatus.green;
+          for (final (st, at) in log) {
+            if (at.isBefore(end)) s = st;
+          }
+          return s;
+        }(),
+    ];
+  }
+
+  Future<void> setHold(ProjectHold h) async {
+    final old = hold;
+    final changed = old.status != h.status;
+    final stamped = changed || old.since == null
+        ? h.copyWith(since: _store.now)
+        : h.copyWith(since: old.since);
+    await _store.setPref(
+      _hKey,
+      h.status == ProjectStatus.green ? '' : jsonEncode(stamped.toJson()),
+    );
+    if (changed) {
+      final log = [
+        for (final (s, at) in statusLog.reversed.take(199).toList().reversed)
+          {'s': s.name, 'at': at.toIso8601String()},
+        {'s': h.status.name, 'at': _store.now.toIso8601String()},
+      ];
+      await _store.setPref('proj.statuslog.$listId', jsonEncode(log));
+    }
+  }
 
   // Simple lists: ideas, contacts, specs ([kind] = BlockKind name).
   String _eKey(String kind) => 'proj.$kind.$listId';

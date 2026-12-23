@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/vibe.dart';
+
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../data/task_store.dart';
@@ -760,7 +762,7 @@ Color statusColor(ProjectStatus s) => switch (s) {
 
 String statusLabel(ProjectStatus s) => switch (s) {
   ProjectStatus.green => 'On track',
-  ProjectStatus.yellow => 'Waiting on a task',
+  ProjectStatus.yellow => 'Waiting on me',
   ProjectStatus.red => 'On hold',
 };
 
@@ -903,18 +905,52 @@ Future<void> editProjectStatus(BuildContext context, int listId) async {
       final c = TextEditingController(
         text: now.status == ProjectStatus.red ? now.reason : '',
       );
+      // When to check whether it's still blocked (optional).
+      int? backDays = now.status == ProjectStatus.red && now.back != null
+          ? now.back!.difference(store.now).inDays.clamp(1, 90)
+          : null;
       final why = await showDialog<String>(
         context: context,
         builder: (d) => AlertDialog(
           title: const Text("What's holding it up?"),
-          content: TextField(
-            key: const ValueKey('hold-reason'),
-            controller: c,
-            minLines: 1,
-            maxLines: null,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              hintText: 'Waiting on the landlord to approve',
+          content: StatefulBuilder(
+            builder: (context, set) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  key: const ValueKey('hold-reason'),
+                  controller: c,
+                  minLines: 1,
+                  maxLines: null,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Waiting on the landlord to approve',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text('Check back'),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (label, days) in [
+                      ('No date', null),
+                      ('3 days', 3),
+                      ('1 week', 7),
+                      ('2 weeks', 14),
+                      ('1 month', 30),
+                    ])
+                      ChoiceChip(
+                        key: ValueKey('hold-back-${days ?? 0}'),
+                        label: Text(label),
+                        selected: backDays == days,
+                        onSelected: (_) => set(() => backDays = days),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
           actions: [
@@ -931,7 +967,16 @@ Future<void> editProjectStatus(BuildContext context, int listId) async {
         ),
       );
       if (why != null) {
-        await x.setHold(ProjectHold(ProjectStatus.red, reason: why.trim()));
+        final today = DateTime(store.now.year, store.now.month, store.now.day);
+        await x.setHold(
+          ProjectHold(
+            ProjectStatus.red,
+            reason: why.trim(),
+            back: backDays == null
+                ? null
+                : today.add(Duration(days: backDays!)),
+          ),
+        );
       }
   }
 }
@@ -990,9 +1035,20 @@ class HoldupBanner extends StatelessWidget {
     if (h.status == ProjectStatus.green) return const SizedBox.shrink();
     final c = statusColor(h.status);
     final task = h.taskId == null ? null : store.index.task(h.taskId!);
+    final days = h.since == null
+        ? 0
+        : store.now.difference(h.since!).inHours ~/ 24;
+    final overdue = h.back != null && !store.now.isBefore(h.back!);
     final what = [
       if (task != null) 'Waiting on: ${task.title}',
       if (h.reason.isNotEmpty) h.reason,
+      if (h.auto == null && days >= 1)
+        '${h.status == ProjectStatus.red ? 'Blocked' : 'Waiting'} '
+            '$days ${days == 1 ? 'day' : 'days'}',
+      if (h.back != null)
+        overdue
+            ? 'Still blocked? Tap to update'
+            : 'Check back ${h.back!.month}/${h.back!.day}',
     ].join(' · ');
     return Container(
       key: ValueKey('holdup-$listId'),
@@ -1008,7 +1064,12 @@ class HoldupBanner extends StatelessWidget {
           Icon(
             h.status == ProjectStatus.red
                 ? Icons.front_hand_outlined
-                : Icons.hourglass_top_rounded,
+                : switch (h.auto?.kind) {
+                    VibeKind.question => Icons.chat_bubble_outline_rounded,
+                    VibeKind.failed => Icons.error_outline_rounded,
+                    VibeKind.ready => Icons.system_update_rounded,
+                    _ => Icons.hourglass_top_rounded,
+                  },
             size: dense ? 16 : 18,
             color: c,
           ),

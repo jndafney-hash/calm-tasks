@@ -1,0 +1,337 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
+import '../core/build_progress.dart';
+import '../core/models.dart';
+import '../core/update_info.dart';
+import '../core/vibe.dart';
+import '../platform/file_vault.dart';
+import 'task_store.dart';
+
+/// A GET: (status code, body bytes). Status 0 = couldn't reach it.
+typedef VibeGet = Future<(int, List<int>)> Function(Uri uri);
+
+/// This app's own repo: its "tested" build is the one installed.
+const ownRepo = 'jndafney-hash/calm-tasks';
+
+/// Keeps vibe code projects in step with GitHub (public data only; no
+/// login, nothing about you is sent, just the repo names you see on
+/// GitHub). Runs when Today opens or you pull to refresh, at most every
+/// 15 minutes. Unsigned GitHub API calls are limited (60 an hour), so
+/// each sync makes one call for your repos plus two per repo pushed in
+/// the last 30 days; the rest are plain file downloads.
+///
+/// Prefs: `vibe.user`, `vibe.off`, `vibe.links` {repo: listId},
+/// `vibe.ignored` [repo], `vibe.folder`, `vibe.snap.<id>`,
+/// `vibe.tested.<id>`, `vibe.session.<id>`, `vibe.logo_tried.<id>`,
+/// `vibe.at`.
+class VibeSync {
+  VibeSync(this.store, {VibeGet? get, this.build = appBuild})
+    : _get = get ?? _httpGet;
+
+  final TaskStore store;
+  final VibeGet _get;
+  final int build;
+
+  static final _forStore = Expando<VibeSync>();
+  static VibeSync of(TaskStore store) => _forStore[store] ??= VibeSync(store);
+
+  @visibleForTesting
+  static void use(TaskStore store, VibeSync s) => _forStore[store] = s;
+
+  /// Tests: no network (a test turns it on with its own [VibeGet]).
+  static bool enabled = !Platform.environment.containsKey('FLUTTER_TEST');
+
+  /// The GitHub account whose public repos become projects.
+  String get user => (store.pref('vibe.user') ?? '').trim().isEmpty
+      ? ownRepo.split('/').first
+      : store.pref('vibe.user')!.trim();
+  Future<void> setUser(String u) => store.setPref('vibe.user', u.trim());
+
+  bool get on => store.pref('vibe.off') != '1';
+  Future<void> setOn(bool v) => store.setPref('vibe.off', v ? '' : '1');
+
+  DateTime? get lastSync => DateTime.tryParse(store.pref('vibe.at') ?? '');
+
+  Map<String, int> get links {
+    try {
+      final j = jsonDecode(store.pref('vibe.links') ?? '{}');
+      return {
+        if (j is Map)
+          for (final e in j.entries)
+            if (e.value is num) '${e.key}': (e.value as num).toInt(),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Set<String> get ignored {
+    try {
+      final j = jsonDecode(store.pref('vibe.ignored') ?? '[]');
+      return {if (j is List) ...j.map((e) => '$e')};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _saveLinks(Map<String, int> l) =>
+      store.setPref('vibe.links', jsonEncode(l));
+  Future<void> _saveIgnored(Set<String> s) =>
+      store.setPref('vibe.ignored', jsonEncode(s.toList()..sort()));
+
+  /// The repo a project follows, if any.
+  String? repoOf(int listId) {
+    for (final e in links.entries) {
+      if (e.value == listId) return e.key;
+    }
+    return null;
+  }
+
+  /// Link (or with null, unlink and stop adding) a project's repo.
+  Future<void> link(int listId, String? repo) async {
+    final l = links..removeWhere((_, v) => v == listId);
+    final ig = ignored;
+    final old = repoOf(listId);
+    if (old != null && repo == null) ig.add(old);
+    if (repo != null && repo.contains('/')) {
+      l[repo.trim()] = listId;
+      ig.remove(repo.trim());
+    }
+    await _saveLinks(l);
+    await _saveIgnored(ig);
+    if (repo == null) await store.setPref('vibe.snap.$listId', '');
+  }
+
+  VibeSnapshot? snapshotOf(int listId) =>
+      VibeSnapshot.parse(store.pref('vibe.snap.$listId'));
+
+  /// The newest build you tried (or, for this app, have installed).
+  int testedOf(int listId) {
+    final t = int.tryParse(store.pref('vibe.tested.$listId') ?? '') ?? 0;
+    return repoOf(listId) == ownRepo && build > t ? build : t;
+  }
+
+  Future<void> markTested(int listId, int build) =>
+      store.setPref('vibe.tested.$listId', '$build');
+
+  /// What the project needs now; null if it isn't a vibe project.
+  VibeState? stateOf(int listId) {
+    final s = snapshotOf(listId);
+    if (s == null || repoOf(listId) == null) return null;
+    return vibeState(s, tested: testedOf(listId), now: store.now);
+  }
+
+  /// The Claude chat to continue: your saved link, else the newest one
+  /// Claude put in the status file.
+  String sessionOf(int listId) {
+    final mine = store.pref('vibe.session.$listId') ?? '';
+    if (mine.isNotEmpty) return mine;
+    return snapshotOf(listId)?.note?.session ?? '';
+  }
+
+  Future<void> setSession(int listId, String url) =>
+      store.setPref('vibe.session.$listId', url.trim());
+
+  Future<void>? _running;
+
+  /// Brings everything up to date. [force]: even if it ran lately.
+  Future<void> sync({bool force = false}) {
+    if (!enabled || !on) return Future.value();
+    final last = lastSync;
+    if (!force &&
+        last != null &&
+        store.now.difference(last) < const Duration(minutes: 15)) {
+      return Future.value();
+    }
+    return _running ??= _sync().whenComplete(() => _running = null);
+  }
+
+  Future<void> _sync() async {
+    await store.setPref('vibe.at', store.now.toIso8601String());
+    final (code, body) = await _get(
+      Uri.parse(
+        'https://api.github.com/users/${Uri.encodeComponent(user)}/repos'
+        '?per_page=100&sort=pushed',
+      ),
+    );
+    if (code != 200) return;
+    final repos = parseRepos(utf8.decode(body, allowMalformed: true));
+    final l = links;
+    final ig = ignored;
+    // Deleted projects: don't bring them back.
+    for (final e in l.entries.toList()) {
+      if (store.index.list(e.value) == null) {
+        l.remove(e.key);
+        ig.add(e.key);
+      }
+    }
+    for (final r in repos) {
+      if (l.containsKey(r.fullName) || ig.contains(r.fullName)) continue;
+      l[r.fullName] = await _projectFor(r);
+    }
+    await _saveLinks(l);
+    await _saveIgnored(ig);
+    final since = store.now.subtract(const Duration(days: 30));
+    for (final r in repos) {
+      final id = l[r.fullName];
+      if (id == null) continue;
+      await _logo(id, r);
+      final old = snapshotOf(id);
+      final fresh = r.pushed == null || r.pushed!.isAfter(since) || old == null;
+      if (!fresh) continue;
+      await _refresh(id, r);
+    }
+  }
+
+  /// A project of yours with the same name, else a new one in Vibe code.
+  Future<int> _projectFor(VibeRepo r) async {
+    final key = nameKey(r.name);
+    for (final p in store.index.lists) {
+      if (p.isProject && nameKey(p.name) == key) return p.id;
+    }
+    final folder = await _folder();
+    final made = await store.addList(
+      repoTitle(r.name),
+      parentId: folder,
+      kind: ListKind.project,
+    );
+    if (r.description.trim().isNotEmpty) {
+      await store.setPref('proj.summary.${made.id}', r.description.trim());
+    }
+    return made.id;
+  }
+
+  Future<int> _folder() async {
+    final id = int.tryParse(store.pref('vibe.folder') ?? '');
+    if (id != null && store.index.list(id) != null) return id;
+    final f = await store.addList(
+      'Vibe code',
+      color: 0xFF7E57C2,
+      kind: ListKind.folder,
+    );
+    await store.setPref('vibe.folder', '${f.id}');
+    return f.id;
+  }
+
+  Future<void> _refresh(int id, VibeRepo r) async {
+    final (rc, rb) = await _get(
+      Uri.parse(
+        'https://api.github.com/repos/${r.fullName}/actions/runs?per_page=30',
+      ),
+    );
+    final runs = rc == 200
+        ? parseRuns(utf8.decode(rb, allowMalformed: true))
+        : (snapshotOf(id)?.runs ?? const <RunInfo>[]);
+    // The status file: on the default branch, the newest run's branch
+    // and the branch pushed last (Claude works on its own branch).
+    final (ac, ab) = await _get(
+      Uri.parse(
+        'https://api.github.com/repos/${r.fullName}/activity?per_page=5',
+      ),
+    );
+    final pushed = ac == 200
+        ? parseActivityRefs(utf8.decode(ab, allowMalformed: true))
+        : const <String>[];
+    final branches = {
+      r.branch,
+      if (runs.isNotEmpty && runs.first.branch.isNotEmpty) runs.first.branch,
+      ...pushed.take(2),
+    };
+    final notes = <VibeNote?>[];
+    for (final b in branches) {
+      final (c, body) = await _get(
+        Uri.parse(
+          'https://raw.githubusercontent.com/${r.fullName}/$b/.calm/status.json',
+        ),
+      );
+      if (c == 200) notes.add(VibeNote.parse(utf8.decode(body)));
+    }
+    var release = 0;
+    for (final path in [
+      'releases/download/latest/version.json',
+      'releases/latest/download/version.json',
+    ]) {
+      final (c, body) = await _get(
+        Uri.parse('https://github.com/${r.fullName}/$path'),
+      );
+      if (c == 200) {
+        release = releaseBuild(utf8.decode(body, allowMalformed: true));
+        if (release > 0) break;
+      }
+    }
+    final days = <String>{
+      for (final x in runs)
+        if (x.started != null)
+          x.started!.toLocal().toIso8601String().substring(0, 10),
+    }.toList()..sort();
+    final snap = VibeSnapshot(
+      repo: r.fullName,
+      note: newestNote(notes) ?? snapshotOf(id)?.note,
+      runs: runs,
+      release: release,
+      at: store.now,
+      commitDays: days,
+    );
+    await store.setPref('vibe.snap.$id', jsonEncode(snap.toJson()));
+  }
+
+  /// The app's icon from the repo, once, unless you set or removed one.
+  Future<void> _logo(int id, VibeRepo r) async {
+    if (store.pref('logo.$id') != null) return;
+    if (store.pref('vibe.logo_tried.$id') == '1') return;
+    await store.setPref('vibe.logo_tried.$id', '1');
+    for (final p in iconPaths) {
+      final (c, bytes) = await _get(
+        Uri.parse(
+          'https://raw.githubusercontent.com/${r.fullName}/${r.branch}/$p',
+        ),
+      );
+      if (c == 200 && _isPng(bytes)) {
+        final path = await saveLogo(id, bytes);
+        if (path != null) await store.setPref('logo.$id', path);
+        return;
+      }
+    }
+  }
+
+  /// Saves the logo file; tests replace it.
+  Future<String?> Function(int id, List<int> bytes) saveLogo = _saveLogoFile;
+
+  static Future<String?> _saveLogoFile(int id, List<int> bytes) async {
+    try {
+      // Same folder as logos you pick.
+      return await FileVault().storeBytes('logos', 'logo.png', bytes);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static bool _isPng(List<int> b) =>
+      b.length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E;
+
+  static Future<(int, List<int>)> _httpGet(Uri uri) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final req = await client.getUrl(uri);
+      req.headers
+        ..set('Accept', 'application/vnd.github+json')
+        ..set('User-Agent', 'CalmTasks');
+      final res = await req.close().timeout(const Duration(seconds: 15));
+      final bytes = <int>[];
+      await for (final chunk in res.timeout(const Duration(seconds: 20))) {
+        bytes.addAll(chunk);
+        if (bytes.length > 2 * 1024 * 1024) break;
+      }
+      return (res.statusCode, bytes);
+    } catch (e) {
+      debugPrint('vibe: $e');
+      return (0, const <int>[]);
+    } finally {
+      client.close();
+    }
+  }
+}

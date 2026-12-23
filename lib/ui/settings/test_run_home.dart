@@ -1366,6 +1366,13 @@ class _BuildTrackerState extends State<BuildTracker> {
               ),
             ),
           ),
+          // The other builds on their way (Claude often has a few going).
+          for (final o in buildsInFlight(
+            _runs!,
+            current: appBuild,
+            now: DateTime.now().toUtc(),
+          ))
+            if (o.build != p.build) _OtherBuild(p: o),
           if (p.stage == BuildStage.ready && updater != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -1731,4 +1738,55 @@ Future<void> showSendDetails(BuildContext context, TestRun run, SendRecord r) {
 String clockTime(DateTime t) {
   final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
   return '$h:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
+}
+
+/// One more build on its way, smaller, under the main bar.
+class _OtherBuild extends StatelessWidget {
+  const _OtherBuild({required this.p});
+  final BuildProgress p;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final mins = p.left.inMinutes < 1 ? 1 : p.left.inMinutes;
+    final (label, color) = switch (p.stage) {
+      BuildStage.checking => (
+        'Checking ${p.build} · ~$mins min',
+        scheme.primary,
+      ),
+      BuildStage.building => (
+        'Building ${p.build} · ~$mins min',
+        scheme.primary,
+      ),
+      BuildStage.ready => ('Build ${p.build} is ready', _ok),
+      _ => ('Build ${p.build} didn’t finish', _bad),
+    };
+    return Padding(
+      key: ValueKey('other-build-${p.build}'),
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 150,
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: p.fraction,
+                minHeight: 5,
+                color: color,
+                backgroundColor: scheme.surfaceContainerHigh,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

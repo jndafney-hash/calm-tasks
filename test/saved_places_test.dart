@@ -84,7 +84,12 @@ void main() {
     Navigator.of(tester.element(find.byType(Scaffold).first))
         .push(SettingsScreen.route());
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Add a place'));
+    // Lower on the page now (Vibe code projects is above).
+    await tester.scrollUntilVisible(
+      find.text('Add a place'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -200));
     await tester.pumpAndSettle();

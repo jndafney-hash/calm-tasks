@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/vibe_sync.dart';
+import 'vibe_panel.dart';
+
 import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../platform/file_vault.dart';
@@ -314,6 +317,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
                       if (mounted) setState(() {});
                     case 'files':
                       await _attach();
+                    case 'vibe':
+                      await showVibeLink(context, project.id);
                     case 'area':
                       await moveToArea(context, project);
                     case 'archive':
@@ -333,6 +338,10 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     child: Text('Change icon or picture'),
                   ),
                   const PopupMenuItem(value: 'files', child: Text('Add files')),
+                  const PopupMenuItem(
+                    value: 'vibe',
+                    child: Text('GitHub and Claude'),
+                  ),
                   const PopupMenuItem(
                     value: 'area',
                     child: Text('Move to another hobby or goal'),
@@ -434,6 +443,10 @@ class _ProjectScreenState extends State<ProjectScreen> {
                       onTap: () => editProjectStatus(context, project.id),
                       child: HoldupBanner(listId: project.id),
                     ),
+                  ],
+                  if (VibeSync.of(store).repoOf(project.id) != null) ...[
+                    const SizedBox(height: 8),
+                    VibePanel(listId: project.id),
                   ],
                   const SizedBox(height: 10),
                   // Apps this project uses (Procreate, a store's app…).

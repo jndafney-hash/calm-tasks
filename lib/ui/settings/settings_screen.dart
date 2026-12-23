@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/vibe_sync.dart';
+
 import '../places/saved_places.dart';
 
 import '../../core/update_info.dart';
@@ -14,6 +16,7 @@ import '../weather/weather_widgets.dart';
 import '../../data/test_run.dart';
 import 'test_run_screen.dart';
 import 'test_run_link.dart';
+import 'test_run_home.dart' show clockTime;
 
 /// Version, updates, appearance, reminders.
 class SettingsScreen extends StatelessWidget {
@@ -120,6 +123,8 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           const _TestRunCard(),
+          const SizedBox(height: 14),
+          const VibeCard(),
           const SizedBox(height: 14),
           const _RemindersCard(),
           const SizedBox(height: 14),
@@ -250,6 +255,101 @@ class _TestRunCard extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.of(context).push(TestRunScreen.route()),
         ),
+      ),
+    );
+  }
+}
+
+/// Vibe code: your GitHub account's public repos become projects that
+/// show Claude's questions, builds to test and builds on their way.
+class VibeCard extends StatefulWidget {
+  const VibeCard({super.key});
+
+  @override
+  State<VibeCard> createState() => _VibeCardState();
+}
+
+class _VibeCardState extends State<VibeCard> {
+  var _syncing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final v = VibeSync.of(store);
+    final scheme = Theme.of(context).colorScheme;
+    final at = v.lastSync;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          SwitchListTile(
+            key: const ValueKey('vibe-on'),
+            secondary: Icon(Icons.code_rounded, color: scheme.primary),
+            title: const Text('Vibe code projects'),
+            subtitle: Text(
+              'From GitHub: ${v.user} · ${v.links.length} '
+              '${v.links.length == 1 ? 'project' : 'projects'}',
+            ),
+            value: v.on,
+            onChanged: (on) => v.setOn(on),
+          ),
+          if (v.on) ...[
+            ListTile(
+              key: const ValueKey('vibe-user'),
+              leading: const SizedBox(width: 24),
+              title: const Text('GitHub account'),
+              subtitle: Text(v.user),
+              trailing: const Icon(Icons.edit_outlined),
+              onTap: () async {
+                final c = TextEditingController(text: v.user);
+                final u = await showDialog<String>(
+                  context: context,
+                  builder: (d) => AlertDialog(
+                    title: const Text('GitHub account'),
+                    content: TextField(
+                      controller: c,
+                      autocorrect: false,
+                      decoration: const InputDecoration(
+                        helperText: 'Its public repos become projects',
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(d),
+                        child: const Text('Cancel'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(d, c.text),
+                        child: const Text('Save'),
+                      ),
+                    ],
+                  ),
+                );
+                if (u != null && u.trim().isNotEmpty) await v.setUser(u);
+              },
+            ),
+            ListTile(
+              key: const ValueKey('vibe-sync'),
+              leading: const SizedBox(width: 24),
+              title: const Text('Check GitHub now'),
+              subtitle: Text(
+                _syncing
+                    ? 'Checking…'
+                    : at == null
+                    ? 'Not checked yet'
+                    : 'Last checked ${clockTime(at)}',
+              ),
+              trailing: const Icon(Icons.sync_rounded),
+              onTap: _syncing
+                  ? null
+                  : () async {
+                      setState(() => _syncing = true);
+                      await v.sync(force: true);
+                      if (mounted) setState(() => _syncing = false);
+                    },
+            ),
+          ],
+        ],
       ),
     );
   }

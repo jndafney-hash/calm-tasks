@@ -199,6 +199,64 @@ BuildProgress _ci(
   return const BuildProgress(BuildStage.idle);
 }
 
+/// Every build newer than [current] that's on its way or out, newest
+/// first (Claude often has a few going at once): each branch check is
+/// build number + 1, then main makes it. A failure only shows if it's
+/// the newest.
+List<BuildProgress> buildsInFlight(
+  List<RunInfo> runs, {
+  required int current,
+  required DateTime now,
+}) {
+  final check = _avg(runs.where((r) => !r.isMain));
+  final make = _avg(runs.where((r) => r.isMain));
+  final total = check + make;
+  Duration since(RunInfo r) =>
+      r.started == null ? Duration.zero : now.difference(r.started!);
+  BuildProgress at(BuildStage st, int b, Duration done) {
+    final f = total.inSeconds == 0
+        ? 0.02
+        : (done.inSeconds / total.inSeconds).clamp(0.02, 0.97);
+    final left = total - done;
+    return BuildProgress(
+      st,
+      build: b,
+      fraction: f.toDouble(),
+      left: left < const Duration(minutes: 1)
+          ? const Duration(minutes: 1)
+          : left,
+    );
+  }
+
+  final mains = {for (final r in runs.where((r) => r.isMain)) r.number: r};
+  final out = <int, BuildProgress>{};
+  for (final r in runs) {
+    final b = r.isMain ? r.number : r.number + 1;
+    if (b <= current || out.containsKey(b)) continue;
+    if (!r.isMain && mains.containsKey(b)) continue;
+    final BuildProgress p;
+    if (r.isMain) {
+      p = !r.done
+          ? at(BuildStage.building, b, check + since(r))
+          : r.ok
+          ? BuildProgress(BuildStage.ready, build: b, fraction: 1)
+          : BuildProgress(BuildStage.failed, build: b);
+    } else {
+      p = !r.done
+          ? at(BuildStage.checking, b, since(r))
+          : r.ok
+          ? at(BuildStage.building, b, check)
+          : BuildProgress(BuildStage.failed, build: b);
+    }
+    out[b] = p;
+  }
+  final list = out.values.toList()..sort((a, b) => b.build.compareTo(a.build));
+  return [
+    for (final (i, p) in list.indexed)
+      if (p.stage != BuildStage.failed || i == 0) p,
+  ];
+}
+
 /// The build a change sent now would come in, from the runs list (newest
 /// first): every change makes two runs, its branch check then main, and
 /// main's number is the build. A check still running (or passed and not

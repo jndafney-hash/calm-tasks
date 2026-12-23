@@ -2,6 +2,65 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-vibe-sync",
+   "build": 159,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Vibe code projects from GitHub",
+   "why": "Your public GitHub repos become projects in a new Vibe code hobby (one you already have with the same name is linked instead). Each gets its app icon as its logo (change it as usual) and the repo's description as its summary. Delete one and it stays gone.",
+   "steps": [
+    "Settings › Vibe code projects: on, account jndafney-hash, Check GitHub now",
+    "Open Today › Projects, then the Vibe code hobby"
+   ],
+   "expect": "Calm Tasks is linked; TrailerSaver appears with its icon; the panel on each shows the repo.",
+   "idea": "idea:1798042280648370"
+  },
+  {
+   "id": "c-vibe-waiting",
+   "build": 159,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Waiting on me: Claude's questions, builds to test, failed builds",
+   "why": "When Claude asks you something it needs, the project turns yellow with the question and a Continue in Claude button. A new build out turns it yellow too (Download or Update, then Tested it). A failed build: Tell Claude copies the failure and opens the chat. Red, which you set, always wins.",
+   "steps": [
+    "Open a vibe project with a question or a new build",
+    "Tap Continue in Claude / Update / Tested it"
+   ],
+   "expect": "The yellow card on Today and the project says what's needed; it goes green once done.",
+   "idea": "idea:1798042280648370"
+  },
+  {
+   "id": "c-vibe-status",
+   "build": 159,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Stuck tracker: check back dates, days stuck, stuck first",
+   "why": "Red (Blocked by something outside your control) takes a Check back date; on that day it asks Still blocked?. The card says how many days it's been waiting. The project shows its last 30 days as colored bars. On Today, red and yellow projects come first.",
+   "steps": [
+    "Set a project red with Check back: 1 week",
+    "Look at Today's project cards"
+   ],
+   "expect": "Blocked 1 day · Check back 12/30; stuck projects sit at the top of their hobby.",
+   "idea": "idea:1798042280648370"
+  },
+  {
+   "id": "c-builds-in-flight",
+   "build": 159,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Every build on its way on the build card",
+   "why": "When a few builds are going at once, the build card on Test Run home shows each one with its own small bar under the main one.",
+   "steps": [
+    "Test Run home while two builds are going"
+   ],
+   "expect": "One row per build, newest first, with checking/building/ready.",
+   "idea": "idea:1798042280648370"
+  },
+  {
    "id": "c-changelog-fixed",
    "build": 157,
    "added": "2026-12-23",
