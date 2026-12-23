@@ -281,6 +281,17 @@ class CaseResult {
 }
 
 /// One suggestion: from a task, a note, or typed on the screen.
+/// The idea's card title: the one you gave it, else its first line, cut
+/// to a few words.
+String ideaTitle(Suggestion s) {
+  final t = s.brief.title.trim();
+  if (t.isNotEmpty) return t;
+  final first = s.text.trim().split('\n').first.trim();
+  if (first.length <= 48) return first;
+  final words = first.split(RegExp(r'\s+'));
+  return '${words.take(6).join(' ')}…';
+}
+
 class Suggestion {
   const Suggestion({
     required this.key,
@@ -313,29 +324,46 @@ class Suggestion {
 /// What you add to an idea for Claude: more detail, steps, files
 /// (screenshots and the like, kept in the app's `testrun_files`).
 class IdeaBrief {
-  const IdeaBrief({this.details = '', this.steps = '', this.files = const []});
+  const IdeaBrief({
+    this.details = '',
+    this.steps = '',
+    this.files = const [],
+    this.title = '',
+  });
   final String details;
+
+  /// A short name for the card ("Places shortcut in address boxes").
+  final String title;
 
   /// One per line.
   final String steps;
   final List<String> files;
 
   bool get isEmpty =>
-      details.trim().isEmpty && steps.trim().isEmpty && files.isEmpty;
+      details.trim().isEmpty &&
+      steps.trim().isEmpty &&
+      files.isEmpty &&
+      title.trim().isEmpty;
 
   List<String> get stepList => stepLines(steps);
 
-  IdeaBrief copyWith({String? details, String? steps, List<String>? files}) =>
-      IdeaBrief(
-        details: details ?? this.details,
-        steps: steps ?? this.steps,
-        files: files ?? this.files,
-      );
+  IdeaBrief copyWith({
+    String? details,
+    String? steps,
+    List<String>? files,
+    String? title,
+  }) => IdeaBrief(
+    details: details ?? this.details,
+    steps: steps ?? this.steps,
+    files: files ?? this.files,
+    title: title ?? this.title,
+  );
 
   Map<String, Object?> toJson() => {
     if (details.isNotEmpty) 'd': details,
     if (steps.isNotEmpty) 's': steps,
     if (files.isNotEmpty) 'f': files,
+    if (title.isNotEmpty) 't': title,
   };
 
   static IdeaBrief fromJson(Object? j) {
@@ -343,6 +371,7 @@ class IdeaBrief {
     return IdeaBrief(
       details: j['d'] as String? ?? '',
       steps: j['s'] as String? ?? '',
+      title: j['t'] as String? ?? '',
       files: [
         if (j['f'] case final List l)
           for (final x in l)
@@ -382,6 +411,9 @@ String suggestionReport(List<Suggestion> s, {int? build}) {
     b.writeln(
       '${i + 1}. [$what · ${x.from}] ${x.text.replaceAll('\n', '\n   ')}',
     );
+    if (x.brief.title.trim().isNotEmpty) {
+      b.writeln('   Title: ${x.brief.title.trim()}');
+    }
     final d = x.brief.details.trim();
     if (d.isNotEmpty) b.writeln('   Details: ${d.replaceAll('\n', '\n   ')}');
     final steps = x.brief.stepList;

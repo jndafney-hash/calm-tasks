@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/dates.dart';
 import '../../core/testrun.dart';
 import '../../core/update_info.dart';
 import '../../data/test_run.dart';
@@ -110,24 +111,12 @@ class _Ideas extends StatefulWidget {
 }
 
 class _IdeasState extends State<_Ideas> {
-  late final _add = TextEditingController(text: widget.run.draft('idea'));
-
-  Future<void> _addIdea() async {
-    final t = _add.text;
-    if (t.trim().isEmpty) return;
-    _add.clear();
-    await widget.run.addIdea(t);
-    await widget.run.setDraft('idea', '');
-  }
-
-  final _picked = <String>{};
   bool _showMade = false;
   final _search = TextEditingController();
 
   @override
   void dispose() {
     _search.dispose();
-    _add.dispose();
     super.dispose();
   }
 
@@ -141,14 +130,13 @@ class _IdeasState extends State<_Ideas> {
     if (!mounted) return;
     final keys = batch.map((s) => s.key).toList();
     await widget.run.markSent(keys);
-    setState(_picked.clear);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(
-            'Moved ${keys.length == 1 ? 'it' : 'them'} to the Trash can › Sent ideas',
+            'Sent ✓ ${keys.length == 1 ? ideaTitle(batch.single) : '${keys.length} ideas'}',
           ),
           action: SnackBarAction(
             label: 'Undo',
@@ -182,9 +170,18 @@ class _IdeasState extends State<_Ideas> {
             .toLowerCase()
             .contains(q) ||
         run.tagsOf(s.key).any((t) => t.contains(q.replaceAll('#', '')));
+    final sentOnes = [
+      for (final s in all)
+        if (s.sentAt != null && s.caseId == null) s,
+    ];
+    final pool = switch (run.ideaShow) {
+      'sent' => sentOnes,
+      'all' => [...newOnes, ...sentOnes],
+      _ => newOnes,
+    };
     final fresh = run.ordered(
       [
-        for (final s in newOnes)
+        for (final s in pool)
           if ((section.isEmpty || run.ideaSection(s) == section) &&
               (prio == 0 || run.ideaPriority(s) == prio) &&
               (tag.isEmpty || run.tagsOf(s.key).contains(tag)) &&
@@ -192,7 +189,7 @@ class _IdeasState extends State<_Ideas> {
             s,
       ],
       key: (s) => s.key,
-      text: (s) => s.text,
+      text: ideaTitle,
       added: (s) => s.key.startsWith('idea:')
           ? DateTime.fromMicrosecondsSinceEpoch(
               int.tryParse(s.key.substring(5)) ?? 0,
@@ -205,11 +202,10 @@ class _IdeasState extends State<_Ideas> {
       for (final s in all)
         if (s.caseId != null) s,
     ];
-    _picked.removeWhere((k) => !fresh.any((s) => s.key == k));
     final number = <String, int>{
       for (final g
           in run
-              .byColor(newOnes, key: (s) => s.key, priority: run.ideaPriority)
+              .byColor(pool, key: (s) => s.key, priority: run.ideaPriority)
               .values)
         for (final (i, s) in g.indexed) s.key: i + 1,
     };
@@ -219,9 +215,8 @@ class _IdeasState extends State<_Ideas> {
       s: s,
       number: n,
       dragIndex: index,
-      picked: _picked.contains(s.key),
-      onPick: (v) =>
-          setState(() => v ? _picked.add(s.key) : _picked.remove(s.key)),
+      onSend: () =>
+          s.sentAt == null ? _send([s]) : run.markSent([s.key], sent: false),
       onRemove: () async {
         final messenger = ScaffoldMessenger.of(context);
         await run.trash(s.key);
@@ -240,7 +235,7 @@ class _IdeasState extends State<_Ideas> {
     );
     final batch = [
       for (final s in fresh)
-        if (_picked.contains(s.key)) s,
+        if (s.sentAt == null) s,
     ];
     return Scaffold(
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
@@ -250,7 +245,11 @@ class _IdeasState extends State<_Ideas> {
               shape: const StadiumBorder(),
               onPressed: () => _send(batch),
               icon: const Icon(Icons.send_rounded),
-              label: Text('Send ${batch.length} to Claude'),
+              label: Text(
+                batch.length == 1
+                    ? 'Send it to Claude'
+                    : 'Send all ${batch.length} to Claude',
+              ),
             ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
@@ -267,9 +266,29 @@ class _IdeasState extends State<_Ideas> {
                 child: ChoiceChip(
                   showCheckmark: false,
                   shape: const StadiumBorder(),
-                  selected: true,
-                  label: Text('New · ${newOnes.length}'),
-                  onSelected: (_) {},
+                  selected: run.ideaShow == 'new',
+                  label: Text('Not sent · ${newOnes.length}'),
+                  onSelected: (_) => run.setIdeaShow('new'),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  showCheckmark: false,
+                  shape: const StadiumBorder(),
+                  selected: run.ideaShow == 'sent',
+                  label: Text('Sent · ${sentOnes.length}'),
+                  onSelected: (_) => run.setIdeaShow('sent'),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  showCheckmark: false,
+                  shape: const StadiumBorder(),
+                  selected: run.ideaShow == 'all',
+                  label: const Text('All'),
+                  onSelected: (_) => run.setIdeaShow('all'),
                 ),
               ),
             ],
@@ -280,58 +299,16 @@ class _IdeasState extends State<_Ideas> {
             label: 'New idea',
             onPressed: () => Navigator.of(context).push(IdeaEditor.route()),
           ),
-          const SizedBox(height: 12),
-          BubbleCard(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
-              child: TextField(
-                key: const ValueKey('idea-quick'),
-                controller: _add,
-                minLines: 1,
-                maxLines: 4,
-                // Enter adds it; what's typed is kept if you leave.
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _addIdea(),
-                onChanged: (v) => widget.run.setDraft('idea', v),
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-                  hintText: 'Or jot one down quickly…',
-                  suffixIcon: IconButton(
-                    tooltip: 'Add',
-                    onPressed: _addIdea,
-                    icon: Icon(Icons.add_circle_rounded, color: scheme.primary),
-                  ),
-                ),
-              ),
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
             child: Text(
               'Type #testrun anywhere (tasks, appointments, notes, habits, '
               'plants, shopping, packages) and it shows up here. Tap an idea '
-              'to add details, steps and screenshots, then tick a batch and '
-              'send it. Claude turns each into a test case.',
+              'to add a title, steps and screenshots, then tap Send. Claude '
+              'turns each into a test case, linked back to the idea.',
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
             ),
           ),
-          if (fresh.isNotEmpty)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () => setState(() {
-                  if (_picked.length == fresh.length) {
-                    _picked.clear();
-                  } else {
-                    _picked.addAll(fresh.map((s) => s.key));
-                  }
-                }),
-                child: Text(
-                  _picked.length == fresh.length ? 'Select none' : 'Select all',
-                ),
-              ),
-            ),
           if (run.sort == TestRunSort.priority)
             for (final e
                 in run
@@ -371,7 +348,7 @@ class _IdeasState extends State<_Ideas> {
               padding: const EdgeInsets.all(28),
               child: Text(
                 newOnes.isEmpty
-                    ? 'No new ideas. Write one above, or use the link at the '
+                    ? 'No new ideas. Tap New idea, or use the link at the '
                           'bottom of any page.'
                     : 'No ideas match these filters.',
                 textAlign: TextAlign.center,
@@ -391,15 +368,7 @@ class _IdeasState extends State<_Ideas> {
               onTap: () => setState(() => _showMade = !_showMade),
             ),
             if (_showMade)
-              for (final s in made)
-                _IdeaTile(
-                  run: run,
-                  s: s,
-                  picked: false,
-                  onPick: null,
-                  onRemove: () => DefaultTabController.of(context).animateTo(1),
-                  removeLabel: 'See the test case',
-                ),
+              for (final s in made) _IdeaTile(run: run, s: s, faded: true),
           ],
         ],
       ),
@@ -407,6 +376,9 @@ class _IdeasState extends State<_Ideas> {
   }
 }
 
+/// An idea's card, laid out like a case card: color number, bold title,
+/// its steps, section and tags, where it came from, linked cases, and a
+/// Send button (sent or not).
 class _IdeaTile extends StatelessWidget {
   const _IdeaTile({
     super.key,
@@ -414,10 +386,9 @@ class _IdeaTile extends StatelessWidget {
     this.dragIndex,
     required this.run,
     required this.s,
-    required this.picked,
-    required this.onPick,
+    this.onSend,
     this.onRemove,
-    this.removeLabel = 'Delete idea',
+    this.faded = false,
   });
 
   final TestRun run;
@@ -426,119 +397,361 @@ class _IdeaTile extends StatelessWidget {
   /// Its place in its color (#1, #2…), and where it is for dragging.
   final int? number;
   final int? dragIndex;
-  final bool picked;
-  final ValueChanged<bool>? onPick;
+  final VoidCallback? onSend;
   final VoidCallback? onRemove;
-  final String removeLabel;
+  final bool faded;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final b = s.brief;
-    final steps = b.stepList.length;
+    final p = run.ideaPriority(s);
+    final title = ideaTitle(s);
+    final body = s.text.trim();
+    final steps = b.stepList;
+    final sent = s.sentAt != null;
     final bits = [
       if (b.details.trim().isNotEmpty) 'details',
-      if (steps > 0) '$steps step${steps == 1 ? '' : 's'}',
       if (b.files.isNotEmpty)
         '${b.files.length} file${b.files.length == 1 ? '' : 's'}',
-      if (s.caseId != null) 'now a test case' else if (s.sentAt != null) 'sent',
     ];
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: BubbleCard(
-        tint: priorityColor(run.ideaPriority(s)),
-        strength: onPick == null ? 0.3 : 0.7,
+        tint: priorityColor(p),
+        strength: faded ? 0.3 : 0.7,
         child: InkWell(
           onTap: () => Navigator.of(context).push(IdeaEditor.route(s.key)),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Checkbox(
-                  value: onPick == null ? true : picked,
-                  onChanged: onPick == null ? null : (v) => onPick!(v ?? false),
-                ),
-                if (number != null) ...[
-                  RankBadge(
-                    number: number!,
-                    priority: run.ideaPriority(s),
-                    dragIndex: dragIndex,
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s.text,
-                        maxLines: 5,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                Row(
+                  children: [
+                    if (number != null) ...[
+                      RankBadge(
+                        number: number!,
+                        priority: p,
+                        dragIndex: dragIndex,
                       ),
-                      const SizedBox(height: 6),
-                      MetaRow(
-                        run: run,
-                        itemKey: s.key,
-                        priority: run.ideaPriority(s),
-                        section: run.ideaSection(s),
-                        extra: [if (s.bug) 'Bug report'],
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 2,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          SourceLink(
-                            store: StoreScope.of(context),
-                            ideaKey: s.key,
-                            label: s.from,
+                    ),
+                    if (b.files.isNotEmpty && _isImage(b.files.first))
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.file(
+                            File(b.files.first),
+                            width: 36,
+                            height: 36,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
                           ),
-                          if (bits.isNotEmpty)
-                            Text(
-                              bits.join(' · '),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (onSend != null)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: sent
+                            ? IconButton(
+                                tooltip: 'Sent · tap to unsend',
+                                onPressed: onSend,
+                                icon: const Icon(
+                                  Icons.mark_email_read_rounded,
+                                  color: _ok,
+                                ),
+                              )
+                            : IconButton.filledTonal(
+                                tooltip: 'Send to Claude',
+                                onPressed: onSend,
+                                icon: const Icon(Icons.send_rounded),
                               ),
+                      ),
+                    if (onRemove != null)
+                      IconButton(
+                        tooltip: 'Delete idea',
+                        onPressed: onRemove,
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                      ),
+                  ],
+                ),
+                if (body != title && body.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      body,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                if (steps.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  for (final (i, st) in steps.take(4).indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.check_box_outline_blank_rounded,
+                            size: 16,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${i + 1}. $st',
+                              style: const TextStyle(fontSize: 13.5),
                             ),
+                          ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-                if (b.files.isNotEmpty && _isImage(b.files.first))
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.file(
-                        File(b.files.first),
-                        width: 40,
-                        height: 40,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  if (steps.length > 4)
+                    Text(
+                      '+${steps.length - 4} more steps',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                  ),
-                if (onRemove != null)
-                  IconButton(
-                    tooltip: removeLabel,
-                    onPressed: onRemove,
-                    icon: Icon(
-                      s.caseId != null
-                          ? Icons.arrow_forward_rounded
-                          : s.sentAt == null
-                          ? Icons.close_rounded
-                          : Icons.undo_rounded,
-                      size: 20,
+                ],
+                const SizedBox(height: 8),
+                MetaRow(
+                  run: run,
+                  itemKey: s.key,
+                  priority: p,
+                  section: run.ideaSection(s),
+                  extra: [
+                    if (s.bug) 'Bug report',
+                    if (sent) 'Sent ${monthShort(s.sentAt!)} ${s.sentAt!.day}',
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SourceLink(
+                      store: StoreScope.of(context),
+                      ideaKey: s.key,
+                      label: s.from,
                     ),
-                  ),
+                    if (bits.isNotEmpty)
+                      Text(
+                        bits.join(' · '),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+                LinkedItems.idea(run: run, idea: s),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "Related" links between ideas and test cases, both ways, with
+/// "+ Link a case / idea".
+class LinkedItems extends StatelessWidget {
+  const LinkedItems.idea({super.key, required this.run, required this.idea})
+    : testCase = null;
+  const LinkedItems.forCase({
+    super.key,
+    required this.run,
+    required this.testCase,
+  }) : idea = null;
+
+  final TestRun run;
+  final Suggestion? idea;
+  final TestCase? testCase;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final pills = <Widget>[];
+    if (idea case final s?) {
+      for (final c in run.casesOf(s)) {
+        pills.add(
+          _pill(
+            context,
+            Icons.fact_check_outlined,
+            c.title,
+            () =>
+                Navigator.of(context)
+                    .push(TestRunScreen.route(tab: 1, focus: c.id)),
+            onUnlink: c.id == s.caseId
+                ? null
+                : () => run.linkIdea(s.key, c.id, on: false),
+          ),
+        );
+      }
+    } else if (testCase case final c?) {
+      for (final s in run.ideasOf(c)) {
+        pills.add(
+          _pill(
+            context,
+            Icons.lightbulb_outline_rounded,
+            ideaTitle(s),
+            () => Navigator.of(context).push(IdeaEditor.route(s.key)),
+            onUnlink: c.idea == s.key || s.caseId == c.id
+                ? null
+                : () => run.linkIdea(s.key, c.id, on: false),
+          ),
+        );
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            'Related',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          ...pills,
+          ActionChip(
+            visualDensity: VisualDensity.compact,
+            shape: const StadiumBorder(),
+            avatar: const Icon(Icons.add_link_rounded, size: 16),
+            label: Text(idea != null ? 'Link a case' : 'Link an idea'),
+            onPressed: () => _pick(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pill(
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    VoidCallback? onUnlink,
+  }) => InputChip(
+    visualDensity: VisualDensity.compact,
+    shape: const StadiumBorder(),
+    avatar: Icon(icon, size: 16),
+    label: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 200),
+      child: Text(
+        label,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(decoration: TextDecoration.underline),
+      ),
+    ),
+    onPressed: onTap,
+    onDeleted: onUnlink,
+    deleteButtonTooltipMessage: 'Unlink',
+  );
+
+  Future<void> _pick(BuildContext context) async {
+    final options = idea != null
+        ? [for (final c in run.cases) (c.id, c.title, c.section)]
+        : [
+            for (final s in run.suggestions)
+              (s.key, ideaTitle(s), run.ideaSection(s)),
+          ];
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _LinkPicker(
+        title: idea != null ? 'Link a case' : 'Link an idea',
+        options: options,
+      ),
+    );
+    if (picked == null) return;
+    if (idea case final s?) {
+      await run.linkIdea(s.key, picked);
+    } else {
+      await run.linkIdea(picked, testCase!.id);
+    }
+  }
+}
+
+class _LinkPicker extends StatefulWidget {
+  const _LinkPicker({required this.title, required this.options});
+  final String title;
+  final List<(String, String, String)> options;
+
+  @override
+  State<_LinkPicker> createState() => _LinkPickerState();
+}
+
+class _LinkPickerState extends State<_LinkPicker> {
+  var _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _q.toLowerCase();
+    final shown = [
+      for (final o in widget.options)
+        if (q.isEmpty || '${o.$2} ${o.$3}'.toLowerCase().contains(q)) o,
+    ];
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.7,
+      child: Column(
+        children: [
+          Text(widget.title, style: Theme.of(context).textTheme.titleMedium),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            child: TextField(
+              autofocus: true,
+              onChanged: (v) => setState(() => _q = v.trim()),
+              decoration: const InputDecoration(
+                hintText: 'Search',
+                prefixIcon: Icon(Icons.search_rounded),
+                isDense: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(28)),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final o in shown)
+                  ListTile(
+                    title: Text(
+                      o.$2,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(o.$3),
+                    onTap: () => Navigator.pop(context, o.$1),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1084,6 +1297,7 @@ class _CaseCardState extends State<_CaseCard>
                       ],
                     ),
                   ),
+                  LinkedItems.forCase(run: widget.run, testCase: c),
                   if (c.why.isNotEmpty)
                     Container(
                       margin: const EdgeInsets.only(top: 10),
@@ -1532,6 +1746,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
 
   late final IdeaBrief _start = _isNew
       ? IdeaBrief(
+          title: _run.draft('newidea_title'),
           details: _run.draft('newidea_details'),
           steps: _run.draft('newidea_steps'),
           files: [
@@ -1546,16 +1761,22 @@ class _IdeaEditorState extends State<IdeaEditor> {
     text: _isNew ? _run.draft('newidea_text') : (_idea?.text ?? ''),
   );
   late final _details = TextEditingController(text: _start.details);
+  late final _title = TextEditingController(text: _start.title);
   late final _steps = TextEditingController(text: _start.steps);
 
   bool get _typed => _isNew || widget.ideaKey!.startsWith('idea:');
 
-  IdeaBrief get _brief =>
-      IdeaBrief(details: _details.text, steps: _steps.text, files: _files);
+  IdeaBrief get _brief => IdeaBrief(
+    title: _title.text.trim(),
+    details: _details.text,
+    steps: _steps.text,
+    files: _files,
+  );
 
   Future<void> _save() async {
     if (_isNew) {
       await _run.setDraft('newidea_text', _text.text);
+      await _run.setDraft('newidea_title', _title.text);
       await _run.setDraft('newidea_details', _details.text);
       await _run.setDraft('newidea_steps', _steps.text);
       await _run.setDraft('newidea_files', _files.join('\n'));
@@ -1568,7 +1789,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
     final nav = Navigator.of(context);
     final key = await _run.addIdea(_text.text, brief: _brief);
     if (key == null) return;
-    for (final k in ['text', 'details', 'steps', 'files']) {
+    for (final k in ['text', 'title', 'details', 'steps', 'files']) {
       await _run.setDraft('newidea_$k', '');
     }
     nav.pop();
@@ -1590,7 +1811,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_details, _steps]) {
+    for (final c in [_details, _steps, _title]) {
       c.addListener(_save);
     }
     if (_isNew) _text.addListener(_save);
@@ -1598,7 +1819,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
 
   @override
   void dispose() {
-    for (final c in [_text, _details, _steps]) {
+    for (final c in [_text, _details, _steps, _title]) {
       c.dispose();
     }
     super.dispose();
@@ -1644,6 +1865,40 @@ class _IdeaEditorState extends State<IdeaEditor> {
                 ),
               ),
             ),
+          TextField(
+            key: const ValueKey('idea-title'),
+            controller: _title,
+            textCapitalization: TextCapitalization.sentences,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+            decoration: const InputDecoration(
+              labelText: 'Title',
+              hintText: 'Places shortcut in address boxes',
+              helperText: 'A few words. Shown bold on the card.',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          if (idea != null)
+            ListenableBuilder(
+              listenable: _run,
+              builder: (context, _) {
+                final i = _idea ?? idea;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 10),
+                    MetaRow(
+                      run: _run,
+                      itemKey: i.key,
+                      priority: _run.ideaPriority(i),
+                      section: _run.ideaSection(i),
+                      extra: [if (i.bug) 'Bug report'],
+                    ),
+                    LinkedItems.idea(run: _run, idea: i),
+                  ],
+                );
+              },
+            ),
+          const SizedBox(height: 12),
           if (_typed)
             TextField(
               controller: _text,

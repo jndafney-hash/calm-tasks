@@ -614,3 +614,12 @@ the user).
 - Today pill: "Test Run · N ideas · M to test".
 - Trash can: When pills (Today / 7 / 30 days / Older) + "Pick a day"
   calendar (only days with something), newest/oldest arrow.
+- Ideas mirror cases: `ideaTitle` (IdeaBrief `title`, key 't', else
+  the first line cut short), steps, MetaRow, color number + drag, a Send
+  button per card (sent → green icon, tap to unsend); chips Not sent /
+  Sent / All (pref `testrun_idea_show`). No quick "jot" bar.
+- Ideas ↔ cases: `casesOf`/`ideasOf` (the case an idea became, plus pref
+  `testrun_links` idea key → case ids, `linkIdea`). `LinkedItems` shows
+  "Related" pills on both cards and in the idea editor.
+- The quick sheet (`TestRunLink`) has title, steps, notes, color, section
+  and tags (drafts `testrun.quick*`).

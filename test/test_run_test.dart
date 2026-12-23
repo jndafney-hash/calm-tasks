@@ -83,15 +83,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('idea-quick')),
-      'Weekly review screen',
-    );
-    await tester.tap(find.byTooltip('Add'));
+    await TestRun.of(store).addIdea('Weekly review screen');
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    expect(find.text('Send 1 to Claude'), findsOneWidget);
+    // Idea cards: bold title, a Send button, related cases.
+    expect(find.text('Weekly review screen'), findsOneWidget);
+    expect(find.byTooltip('Send to Claude'), findsOneWidget);
+    expect(find.text('Link a case'), findsOneWidget);
+    expect(find.text('Send it to Claude'), findsOneWidget);
 
     await tester.tap(find.textContaining('Testing'));
     await tester.pumpAndSettle();
@@ -186,7 +184,7 @@ void main() {
     expect(t.resultOf(c.id).verdict, isNull);
   });
 
-  testWidgets('writing a case: kept when you leave, Enter adds an idea', (
+  testWidgets('writing a case: kept when you leave; new idea with a title', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2340);
@@ -210,25 +208,28 @@ void main() {
     await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
 
-    // Enter adds the idea.
+    // New idea: a title, and what's typed is kept if you leave.
+    await tester.tap(find.text('New idea'));
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('idea-quick')),
+      find.byKey(const ValueKey('idea-title')),
       'Dark widgets',
     );
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
-    expect(TestRun.of(store).suggestions.single.text, 'Dark widgets');
-
-    // Half-typed idea survives leaving.
     await tester.enterText(
-      find.byKey(const ValueKey('idea-quick')),
-      'Half an idea',
+      find.widgetWithText(TextField, 'The idea'),
+      'Widgets follow dark mode',
     );
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Test Run'));
+    await tester.tap(find.text('New idea'));
     await tester.pumpAndSettle();
-    expect(find.text('Half an idea'), findsOneWidget);
+    expect(find.text('Widgets follow dark mode'), findsOneWidget);
+    await tester.tap(find.text('Add idea'));
+    await tester.pumpAndSettle();
+    final idea = TestRun.of(store).suggestions.single;
+    expect(idea.text, 'Widgets follow dark mode');
+    expect(idea.brief.title, 'Dark widgets');
+    expect(find.text('Dark widgets'), findsOneWidget);
 
     await tester.tap(find.textContaining('Testing'));
     await tester.pumpAndSettle();

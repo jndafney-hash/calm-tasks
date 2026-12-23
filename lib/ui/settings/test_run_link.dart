@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/testrun.dart';
 import '../../data/test_run.dart';
 import '../store_scope.dart';
 import '../widgets/keep_place.dart';
+import 'test_run_bits.dart';
 import 'test_run_screen.dart';
 
 /// "Idea or bug? Add it to Test Run" at the bottom of a page: genius can
@@ -60,19 +62,36 @@ class _EntrySheet extends StatefulWidget {
 
 class _EntrySheetState extends State<_EntrySheet> {
   final _text = TextEditingController();
-  late final _draft = Draft.of(context, 'testrun.quick', _text);
+  final _title = TextEditingController();
+  final _notes = TextEditingController();
+  final _steps = TextEditingController();
+  late final _drafts = [
+    Draft.of(context, 'testrun.quick', _text),
+    Draft.of(context, 'testrun.quick.title', _title),
+    Draft.of(context, 'testrun.quick.notes', _notes),
+    Draft.of(context, 'testrun.quick.steps', _steps),
+  ];
   var _bug = false;
+  int? _priority;
+  late String _section = sectionOf(widget.page);
+  final _tags = <String>[];
+
+  int get _color => _priority ?? (_bug ? 4 : 3);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _draft; // unsent words come back
+    _drafts; // unsent words come back
   }
 
   @override
   void dispose() {
-    _draft.dispose();
-    _text.dispose();
+    for (final d in _drafts) {
+      d.dispose();
+    }
+    for (final c in [_text, _title, _notes, _steps]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -82,8 +101,26 @@ class _EntrySheetState extends State<_EntrySheet> {
     final store = StoreScope.read(context);
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    await TestRun.of(store).addIdea(t, page: widget.page, bug: _bug);
-    _draft.sent();
+    final run = TestRun.of(store);
+    final key = await run.addIdea(
+      t,
+      page: widget.page,
+      bug: _bug,
+      brief: IdeaBrief(
+        title: _title.text.trim(),
+        details: _notes.text.trim(),
+        steps: _steps.text.trim(),
+      ),
+    );
+    if (key != null) {
+      await run.setMeta(
+        key,
+        ItemMeta(priority: _color, section: _section, tags: [..._tags]),
+      );
+    }
+    for (final d in _drafts) {
+      d.sent();
+    }
     nav.pop();
     messenger
       ..hideCurrentSnackBar()
@@ -103,7 +140,14 @@ class _EntrySheetState extends State<_EntrySheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
+    final run = TestRun.of(StoreScope.of(context));
+    InputDecoration box(String label, String hint) => InputDecoration(
+      labelText: label,
+      hintText: hint,
+      alignLabelWithHint: true,
+      border: const OutlineInputBorder(),
+    );
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         20,
         0,
@@ -143,18 +187,84 @@ class _EntrySheetState extends State<_EntrySheet> {
           ),
           const SizedBox(height: 12),
           TextField(
+            key: const ValueKey('quick-title'),
+            controller: _title,
+            textCapitalization: TextCapitalization.sentences,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+            decoration: box('Title (a few words)', 'Places shortcut'),
+          ),
+          const SizedBox(height: 10),
+          TextField(
             controller: _text,
             autofocus: true,
             minLines: 2,
             maxLines: 6,
             textCapitalization: TextCapitalization.sentences,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: _bug
+            decoration: box(
+              _bug ? 'The bug' : 'The idea',
+              _bug
                   ? 'What went wrong? What did you expect?'
                   : 'What would make this better?',
-              border: const OutlineInputBorder(),
             ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const ValueKey('quick-steps'),
+            controller: _steps,
+            minLines: 2,
+            maxLines: 8,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: box('Steps (one per line)', '1. Open…\n2. Tap…'),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const ValueKey('quick-notes'),
+            controller: _notes,
+            minLines: 1,
+            maxLines: 6,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: box('Notes', 'Anything else worth knowing'),
+          ),
+          const SizedBox(height: 14),
+          PriorityPicker(
+            value: _color,
+            onChanged: (p) => setState(() => _priority = p),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ActionChip(
+                key: const ValueKey('quick-section'),
+                shape: const StadiumBorder(),
+                avatar: const Icon(Icons.folder_outlined, size: 16),
+                label: Text(_section),
+                onPressed: () async {
+                  final x = await pickSection(context, _section);
+                  if (x != null) setState(() => _section = x);
+                },
+              ),
+              for (final t in _tags)
+                InputChip(
+                  shape: const StadiumBorder(),
+                  label: Text('#$t'),
+                  onDeleted: () => setState(() => _tags.remove(t)),
+                ),
+              ActionChip(
+                shape: const StadiumBorder(),
+                avatar: const Icon(Icons.tag_rounded, size: 16),
+                label: const Text('Tag'),
+                onPressed: () async {
+                  final t = await pickTag(context, run);
+                  if (t != null && !_tags.contains(t)) {
+                    setState(() => _tags.add(t));
+                  }
+                },
+              ),
+            ],
           ),
           const SizedBox(height: 14),
           FilledButton(

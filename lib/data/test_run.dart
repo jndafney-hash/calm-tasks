@@ -806,6 +806,54 @@ class TestRun extends ChangeNotifier {
     );
   }
 
+  // ------------------------------------------- ideas ↔ cases
+
+  /// Links you made (pref `testrun_links`: idea key → case ids), plus the
+  /// case an idea became.
+  Map<String, List<String>> get _links => {
+    for (final e in _map('testrun_links').entries)
+      if (e.value is List)
+        e.key: [
+          for (final x in e.value! as List)
+            if (x is String) x,
+        ],
+  };
+
+  List<TestCase> casesOf(Suggestion s) {
+    final ids = {...?_links[s.key], ?s.caseId};
+    return [
+      for (final c in cases)
+        if (ids.contains(c.id)) c,
+    ];
+  }
+
+  List<Suggestion> ideasOf(TestCase c) => [
+    for (final s in suggestions)
+      if (s.caseId == c.id ||
+          c.idea == s.key ||
+          (_links[s.key]?.contains(c.id) ?? false))
+        s,
+  ];
+
+  Future<void> linkIdea(String ideaKey, String caseId, {bool on = true}) {
+    final m = _map('testrun_links');
+    final l = {
+      for (final x in (m[ideaKey] as List?) ?? const [])
+        if (x is String) x,
+    };
+    on ? l.add(caseId) : l.remove(caseId);
+    if (l.isEmpty) {
+      m.remove(ideaKey);
+    } else {
+      m[ideaKey] = l.toList();
+    }
+    return _store.setPref('testrun_links', jsonEncode(m));
+  }
+
+  /// Ideas list: not sent yet, sent, or all (pref `testrun_idea_show`).
+  String get ideaShow => _store.pref('testrun_idea_show') ?? 'new';
+  Future<void> setIdeaShow(String v) => _store.setPref('testrun_idea_show', v);
+
   Future<void> markSent(Iterable<String> keys, {bool sent = true}) async {
     final m = _map('testrun_sent');
     for (final k in keys) {

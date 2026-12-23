@@ -363,7 +363,7 @@ class PriorityPicker extends StatelessWidget {
   );
 }
 
-Future<String?> _pickSection(BuildContext context, String current) =>
+Future<String?> pickSection(BuildContext context, String current) =>
     showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -536,7 +536,7 @@ class MetaRow extends StatelessWidget {
           text: section,
           tooltip: 'Change section',
           onTap: () async {
-            final s = await _pickSection(context, section);
+            final s = await pickSection(context, section);
             if (s != null) await run.setMeta(itemKey, m.copyWith(section: s));
           },
         ),

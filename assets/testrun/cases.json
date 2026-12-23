@@ -2,8 +2,56 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-ideas-cards",
+   "build": 98,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Idea cards match case cards",
+   "why": "Ideas look and sort like cases, with a Send button instead of Works/Problem.",
+   "steps": [
+    "Test Run › Ideas: tap New idea, give it a short Title and steps, Add idea",
+    "Check its card: numbered color dot, bold title, steps, section and tags",
+    "Tap the Send button on it",
+    "Tap the Sent chip, then Not sent and All"
+   ],
+   "expect": "Sent ideas show under Sent with the date (tap the green icon to unsend). The quick 'jot it down' bar is gone."
+  },
+  {
+   "id": "c-idea-links",
+   "build": 98,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Ideas and cases linked",
+   "why": "See which test checks which idea.",
+   "steps": [
+    "On an idea card, tap Link a case and pick one",
+    "Open Testing and find that case",
+    "Tap the idea pill under Related",
+    "Tap × on a link pill to unlink"
+   ],
+   "expect": "Both cards show each other under Related; tapping a pill opens the other."
+  },
+  {
+   "id": "c-quick-sheet",
+   "build": 98,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Full quick-add sheet",
+   "why": "Add a complete idea from any page.",
+   "steps": [
+    "At the bottom of any page tap Idea or bug? Add it to Test Run",
+    "Fill Title, the idea, Steps and Notes",
+    "Pick a color, change the section, add a tag",
+    "Tap Add it"
+   ],
+   "expect": "The idea shows in Test Run with that title, steps, color, section and tag."
+  },
+  {
    "id": "c-testrun-play",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
@@ -20,7 +68,7 @@
   },
   {
    "id": "c-testrun-rank",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
@@ -35,7 +83,7 @@
   },
   {
    "id": "c-trash-when",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Trash can",
    "priority": 2,
@@ -51,7 +99,7 @@
   },
   {
    "id": "c-testrun-pill",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Today",
    "priority": 2,
@@ -64,7 +112,7 @@
   },
   {
    "id": "c-today-stays",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Today",
    "priority": 4,
@@ -79,7 +127,7 @@
   },
   {
    "id": "c-sun",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Today",
    "priority": 2,
@@ -94,7 +142,7 @@
   },
   {
    "id": "c-related",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Appointments",
    "priority": 1,
@@ -111,7 +159,7 @@
   },
   {
    "id": "c-join-details",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Appointments",
    "priority": 2,
@@ -125,7 +173,7 @@
   },
   {
    "id": "c-testrun-tests",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
@@ -142,7 +190,7 @@
   },
   {
    "id": "c-testrun-answer",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 4,
@@ -157,7 +205,7 @@
   },
   {
    "id": "c-testrun-refresh",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
@@ -171,7 +219,7 @@
   },
   {
    "id": "c-testrun-meta",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
@@ -187,7 +235,7 @@
   },
   {
    "id": "c-testrun-filters",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
@@ -203,7 +251,7 @@
   },
   {
    "id": "c-testrun-write",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 2,
@@ -218,7 +266,7 @@
   },
   {
    "id": "c-testrun-why",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 2,
@@ -231,7 +279,7 @@
   },
   {
    "id": "c-testrun-link",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
@@ -247,7 +295,7 @@
   },
   {
    "id": "c-places-everywhere",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Appointments",
    "priority": 4,
@@ -263,7 +311,7 @@
   },
   {
    "id": "c-habit-log",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Habits",
    "priority": 4,
@@ -279,7 +327,7 @@
   },
   {
    "id": "c-habit-save",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Habits",
    "priority": 4,
@@ -294,7 +342,7 @@
   },
   {
    "id": "c-keep-place",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Everywhere",
    "priority": 1,
@@ -308,7 +356,7 @@
   },
   {
    "id": "c-drafts",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Everywhere",
    "priority": 1,
@@ -324,7 +372,7 @@
   },
   {
    "id": "c-water-accurate",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Today",
    "priority": 2,
@@ -338,7 +386,7 @@
   },
   {
    "id": "c-water-slosh",
-   "build": 92,
+   "build": 98,
    "added": "2026-12-23",
    "area": "Today",
    "priority": 2,

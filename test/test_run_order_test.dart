@@ -63,7 +63,8 @@ void main() {
   testWidgets('sort menu, source link opens the task, Checked section', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2340);
+    // Tall, so all three (taller) case cards are on screen.
+    tester.view.physicalSize = const Size(1080, 6000);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
     final store = await _store();

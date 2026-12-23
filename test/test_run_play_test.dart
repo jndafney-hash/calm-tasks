@@ -109,4 +109,28 @@ void main() {
     expect(g()[3], ['c', 'a']);
     expect(g().keys, [1, 3, 4]);
   });
+
+  test('ideas and cases link both ways; idea titles', () async {
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 22, 9),
+    );
+    await store.load(seed: false);
+    final t = TestRun(store, loadCases: () async => _cases);
+    await Future<void>.delayed(Duration.zero);
+    final k = await t.addIdea(
+      'When I type an address I want my saved places right there',
+    );
+    final s = t.suggestions.single;
+    expect(ideaTitle(s), 'When I type an address I…');
+    await t.saveBrief(k!, const IdeaBrief(title: 'Places in address boxes'));
+    expect(ideaTitle(t.suggestions.single), 'Places in address boxes');
+
+    final c = t.cases.firstWhere((c) => c.id == 'x1');
+    await t.linkIdea(k, 'x1');
+    expect(t.casesOf(t.suggestions.single).map((c) => c.id), ['x1']);
+    expect(t.ideasOf(c).map((s) => s.key), [k]);
+    await t.linkIdea(k, 'x1', on: false);
+    expect(t.ideasOf(c), isEmpty);
+  });
 }
