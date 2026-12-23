@@ -214,7 +214,6 @@ class _EntrySheetState extends State<_EntrySheet> {
           const SizedBox(height: 10),
           TextField(
             controller: _text,
-            autofocus: true,
             minLines: 2,
             maxLines: 6,
             textCapitalization: TextCapitalization.sentences,

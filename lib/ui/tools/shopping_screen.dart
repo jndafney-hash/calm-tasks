@@ -142,7 +142,6 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                       TextField(
                         controller: _add,
                         focusNode: _focus,
-                        autofocus: _drafts.first.restored,
                         textCapitalization: TextCapitalization.sentences,
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => _submit(list),

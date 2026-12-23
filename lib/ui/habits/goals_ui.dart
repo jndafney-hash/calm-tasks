@@ -393,7 +393,6 @@ Future<void> checkInDialog(BuildContext context, HabitGoal g) async {
       content: TextField(
         key: const ValueKey('checkin-value'),
         controller: c,
-        autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(labelText: 'Today', suffixText: g.unit),
         onSubmitted: (t) => Navigator.pop(d, parseLooseNumber(t)),
@@ -578,7 +577,6 @@ Future<Milestone?> milestoneDialog(BuildContext context, HabitGoal g) async {
             TextField(
               key: const ValueKey('milestone-value'),
               controller: v,
-              autofocus: true,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
@@ -1060,7 +1058,6 @@ class _GoalEditorState extends State<GoalEditor> {
           TextField(
             key: const ValueKey('goal-name'),
             controller: _name,
-            autofocus: _was == null,
             textCapitalization: TextCapitalization.sentences,
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
             decoration: box('Goal', 'Weigh 180 lb'),

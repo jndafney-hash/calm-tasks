@@ -260,7 +260,6 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
               Expanded(
                 child: TextField(
                   controller: _name,
-                  autofocus: _h == null && widget.idea == null,
                   textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) => setState(() {}),
                   style: text.titleLarge,

@@ -39,7 +39,6 @@ class _SearchScreenState extends State<SearchScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         title: TextField(
-          autofocus: true,
           textInputAction: TextInputAction.search,
           onChanged: (q) => setState(() => _query = q),
           style: Theme.of(context).textTheme.titleMedium,

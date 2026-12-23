@@ -543,7 +543,6 @@ class _AddressInputState extends State<AddressInput> {
       TextField(
         controller: widget.controller,
         focusNode: _focus,
-        autofocus: widget.autofocus,
         keyboardType: TextInputType.streetAddress,
         textCapitalization: TextCapitalization.words,
         onChanged: _typed,

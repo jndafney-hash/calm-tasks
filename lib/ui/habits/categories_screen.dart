@@ -216,7 +216,6 @@ class _EditCategoryScreenState extends State<EditCategoryScreen> {
               Expanded(
                 child: TextField(
                   controller: _name,
-                  autofocus: _c == null,
                   textCapitalization: TextCapitalization.words,
                   onChanged: (_) => setState(() {}),
                   style: text.titleLarge,

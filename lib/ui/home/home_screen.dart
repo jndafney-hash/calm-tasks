@@ -1009,7 +1009,6 @@ class _NameColorDialogState extends State<_NameColorDialog> {
       children: [
         TextField(
           controller: _c,
-          autofocus: true,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(hintText: widget.hint),
           onSubmitted: (_) => _done(),

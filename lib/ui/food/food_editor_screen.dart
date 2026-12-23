@@ -134,7 +134,6 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
         children: [
           TextField(
             controller: _name,
-            autofocus: widget.food.name.isEmpty,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(labelText: 'Name', errorText: _error),
           ),

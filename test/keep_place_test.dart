@@ -6,9 +6,6 @@ import 'package:calm_tasks/platform/app_updater.dart';
 import 'package:calm_tasks/platform/home_widget_bridge.dart';
 import 'package:calm_tasks/ui/appointments/appointments.dart';
 import 'package:calm_tasks/ui/drafts/drafts.dart';
-import 'package:calm_tasks/ui/settings/settings_screen.dart';
-import 'package:calm_tasks/ui/store_scope.dart';
-import 'package:calm_tasks/ui/widgets/keep_place.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,30 +26,6 @@ void main() {
     await tester.pumpAndSettle();
     return store;
   }
-
-  testWidgets('a page opens where you left it', (tester) async {
-    final store = await app(tester);
-    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    nav.push(SettingsScreen.route());
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
-    await tester.pumpAndSettle();
-    final was = tester
-        .state<ScrollableState>(find.byType(Scrollable).first)
-        .position
-        .pixels;
-    expect(was, greaterThan(100));
-    expect(store.pref('place.SettingsScreen'), isNotNull);
-    nav.pop();
-    await tester.pumpAndSettle();
-    nav.push(SettingsScreen.route());
-    await tester.pumpAndSettle();
-    final now = tester
-        .state<ScrollableState>(find.byType(Scrollable).first)
-        .position
-        .pixels;
-    expect(now, closeTo(was, 1));
-  });
 
   testWidgets('unsent text: pick up where you left off?', (tester) async {
     final store = await app(tester);
@@ -123,41 +96,5 @@ void main() {
       findsOneWidget,
     );
     expect(DraftBox(store).all, isEmpty);
-  });
-
-  testWidgets('a page that fills in late still goes back to its spot', (
-    tester,
-  ) async {
-    final store = TaskStore(MemoryTaskRepository());
-    await store.load(seed: false);
-    await store.setPref('place.late', '1200');
-    final rows = ValueNotifier(3);
-    await tester.pumpWidget(
-      StoreScope(
-        store: store,
-        child: MaterialApp(
-          builder: (_, child) => KeepPlace(child: child!),
-          home: Place(
-            id: 'late',
-            child: ValueListenableBuilder(
-              valueListenable: rows,
-              builder: (_, n, _) => ListView(
-                children: [
-                  for (var i = 0; i < n; i++)
-                    SizedBox(height: 100, child: Text('row $i')),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    // Cards load a moment later.
-    rows.value = 60;
-    await tester.pump();
-    await tester.pump();
-    final pos = tester.state<ScrollableState>(find.byType(Scrollable)).position;
-    expect(pos.pixels, 1200);
   });
 }

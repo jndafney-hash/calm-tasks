@@ -24,7 +24,6 @@ Future<(String, String, String)?> askResearch(
             TextField(
               key: const ValueKey('research-title'),
               controller: title,
-              autofocus: editing == null,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 labelText: 'What do you need to look up?',
@@ -43,7 +42,6 @@ Future<(String, String, String)?> askResearch(
             TextField(
               key: const ValueKey('research-note'),
               controller: note,
-              autofocus: editing != null,
               minLines: 1,
               maxLines: null,
               textCapitalization: TextCapitalization.sentences,
@@ -136,7 +134,6 @@ Future<(String, String)?> askEntry(
             TextField(
               key: const ValueKey('entry-text'),
               controller: text,
-              autofocus: true,
               minLines: 1,
               maxLines: null,
               textCapitalization: TextCapitalization.sentences,
@@ -221,7 +218,6 @@ Future<(String, double)?> askExpense(BuildContext context) {
           TextField(
             key: const ValueKey('expense-label'),
             controller: label,
-            autofocus: true,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
               labelText: 'For',
@@ -269,7 +265,6 @@ Future<String?> askLog(BuildContext context) {
       content: TextField(
         key: const ValueKey('log-text'),
         controller: c,
-        autofocus: true,
         minLines: 2,
         maxLines: 5,
         textCapitalization: TextCapitalization.sentences,
@@ -485,7 +480,6 @@ class BudgetSliver extends StatelessWidget {
                             title: const Text('Budget'),
                             content: TextField(
                               controller: c,
-                              autofocus: true,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                     decimal: true,

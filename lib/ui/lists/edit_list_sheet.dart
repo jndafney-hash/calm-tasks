@@ -148,7 +148,6 @@ class _EditListState extends State<_EditList> {
             const SizedBox(height: 14),
             TextField(
               controller: _name,
-              autofocus: widget.list == null,
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _save(),

@@ -750,3 +750,12 @@ the user).
     email / open via `contactUri`.
   - Bundled cases.json is decoded with `rootBundle.load` + utf8: past
     50 KB `loadString` uses an isolate that never finishes in widget tests.
+- Build 139:
+  - No `autofocus` anywhere (user: the keyboard waits for a tap).
+  - New task page (`isNew`): Save button (`task-save`); leaving without
+    it deletes the task and keeps the words as drafts `task.title|note`
+    (source `task`, reopens via `newTask`).
+  - `KeepPlace` is no longer wired in app.dart (pages start at the top).
+  - `sendIdeas` marks sent / drops from the batch even if the page was
+    rebuilt while sharing; sent ideas get no queue number.
+  - `PropertyPill(arrow: true)` ▾ on the list pill; picker ‹ › arrows.

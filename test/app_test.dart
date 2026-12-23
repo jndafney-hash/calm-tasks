@@ -36,7 +36,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Buy flowers');
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byKey(const ValueKey('task-save')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Buy flowers'),

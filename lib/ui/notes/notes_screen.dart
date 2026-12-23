@@ -206,7 +206,6 @@ class _NotesScreenState extends State<NotesScreen> {
                 sliver: SliverToBoxAdapter(
                   child: TextField(
                     controller: _query,
-                    autofocus: true,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       hintText: 'Filter these notes',

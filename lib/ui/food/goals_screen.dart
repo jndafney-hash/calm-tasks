@@ -129,7 +129,6 @@ class GoalsScreen extends StatelessWidget {
         title: Text('${nu.label} goal'),
         content: TextField(
           controller: c,
-          autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(suffixText: nu.unit),
         ),

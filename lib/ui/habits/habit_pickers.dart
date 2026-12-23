@@ -340,7 +340,6 @@ class _MeasureDialogState extends State<_MeasureDialog> {
             const SizedBox(height: 16),
             TextField(
               controller: _name,
-              autofocus: _isNew,
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(

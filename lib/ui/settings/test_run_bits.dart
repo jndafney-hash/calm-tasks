@@ -181,7 +181,6 @@ class _QueueDialogState extends State<_QueueDialog> {
           const SizedBox(height: 12),
           TextField(
             controller: _text,
-            autofocus: true,
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(
               prefixText: '#',
@@ -412,7 +411,6 @@ Future<String?> newSection(BuildContext context, TestRun run) async {
       content: TextField(
         key: const ValueKey('section-name'),
         controller: c,
-        autofocus: true,
         textCapitalization: TextCapitalization.words,
         decoration: const InputDecoration(hintText: 'e.g. Widgets, Sync'),
         onSubmitted: (v) => Navigator.pop(d, v.trim()),
@@ -525,7 +523,6 @@ Future<int?> pickQueuePlace(BuildContext context, int now, int total) {
         content: TextField(
           key: const ValueKey('queue-place'),
           controller: c,
-          autofocus: true,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(prefixText: '#', suffixText: 'of $total'),
           onSubmitted: (_) => done(),
@@ -561,7 +558,6 @@ Future<String?> pickTag(BuildContext context, TestRun run) {
           children: [
             TextField(
               controller: c,
-              autofocus: true,
               decoration: const InputDecoration(
                 hintText: 'e.g. ui, crash, idea',
                 prefixText: '#',

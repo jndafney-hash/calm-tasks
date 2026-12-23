@@ -625,7 +625,6 @@ class _AddParcelState extends State<_AddParcel> {
           const SizedBox(height: 12),
           TextField(
             controller: _number,
-            autofocus: true,
             textCapitalization: TextCapitalization.characters,
             onChanged: (_) => setState(() => _error = null),
             decoration: InputDecoration(

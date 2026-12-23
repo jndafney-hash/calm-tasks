@@ -526,7 +526,6 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
             const SizedBox(height: 14),
             TextField(
               controller: _title,
-              autofocus: true,
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(

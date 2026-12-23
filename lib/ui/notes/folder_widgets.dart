@@ -153,7 +153,6 @@ class _EditFolderSheetState extends State<_EditFolderSheet> {
           const SizedBox(height: 16),
           TextField(
             controller: _name,
-            autofocus: widget.folder == null,
             textCapitalization: TextCapitalization.sentences,
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _save(),

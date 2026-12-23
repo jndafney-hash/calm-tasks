@@ -33,7 +33,7 @@ void main() {
     expect(find.textContaining('"Stretch"'), findsOneWidget);
     // The full task page: notes are right there.
     expect(find.text('Subtasks'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byKey(const ValueKey('task-save')));
     await tester.pumpAndSettle();
 
     final t = store.index.tasks.single;
@@ -60,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Keep the words as typed'));
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byKey(const ValueKey('task-save')));
     await tester.pumpAndSettle();
     expect(
       store.index.tasks.any((x) => x.title == 'Read Monday Night Fiction'),

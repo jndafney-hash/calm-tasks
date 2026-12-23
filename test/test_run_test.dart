@@ -288,11 +288,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('#1 of 1'), findsOneWidget);
     // Add to build sits at the top, next to Send now.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('idea-in-build')),
-      -100,
-      scrollable: list,
-    );
+    // Back to the top, where it sits.
+    await tester.fling(list, const Offset(0, 3000), 4000);
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('idea-add-send')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('idea-in-build')));
     await tester.pumpAndSettle();

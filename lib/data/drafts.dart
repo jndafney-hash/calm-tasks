@@ -54,7 +54,7 @@ String draftSource(String id) => id.split('.').first.split('_').first;
 
 /// What a source is called in the Drafts box.
 String draftSourceName(String s) => switch (s) {
-  'quick' => 'Tasks',
+  'quick' || 'task' => 'Tasks',
   'subtask' => 'Subtasks',
   'appt' => 'Appointments',
   'habit' => 'Habits',

@@ -634,7 +634,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 children: [
                   TextField(
                     controller: _title,
-                    autofocus: widget.isNew,
                     textCapitalization: TextCapitalization.sentences,
                     maxLines: null,
                     onChanged: (_) => _changed(),

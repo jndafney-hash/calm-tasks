@@ -680,7 +680,6 @@ class _QuickDialogState extends State<_QuickDialog> {
         ),
         TextField(
           controller: _kcal,
-          autofocus: true,
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(
             labelText: 'Calories',

@@ -249,7 +249,6 @@ Future<(String, String)?> editFieldDialog(
                     AddressInput(
                       controller: v,
                       label: 'Address',
-                      autofocus: true,
                       outlined: false,
                       onChanged: () {
                         if (error != null) setState(() => error = null);
@@ -258,7 +257,6 @@ Future<(String, String)?> editFieldDialog(
                   else
                     TextField(
                       controller: v,
-                      autofocus: true,
                       keyboardType: switch (kind) {
                         FieldKind.phone => TextInputType.phone,
                         FieldKind.email => TextInputType.emailAddress,

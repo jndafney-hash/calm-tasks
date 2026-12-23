@@ -117,6 +117,13 @@ class _ListPickerState extends State<_ListPicker> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Row(
               children: [
+                // Arrows step between the three pages (swiping works too).
+                _StepArrow(
+                  key: const ValueKey('picker-prev'),
+                  icon: Icons.chevron_left_rounded,
+                  tooltip: 'Previous',
+                  onTap: _page == 0 ? null : () => _go(_page - 1),
+                ),
                 for (final (i, (label, icon, color)) in tabs.indexed)
                   Expanded(
                     flex: i == 2 ? 13 : 10,
@@ -131,6 +138,12 @@ class _ListPickerState extends State<_ListPicker> {
                       ),
                     ),
                   ),
+                _StepArrow(
+                  key: const ValueKey('picker-next'),
+                  icon: Icons.chevron_right_rounded,
+                  tooltip: 'Next',
+                  onTap: _page == tabs.length - 1 ? null : () => _go(_page + 1),
+                ),
               ],
             ),
           ),
@@ -319,6 +332,30 @@ class _ListPickerState extends State<_ListPicker> {
       ),
     );
   }
+}
+
+class _StepArrow extends StatelessWidget {
+  const _StepArrow({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 30,
+    child: IconButton(
+      padding: EdgeInsets.zero,
+      visualDensity: VisualDensity.compact,
+      tooltip: tooltip,
+      onPressed: onTap,
+      icon: Icon(icon, size: 24),
+    ),
+  );
 }
 
 class _TabPill extends StatelessWidget {
@@ -598,6 +635,7 @@ class PropertyPill extends StatelessWidget {
     required this.onTap,
     this.color,
     this.onClear,
+    this.arrow = false,
   });
 
   final IconData icon;
@@ -605,6 +643,9 @@ class PropertyPill extends StatelessWidget {
   final VoidCallback onTap;
   final Color? color;
   final VoidCallback? onClear;
+
+  /// Shows ▾: tap to pick something else.
+  final bool arrow;
 
   @override
   Widget build(BuildContext context) {
@@ -633,6 +674,11 @@ class PropertyPill extends StatelessWidget {
                     fontSize: 13,
                   ),
                 ),
+                if (arrow)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2),
+                    child: Icon(Icons.expand_more_rounded, size: 18, color: fg),
+                  ),
                 if (onClear != null)
                   IconButton(
                     tooltip: 'Clear',

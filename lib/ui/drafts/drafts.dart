@@ -8,6 +8,7 @@ import '../appointments/appointments.dart';
 import '../habits/edit_habit_screen.dart';
 import '../settings/test_run_screen.dart';
 import '../store_scope.dart';
+import '../task/task_detail_screen.dart';
 import '../widgets/quick_add_sheet.dart';
 
 /// Draft ids that open filled in, without asking (Continue in the Drafts
@@ -421,6 +422,7 @@ typedef _Opener = Future<void> Function(BuildContext context);
 
 _Opener? _opener(String source) => switch (source) {
   'quick' => (c) => showQuickAdd(c),
+  'task' => (c) => newTask(c, someday: true),
   'appt' => (c) => showAppointmentSheet(c),
   'habit' => (c) => Navigator.of(c).push(EditHabitScreen.route()),
   'testrun' => (c) => Navigator.of(c).push(IdeaEditor.route()),

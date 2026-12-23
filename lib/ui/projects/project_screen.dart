@@ -1113,7 +1113,6 @@ class _NameDialogState extends State<_NameDialog> {
     title: Text(widget.title),
     content: TextField(
       controller: _c,
-      autofocus: true,
       textCapitalization: TextCapitalization.sentences,
       decoration: InputDecoration(hintText: widget.hint),
       onSubmitted: (v) => Navigator.pop(context, v),

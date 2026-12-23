@@ -65,6 +65,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   SmartParse? _smart;
   var _smartOff = false;
 
+  /// New tasks: kept only once Save is tapped. Leaving any other way
+  /// keeps the words as a draft (pop-up next time, or the Drafts box).
+  var _saved = false;
+  List<Draft> _drafts = const [];
+
   void _parse() {
     if (!widget.isNew) return;
     final p = _smartOff ? null : smartParse(_title.text, _store.now);
@@ -82,6 +87,12 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         _title.text = t.title;
         _note.text = t.note;
       }
+      if (widget.isNew) {
+        _drafts = [
+          Draft.of(context, 'task.title', _title),
+          Draft.of(context, 'task.note', _note),
+        ];
+      }
       _ready = true;
     }
   }
@@ -92,6 +103,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       _finishNew();
     } else {
       _flush();
+    }
+    for (final d in _drafts) {
+      d.dispose();
     }
     _title.dispose();
     _note.dispose();
@@ -111,7 +125,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         title.isEmpty &&
         _note.text.trim().isEmpty &&
         _store.index.childrenOf(t.id).isEmpty;
-    if (empty) {
+    // Left without Save (and nothing hangs off it): not a task yet,
+    // just a draft.
+    if (empty || (!_saved && _store.index.childrenOf(t.id).isEmpty)) {
       _store.deleteTask(t.id, trash: false);
       return;
     }
@@ -243,6 +259,21 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          if (widget.isNew)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: FilledButton(
+                key: const ValueKey('task-save'),
+                onPressed: () {
+                  _saved = true;
+                  for (final d in _drafts) {
+                    d.sent();
+                  }
+                  Navigator.of(context).pop();
+                },
+                child: const Text('Save'),
+              ),
+            ),
           PopupMenuButton<String>(
             tooltip: 'More',
             icon: const Icon(Icons.more_horiz_rounded),
@@ -342,7 +373,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   padding: const EdgeInsets.only(top: 6),
                   child: TextField(
                     controller: _title,
-                    autofocus: widget.isNew,
                     maxLines: null,
                     textCapitalization: TextCapitalization.sentences,
                     onChanged: (_) {
@@ -492,6 +522,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     icon: Icons.circle,
                     color: list == null ? null : Color(list.color),
                     label: list?.name ?? 'Inbox',
+                    arrow: true,
                     onTap: () async {
                       final c = await pickList(context, current: task.listId);
                       if (c == null) return;

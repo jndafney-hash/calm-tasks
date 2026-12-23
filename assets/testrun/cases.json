@@ -2,6 +2,81 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-no-keyboard",
+   "build": 139,
+   "added": "2026-12-23",
+   "area": "Everywhere",
+   "priority": 1,
+   "title": "No keyboard until you tap",
+   "why": "Pages and pop-ups no longer open the keyboard by themselves.",
+   "steps": [
+    "Tap + for a new task",
+    "Open New appointment, a new idea, Search, a habit"
+   ],
+   "expect": "Each opens with the keyboard down; it comes up only when you tap a text box.",
+   "idea": "idea:1798029582227758"
+  },
+  {
+   "id": "c-sent-leaves-queue",
+   "build": 139,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Sent ideas leave the queue",
+   "why": "After Send now, the idea sometimes stayed queued (coming back from Claude rebuilt the page before it was marked sent).",
+   "steps": [
+    "Queue two ideas",
+    "Open one › Send now › share it to Claude",
+    "Come back to Calm Tasks"
+   ],
+   "expect": "It's gone from Queued suggestions on Home and from the build; the other one is now #1.",
+   "idea": "idea:1798029760402730"
+  },
+  {
+   "id": "c-picker-arrows",
+   "build": 139,
+   "added": "2026-12-23",
+   "area": "Tasks",
+   "priority": 1,
+   "title": "Arrows to change where it goes",
+   "why": "The list pill under a task's title now has a ▾, and the picker has ‹ › arrows to step between Lists, Projects and Appointment (swiping still works).",
+   "steps": [
+    "Tap + › tap the Inbox ▾ pill",
+    "Tap › twice",
+    "Pick a list"
+   ],
+   "expect": "› goes Lists → Projects → Appointment; the pill shows the list you picked."
+  },
+  {
+   "id": "c-task-draft",
+   "build": 139,
+   "added": "2026-12-23",
+   "area": "Everywhere",
+   "priority": 1,
+   "title": "New tasks: Save, or keep it as a draft",
+   "why": "A new task used to be created as you typed. Now it has a Save button; leaving without it keeps your words as a draft.",
+   "steps": [
+    "Tap +, type a task, go back without Save",
+    "Tap + again: Yes brings it back; or × sends it to Drafts",
+    "Type one and tap Save"
+   ],
+   "expect": "No task is made until Save; the pop-up offers your words back; × puts them in Drafts (hold + › Drafts)."
+  },
+  {
+   "id": "c-no-scroll-memory",
+   "build": 139,
+   "added": "2026-12-23",
+   "area": "Everywhere",
+   "priority": 2,
+   "title": "Pages start at the top",
+   "why": "Pages no longer jump back to where you last scrolled (Today included).",
+   "steps": [
+    "Scroll far down a project or Settings, leave and reopen it",
+    "Close and reopen the app on Today"
+   ],
+   "expect": "They open at the top."
+  },
+  {
    "id": "c-project-summary",
    "build": 135,
    "added": "2026-12-23",
@@ -797,21 +872,6 @@
    "expect": "It reads “Test Run · N ideas · M to test” and updates as you send ideas and test cases."
   },
   {
-   "id": "c-today-stays",
-   "build": 98,
-   "added": "2026-12-23",
-   "area": "Today",
-   "priority": 4,
-   "title": "Today keeps its scroll spot",
-   "why": "Today kept sending you back to the top. Now it waits for its cards to load, then puts you back.",
-   "steps": [
-    "Scroll far down Today",
-    "Switch to another app for a while (or close Calm Tasks) and come back",
-    "Open a task and go back; switch tabs and back"
-   ],
-   "expect": "Each time you're where you left off, not at the top. If you start scrolling while it loads, it leaves you alone."
-  },
-  {
    "id": "c-sun",
    "build": 98,
    "added": "2026-12-23",
@@ -1026,36 +1086,6 @@
    "expect": "First tap: a message “Give the habit a name first”. With a name it saves and shows under Fitness."
   },
   {
-   "id": "c-keep-place",
-   "build": 98,
-   "added": "2026-12-23",
-   "area": "Everywhere",
-   "priority": 1,
-   "title": "Pages remember your spot",
-   "why": "Leaving a page used to send you back to the top.",
-   "steps": [
-    "Scroll halfway down Today, a project and Settings",
-    "Go to another tab and back; also close and reopen the app"
-   ],
-   "expect": "Each page opens where you left it. Each Today view (Tasks, Projects, Appointments) keeps its own spot."
-  },
-  {
-   "id": "c-drafts-old",
-   "build": 98,
-   "added": "2026-12-23",
-   "area": "Everywhere",
-   "priority": 1,
-   "title": "Unsent text comes back, selected",
-   "why": "Text you typed but didn't save used to be lost.",
-   "steps": [
-    "Start a new appointment (or quick add, shopping item, plant, list, habit), type a few words",
-    "Close it without saving, then open it again",
-    "Type a letter",
-    "Now save it and open a new one"
-   ],
-   "expect": "Your words are back and fully selected, so one key replaces them (or copy/cut). After saving, the next one starts empty."
-  },
-  {
    "id": "c-water-accurate",
    "build": 98,
    "added": "2026-12-23",
@@ -1082,21 +1112,6 @@
     "Stop and watch for two seconds"
    ],
    "expect": "The water leans and wobbles, the orb's foam bounces, then both settle and stop (no endless motion)."
-  },
-  {
-   "id": "c-picker-swipe",
-   "build": 89,
-   "added": "2026-12-23",
-   "area": "Tasks",
-   "priority": 1,
-   "title": "Swipe picker: Lists, Projects, Appointment",
-   "why": "Everything you added was being treated as a list item.",
-   "steps": [
-    "Tap + to add something",
-    "Under the title, swipe the picker left: Lists, then Projects (Hobbies/Projects/Goals fold open with ⌄), then Appointment",
-    "Pick a project; then swipe to Appointment and tap Make it an appointment"
-   ],
-   "expect": "The page color and kicker change with the choice (TASK green-blue, PROJECT TASK green, APPOINTMENT teal). An appointment gets a date and time."
   },
   {
    "id": "c-move-to",

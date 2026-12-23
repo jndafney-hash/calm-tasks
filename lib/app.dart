@@ -5,7 +5,6 @@ import 'package:flutter_quill/flutter_quill.dart'
     show FlutterQuillLocalizations;
 import 'package:material_ui/material_ui.dart';
 
-import 'ui/widgets/keep_place.dart';
 import 'ui/widgets/scroll_slosh.dart';
 
 import 'core/dates.dart';
@@ -467,11 +466,11 @@ class _ThemedAppState extends State<_ThemedApp> {
     // and every page keeps its scroll place.
     navigatorKey: appNavigator,
     scaffoldMessengerKey: appMessenger,
+    // Pages no longer remember their scroll spot (user's call, build
+    // 141): KeepPlace is left out on purpose.
     builder: (context, child) => ScrollSlosh(
-      child: KeepPlace(
-        // Testing a case: its checklist floats over every page.
-        child: Stack(children: [child!, const TestRunPlayer()]),
-      ),
+      // Testing a case: its checklist floats over every page.
+      child: Stack(children: [child!, const TestRunPlayer()]),
     ),
     home: widget.home,
   );

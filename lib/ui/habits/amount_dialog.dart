@@ -20,7 +20,6 @@ Future<void> showAmountDialog(
       title: Text(habit.name),
       content: TextField(
         controller: c,
-        autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(
           hintText: '0',

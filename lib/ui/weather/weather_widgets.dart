@@ -542,7 +542,6 @@ class _CitySearchState extends State<_CitySearch> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: TextField(
-              autofocus: true,
               decoration: InputDecoration(
                 hintText: 'City or town',
                 prefixIcon: const Icon(Icons.search_rounded),

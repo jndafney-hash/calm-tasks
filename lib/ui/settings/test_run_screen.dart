@@ -138,18 +138,20 @@ Future<void> sendIdeas(
       for (final t in run.tagsOf(x.key)) '#$t',
     ].join(' · '),
   );
+  // Taken now: coming back from sharing can rebuild the page that sent
+  // it, and the idea must still leave the queue (build 141).
+  final messenger = ScaffoldMessenger.maybeOf(context);
   await sendToClaude(
     context,
     text,
     files: [for (final s in batch) ...s.brief.files],
   );
-  if (!context.mounted) return;
   final keys = batch.map((s) => s.key).toList();
   await run.noteSentFor(nextBuildNumber(run));
   await run.markSent(keys);
-  if (!context.mounted) return;
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
+  await run.dropFromBatch(keys);
+  messenger
+    ?..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         persist: false,
@@ -250,14 +252,17 @@ class _IdeasState extends State<_Ideas> {
     ];
     // One queue: #1 is sent first. No number repeats.
     final queued = run.inQueue(
-      pool,
+      [
+        for (final s in pool)
+          if (s.sentAt == null) s,
+      ],
       key: (s) => s.key,
       priority: run.ideaPriority,
     );
     final number = <String, int>{
       for (final (i, s) in queued.indexed) s.key: i + 1,
     };
-    Widget tile(Suggestion s, int n, {int? index}) => _IdeaTile(
+    Widget tile(Suggestion s, int? n, {int? index}) => _IdeaTile(
       key: ValueKey(s.key),
       run: run,
       s: s,
@@ -385,7 +390,7 @@ class _IdeasState extends State<_Ideas> {
                   ReorderableDelayedDragStartListener(
                     key: ValueKey(s.key),
                     index: i,
-                    child: tile(s, number[s.key] ?? i + 1, index: i),
+                    child: tile(s, number[s.key], index: i),
                   ),
               ],
             )
@@ -395,7 +400,7 @@ class _IdeasState extends State<_Ideas> {
                   (i == 0 ||
                       run.ideaSection(fresh[i - 1]) != run.ideaSection(s)))
                 _GroupLabel(run.ideaSection(s)),
-              tile(s, number[s.key] ?? 1),
+              tile(s, number[s.key]),
             ],
           if (fresh.isEmpty)
             Padding(
@@ -782,7 +787,6 @@ class _LinkPickerState extends State<_LinkPicker> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
             child: TextField(
-              autofocus: true,
               onChanged: (v) => setState(() => _q = v.trim()),
               decoration: const InputDecoration(
                 hintText: 'Search',
@@ -2035,7 +2039,6 @@ class _IdeaEditorState extends State<IdeaEditor> {
                     key: ValueKey('idea-line-$i'),
                     controller: c,
                     focusNode: _focusAt(i),
-                    autofocus: _isNew && i == 0,
                     textCapitalization: TextCapitalization.sentences,
                     // Wraps and grows to show the whole line; Enter
                     // still starts the next one.

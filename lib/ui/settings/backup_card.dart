@@ -238,7 +238,6 @@ Future<String?> _askPassword(BuildContext context, String? error) {
       title: const Text('This backup has a password'),
       content: TextField(
         controller: c,
-        autofocus: true,
         obscureText: true,
         decoration: InputDecoration(labelText: 'Password', errorText: error),
         onSubmitted: (v) => Navigator.pop(context, v),
@@ -297,7 +296,6 @@ class _NewPasswordState extends State<_NewPassword> {
         const SizedBox(height: 12),
         TextField(
           controller: _a,
-          autofocus: true,
           obscureText: true,
           decoration: const InputDecoration(labelText: 'Password'),
         ),

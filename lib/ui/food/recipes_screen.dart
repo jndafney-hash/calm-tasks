@@ -176,7 +176,6 @@ class _RecipeEditorScreenState extends State<RecipeEditorScreen> {
         children: [
           TextField(
             controller: _name,
-            autofocus: widget.recipe == null,
             textCapitalization: TextCapitalization.sentences,
             style: Theme.of(context).textTheme.titleLarge,
             decoration: const InputDecoration(hintText: 'Recipe name'),

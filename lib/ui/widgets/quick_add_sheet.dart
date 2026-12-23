@@ -150,7 +150,6 @@ class _QuickAddState extends State<_QuickAdd> {
           children: [
             TextField(
               controller: _title,
-              autofocus: true,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _add(),
@@ -271,6 +270,7 @@ class _QuickAddState extends State<_QuickAdd> {
                           icon: Icons.circle,
                           color: list == null ? null : Color(list.color),
                           label: list?.name ?? 'Inbox',
+                          arrow: true,
                           onTap: () async {
                             final c = await pickList(context, current: _listId);
                             if (c == null || !context.mounted) return;
