@@ -22,7 +22,7 @@ class TestRun extends ChangeNotifier {
   }) : _fetch = fetchCases ?? _fetchLatest,
        _build = build ?? appBuild {
     _store.addListener(notifyListeners);
-    (loadCases ?? () => rootBundle.loadString('assets/testrun/cases.json'))()
+    (loadCases ?? _loadBundled)()
         .then((raw) {
           _shipped = raw;
           notifyListeners();
@@ -52,6 +52,15 @@ class TestRun extends ChangeNotifier {
 
   /// The installed build; cases for later builds wait for the update.
   final int _build;
+
+  /// The cases the app ships with. Decoded here: past 50 KB,
+  /// loadString hands it to another isolate.
+  static Future<String> _loadBundled() async {
+    final data = await rootBundle.load('assets/testrun/cases.json');
+    return utf8.decode(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+    );
+  }
 
   String _shipped = '';
   String? _parsedFrom;

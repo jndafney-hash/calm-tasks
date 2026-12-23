@@ -740,3 +740,13 @@ the user).
     prefs `proj.research|budget|budgetcap|log.<id>`), Today project card
     has + (`addToProject`, turns the block on via `ensureBlock`) and an
     arrow to open.
+- Build 135:
+  - Today project cards: no Next up; one pill per section (`blocksOf`,
+    `blockTitle`, `blockCount` in project_screen.dart) with its count.
+  - Research = things to look up: search button (`searchUri`), tap to
+    write what you found (`updateResearch`, ticks it), open ones first.
+  - `BlockKind.ideas/contacts/specs`: simple lists (`ProjectEntry`,
+    prefs `proj.<kind>.<id>`, `EntrySliver`, `askEntry`); contacts call /
+    email / open via `contactUri`.
+  - Bundled cases.json is decoded with `rootBundle.load` + utf8: past
+    50 KB `loadString` uses an isolate that never finishes in widget tests.

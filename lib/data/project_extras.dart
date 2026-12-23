@@ -136,6 +136,33 @@ String money(double v) {
 /// A project's Research, Budget and Progress log (prefs
 /// `proj.research.<id>`, `proj.budget.<id>`, `proj.budgetcap.<id>`,
 /// `proj.log.<id>`).
+/// One line in a simple project list: an idea, a contact, a measurement.
+class ProjectEntry {
+  const ProjectEntry({required this.id, required this.text, this.detail = ''});
+
+  final String id;
+
+  /// The idea / name / what was measured.
+  final String text;
+
+  /// More about it / phone, email or link / the value.
+  final String detail;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    't': text,
+    if (detail.isNotEmpty) 'd': detail,
+  };
+
+  static ProjectEntry? fromJson(Object? j) => j is Map && j['id'] is String
+      ? ProjectEntry(
+          id: j['id'] as String,
+          text: '${j['t'] ?? ''}',
+          detail: '${j['d'] ?? ''}',
+        )
+      : null;
+}
+
 class ProjectExtras {
   ProjectExtras(this._store, this.listId);
   final TaskStore _store;
@@ -158,6 +185,40 @@ class ProjectExtras {
 
   String _newId() => '${_store.now.microsecondsSinceEpoch}';
 
+  // Simple lists: ideas, contacts, specs ([kind] = BlockKind name).
+  String _eKey(String kind) => 'proj.$kind.$listId';
+
+  List<ProjectEntry> entries(String kind) =>
+      _read(_eKey(kind), ProjectEntry.fromJson);
+
+  Future<void> addEntry(String kind, String text, {String detail = ''}) =>
+      _write(_eKey(kind), [
+        ...entries(kind).map((e) => e.toJson()),
+        ProjectEntry(
+          id: _newId(),
+          text: text.trim(),
+          detail: detail.trim(),
+        ).toJson(),
+      ]);
+
+  Future<void> updateEntry(
+    String kind,
+    String id, {
+    required String text,
+    String detail = '',
+  }) => _write(_eKey(kind), [
+    for (final e in entries(kind))
+      (e.id == id
+              ? ProjectEntry(id: id, text: text.trim(), detail: detail.trim())
+              : e)
+          .toJson(),
+  ]);
+
+  Future<void> removeEntry(String kind, String id) => _write(_eKey(kind), [
+    for (final e in entries(kind))
+      if (e.id != id) e.toJson(),
+  ]);
+
   // Research
   String get _rKey => 'proj.research.$listId';
   List<ResearchItem> get research => _read(_rKey, ResearchItem.fromJson);
@@ -176,6 +237,26 @@ class ProjectExtras {
   Future<void> toggleResearch(String id) => _write(_rKey, [
     for (final r in research)
       (r.id == id ? r.copyWith(done: !r.done) : r).toJson(),
+  ]);
+
+  /// Edits an item; writing what you found ticks it off.
+  Future<void> updateResearch(
+    String id, {
+    required String title,
+    String url = '',
+    String note = '',
+  }) => _write(_rKey, [
+    for (final r in research)
+      (r.id == id
+              ? ResearchItem(
+                  id: r.id,
+                  title: title.trim(),
+                  url: url.trim(),
+                  note: note.trim(),
+                  done: r.done || (note.trim().isNotEmpty && r.note.isEmpty),
+                )
+              : r)
+          .toJson(),
   ]);
 
   Future<void> removeResearch(String id) => _write(_rKey, [

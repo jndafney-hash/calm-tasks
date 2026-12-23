@@ -138,9 +138,14 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     BlockKind.notes => 'Plans, write-ups, photos, drawings.',
                     BlockKind.files => 'PDFs, screenshots, anything.',
                     BlockKind.research =>
-                      'Links, how-tos, reviews, what you found out.',
+                      'Things to look up later, and what you found.',
                     BlockKind.budget => 'Costs, what you paid, and a limit.',
                     BlockKind.log => 'Dated updates: what you did, learned.',
+                    BlockKind.ideas => 'Maybes and "what if"s, kept for later.',
+                    BlockKind.contacts =>
+                      'People for this: tap to call or email.',
+                    BlockKind.specs =>
+                      'Sizes, colors, model numbers to keep handy.',
                   }),
                   enabled:
                       k == BlockKind.tasks ||
@@ -441,6 +446,13 @@ class _ProjectScreenState extends State<ProjectScreen> {
                 BlockKind.log => [
                   LogSliver(listId: project.id, color: Color(project.color)),
                 ],
+                BlockKind.ideas || BlockKind.contacts || BlockKind.specs => [
+                  EntrySliver(
+                    listId: project.id,
+                    kind: b.kind.name,
+                    color: Color(project.color),
+                  ),
+                ],
               },
           ],
           SliverPadding(
@@ -515,7 +527,46 @@ IconData blockIcon(BlockKind k) => switch (k) {
   BlockKind.research => Icons.travel_explore_rounded,
   BlockKind.budget => Icons.savings_outlined,
   BlockKind.log => Icons.timeline_rounded,
+  BlockKind.ideas => Icons.lightbulb_outline_rounded,
+  BlockKind.contacts => Icons.contacts_outlined,
+  BlockKind.specs => Icons.straighten_rounded,
 };
+
+/// A section's name: the list's own name, else its kind.
+String blockTitle(TaskStore store, ProjectBlock block) =>
+    store.index.list(block.sectionId)?.name ??
+    switch (block.kind) {
+      BlockKind.tasks => 'Tasks',
+      BlockKind.shopping => 'Shopping',
+      BlockKind.specs => 'Specs',
+      final k => blockKindLabel(k),
+    };
+
+/// How many entries a section has (open ones for tasks and research).
+int blockCount(TaskStore store, int projectId, ProjectBlock block) {
+  final x = ProjectExtras(store, projectId);
+  return switch (block.kind) {
+    BlockKind.tasks ||
+    BlockKind.shopping => store.index.openCount(block.sectionId ?? projectId),
+    BlockKind.notes => store.notesFor(projectId).length,
+    BlockKind.files => store.filesFor(projectId).length,
+    BlockKind.research => x.research.where((r) => !r.done).length,
+    BlockKind.budget => x.expenses.length,
+    BlockKind.log => x.log.length,
+    BlockKind.ideas ||
+    BlockKind.contacts ||
+    BlockKind.specs => x.entries(block.kind.name).length,
+  };
+}
+
+/// The sections [projectId] shows, in order.
+List<ProjectBlock> blocksOf(TaskStore store, int projectId) => resolveBlocks(
+  parseBlocks(store.pref('blocks.$projectId')),
+  sectionIds: [for (final s in store.index.sectionsOf(projectId)) s.id],
+  hasLooseTasks: store.index
+      .tasksInList(projectId, store.now, showDone: true)
+      .isNotEmpty,
+);
 
 class _BlockHeader extends StatelessWidget {
   const _BlockHeader({
@@ -541,30 +592,8 @@ class _BlockHeader extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = Color(project.color);
     final section = store.index.list(block.sectionId);
-    final title =
-        section?.name ??
-        switch (block.kind) {
-          BlockKind.tasks => 'Tasks',
-          BlockKind.shopping => 'Shopping',
-          BlockKind.notes => 'Notes',
-          BlockKind.files => 'Files',
-          BlockKind.research => 'Research',
-          BlockKind.budget => 'Budget',
-          BlockKind.log => 'Progress log',
-        };
-    final count = switch (block.kind) {
-      BlockKind.tasks || BlockKind.shopping => store.index.openCount(
-        block.sectionId ?? project.id,
-      ),
-      BlockKind.notes => store.notesFor(project.id).length,
-      BlockKind.files => store.filesFor(project.id).length,
-      BlockKind.research => ProjectExtras(
-        store,
-        project.id,
-      ).research.where((r) => !r.done).length,
-      BlockKind.budget => ProjectExtras(store, project.id).expenses.length,
-      BlockKind.log => ProjectExtras(store, project.id).log.length,
-    };
+    final title = section?.name ?? blockTitle(store, block);
+    final count = blockCount(store, project.id, block);
     final block_ = block;
     return DropToSection(
       listId: block_.backedBySection ? block_.sectionId! : project.id,
@@ -628,6 +657,9 @@ class _BlockHeader extends StatelessWidget {
                       BlockKind.research => 'Hide research',
                       BlockKind.budget => 'Hide budget',
                       BlockKind.log => 'Hide progress log',
+                      BlockKind.ideas => 'Hide ideas',
+                      BlockKind.contacts => 'Hide contacts',
+                      BlockKind.specs => 'Hide specs',
                       _ when section != null => 'Delete list',
                       _ => 'Delete these tasks',
                     }),
@@ -1103,14 +1135,7 @@ class _NameDialogState extends State<_NameDialog> {
 /// just added from outside shows up there.
 Future<void> ensureBlock(TaskStore store, int listId, BlockKind kind) async {
   final key = 'blocks.$listId';
-  final index = store.index;
-  final blocks = resolveBlocks(
-    parseBlocks(store.pref(key)),
-    sectionIds: [for (final s in index.sectionsOf(listId)) s.id],
-    hasLooseTasks: index
-        .tasksInList(listId, store.now, showDone: true)
-        .isNotEmpty,
-  );
+  final blocks = blocksOf(store, listId);
   if (blocks.any((b) => b.kind == kind)) return;
   await store.setPref(key, encodeBlocks([...blocks, ProjectBlock(kind)]));
 }
@@ -1146,6 +1171,27 @@ Future<void> addToProject(BuildContext context, TaskList project) {
           if (c.mounted) await addResearchTo(c, id);
         },
       ),
+      AddChoice(
+        Icons.lightbulb_outline_rounded,
+        'Idea',
+        const Color(0xFFE0A526),
+        (c) async {
+          await ensureBlock(store, id, BlockKind.ideas);
+          if (c.mounted) await addEntryTo(c, id, 'ideas');
+        },
+      ),
+      AddChoice(Icons.contacts_outlined, 'Contact', const Color(0xFFC0607A), (
+        c,
+      ) async {
+        await ensureBlock(store, id, BlockKind.contacts);
+        if (c.mounted) await addEntryTo(c, id, 'contacts');
+      }),
+      AddChoice(Icons.straighten_rounded, 'Spec', const Color(0xFF5E7C8C), (
+        c,
+      ) async {
+        await ensureBlock(store, id, BlockKind.specs);
+        if (c.mounted) await addEntryTo(c, id, 'specs');
+      }),
       AddChoice(Icons.savings_outlined, 'Cost', const Color(0xFF3F9A5B), (
         c,
       ) async {

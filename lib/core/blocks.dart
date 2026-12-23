@@ -7,7 +7,22 @@ library;
 
 import 'dart:convert';
 
-enum BlockKind { tasks, shopping, notes, files, research, budget, log }
+enum BlockKind {
+  tasks,
+  shopping,
+  notes,
+  files,
+  research,
+  budget,
+  log,
+  ideas,
+  contacts,
+  specs,
+}
+
+/// The simple text lists (stored by ProjectExtras.entries).
+bool isEntryKind(BlockKind k) =>
+    k == BlockKind.ideas || k == BlockKind.contacts || k == BlockKind.specs;
 
 String blockKindLabel(BlockKind k) => switch (k) {
   BlockKind.tasks => 'Task list',
@@ -17,6 +32,9 @@ String blockKindLabel(BlockKind k) => switch (k) {
   BlockKind.research => 'Research',
   BlockKind.budget => 'Budget',
   BlockKind.log => 'Progress log',
+  BlockKind.ideas => 'Ideas',
+  BlockKind.contacts => 'Contacts',
+  BlockKind.specs => 'Specs & measurements',
 };
 
 class ProjectBlock {

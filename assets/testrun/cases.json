@@ -2,6 +2,54 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-project-summary",
+   "build": 135,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Project cards sum up each section",
+   "why": "Instead of Next up, each project on Today shows its sections (tasks, notes, files, research, ideas...) with how many entries are in each.",
+   "steps": [
+    "Today › Projects",
+    "Look at a project with a few sections",
+    "Add something with the + and watch its count"
+   ],
+   "expect": "One pill per section with a count; empty ones are gray; tapping a pill opens the project.",
+   "idea": "idea:1798014277304986"
+  },
+  {
+   "id": "c-project-lookup",
+   "build": 135,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Research: things to look up later",
+   "why": "Research is now a to-look-up list: the search button looks it up, tapping it lets you write what you found (which ticks it off). Not-found ones stay on top.",
+   "steps": [
+    "Project › + › Research: add something to look up",
+    "Tap the search icon on it",
+    "Tap the item, write what you found, Save"
+   ],
+   "expect": "The search opens in the browser; after saving, it's ticked, shows your answer, and moves below the ones still to look up.",
+   "idea": "idea:1798014277304986"
+  },
+  {
+   "id": "c-project-fields",
+   "build": 135,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "New project sections: Ideas, Contacts, Specs",
+   "why": "Projects can now hold Ideas, Contacts (tap to call or email) and Specs & measurements, from Add a section or the + on Today.",
+   "steps": [
+    "Project › Add a section › Contacts: add a name and phone number",
+    "Tap the call icon",
+    "Add a spec like Wall width · 112 in"
+   ],
+   "expect": "Each shows as its own section; the contact's icon calls/emails; specs show the value in bold. Tap any line to edit it.",
+   "idea": "idea:1798014277304986"
+  },
+  {
    "id": "c-address-ask",
    "build": 133,
    "added": "2026-12-23",
