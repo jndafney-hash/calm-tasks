@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/habit_log.dart';
+import '../widgets/color_picker.dart';
 import 'habit_style.dart';
 
 export '../widgets/color_picker.dart';
@@ -403,6 +404,111 @@ class _MeasureDialogState extends State<_MeasureDialog> {
           child: const Text('Save'),
         ),
       ],
+    );
+  }
+}
+
+/// Restyle on the spot: icon and color in a sheet, saved as you tap.
+/// Used by the Habits page (habit icons and category headers).
+Future<void> showStyleSheet(
+  BuildContext context, {
+  required String title,
+  required int icon,
+  required int color,
+  required Future<void> Function(int icon, int color) onChanged,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) =>
+      _StyleSheet(title: title, icon: icon, color: color, onChanged: onChanged),
+);
+
+class _StyleSheet extends StatefulWidget {
+  const _StyleSheet({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.onChanged,
+  });
+  final String title;
+  final int icon;
+  final int color;
+  final Future<void> Function(int icon, int color) onChanged;
+
+  @override
+  State<_StyleSheet> createState() => _StyleSheetState();
+}
+
+class _StyleSheetState extends State<_StyleSheet> {
+  late int _icon = widget.icon.clamp(0, habitIcons.length - 1);
+  late int _color = widget.color;
+
+  void _set({int? icon, int? color}) {
+    setState(() {
+      _icon = icon ?? _icon;
+      _color = color ?? _color;
+    });
+    widget.onChanged(_icon, _color);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Color(_color);
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      maxChildSize: 0.95,
+      builder: (_, scroll) => ListView(
+        key: const ValueKey('style-sheet'),
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+        children: [
+          Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutBack,
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: c.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(habitIcons[_icon], color: c, size: 28),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  widget.title,
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+              FilledButton(
+                key: const ValueKey('style-done'),
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Done'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Text('Icon', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          IconPicker(
+            icon: _icon,
+            color: c,
+            onChanged: (i) => _set(icon: i),
+          ),
+          const SizedBox(height: 16),
+          const Text('Color', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          ColorPicker(
+            color: _color,
+            onChanged: (v) => _set(color: v),
+          ),
+        ],
+      ),
     );
   }
 }

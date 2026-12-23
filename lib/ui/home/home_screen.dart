@@ -208,7 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           c.withValues(alpha: t),
                           c,
                         ],
-                        stops: const [0, 0.3, 0.55],
+                        stops: const [0, 0.42, 0.62],
                       ),
                     ),
                   ),
@@ -309,6 +309,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                   _sky.currentState?.play();
                                   showForecast(context, weather);
                                 },
+                              ),
+                            ),
+                          // Open sky: room for the weather to play, clear
+                          // of the content (tap it to play again).
+                          if (weather.shown != null)
+                            GestureDetector(
+                              key: const ValueKey('sky-window'),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _sky.currentState?.play(),
+                              child: const SizedBox(
+                                height: 96,
+                                width: double.infinity,
                               ),
                             ),
                           const SizedBox(height: 4),

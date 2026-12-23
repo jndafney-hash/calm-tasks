@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../core/habit_log.dart';
 import '../store_scope.dart';
 import 'habit_pickers.dart';
@@ -274,6 +276,11 @@ class _EditCategoryScreenState extends State<EditCategoryScreen> {
               'keep their fields.',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
+          ),
+          TestRunLink(
+            page: _c == null
+                ? 'Habits · New category'
+                : 'Habits · Edit category',
           ),
         ],
       ),

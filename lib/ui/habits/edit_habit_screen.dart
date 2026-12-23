@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../core/dates.dart';
 import '../../core/habit_log.dart';
 import '../../core/habits.dart';
@@ -503,6 +505,9 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                 child: const Text('Change time'),
               ),
             ),
+          TestRunLink(
+            page: _h == null ? 'Habits · New habit' : 'Habits · Edit habit',
+          ),
         ],
       ),
     );

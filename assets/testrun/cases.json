@@ -2,6 +2,142 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-sent-log",
+   "build": 153,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Sent: every batch kept under its build",
+   "why": "Each Send to Claude is saved on Home › SENT under the build it's for, with the date and time. Tap one to see exactly what went, copy it, or send it again.",
+   "steps": [
+    "Test Run › Home: put an idea in the next build",
+    "Send it to Claude",
+    "Scroll to SENT and tap the send"
+   ],
+   "expect": "It shows under For build N with the time; the sheet has the text, Copy and Send again."
+  },
+  {
+   "id": "c-build-eta",
+   "build": 153,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Next build: live bar with a clock time",
+   "why": "After you send, the NEXT BUILD card says Claude is working on it and when it should be ready (learned from past builds). While GitHub builds, the bar moves and shows ready around 3:42 PM.",
+   "steps": [
+    "Send something to Claude",
+    "Open Test Run › Home"
+   ],
+   "expect": "A bar under the build number with a ready-around time, moving on its own until the build is ready."
+  },
+  {
+   "id": "c-testrun-home-open",
+   "build": 153,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Test Run opens on Home; changelog groups fold",
+   "why": "Open on Idea added messages now goes to Home. In the changelog, Try again and Builds each fold with their arrow, and stay how you left them.",
+   "steps": [
+    "Add an idea from any page's link, tap Open",
+    "Tap the arrow on Builds, leave and come back"
+   ],
+   "expect": "Home opens; Builds stays folded until you open it."
+  },
+  {
+   "id": "c-link-new-idea",
+   "build": 153,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Idea or bug link opens the New idea page",
+   "why": "Idea or bug? Add it to Test Run (any page) now opens the same New idea page: numbered lines, no Steps box, filed under the page it came from, with Feature / Bug report.",
+   "steps": [
+    "Habits › Idea or bug? Add it to Test Run",
+    "Type two numbered lines, Save"
+   ],
+   "expect": "The idea shows in Suggestions from Habits, both lines kept.",
+   "idea": "idea:1798037157986696"
+  },
+  {
+   "id": "c-habit-style",
+   "build": 153,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Change habit and category colors and icons in place",
+   "why": "On Habits, tap a habit's icon (or a category's icon in its header) to pick a new icon and color right there. New habit and New category pages have the Test Run link.",
+   "steps": [
+    "Habits › tap a habit's round icon",
+    "Pick another icon and color, Done",
+    "Tap a category header's icon and change it"
+   ],
+   "expect": "The card and header change color/icon at once.",
+   "idea": "idea:1798036800183076"
+  },
+  {
+   "id": "c-goals-tab",
+   "build": 153,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Goals is its own tab",
+   "why": "Habits | Goals switch at the top: habits are right there without scrolling past goals. Goals shows how many check-ins are due.",
+   "steps": [
+    "Open Habits",
+    "Tap Goals, then Habits"
+   ],
+   "expect": "Each shows on its own; your choice is remembered.",
+   "idea": "idea:1798037984755998"
+  },
+  {
+   "id": "c-goal-checkins",
+   "build": 153,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Goal check-ins with photos, notes, quote and tips",
+   "why": "On a goal: Check-ins › how often (daily, weekly, monthly, custom days). Check in adds a note, photos, videos or files and a reading; it shows a quote and tips that fit the goal. Check-ins show on the goal and in the day's Summary.",
+   "steps": [
+    "Make a goal named Get rid of acne",
+    "Open it › Check-ins: set Weekly",
+    "Check in: add a photo and a note, Save",
+    "Calendar › Summary for today"
+   ],
+   "expect": "The check-in shows on the goal with its photo; Summary has GOAL CHECK-INS; the card says when the next one is due.",
+   "idea": "idea:1798037647637452"
+  },
+  {
+   "id": "c-goal-inspiration",
+   "build": 153,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 2,
+   "title": "Inspiration pictures and a quote on Goals",
+   "why": "Each goal has Inspiration pictures, and the Goals tab and goal page show a quote that fits the goal (changes daily).",
+   "steps": [
+    "Open a goal › Inspiration › Add",
+    "Look at the Goals tab"
+   ],
+   "expect": "Pictures show in a row; a fitting quote shows at the top.",
+   "idea": "idea:1798037647637452"
+  },
+  {
+   "id": "c-weather-lively",
+   "build": 153,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 2,
+   "title": "Weather: bigger and livelier, then rests",
+   "why": "The sky on Today has its own open band under the weather pill, more rain, snow and clouds, and plays about 22 seconds, then holds still (no lag, no battery drain). Tap the band to play it again.",
+   "steps": [
+    "Settings › Weather on",
+    "Open Today and watch the top"
+   ],
+   "expect": "The weather plays in clear view above your tasks and then stops.",
+   "idea": "idea:1798037037260876"
+  },
+  {
    "id": "c-fitness-card",
    "build": 151,
    "added": "2026-12-23",

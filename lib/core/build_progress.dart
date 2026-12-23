@@ -51,7 +51,16 @@ List<RunInfo> parseRuns(String body) {
   }
 }
 
-enum BuildStage { idle, checking, building, ready, failed }
+enum BuildStage {
+  idle,
+
+  /// Sent to Claude; the code is being written (no CI run yet).
+  working,
+  checking,
+  building,
+  ready,
+  failed,
+}
 
 class BuildProgress {
   const BuildProgress(
@@ -70,7 +79,24 @@ class BuildProgress {
   final Duration left;
 
   bool get running =>
-      stage == BuildStage.checking || stage == BuildStage.building;
+      stage == BuildStage.working ||
+      stage == BuildStage.checking ||
+      stage == BuildStage.building;
+
+  /// When it should be ready, for "ready around 3:42 PM".
+  DateTime eta(DateTime now) => now.add(left);
+}
+
+/// How long a send usually takes to become a build, from past ones
+/// (minutes); 45 min if none known yet.
+Duration usualTurnaround(List<int> minutes) {
+  final t = [
+    for (final m in minutes)
+      if (m > 0 && m < 24 * 60) m,
+  ];
+  if (t.isEmpty) return const Duration(minutes: 45);
+  t.sort();
+  return Duration(minutes: t[t.length ~/ 2]);
 }
 
 Duration _avg(Iterable<RunInfo> runs) {
@@ -84,7 +110,38 @@ Duration _avg(Iterable<RunInfo> runs) {
 
 /// Each change runs twice: a check on its branch, then main, whose run
 /// number is the build. Times come from recent runs.
+///
+/// [sentAt] / [sentFor]: the last send to Claude and the build it's for.
+/// Before any CI run for it, it's [BuildStage.working], timed by
+/// [turnaround] (how long sends usually take, send to ready build).
 BuildProgress buildProgress(
+  List<RunInfo> runs, {
+  required int current,
+  required DateTime now,
+  DateTime? sentAt,
+  int sentFor = 0,
+  Duration turnaround = const Duration(minutes: 45),
+}) {
+  final p = _ci(runs, current: current, now: now);
+  if (p.stage != BuildStage.idle && p.stage != BuildStage.ready) return p;
+  if (p.stage == BuildStage.ready && p.build >= sentFor) return p;
+  final latest = runs.isEmpty ? 0 : runs.first.number;
+  if (sentAt == null || sentFor <= current || sentFor <= latest) return p;
+  final done = now.difference(sentAt);
+  if (done.isNegative || done > const Duration(hours: 12)) return p;
+  final f = (done.inSeconds / turnaround.inSeconds).clamp(0.02, 0.6);
+  var left = turnaround - done;
+  // Taking longer than usual: keep a few minutes ahead, never "0".
+  if (left < const Duration(minutes: 5)) left = const Duration(minutes: 5);
+  return BuildProgress(
+    BuildStage.working,
+    build: sentFor,
+    fraction: f,
+    left: left,
+  );
+}
+
+BuildProgress _ci(
   List<RunInfo> runs, {
   required int current,
   required DateTime now,

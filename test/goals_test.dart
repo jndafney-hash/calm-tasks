@@ -159,6 +159,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Habits').last);
     await tester.pumpAndSettle();
+    // Goals have their own tab (build 153).
+    expect(find.text('Your goals'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('tab-goals')));
+    await tester.pumpAndSettle();
     expect(find.text('Your goals'), findsOneWidget);
     await tester.tap(find.text('Set a goal (weigh 180 lb, run a 5K…)'));
     await tester.pumpAndSettle();
@@ -201,6 +205,13 @@ void main() {
     await tester.tap(find.text('Yay!'));
     await tester.pumpAndSettle();
     expect(find.text('50%'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('add-milestone')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Reached'), findsNWidgets(2));
     expect(GoalStore.of(store).goals.single.categoryIds, isNotEmpty);
   });

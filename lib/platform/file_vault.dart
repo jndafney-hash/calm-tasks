@@ -50,6 +50,16 @@ class FileVault {
       f.path,
   ];
 
+  /// Photos, videos or files for a goal's check-ins and inspiration.
+  Future<List<String>> pickGoalFiles({FileType type = FileType.any}) async => [
+    for (final f in await _pickInto(
+      'goal_files',
+      title: type == FileType.image ? 'Add pictures' : 'Add files',
+      type: type,
+    ))
+      f.path,
+  ];
+
   /// Lets the user choose one picture for a project's logo; its new path,
   /// or null if they canceled.
   Future<String?> pickLogo() async {

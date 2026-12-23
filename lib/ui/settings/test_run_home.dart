@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/build_progress.dart';
@@ -12,6 +13,7 @@ import '../../core/update_info.dart';
 import '../widgets/bubble_card.dart';
 import 'test_run_bits.dart';
 import 'test_run_screen.dart';
+import '../store_scope.dart';
 
 const _ok = Color(0xFF3DA35D);
 const _bad = Color(0xFFD9534F);
@@ -80,14 +82,19 @@ Future<void> checkout(
       for (final t in run.tagsOf(x.key)) '#$t',
     ].join(' · '),
   );
-  await sendToClaude(
-    context,
-    text,
-    files: [for (final s in ideas) ...s.brief.files],
-  );
+  final files = [for (final s in ideas) ...s.brief.files];
+  await sendToClaude(context, text, files: files);
   await run.noteSentFor(nextBuildNumber(run));
   final ideaKeys = [for (final s in ideas) s.key];
   final caseIds = [for (final c in cases) c.id];
+  // Logged under its build with the time, so it's never lost.
+  final record = await run.recordSend(
+    build: nextBuildNumber(run),
+    ideas: ideaKeys,
+    cases: caseIds,
+    text: text,
+    files: files,
+  );
   final all = [...ideaKeys, ...caseIds];
   await run.markSent(ideaKeys);
   final moved = await run.markReportSent(only: caseIds.toSet());
@@ -106,6 +113,7 @@ Future<void> checkout(
             await run.markSent(ideaKeys, sent: false);
             await run.unsend(moved);
             await run.addToBatch(all);
+            await run.forgetSend(record);
           },
         ),
       ),
@@ -448,6 +456,10 @@ class TestRunHome extends StatelessWidget {
           const SizedBox(height: 22),
           _Later(run: run),
         ],
+        if (run.sends.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          SentLog(run: run),
+        ],
         const SizedBox(height: 22),
         _Queue(run: run),
         const SizedBox(height: 22),
@@ -751,42 +763,39 @@ class _Changelog extends StatelessWidget {
           ),
         ),
         if (retry.isNotEmpty) ...[
-          BubbleCard(
-            tint: _bad,
-            strength: 0.6,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.replay_rounded, size: 18, color: _bad),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Try again · ${retry.length}',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
+          _Fold(
+            run: run,
+            id: 'retry',
+            icon: Icons.replay_rounded,
+            color: _bad,
+            title: 'Try again',
+            count: retry.length,
+            child: BubbleCard(
+              tint: _bad,
+              strength: 0.6,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final c in retry)
+                      _LogLine(
+                        v: Verdict.problem,
+                        title: c.title,
+                        sub: [
+                          if (run.inBatch(c.id))
+                            'in ${nextBuildLabel(run)}'
+                          else if (run.plannedFor(c.id) != null)
+                            'for build ${run.plannedFor(c.id)}',
+                          if (c.build > 0) 'from build ${c.build}',
+                          if ((results[c.id]?.note.trim() ?? '').isNotEmpty)
+                            '“${results[c.id]!.note.trim()}”',
+                        ].join(' · '),
+                        onTap: () => open(c),
+                        trailing: _RetryMenu(run: run, c: c),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  for (final c in retry)
-                    _LogLine(
-                      v: Verdict.problem,
-                      title: c.title,
-                      sub: [
-                        if (run.inBatch(c.id))
-                          'in ${nextBuildLabel(run)}'
-                        else if (run.plannedFor(c.id) != null)
-                          'for build ${run.plannedFor(c.id)}',
-                        if (c.build > 0) 'from build ${c.build}',
-                        if ((results[c.id]?.note.trim() ?? '').isNotEmpty)
-                          '“${results[c.id]!.note.trim()}”',
-                      ].join(' · '),
-                      onTap: () => open(c),
-                      trailing: _RetryMenu(run: run, c: c),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -796,19 +805,95 @@ class _Changelog extends StatelessWidget {
           Text(
             'Builds show here with what changed in each.',
             style: TextStyle(color: scheme.onSurfaceVariant),
-          ),
-        for (final (i, b) in builds.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _BuildLog(
-              number: b,
-              cases: byBuild[b]!,
-              results: results,
-              current: b == appBuild,
-              open: i == 0,
-              onCase: open,
+          )
+        else
+          _Fold(
+            run: run,
+            id: 'builds',
+            icon: Icons.inventory_2_rounded,
+            color: scheme.primary,
+            title: 'Builds',
+            count: builds.length,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, b) in builds.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _BuildLog(
+                      number: b,
+                      cases: byBuild[b]!,
+                      results: results,
+                      current: b == appBuild,
+                      open: i == 0,
+                      onCase: open,
+                    ),
+                  ),
+              ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// A group inside the changelog (Try again, Builds) that folds away with
+/// its arrow; remembered.
+class _Fold extends StatelessWidget {
+  const _Fold({
+    required this.run,
+    required this.id,
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.count,
+    required this.child,
+  });
+  final TestRun run;
+  final String id;
+  final IconData icon;
+  final Color color;
+  final String title;
+  final int count;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = !run.isFolded(id);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          key: ValueKey('fold-$id'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => run.setFolded(id, open),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '$title · $count',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: open ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 220),
+                  child: const Icon(Icons.expand_more_rounded),
+                ),
+              ],
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: open ? child : const SizedBox(width: double.infinity),
+        ),
       ],
     );
   }
@@ -1136,11 +1221,24 @@ class _BuildTrackerState extends State<BuildTracker> {
   Future<List<RunInfo>?> Function()? get _fetch =>
       BuildTracker.fetch ?? (appBuild > 0 ? fetchBuildRuns : null);
 
-  BuildProgress get _p => buildProgress(
-    _runs ?? const [],
-    current: appBuild,
-    now: DateTime.now().toUtc(),
-  );
+  /// The app's Test Run (null when shown on its own, as in tests).
+  TestRun? get _run {
+    final scope = context.getInheritedWidgetOfExactType<StoreScope>();
+    return scope?.notifier == null ? null : TestRun.of(scope!.notifier!);
+  }
+
+  BuildProgress get _p {
+    final run = _run;
+    final last = run?.sends.firstOrNull;
+    return buildProgress(
+      _runs ?? const [],
+      current: appBuild,
+      now: DateTime.now().toUtc(),
+      sentAt: last?.at.toUtc(),
+      sentFor: last?.build ?? 0,
+      turnaround: usualTurnaround(run?.turnarounds ?? const []),
+    );
+  }
 
   @override
   void initState() {
@@ -1155,6 +1253,11 @@ class _BuildTrackerState extends State<BuildTracker> {
     if (r != null) buildsFromRuns.value = nextBuildFromRuns(r);
     if (!mounted || r == null) return;
     setState(() => _runs = r);
+    // A send's build is ready: learn how long it took, for next time.
+    final main = r.where((x) => x.isMain && x.done && x.ok).firstOrNull;
+    if (main?.updated != null) {
+      unawaited(_run?.learnTurnaround(main!.number, main.updated!));
+    }
     _schedule();
   }
 
@@ -1162,7 +1265,11 @@ class _BuildTrackerState extends State<BuildTracker> {
     _poll?.cancel();
     _tick?.cancel();
     if (!_p.running) return;
-    _poll = Timer(const Duration(seconds: 30), _load);
+    // While Claude writes the code, look for the CI run less often.
+    _poll = Timer(
+      Duration(seconds: _p.stage == BuildStage.working ? 60 : 30),
+      _load,
+    );
     // Moves the bar between checks, without the network.
     _tick = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) setState(() {});
@@ -1183,13 +1290,19 @@ class _BuildTrackerState extends State<BuildTracker> {
     if (p.stage == BuildStage.idle) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     final mins = p.left.inMinutes < 1 ? 1 : p.left.inMinutes;
+    final at = clockTime(p.eta(DateTime.now()));
+    final left = mins >= 60 ? '${mins ~/ 60} h ${mins % 60} min' : '$mins min';
     final (label, color) = switch (p.stage) {
+      BuildStage.working => (
+        'Claude is working on ${p.build} · ready around $at',
+        scheme.tertiary,
+      ),
       BuildStage.checking => (
-        'Checking build ${p.build} · about $mins min left',
+        'Checking build ${p.build} · ready around $at',
         scheme.primary,
       ),
       BuildStage.building => (
-        'Building ${p.build} · about $mins min left',
+        'Building ${p.build} · ready around $at',
         scheme.primary,
       ),
       BuildStage.ready => ('Build ${p.build} is ready', _ok),
@@ -1214,7 +1327,10 @@ class _BuildTrackerState extends State<BuildTracker> {
               ),
               if (p.running)
                 Text(
-                  '${(p.fraction * 100).round()}%',
+                  p.stage == BuildStage.working
+                      ? '~$left'
+                      : '$left · ${(p.fraction * 100).round()}%',
+                  key: const ValueKey('build-eta-left'),
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
             ],
@@ -1344,4 +1460,259 @@ class IdeaFinishButtons extends StatelessWidget {
       ],
     );
   }
+}
+
+/// SENT: every send to Claude, grouped under the build it's for, with the
+/// time and what was in it. Tap one to see the exact text, copy it or
+/// send it again, so a batch is never lost.
+class SentLog extends StatelessWidget {
+  const SentLog({super.key, required this.run});
+  final TestRun run;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final byBuild = <int, List<SendRecord>>{};
+    for (final r in run.sends) {
+      (byBuild[r.build] ??= []).add(r);
+    }
+    final builds = byBuild.keys.toList()..sort((a, b) => b.compareTo(a));
+    return Column(
+      key: const ValueKey('sent-log'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Row(
+            children: [
+              Icon(Icons.outbox_rounded, size: 18, color: scheme.primary),
+              const SizedBox(width: 6),
+              Text(
+                'SENT',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
+        for (final (i, b) in builds.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: BubbleCard(
+              tint: b == appBuild ? _ok : scheme.primary,
+              strength: 0.3,
+              child: Theme(
+                data: theme.copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  key: ValueKey('sent-build-$b'),
+                  initiallyExpanded: i == 0,
+                  shape: const Border(),
+                  leading: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: scheme.primaryContainer,
+                    child: Icon(
+                      b > 0 && appBuild >= b
+                          ? Icons.check_rounded
+                          : Icons.schedule_send_rounded,
+                      size: 16,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                  title: Text(
+                    b == 0 ? 'Next build' : 'For build $b',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    [
+                      '${byBuild[b]!.length} send${byBuild[b]!.length == 1 ? '' : 's'}',
+                      if (b > 0 && appBuild >= b)
+                        'on your phone'
+                      else if (b > 0)
+                        'coming',
+                    ].join(' · '),
+                  ),
+                  childrenPadding: const EdgeInsets.only(bottom: 6),
+                  children: [
+                    for (final r in byBuild[b]!) _SendRow(run: run, r: r),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+String sentStamp(DateTime t) {
+  const m = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final mm = t.minute.toString().padLeft(2, '0');
+  return '${m[t.month - 1]} ${t.day}, $h:$mm ${t.hour < 12 ? 'AM' : 'PM'}';
+}
+
+class _SendRow extends StatelessWidget {
+  const _SendRow({required this.run, required this.r});
+  final TestRun run;
+  final SendRecord r;
+
+  List<String> _titles() => [
+    for (final k in r.ideas)
+      if (run.ideaByKey(k) case final s?) ideaTitle(s),
+    for (final id in r.cases)
+      if (run.cases.where((c) => c.id == id).firstOrNull case final c?) c.title,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final titles = _titles();
+    return ListTile(
+      key: ValueKey('sent-${r.at.millisecondsSinceEpoch}'),
+      dense: true,
+      leading: Icon(Icons.send_rounded, size: 18, color: scheme.primary),
+      title: Text(
+        sentStamp(r.at),
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      subtitle: Text(
+        [
+          '${r.count} item${r.count == 1 ? '' : 's'}',
+          ...titles.take(3),
+          if (titles.length > 3) '+${titles.length - 3} more',
+        ].join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => showSendDetails(context, run, r),
+    );
+  }
+}
+
+/// What was sent: the items, the exact text, Copy and Send again.
+Future<void> showSendDetails(BuildContext context, TestRun run, SendRecord r) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheet) {
+      final scheme = Theme.of(sheet).colorScheme;
+      final ideas = [for (final k in r.ideas) ?run.ideaByKey(k)];
+      final cases = [
+        for (final id in r.cases)
+          ?run.cases.where((c) => c.id == id).firstOrNull,
+      ];
+      return DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.75,
+        maxChildSize: 0.95,
+        builder: (_, scroll) => ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          children: [
+            Text(
+              r.build == 0 ? 'Sent' : 'Sent for build ${r.build}',
+              style: Theme.of(sheet).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            Text(
+              sentStamp(r.at),
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            for (final s in ideas)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: Icon(
+                  s.bug ? Icons.bug_report_rounded : Icons.auto_awesome_rounded,
+                  color: priorityColor(run.ideaPriority(s)),
+                ),
+                title: Text(ideaTitle(s)),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  Navigator.of(context).push(IdeaEditor.route(s.key));
+                },
+              ),
+            for (final c in cases)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: Icon(
+                  run.results[c.id]?.verdict == Verdict.problem
+                      ? Icons.close_rounded
+                      : Icons.check_rounded,
+                  color: run.results[c.id]?.verdict == Verdict.problem
+                      ? _bad
+                      : _ok,
+                ),
+                title: Text(c.title),
+              ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('sent-copy'),
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: r.text));
+                      if (sheet.mounted) {
+                        ScaffoldMessenger.of(sheet).showSnackBar(
+                          const SnackBar(
+                            persist: false,
+                            content: Text('Copied'),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.copy_rounded),
+                    label: const Text('Copy'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const ValueKey('sent-again'),
+                    onPressed: () =>
+                        sendToClaude(sheet, r.text, files: r.files),
+                    icon: const Icon(Icons.send_rounded),
+                    label: const Text(
+                      'Send again',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: SelectableText(
+                r.text,
+                style: const TextStyle(fontSize: 12.5),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// 3:42 PM.
+String clockTime(DateTime t) {
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  return '$h:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
 }

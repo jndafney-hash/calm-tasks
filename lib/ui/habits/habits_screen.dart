@@ -11,8 +11,10 @@ import '../widgets/search_button.dart';
 import 'categories_screen.dart';
 import 'edit_habit_screen.dart';
 import 'goals_ui.dart';
+import '../../data/goals.dart';
 import 'habit_detail_screen.dart';
 import 'habit_style.dart';
+import 'habit_pickers.dart';
 import 'habit_widgets.dart';
 import '../tags/tag_text.dart';
 import '../widgets/bubble_card.dart';
@@ -31,6 +33,7 @@ class HabitsScreen extends StatelessWidget {
     final today = dayOf(store.now);
     final fw = firstWeekdayOf(context);
     final habits = store.habits.active;
+    final goalsTab = store.pref('habits.tab') == 'goals';
     final (done, due) = store.habits.dayProgress(today, firstWeekday: fw);
     final days = [
       for (var i = 6; i >= 0; i--)
@@ -101,56 +104,116 @@ class HabitsScreen extends StatelessWidget {
             ),
           ),
         ),
-        // Goals first: what the habits below are for.
-        const SliverPadding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-          sliver: SliverToBoxAdapter(child: GoalsSection()),
-        ),
-        if (habits.isNotEmpty)
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 14, 16, 4),
-            sliver: SliverToBoxAdapter(
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.repeat_rounded,
-                    size: 18,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'HABITS',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+        // Habits | Goals: goals get their own tab, so habits are right
+        // there without scrolling past them.
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          sliver: SliverToBoxAdapter(
+            child: _TabSwitch(
+              goals: goalsTab,
+              dueGoals: GoalStore.of(store).checkInsDue(today).length,
+              onChanged: (v) => store.setPref('habits.tab', v ? 'goals' : ''),
             ),
           ),
-        if (habits.isEmpty)
-          const SliverFillRemaining(hasScrollBody: false, child: _Empty())
-        else ...[
-          for (final (cat, group) in _groups(store.categories, habits))
+        ),
+        if (goalsTab) ...[
+          const SliverPadding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+            sliver: SliverToBoxAdapter(child: GoalsSection()),
+          ),
+          TestRunLink.sliver('Habits · Goals'),
+          const SliverToBoxAdapter(child: SizedBox(height: 72)),
+        ] else ...[
+          if (habits.isNotEmpty)
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              sliver: SliverList.list(
-                children: [
-                  _GroupHeader(category: cat, count: group.length),
-                  for (final h in group) ...[
-                    _HabitCard(habit: h, days: days, today: today),
-                    const SizedBox(height: 10),
+              padding: const EdgeInsets.fromLTRB(24, 14, 16, 4),
+              sliver: SliverToBoxAdapter(
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.repeat_rounded,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'HABITS',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
-                ],
+                ),
               ),
             ),
+          if (habits.isEmpty)
+            const SliverFillRemaining(hasScrollBody: false, child: _Empty())
+          else ...[
+            for (final (cat, group) in _groups(store.categories, habits))
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                sliver: SliverList.list(
+                  children: [
+                    _GroupHeader(category: cat, count: group.length),
+                    for (final h in group) ...[
+                      _HabitCard(habit: h, days: days, today: today),
+                      const SizedBox(height: 10),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+          TestRunLink.sliver('Habits'),
+          const SliverToBoxAdapter(child: SizedBox(height: 72)),
         ],
-        TestRunLink.sliver('Habits'),
-        const SliverToBoxAdapter(child: SizedBox(height: 72)),
       ],
+    );
+  }
+}
+
+class _TabSwitch extends StatelessWidget {
+  const _TabSwitch({
+    required this.goals,
+    required this.dueGoals,
+    required this.onChanged,
+  });
+  final bool goals;
+  final int dueGoals;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SegmentedButton<bool>(
+      key: const ValueKey('habits-tab'),
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: goals
+            ? goalGreen.withValues(alpha: 0.25)
+            : scheme.secondaryContainer,
+      ),
+      segments: [
+        const ButtonSegment(
+          value: false,
+          icon: Icon(Icons.repeat_rounded),
+          label: Text('Habits', key: ValueKey('tab-habits')),
+        ),
+        ButtonSegment(
+          value: true,
+          icon: const Icon(Icons.flag_rounded),
+          label: Text(
+            dueGoals > 0 ? 'Goals · $dueGoals due' : 'Goals',
+            key: const ValueKey('tab-goals'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+      selected: {goals},
+      onSelectionChanged: (v) => onChanged(v.first),
     );
   }
 }
@@ -185,11 +248,40 @@ class _GroupHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 12, 0, 6),
       child: Row(
         children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
+          if (c == null)
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            )
+          else
+            // Tap the category's icon to change its icon and color here.
+            InkWell(
+              key: ValueKey('cat-style-${c.id}'),
+              customBorder: const CircleBorder(),
+              onTap: () => showStyleSheet(
+                context,
+                title: c.name,
+                icon: c.icon,
+                color: c.color,
+                onChanged: (i, col) =>
+                    StoreScope.read(context)
+                        .updateCategory(c.copyWith(icon: i, color: col)),
+              ),
+              child: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  habitIcons[c.icon.clamp(0, habitIcons.length - 1)],
+                  size: 16,
+                  color: color,
+                ),
+              ),
+            ),
           const SizedBox(width: 10),
           Text(
             (c?.name ?? 'Other').toUpperCase(),
@@ -249,7 +341,25 @@ class _HabitCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  BubbleIcon(icon: habitIcon(habit), color: color, size: 42),
+                  // Tap the icon to restyle the habit right here.
+                  InkWell(
+                    key: ValueKey('habit-style-${habit.id}'),
+                    customBorder: const CircleBorder(),
+                    onTap: () => showStyleSheet(
+                      context,
+                      title: habit.name,
+                      icon: habit.icon,
+                      color: habit.color,
+                      onChanged: (i, c) =>
+                          StoreScope.read(context)
+                              .updateHabit(habit.copyWith(icon: i, color: c)),
+                    ),
+                    child: BubbleIcon(
+                      icon: habitIcon(habit),
+                      color: color,
+                      size: 42,
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

@@ -15,6 +15,7 @@ import '../widgets/bubble_card.dart';
 import 'habit_detail_screen.dart';
 import 'habit_style.dart';
 import 'habit_widgets.dart';
+import 'goal_checkins.dart';
 
 /// Goals: deep forest green, as before.
 const goalGreen = Color(0xFF2F6B4A);
@@ -123,6 +124,10 @@ class GoalsSection extends StatelessWidget {
                       Navigator.of(context).push(GoalEditor.route()),
                 ),
                 const SizedBox(height: 8),
+              ],
+              if (list.isNotEmpty) ...[
+                GoalQuoteCard(name: list.first.name, compact: true),
+                const SizedBox(height: 10),
               ],
               for (final g in list) ...[
                 GoalCard(goal: g),
@@ -240,6 +245,22 @@ class GoalCard extends StatelessWidget {
                     ),
                 ],
               ),
+              if (g.checkInDue(today))
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 4),
+                  child: ActionChip(
+                    key: ValueKey('goal-due-${g.id}'),
+                    shape: const StadiumBorder(),
+                    backgroundColor: goalGreen.withValues(alpha: 0.18),
+                    avatar: const Icon(
+                      Icons.event_available_rounded,
+                      size: 16,
+                      color: goalGreen,
+                    ),
+                    label: const Text('Check-in due'),
+                    onPressed: () => showGoalCheckIn(context, g),
+                  ),
+                ),
               if (week.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Wrap(
@@ -798,6 +819,12 @@ class GoalScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
+              const SizedBox(height: 16),
+              GoalQuoteCard(name: g.name),
+              const SizedBox(height: 18),
+              CheckInSection(goal: g),
+              const SizedBox(height: 18),
+              InspirationStrip(goal: g),
               if (g.measurable) ...[
                 const SizedBox(height: 18),
                 Row(

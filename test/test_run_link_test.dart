@@ -22,67 +22,29 @@ void main() {
     );
     await tester.tap(find.text('Idea or bug? Add it to Test Run'));
     await tester.pumpAndSettle();
+    // The same New idea page as Test Run's own (build 153): numbered
+    // lines, no steps box, filed under the page it came from.
     expect(find.text('From Shopping'), findsOneWidget);
-    await tester.tap(find.text('Bug report'));
-    await tester.pump();
+    expect(find.byKey(const ValueKey('quick-steps')), findsNothing);
+    await tester.tap(find.text('Bug report').last);
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextField, 'The bug'),
+      find.byKey(const ValueKey('idea-line-0')),
       'Total is off by a cent',
     );
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('quick-title')),
-      'Shopping total',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('quick-steps')),
-      'Add milk\nCheck the total',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('quick-notes')),
+      find.byKey(const ValueKey('idea-line-1')),
       'Only with sale prices',
     );
-    // Color: red; section: Food; a tag.
-    await tester.tap(find.text('Urgent'));
-    await tester.ensureVisible(find.byKey(const ValueKey('quick-section')));
-    await tester.tap(find.byKey(const ValueKey('quick-section')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Food').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Tag'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tag'));
-    await tester.pumpAndSettle();
-    expect(find.text('Add a tag'), findsOneWidget);
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(TextField),
-      ),
-      'prices',
-    );
-    await tester.tap(find.text('Add'));
-    await tester.pumpAndSettle();
-    expect(find.text('#prices'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('finish-save')));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('finish-save')));
+    await tester.tap(find.byKey(const ValueKey('idea-add')));
     await tester.pumpAndSettle();
     final s = run.suggestions.single;
-    expect(
-      (s.text, s.from, s.bug),
-      ('Total is off by a cent', 'Shopping', true),
-    );
-    expect(
-      (s.brief.title, s.brief.details),
-      ('Shopping total', 'Only with sale prices'),
-    );
-    expect(s.brief.stepList, ['Add milk', 'Check the total']);
-    expect((run.ideaPriority(s), run.ideaSection(s)), (1, 'Food'));
-    expect(run.tagsOf(s.key), ['prices']);
-    expect(find.text('Bug report added to Test Run'), findsOneWidget);
-    // Messages close by themselves after 10 s, or with their ×.
-    await tester.pump(const Duration(seconds: 11));
-    await tester.pumpAndSettle();
-    expect(find.text('Bug report added to Test Run'), findsNothing);
+    expect(s.text, 'Total is off by a cent\nOnly with sale prices');
+    expect(s.from, 'Shopping');
+    expect(s.bug, isTrue);
+    expect(run.ideaSection(s), 'Shopping');
   });
 }

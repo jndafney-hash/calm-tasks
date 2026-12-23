@@ -23,6 +23,61 @@ class CheckIn {
   }
 }
 
+/// A regular check-in on a goal: how it's going, in words, pictures,
+/// videos or files, with an optional reading.
+class GoalLog {
+  const GoalLog({
+    required this.at,
+    this.note = '',
+    this.files = const [],
+    this.value,
+  });
+  final DateTime at;
+  final String note;
+  final List<String> files;
+  final double? value;
+
+  DateTime get day => dayOf(at);
+
+  Map<String, Object?> toJson() => {
+    'at': at.millisecondsSinceEpoch,
+    if (note.isNotEmpty) 'n': note,
+    if (files.isNotEmpty) 'f': files,
+    'v': ?value,
+  };
+
+  static GoalLog? fromJson(Object? j) {
+    if (j is! Map || j['at'] is! int) return null;
+    return GoalLog(
+      at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int),
+      note: j['n'] as String? ?? '',
+      files: [
+        if (j['f'] case final List l)
+          for (final x in l)
+            if (x is String) x,
+      ],
+      value: (j['v'] as num?)?.toDouble(),
+    );
+  }
+}
+
+/// How often to check in: days apart (7 = weekly), 0 = never. Months
+/// count as 30 days.
+const checkInChoices = <(int, String)>[
+  (0, 'Off'),
+  (1, 'Daily'),
+  (7, 'Weekly'),
+  (14, 'Every 2 weeks'),
+  (30, 'Monthly'),
+];
+
+String everyLabel(int days) {
+  for (final (d, l) in checkInChoices) {
+    if (d == days) return l;
+  }
+  return days % 7 == 0 ? 'Every ${days ~/ 7} weeks' : 'Every $days days';
+}
+
 /// A smaller win on the way ("195 lb · First 5 down").
 class Milestone {
   const Milestone(this.value, [this.name = '']);
@@ -51,7 +106,39 @@ class HabitGoal {
     this.milestones = const [],
     this.done = false,
     this.created,
+    this.every = 0,
+    this.logs = const [],
+    this.inspiration = const [],
   });
+
+  /// Check in every this many days (0 = no check-ins).
+  final int every;
+
+  /// Check-ins, oldest first.
+  final List<GoalLog> logs;
+
+  /// Pictures that keep you going.
+  final List<String> inspiration;
+
+  /// When the next check-in is due: [every] days after the last one;
+  /// the first one is due right away. Null if check-ins are off.
+  DateTime? nextCheckIn(DateTime today) {
+    if (every <= 0 || done) return null;
+    if (logs.isEmpty) return dayOf(today);
+    return logs.last.day.add(Duration(days: every));
+  }
+
+  /// A check-in is due today (or overdue).
+  bool checkInDue(DateTime today) {
+    final n = nextCheckIn(today);
+    return n != null && !n.isAfter(dayOf(today));
+  }
+
+  /// Check-ins made on [day].
+  List<GoalLog> logsOn(DateTime day) => [
+    for (final l in logs)
+      if (l.day == dayOf(day)) l,
+  ];
 
   /// Smaller wins between start and target, in the order you reach them.
   final List<Milestone> milestones;
@@ -156,6 +243,9 @@ class HabitGoal {
     List<CheckIn>? checkIns,
     List<Milestone>? milestones,
     bool? done,
+    int? every,
+    List<GoalLog>? logs,
+    List<String>? inspiration,
   }) => HabitGoal(
     id: id,
     name: name ?? this.name,
@@ -169,6 +259,9 @@ class HabitGoal {
     milestones: milestones ?? this.milestones,
     done: done ?? this.done,
     created: created,
+    every: every ?? this.every,
+    logs: logs ?? this.logs,
+    inspiration: inspiration ?? this.inspiration,
   );
 
   Map<String, Object?> toJson() => {
@@ -184,6 +277,9 @@ class HabitGoal {
     if (milestones.isNotEmpty) 'ms': [for (final m in milestones) m.toJson()],
     if (done) 'done': true,
     if (created != null) 'at': dateKey(created!),
+    if (every > 0) 'ev': every,
+    if (logs.isNotEmpty) 'lg': [for (final l in logs) l.toJson()],
+    if (inspiration.isNotEmpty) 'insp': inspiration,
   };
 
   static HabitGoal? fromJson(Object? j) {
@@ -213,6 +309,16 @@ class HabitGoal {
       ],
       done: j['done'] == true,
       created: parseDateKey(j['at'] as String? ?? ''),
+      every: j['ev'] is int ? j['ev'] as int : 0,
+      logs: [
+        if (j['lg'] case final List l)
+          for (final x in l) ?GoalLog.fromJson(x),
+      ]..sort((a, b) => a.at.compareTo(b.at)),
+      inspiration: [
+        if (j['insp'] case final List l)
+          for (final x in l)
+            if (x is String) x,
+      ],
     );
   }
 }

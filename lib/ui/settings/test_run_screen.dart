@@ -141,13 +141,17 @@ Future<void> sendIdeas(
   // Taken now: coming back from sharing can rebuild the page that sent
   // it, and the idea must still leave the queue (build 141).
   final messenger = ScaffoldMessenger.maybeOf(context);
-  await sendToClaude(
-    context,
-    text,
-    files: [for (final s in batch) ...s.brief.files],
-  );
+  final files = [for (final s in batch) ...s.brief.files];
+  await sendToClaude(context, text, files: files);
   final keys = batch.map((s) => s.key).toList();
   await run.noteSentFor(nextBuildNumber(run));
+  final record = await run.recordSend(
+    build: nextBuildNumber(run),
+    ideas: keys,
+    cases: const [],
+    text: text,
+    files: files,
+  );
   await run.markSent(keys);
   await run.dropFromBatch(keys);
   messenger
@@ -161,7 +165,10 @@ Future<void> sendIdeas(
         ),
         action: SnackBarAction(
           label: 'Undo',
-          onPressed: () => run.markSent(keys, sent: false),
+          onPressed: () async {
+            await run.markSent(keys, sent: false);
+            await run.forgetSend(record);
+          },
         ),
       ),
     );
@@ -1928,7 +1935,10 @@ class _CaseEditorState extends State<CaseEditor> {
 /// line), and screenshots or files to send with it. A new idea is kept
 /// as a draft until added; an existing one saves as you type.
 class IdeaEditor extends StatefulWidget {
-  const IdeaEditor({super.key, this.ideaKey, this.bug = false});
+  const IdeaEditor({super.key, this.ideaKey, this.bug = false, this.page});
+
+  /// Where a new one was started from ("Shopping"): filed under it.
+  final String? page;
 
   /// `task:12`, `idea:<id>`…; null for a new idea.
   final String? ideaKey;
@@ -1941,6 +1951,10 @@ class IdeaEditor extends StatefulWidget {
         builder: (_) => IdeaEditor(ideaKey: key, bug: bug),
       );
 
+  /// A new idea or bug from "Idea or bug? Add it to Test Run" on [page].
+  static Route<void> from(String page) =>
+      MaterialPageRoute(builder: (_) => IdeaEditor(page: page));
+
   @override
   State<IdeaEditor> createState() => _IdeaEditorState();
 }
@@ -1949,6 +1963,9 @@ class _IdeaEditorState extends State<IdeaEditor> {
   late final TestRun _run = TestRun.of(StoreScope.read(context));
   final _vault = FileVault();
   bool get _isNew => widget.ideaKey == null;
+
+  /// A new one can switch between feature and bug.
+  late bool _bug = widget.bug;
 
   Suggestion? get _idea => _isNew
       ? null
@@ -2074,7 +2091,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
                     decoration: InputDecoration(
                       isDense: true,
                       hintText: i == 0
-                          ? (widget.bug
+                          ? (_bug
                                 ? 'What goes wrong'
                                 : 'Let me sort plants by room')
                           : 'And…',
@@ -2107,7 +2124,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
     builder: (context, _) => IdeaFinishButtons(
       run: _run,
       enabled: _text.text.trim().isNotEmpty,
-      color: widget.bug ? bugGreen : null,
+      color: _bug ? bugGreen : null,
       onBuild: (b) => _add(build: b, inBuild: b == null),
       onSend: () => _add(send: true),
       onSave: _add,
@@ -2173,9 +2190,19 @@ class _IdeaEditorState extends State<IdeaEditor> {
   }) async {
     final nav = Navigator.of(context);
     final queue = _ideaQueue;
-    final key = await _run.addIdea(_text.text, brief: _brief, bug: widget.bug);
+    final key = await _run.addIdea(
+      _text.text,
+      brief: _brief,
+      bug: _bug,
+      page: widget.page,
+    );
     if (key == null) return;
-    await _run.setMeta(key, _meta);
+    await _run.setMeta(
+      key,
+      widget.page != null && _meta.section == null
+          ? _meta.copyWith(section: sectionOf(widget.page!))
+          : _meta,
+    );
     final place = _place ?? queue.length + 1;
     if (place <= queue.length) {
       await _run.moveToPlace(key, place, [...queue, key]);
@@ -2285,7 +2312,9 @@ class _IdeaEditorState extends State<IdeaEditor> {
     final theme = Theme.of(context);
     final total = _ideaQueue.length + 1;
     final place = (_place ?? total).clamp(1, total);
-    final sec = _meta.section ?? 'Test Run';
+    final sec =
+        _meta.section ??
+        (widget.page != null ? sectionOf(widget.page!) : 'Test Run');
     Widget label(String t) => Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 6),
       child: Text(t, style: theme.textTheme.titleSmall),
@@ -2379,7 +2408,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _isNew ? (widget.bug ? 'Bug report' : 'New feature') : 'Suggestion',
+          _isNew ? (_bug ? 'Bug report' : 'New feature') : 'Suggestion',
         ),
         actions: [
           Padding(
@@ -2391,12 +2420,12 @@ class _IdeaEditorState extends State<IdeaEditor> {
                     builder: (context, _) => FilledButton.icon(
                       key: const ValueKey('idea-add'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: widget.bug ? bugGreen : null,
-                        foregroundColor: widget.bug ? Colors.white : null,
+                        backgroundColor: _bug ? bugGreen : null,
+                        foregroundColor: _bug ? Colors.white : null,
                       ),
                       onPressed: _text.text.trim().isEmpty ? null : _add,
                       icon: Icon(
-                        widget.bug
+                        _bug
                             ? Icons.bug_report_outlined
                             : Icons.lightbulb_outline_rounded,
                         size: 18,
@@ -2438,6 +2467,16 @@ class _IdeaEditorState extends State<IdeaEditor> {
               border: OutlineInputBorder(),
             ),
           ),
+          if (_isNew && widget.page != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              'From ${widget.page}',
+              key: const ValueKey('idea-from'),
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 8),
+            KindToggle(bug: _bug, onChanged: (b) => setState(() => _bug = b)),
+          ],
           if (_isNew) ...[const SizedBox(height: 12), _topButtons()],
           if (idea != null)
             ListenableBuilder(

@@ -357,7 +357,7 @@ note on Notes (in the open folder), a habit on Habits. Agreed plan:
   (one-shot, ACCESS_COARSE_LOCATION, no tracking), else a typed city
   (geocoding search). Coordinates rounded to ~1 km. Fetched on open /
   resume at most hourly, cached in pref `weather_cache` (stale kept on
-  failure). Today: `WeatherBackdrop` sky behind the header (plays ~14 s,
+  failure). Today: `WeatherBackdrop` sky behind the header (plays ~22 s over a 96 px open sky band (build 153),
   then holds still; replays on pill tap), pill + forecast sheet.
   Calendar: icon per day (month, week), line in the day header.
 
@@ -840,3 +840,26 @@ Buy, Amazon, Michaels. Goal: one-stop shop, never forget things.
   ‹, `MoveFigure`, last 7 days, `fitness-log`, log sheet). `moveFor(name)`
   picks a `Move`; `FigurePainter` draws it. Plays 4 cycles then stops
   (replays on tap and once when logged): never an endless loop.
+
+## Build 153
+
+- Test Run: every send is logged (`TestRun.sends`, pref `testrun_sends`,
+  last 40: build, time, items, exact text, files); Home › SENT
+  (`SentLog`) groups by build, sheet with Copy / Send again. Undo of a
+  send removes its record. Changelog stays open; its Try again / Builds
+  groups fold (`_Fold`, pref `testrun_folded`). "Open" on the added
+  message goes to Home.
+- Build bar: `BuildStage.working` after a send, before CI (timed by
+  `usualTurnaround`, learned send→ready minutes, pref
+  `testrun_turnaround`); labels say "ready around <clock time>".
+- TestRunLink opens `IdeaEditor.from(page)` (the New idea page: numbered
+  lines, no steps; Feature/Bug toggle; filed under the page). The old
+  quick sheet is gone.
+- Habits: Habits | Goals tab (pref `habits.tab`). Tap a habit's icon or a
+  category header icon → `showStyleSheet` (icon + color, saved live).
+  New/edit habit and category pages have the TestRunLink.
+- Goals: `HabitGoal.every` (days), `logs` (`GoalLog`: time, note, files,
+  value), `inspiration` (pictures, `goal_files`). `core/goal_words.dart`:
+  built-in quotes and tips by topic from the goal's name (no network).
+  `ui/habits/goal_checkins.dart`: quote card, CheckInSection, check-in
+  sheet, InspirationStrip, `GoalCheckInsSummary` (in the day Summary).

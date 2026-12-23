@@ -55,16 +55,22 @@ class ColorPicker extends StatelessWidget {
               ),
               const SizedBox(width: 4),
             ],
-            TextButton.icon(
-              onPressed: () async {
-                final c = await showDialog<int>(
-                  context: context,
-                  builder: (_) => _CustomColorDialog(initial: color),
-                );
-                if (c != null) onChanged(c);
-              },
-              icon: const Icon(Icons.palette_outlined),
-              label: Text(inGrid ? 'Custom color' : 'Change custom color'),
+            Flexible(
+              child: TextButton.icon(
+                onPressed: () async {
+                  final c = await showDialog<int>(
+                    context: context,
+                    builder: (_) => _CustomColorDialog(initial: color),
+                  );
+                  if (c != null) onChanged(c);
+                },
+                icon: const Icon(Icons.palette_outlined),
+                label: Text(
+                  inGrid ? 'Custom color' : 'Change custom color',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ),
           ],
         ),

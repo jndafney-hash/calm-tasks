@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../habits/goal_checkins.dart';
+
 import '../../core/dates.dart';
 import '../../core/journal.dart';
 import '../../core/models.dart';
@@ -228,6 +230,7 @@ class _DaySummaryScreenState extends State<DaySummaryScreen> {
           section(DayKind.tasks, Icons.task_alt_rounded, e.tasksDone),
           section(DayKind.appointments, Icons.event_rounded, e.appointments),
           section(DayKind.projects, Icons.work_outline_rounded, e.projectsDone),
+          GoalCheckInsSummary(day: d),
           if (e.habitsDone.isNotEmpty) ...[
             const SizedBox(height: 12),
             BubbleCard(

@@ -1115,6 +1115,96 @@ class TestRun extends ChangeNotifier {
   String get ideaShow => _store.pref('testrun_idea_show') ?? 'new';
   Future<void> setIdeaShow(String v) => _store.setPref('testrun_idea_show', v);
 
+  /// Minutes from a send to its build being ready, last 6 (learned by
+  /// the build bar).
+  List<int> get turnarounds => [
+    for (final x in (_store.pref('testrun_turnaround') ?? '').split(','))
+      ?int.tryParse(x),
+  ];
+
+  /// Notes how long [build] took from its first send, once.
+  Future<void> learnTurnaround(int build, DateTime readyAt) async {
+    if (_store.pref('testrun_turnaround_last') == '$build') return;
+    final firsts = [
+      for (final r in sends)
+        if (r.build == build) r.at,
+    ]..sort();
+    if (firsts.isEmpty) return;
+    final m = readyAt.difference(firsts.first).inMinutes;
+    await _store.setPref('testrun_turnaround_last', '$build');
+    if (m <= 0 || m > 24 * 60) return;
+    final l = [...turnarounds, m];
+    await _store.setPref(
+      'testrun_turnaround',
+      l.skip(l.length > 6 ? l.length - 6 : 0).join(','),
+    );
+  }
+
+  /// Groups in Test Run's changelog that are folded (pref
+  /// `testrun_folded`, comma list of ids).
+  bool isFolded(String id) =>
+      (_store.pref('testrun_folded') ?? '').split(',').contains(id);
+  Future<void> setFolded(String id, bool folded) {
+    final l = {
+      ...(_store.pref('testrun_folded') ?? '')
+          .split(',')
+          .where((x) => x.isNotEmpty),
+    };
+    folded ? l.add(id) : l.remove(id);
+    return _store.setPref('testrun_folded', l.join(','));
+  }
+
+  /// Every send to Claude, newest first (pref `testrun_sends`, last 40):
+  /// the build it's for, when, what was in it and the exact text, so a
+  /// batch can always be found again and resent.
+  List<SendRecord> get sends {
+    try {
+      final j = jsonDecode(_store.pref('testrun_sends') ?? '[]');
+      return [
+        if (j is List)
+          for (final e in j) ?SendRecord.fromJson(e),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<SendRecord> recordSend({
+    required int build,
+    required List<String> ideas,
+    required List<String> cases,
+    required String text,
+    List<String> files = const [],
+  }) async {
+    final r = SendRecord(
+      at: _store.now,
+      build: build,
+      ideas: ideas,
+      cases: cases,
+      text: text,
+      files: files,
+    );
+    final l = [r, ...sends];
+    await _store.setPref(
+      'testrun_sends',
+      jsonEncode([for (final x in l.take(40)) x.toJson()]),
+    );
+    return r;
+  }
+
+  /// Undo of a send: its record goes too.
+  Future<void> forgetSend(SendRecord r) => _store.setPref(
+    'testrun_sends',
+    jsonEncode([
+      for (final x in sends)
+        if (x.at != r.at) x.toJson(),
+    ]),
+  );
+
+  /// An idea by key, including sent and deleted ones.
+  Suggestion? ideaByKey(String key) =>
+      _withBriefs.where((s) => s.key == key).firstOrNull;
+
   Future<void> markSent(Iterable<String> keys, {bool sent = true}) async {
     final m = _map('testrun_sent');
     for (final k in keys) {
@@ -1131,5 +1221,53 @@ class TestRun extends ChangeNotifier {
   void dispose() {
     _store.removeListener(notifyListeners);
     super.dispose();
+  }
+}
+
+/// One send to Claude.
+class SendRecord {
+  const SendRecord({
+    required this.at,
+    required this.build,
+    required this.ideas,
+    required this.cases,
+    required this.text,
+    this.files = const [],
+  });
+  final DateTime at;
+
+  /// The build it was meant for (0 = not known).
+  final int build;
+  final List<String> ideas;
+  final List<String> cases;
+  final String text;
+  final List<String> files;
+
+  int get count => ideas.length + cases.length;
+
+  Map<String, Object?> toJson() => {
+    'at': at.millisecondsSinceEpoch,
+    'b': build,
+    'i': ideas,
+    'c': cases,
+    't': text,
+    if (files.isNotEmpty) 'f': files,
+  };
+
+  static SendRecord? fromJson(Object? j) {
+    if (j is! Map || j['at'] is! num) return null;
+    List<String> strs(Object? v) => [
+      if (v is List)
+        for (final x in v)
+          if (x is String) x,
+    ];
+    return SendRecord(
+      at: DateTime.fromMillisecondsSinceEpoch((j['at'] as num).toInt()),
+      build: (j['b'] as num?)?.toInt() ?? 0,
+      ideas: strs(j['i']),
+      cases: strs(j['c']),
+      text: '${j['t'] ?? ''}',
+      files: strs(j['f']),
+    );
   }
 }

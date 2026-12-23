@@ -83,4 +83,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Build 111 is ready'), findsOneWidget);
   });
+
+  test('after a send, before CI: Claude is working, with a learned time', () {
+    final now = DateTime.utc(2026, 12, 23, 12);
+    final history = [run(111, 'main', 'completed', 10, 20)];
+    final p = buildProgress(
+      history,
+      current: 111,
+      now: now,
+      sentAt: now.subtract(const Duration(minutes: 20)),
+      sentFor: 113,
+      turnaround: usualTurnaround([50, 60, 70]),
+    );
+    expect(p.stage, BuildStage.working);
+    expect(p.build, 113);
+    expect(p.left, const Duration(minutes: 40));
+    expect(p.eta(now), now.add(const Duration(minutes: 40)));
+    // Already built (or no send): no working bar.
+    expect(
+      buildProgress(
+        history,
+        current: 111,
+        now: now,
+        sentAt: now,
+        sentFor: 111,
+      ).stage,
+      BuildStage.idle,
+    );
+    expect(usualTurnaround(const []), const Duration(minutes: 45));
+  });
 }

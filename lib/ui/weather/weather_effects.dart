@@ -33,8 +33,8 @@ class WeatherBackdrop extends StatefulWidget {
   const WeatherBackdrop({
     super.key,
     required this.weather,
-    this.height = 340,
-    this.playFor = const Duration(seconds: 14),
+    this.height = 440,
+    this.playFor = const Duration(seconds: 22),
   });
 
   final CurrentWeather weather;
@@ -158,19 +158,19 @@ class SkyPainter extends CustomPainter {
     }
     switch (sky) {
       case Sky.partly:
-        _clouds(canvas, size, count: 2, alpha: 0.55);
+        _clouds(canvas, size, count: 3, alpha: 0.55);
       case Sky.cloudy:
-        _clouds(canvas, size, count: 4, alpha: 0.7);
+        _clouds(canvas, size, count: 5, alpha: 0.7);
       case Sky.fog:
         _mist(canvas, size);
       case Sky.drizzle || Sky.rain:
-        _clouds(canvas, size, count: 3, alpha: 0.6);
+        _clouds(canvas, size, count: 4, alpha: 0.6);
         _rain(canvas, size, skyStrength(weather.code));
       case Sky.snow:
-        _clouds(canvas, size, count: 2, alpha: 0.45);
+        _clouds(canvas, size, count: 3, alpha: 0.45);
         _snow(canvas, size, skyStrength(weather.code));
       case Sky.storm:
-        _clouds(canvas, size, count: 4, alpha: 0.75);
+        _clouds(canvas, size, count: 5, alpha: 0.75);
         _rain(canvas, size, 1);
         _lightning(canvas, size);
       case Sky.clear:
@@ -321,7 +321,7 @@ class SkyPainter extends CustomPainter {
   }
 
   void _rain(Canvas canvas, Size size, double strength) {
-    final n = (30 + 70 * strength).round();
+    final n = (45 + 95 * strength).round();
     final p = Paint()
       ..strokeWidth = 1.6
       ..strokeCap = StrokeCap.round
@@ -337,7 +337,7 @@ class SkyPainter extends CustomPainter {
   }
 
   void _snow(Canvas canvas, Size size, double strength) {
-    final n = (25 + 55 * strength).round();
+    final n = (40 + 80 * strength).round();
     final p = Paint()
       ..color = (dark ? Colors.white : const Color(0xFF9DBBD6)).withValues(
         alpha: 0.75,

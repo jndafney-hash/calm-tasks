@@ -100,6 +100,8 @@ class GoalStore extends ChangeNotifier {
       checkIns: g.checkIns,
       milestones: g.milestones,
       created: dayOf(_store.now),
+      every: g.every,
+      inspiration: g.inspiration,
     );
     await _save([...goals, made]);
     return made;
@@ -138,4 +140,42 @@ class GoalStore extends ChangeNotifier {
       ),
     );
   }
+
+  /// A check-in: note, files, and (if given) a reading for the trend.
+  Future<void> addLog(
+    String id, {
+    String note = '',
+    List<String> files = const [],
+    double? value,
+  }) async {
+    final g = goal(id);
+    if (g == null) return;
+    final log = GoalLog(
+      at: _store.now,
+      note: note.trim(),
+      files: files,
+      value: value,
+    );
+    await update(g.copyWith(logs: [...g.logs, log]));
+    if (value != null) await checkIn(id, value);
+  }
+
+  Future<void> removeLog(String id, DateTime at) async {
+    final g = goal(id);
+    if (g == null) return;
+    await update(
+      g.copyWith(
+        logs: [
+          for (final l in g.logs)
+            if (l.at != at) l,
+        ],
+      ),
+    );
+  }
+
+  /// Goals with a check-in due on [day] (today or overdue).
+  List<HabitGoal> checkInsDue(DateTime day) => [
+    for (final g in active)
+      if (g.checkInDue(day)) g,
+  ];
 }
