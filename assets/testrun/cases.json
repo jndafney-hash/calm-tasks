@@ -2,6 +2,20 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-today-stays",
+   "build": 163,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 4,
+   "title": "Today keeps its scroll spot",
+   "why": "Today no longer jumps back to the top after a tap: it keeps its own scroll spot through ticks, updates and the weather changing. Switching Tasks / Projects / Appointments starts that view at the top.",
+   "steps": [
+    "Scroll down Today",
+    "Tick a task, tap things, open one and come back"
+   ],
+   "expect": "It stays where you were each time."
+  },
+  {
    "id": "c-shop-tabs",
    "build": 163,
    "added": "2026-12-23",

@@ -961,3 +961,8 @@ run's branch and the branches pushed last. It turns the project yellow
 - `ui/tools/package_page.dart`: `ParcelProgress` (one-shot slide + hop,
   `parcelProgress`), `ParcelScreen`. Contacts: `FileVault.pickContact`
   → MainActivity `pickContact` (ACTION_PICK, name only, no permission).
+- Today scroll (build 163): the CustomScrollView has its own controller per
+  view and a `PageStorageKey` (with a switch counter), and the weather
+  layer is always in the Stack, so rebuilds don't send it to the top.
+  Switching view still starts at the top. Not a scroll memory across
+  visits (user removed that in 141).

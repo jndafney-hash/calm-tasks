@@ -83,10 +83,31 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _weather?.removeListener(_weatherChanged);
     _scrolled.dispose();
+    for (final c in _scrolls.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   int? _filter;
+
+  /// One scroll controller per view, kept while Today is open; a view
+  /// starts at the top when you switch to it.
+  final _scrolls = <String, ScrollController>{};
+  String? _lastMode;
+  int _modeSwitches = 0;
+  ScrollController _scrollFor(String mode) {
+    if (_lastMode != null && _lastMode != mode) {
+      _modeSwitches++;
+      final old = _scrolls.remove(mode);
+      // Let go of it after this frame (the old list may still hold it).
+      if (old != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+      }
+    }
+    _lastMode = mode;
+    return _scrolls.putIfAbsent(mode, ScrollController.new);
+  }
 
   /// Folded sections: Upcoming and Backlog start folded each time (▸ to
   /// open); Today and what's due soon stay open.
@@ -185,13 +206,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final now0 = weather.shown?.current;
     return Stack(
       children: [
-        if (now0 != null)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: WeatherBackdrop(key: _sky, weather: now0),
-          ),
+        // Always in the stack (empty without weather), so the weather
+        // coming or going never rebuilds the list below.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: now0 == null
+              ? const SizedBox.shrink()
+              : WeatherBackdrop(key: _sky, weather: now0),
+        ),
         // The view's color: clear at the top (the weather shows), fading
         // in as you scroll, so the open view is always clear.
         Positioned.fill(
@@ -234,6 +258,14 @@ class _HomeScreenState extends State<HomeScreen> {
             key: ValueKey(StoreScope.of(context).pref('today_mode')),
             id: 'today.${StoreScope.of(context).pref('today_mode') ?? 'tasks'}',
             child: CustomScrollView(
+              key: PageStorageKey(
+                'today-${StoreScope.of(context).pref('today_mode') ?? 'tasks'}-$_modeSwitches',
+              ),
+              // Today keeps its own spot: taps and rebuilds never send it
+              // back to the top. Changing view starts that view at the top.
+              controller: _scrollFor(
+                StoreScope.of(context).pref('today_mode') ?? 'tasks',
+              ),
               slivers: [
                 SliverSafeArea(
                   bottom: false,
