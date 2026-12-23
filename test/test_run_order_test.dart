@@ -106,7 +106,7 @@ void main() {
     await t.setOrder(['x1']);
     await tester.tap(find.byTooltip('Sort'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Priority').last);
+    await tester.tap(find.text('Your queue').last);
     await tester.pumpAndSettle();
     expect(y('Search') < y('Add'), isTrue);
 

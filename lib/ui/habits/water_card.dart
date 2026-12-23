@@ -181,6 +181,7 @@ Future<void> takeOneOff(BuildContext context, Habit habit, DateTime day) async {
     ?..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        persist: false,
         duration: const Duration(seconds: 3),
         content: Text(
           '${habit.name}: ${formatAmount(total)} of ${formatAmount(habit.goal)}',

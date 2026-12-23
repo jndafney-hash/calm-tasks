@@ -42,8 +42,7 @@ class GoalStore extends ChangeNotifier {
       final j = jsonDecode(raw);
       return [
         if (j is List)
-          for (final x in j)
-            ?HabitGoal.fromJson(x),
+          for (final x in j) ?HabitGoal.fromJson(x),
       ];
     } on FormatException {
       return const [];

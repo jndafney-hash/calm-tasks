@@ -402,9 +402,10 @@ String withoutTag(String s) => s
     .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
     .trim();
 
-/// What Send gives Claude: a build request per idea, with your own words
-/// quoted exactly (so nothing gets lost), steps, files, and how to file
-/// it back as a linked Test Run case. [about] adds color, section, tags.
+/// What Send gives Claude: one clear build request per idea. Your own
+/// words come first and are quoted exactly (nothing paraphrased away),
+/// then where it is, the steps and files, and how to file it back as a
+/// linked Test Run case. [about] adds importance, section and tags.
 String suggestionReport(
   List<Suggestion> s, {
   int? build,
@@ -413,39 +414,50 @@ String suggestionReport(
   String quote(String t) =>
       t.trim().split('\n').map((l) => '   > $l').join('\n');
   final b = StringBuffer(
-    'Calm Tasks ideas and bug reports'
-    '${build == null || build == 0 ? '' : ' (build $build)'}:\n',
+    'Calm Tasks: please build ${s.length == 1 ? 'this' : 'these ${s.length}'}'
+    '${build == null || build == 0 ? '' : ' (I\'m on build $build)'}.\n',
   );
   for (final (i, x) in s.indexed) {
-    final what = x.bug ? 'Bug' : 'Idea';
-    final title = ideaTitle(x);
-    b.writeln('\n${i + 1}. [$what · ${x.from}] $title');
-    if (about != null) b.writeln('   ${about(x)}');
-    b.writeln('   In my words:');
+    final kind = x.bug ? 'Bug fix' : 'Feature';
+    b.writeln('\n${i + 1}. ${ideaTitle(x)}');
+    b.writeln(
+      '   [$kind${about == null ? '' : ' · ${about(x)}'}] · seen on: ${x.from}',
+    );
+    b.writeln(
+      x.bug
+          ? '   What goes wrong (my words, exactly):'
+          : '   What I want (my words, exactly):',
+    );
     b.writeln(quote(x.text));
     final d = x.brief.details.trim();
     if (d.isNotEmpty) {
-      b.writeln('   Details (exactly as I wrote them):');
+      b.writeln('   More detail (exactly as I wrote it):');
       b.writeln(quote(d));
     }
     final steps = x.brief.stepList;
     if (steps.isNotEmpty) {
-      b.writeln('   Steps:');
+      b.writeln(x.bug ? '   How to make it happen:' : '   How it should work:');
       for (final (j, st) in steps.indexed) {
         b.writeln('   ${j + 1}) $st');
       }
     }
     if (x.brief.files.isNotEmpty) {
-      b.writeln('   Attached: ${x.brief.files.map(_fileName).join(', ')}');
+      b.writeln(
+        '   Attached: ${x.brief.files.map(_fileName).join(', ')} '
+        '(look at these: they show what I mean)',
+      );
     }
-    b.writeln('   (ref ${x.key})');
+    b.writeln('   ref ${x.key}');
   }
   b.writeln(
-    '\nPlease build ${s.length == 1 ? 'this' : 'these'} into the app (same '
-    'look and feel; ask if anything is unclear, quoting my words). '
-    'For each, add a Test Run case: a short title, a checklist of steps '
-    '("steps"), what to expect, the build it ships in, and its ref as '
-    '"idea" so it links back. Then tell me which build to test.',
+    '\nFor each one:\n'
+    '- Say back in one line what you understood, then build it in Calm '
+    'Tasks, matching how the app looks now.\n'
+    '- My words are the source of truth. If they could mean two things, '
+    'pick the likelier one and tell me which; ask only if truly stuck.\n'
+    '- Add a Test Run case: a short title, what it checks, a checklist of '
+    'steps, what I should see, the build it ships in, and "idea": its ref.\n'
+    '- Tell me which build to test.',
   );
   return b.toString().trim();
 }
@@ -503,7 +515,7 @@ enum TestRunSort {
   newest('Date added'),
   az('A–Z'),
   source('Section'),
-  priority('Priority');
+  priority('Your queue');
 
   const TestRunSort(this.label);
   final String label;

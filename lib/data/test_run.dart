@@ -268,6 +268,37 @@ class TestRun extends ChangeNotifier {
     );
   }
 
+  /// One queue, top first: the order you dragged things into; anything
+  /// you never moved goes after, most important color first.
+  List<T> inQueue<T>(
+    List<T> items, {
+    required String Function(T) key,
+    required int Function(T) priority,
+  }) {
+    final r = {for (final (i, k) in _rank.indexed) k: i};
+    final pos = {for (final (i, x) in items.indexed) key(x): i};
+    return [...items]..sort((a, b) {
+      final ra = r[key(a)], rb = r[key(b)];
+      if (ra != null && rb != null) return ra.compareTo(rb);
+      if ((ra == null) != (rb == null)) return ra != null ? -1 : 1;
+      final p = priority(a).compareTo(priority(b));
+      return p != 0 ? p : pos[key(a)]!.compareTo(pos[key(b)]!);
+    });
+  }
+
+  /// After dragging within [shown] (a filtered part of [all], both in
+  /// queue order): the whole queue, with [shown]'s places refilled in
+  /// their new order.
+  Future<void> moveInQueue(List<String> all, List<String> shown) {
+    final set = shown.toSet();
+    final it = shown.iterator;
+    final out = [
+      for (final k in all)
+        if (set.contains(k) && it.moveNext()) it.current else k,
+    ];
+    return setOrder(out);
+  }
+
   /// One color's items after a drag, top first.
   Future<void> setOrder(List<String> keys) {
     final rest = _rank.where((k) => !keys.contains(k));

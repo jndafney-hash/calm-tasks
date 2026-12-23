@@ -135,6 +135,8 @@ class _EntrySheetState extends State<_EntrySheet> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 10),
           content: Text(
             _bug ? 'Bug report added to Test Run' : 'Idea added to Test Run',
           ),

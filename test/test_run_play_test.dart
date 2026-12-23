@@ -58,8 +58,9 @@ void main() {
     await tester.pumpAndSettle();
     await t.setMeta('x2', const ItemMeta(priority: 3));
     await tester.pumpAndSettle();
-    // Colors in your order, numbered.
-    expect(find.text('Medium · 2'), findsOneWidget);
+    // One queue, numbered 1, 2 (never repeated).
+    expect(find.text('1'), findsWidgets);
+    expect(find.text('2'), findsWidgets);
     await tester.tap(find.byTooltip('Test it now').first);
     await tester.pumpAndSettle();
 
@@ -76,6 +77,12 @@ void main() {
     // Pass files it in the Trash can › Finished.
     expect(t.resultOf('x1').verdict, Verdict.works);
     expect(t.toTest.map((c) => c.id), ['x2']);
+    // Its message has an × and closes by itself after 10 s.
+    expect(find.textContaining('Passed ✓'), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Passed ✓'), findsNothing);
     expect(find.text('1. Open Food'), findsNothing);
 
     // Fail: back to Test Run on that case, note open.
@@ -120,6 +127,17 @@ void main() {
       3: ['a', 'c'],
       4: ['d'],
     });
+    // The queue: dragged order first, then by color.
+    List<String> q() => [
+      for (final x in t.inQueue(items, key: (x) => x.$1, priority: (x) => x.$2))
+        x.$1,
+    ];
+    expect(q(), ['b', 'a', 'c', 'd']);
+    await t.moveInQueue(q(), ['d', 'b', 'a', 'c']);
+    expect(q(), ['d', 'b', 'a', 'c']);
+    // Reordering a filtered part keeps the others' places.
+    await t.moveInQueue(q(), ['a', 'b']);
+    expect(q(), ['d', 'a', 'b', 'c']);
     await t.setOrder(['c', 'a']);
     expect(g()[3], ['c', 'a']);
     expect(g().keys, [1, 3, 4]);

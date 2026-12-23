@@ -223,6 +223,8 @@ class _ParcelCard extends StatelessWidget {
           tracker.remove(p.id);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
+              persist: false,
+              duration: const Duration(seconds: 10),
               content: Text('Removed ${p.title}'),
               action: SnackBarAction(
                 label: 'Undo',

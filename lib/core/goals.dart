@@ -141,8 +141,7 @@ class HabitGoal {
       habitIds: ints(j['h']),
       checkIns: [
         if (j['ci'] case final List l)
-          for (final x in l)
-            ?CheckIn.fromJson(x),
+          for (final x in l) ?CheckIn.fromJson(x),
       ]..sort((a, b) => a.day.compareTo(b.day)),
       done: j['done'] == true,
       created: parseDateKey(j['at'] as String? ?? ''),

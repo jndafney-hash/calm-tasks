@@ -138,6 +138,9 @@ ThemeData buildTheme(
         color: Colors.white,
       ),
       actionTextColor: Color(p.snackAction),
+      // Every message has a small × to close it yourself.
+      showCloseIcon: true,
+      closeIconColor: Colors.white70,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),

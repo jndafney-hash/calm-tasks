@@ -11,6 +11,8 @@ Future<void> ensureReminderPermission(BuildContext context) async {
   if (state == NotifyState.off) {
     messenger?.showSnackBar(
       SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 10),
         content: const Text('Notifications are off, so reminders can’t show.'),
         action: const SnackBarAction(
           label: 'Turn on',

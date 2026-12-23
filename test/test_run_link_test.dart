@@ -80,5 +80,9 @@ void main() {
     expect((run.ideaPriority(s), run.ideaSection(s)), (1, 'Food'));
     expect(run.tagsOf(s.key), ['prices']);
     expect(find.text('Bug report added to Test Run'), findsOneWidget);
+    // Messages close by themselves after 10 s, or with their ×.
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(find.text('Bug report added to Test Run'), findsNothing);
   });
 }

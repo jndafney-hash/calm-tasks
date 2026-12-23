@@ -645,3 +645,10 @@ the user).
 - UI `ui/habits/goals_ui.dart`: Goals section at the top of Habits,
   `GoalCard`, `GoalScreen` (Check in), `GoalEditor`. Projects shows
   hobbies only; `newArea(goal: true)` opens the goal editor.
+- One queue (Sort › "Your queue" = `TestRunSort.priority`): `inQueue`
+  (your drag order, never-moved ones after by color) numbers ideas and
+  cases 1…n, no repeats; `moveInQueue` keeps others' places when dragging
+  a filtered part. `RankBadge` is a small grey number with a grip. Send
+  all goes in queue order.
+- SnackBars: every one with an action has `persist: false` and 10 s;
+  the theme adds a close ×. Keep that for new ones.

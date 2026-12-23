@@ -299,6 +299,8 @@ class _EntryRow extends StatelessWidget {
         n.deleteEntry(e.id);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            persist: false,
+            duration: const Duration(seconds: 10),
             content: Text('Removed ${e.name}'),
             action: SnackBarAction(
               label: 'Undo',

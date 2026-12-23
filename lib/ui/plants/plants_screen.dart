@@ -272,6 +272,8 @@ class _WaterButtonState extends State<WaterButton>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 10),
           content: Text('Watered ${widget.plant.name}'),
           action: SnackBarAction(
             label: 'Undo',

@@ -230,11 +230,12 @@ class SortButton extends StatelessWidget {
     onSelected: run.setSort,
     itemBuilder: (_) => [
       for (final v in TestRunSort.values)
-        CheckedPopupMenuItem(
-          value: v,
-          checked: run.sort == v,
-          child: Text(v.label),
-        ),
+        if (v != TestRunSort.queue)
+          CheckedPopupMenuItem(
+            value: v,
+            checked: run.sort == v,
+            child: Text(v.label),
+          ),
     ],
   );
 }
@@ -763,31 +764,37 @@ class RankBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = priorityColor(priority);
-    final badge = Container(
-      constraints: const BoxConstraints(minWidth: 30),
-      height: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: c, width: 1.5),
-      ),
-      child: Text(
-        '$number',
-        style: TextStyle(
-          fontWeight: FontWeight.w800,
-          color: Color.lerp(c, Colors.black, 0.35),
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    // Quiet: a small grey number, with a grip to drag by.
+    final badge = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (dragIndex != null)
+          Icon(
+            Icons.drag_indicator_rounded,
+            size: 18,
+            color: muted.withValues(alpha: 0.6),
+          ),
+        Text(
+          '$number',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: muted,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
-      ),
+      ],
     );
     if (dragIndex == null) return badge;
     return Semantics(
-      label: 'Drag to reorder',
+      label: 'Queue number $number. Drag to reorder',
       child: ReorderableDragStartListener(
         index: dragIndex!,
-        child: MouseRegion(cursor: SystemMouseCursors.grab, child: badge),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.grab,
+          child: Padding(padding: const EdgeInsets.all(4), child: badge),
+        ),
       ),
     );
   }

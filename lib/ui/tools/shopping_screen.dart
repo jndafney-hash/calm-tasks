@@ -394,6 +394,8 @@ class _Row extends StatelessWidget {
           list.remove(item.id);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
+              persist: false,
+              duration: const Duration(seconds: 10),
               content: Text('Removed ${item.name}'),
               action: SnackBarAction(
                 label: 'Undo',

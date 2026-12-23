@@ -124,6 +124,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 10),
           content: Text('Done · back ${_when(roll.next, store.now)}'),
           action: SnackBarAction(
             label: 'Undo',

@@ -144,6 +144,8 @@ class _IdeasState extends State<_Ideas> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 10),
           content: Text(
             'Sent ✓ ${keys.length == 1 ? ideaTitle(batch.single) : '${keys.length} ideas'}',
           ),
@@ -217,12 +219,14 @@ class _IdeasState extends State<_Ideas> {
       for (final s in all)
         if (s.caseId != null) s,
     ];
+    // One queue: #1 is sent first. No number repeats.
+    final queued = run.inQueue(
+      pool,
+      key: (s) => s.key,
+      priority: run.ideaPriority,
+    );
     final number = <String, int>{
-      for (final g
-          in run
-              .byColor(pool, key: (s) => s.key, priority: run.ideaPriority)
-              .values)
-        for (final (i, s) in g.indexed) s.key: i + 1,
+      for (final (i, s) in queued.indexed) s.key: i + 1,
     };
     Widget tile(Suggestion s, int n, {int? index}) => _IdeaTile(
       key: ValueKey(s.key),
@@ -239,6 +243,8 @@ class _IdeasState extends State<_Ideas> {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
+              persist: false,
+              duration: const Duration(seconds: 10),
               content: const Text('Moved to the Trash can'),
               action: SnackBarAction(
                 label: 'Undo',
@@ -248,8 +254,13 @@ class _IdeasState extends State<_Ideas> {
           );
       },
     );
+    // Sent in queue order: #1 first.
     final batch = [
-      for (final s in fresh)
+      for (final s in run.inQueue(
+        fresh,
+        key: (s) => s.key,
+        priority: run.ideaPriority,
+      ))
         if (s.sentAt == null) s,
     ];
     return Scaffold(
@@ -326,31 +337,35 @@ class _IdeasState extends State<_Ideas> {
             ),
           ),
           if (run.sort == TestRunSort.priority)
-            for (final e
-                in run
-                    .byColor(
-                      fresh,
-                      key: (s) => s.key,
-                      priority: run.ideaPriority,
-                    )
-                    .entries) ...[
-              ColorGroupLabel(priority: e.key, count: e.value.length),
-              ReorderableListView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                proxyDecorator: liftWhileDragging,
-                onReorderItem: (from, to) {
-                  final l = [...e.value];
-                  l.insert(to, l.removeAt(from));
-                  run.setOrder([for (final s in l) s.key]);
-                },
-                children: [
-                  for (final (i, s) in e.value.indexed)
-                    tile(s, i + 1, index: i),
-                ],
-              ),
-            ]
+            ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              proxyDecorator: liftWhileDragging,
+              onReorderItem: (from, to) {
+                final l = run.inQueue(
+                  fresh,
+                  key: (s) => s.key,
+                  priority: run.ideaPriority,
+                );
+                l.insert(to, l.removeAt(from));
+                run.moveInQueue(
+                  [for (final s in queued) s.key],
+                  [for (final s in l) s.key],
+                );
+              },
+              children: [
+                for (final (i, s)
+                    in run
+                        .inQueue(
+                          fresh,
+                          key: (s) => s.key,
+                          priority: run.ideaPriority,
+                        )
+                        .indexed)
+                  tile(s, number[s.key] ?? i + 1, index: i),
+              ],
+            )
           else
             for (final (i, s) in fresh.indexed) ...[
               if (run.sort == TestRunSort.source &&
@@ -886,13 +901,14 @@ class _CasesState extends State<_Cases> {
     final focused = widget.focus == null
         ? null
         : everything.where((c) => c.id == widget.focus).firstOrNull;
-    // Its place in its color: 1, 2, 3…
+    // Its place in the one queue: 1, 2, 3… (never repeated).
+    final queued = run.inQueue(
+      everything,
+      key: (c) => c.id,
+      priority: run.priorityOf,
+    );
     final number = <String, int>{
-      for (final g
-          in run
-              .byColor(everything, key: (c) => c.id, priority: run.priorityOf)
-              .values)
-        for (final (i, c) in g.indexed) c.id: i + 1,
+      for (final (i, c) in queued.indexed) c.id: i + 1,
     };
     Widget card(TestCase c, int n, {int? index, bool openNote = false}) =>
         _CaseCard(
@@ -925,6 +941,8 @@ class _CasesState extends State<_Cases> {
                   ..hideCurrentSnackBar()
                   ..showSnackBar(
                     SnackBar(
+                      persist: false,
+                      duration: const Duration(seconds: 10),
                       content: Text(
                         'Sent ${moved.length} answer${moved.length == 1 ? '' : 's'} to Claude',
                       ),
@@ -1033,34 +1051,41 @@ class _CasesState extends State<_Cases> {
             card(focused, number[focused.id] ?? 1, openNote: widget.failed),
           ],
           if (run.sort == TestRunSort.priority)
-            for (final e
-                in run
-                    .byColor(
-                      [
-                        for (final c in shown)
-                          if (c.id != focused?.id) c,
-                      ],
-                      key: (c) => c.id,
-                      priority: run.priorityOf,
-                    )
-                    .entries) ...[
-              ColorGroupLabel(priority: e.key, count: e.value.length),
-              ReorderableListView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                proxyDecorator: liftWhileDragging,
-                onReorderItem: (from, to) {
-                  final l = [...e.value];
-                  l.insert(to, l.removeAt(from));
-                  run.setOrder([for (final c in l) c.id]);
-                },
-                children: [
-                  for (final (i, c) in e.value.indexed)
-                    card(c, i + 1, index: i),
-                ],
-              ),
-            ]
+            ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              proxyDecorator: liftWhileDragging,
+              onReorderItem: (from, to) {
+                final l = run.inQueue(
+                  [
+                    for (final c in shown)
+                      if (c.id != focused?.id) c,
+                  ],
+                  key: (c) => c.id,
+                  priority: run.priorityOf,
+                );
+                l.insert(to, l.removeAt(from));
+                run.moveInQueue(
+                  [for (final c in queued) c.id],
+                  [for (final c in l) c.id],
+                );
+              },
+              children: [
+                for (final (i, c)
+                    in run
+                        .inQueue(
+                          [
+                            for (final c in shown)
+                              if (c.id != focused?.id) c,
+                          ],
+                          key: (c) => c.id,
+                          priority: run.priorityOf,
+                        )
+                        .indexed)
+                  card(c, number[c.id] ?? i + 1, index: i),
+              ],
+            )
           else
             for (final e in groups.entries) ...[
               if (e.key.isNotEmpty)
@@ -1153,6 +1178,8 @@ class _CaseCardState extends State<_CaseCard>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 10),
           content: Text(
             v == Verdict.works
                 ? 'Works ✓ · moved to the Trash can › Finished'
@@ -1262,6 +1289,8 @@ class _CaseCardState extends State<_CaseCard>
                             ..hideCurrentSnackBar()
                             ..showSnackBar(
                               SnackBar(
+                                persist: false,
+                                duration: const Duration(seconds: 10),
                                 content: const Text('Moved to the Trash can'),
                                 action: SnackBarAction(
                                   label: 'Undo',

@@ -489,6 +489,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 10),
           content: Text('Deleted “${gone.displayTitle}”'),
           action: SnackBarAction(
             label: 'Undo',

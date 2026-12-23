@@ -34,37 +34,52 @@
    "expect": "Nothing lost; the goal waits for a target. + › hold Add project › Goal opens the Habits goal editor."
   },
   {
-   "id": "c-send-prompt",
-   "build": 105,
+   "id": "c-send-prompt2",
+   "build": 109,
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
-   "title": "Smoother idea sending",
-   "why": "Send gives Claude a ready-to-build request with your words quoted exactly, and the case it becomes links back with its build.",
+   "title": "Clearer idea sending",
+   "why": "Send writes a clearer build request: your words first and exact, then where, steps, files, and what to do (tuned after your Problem).",
    "steps": [
     "Make an idea with details and a screenshot",
     "Tap its Send button and pick Claude",
-    "Read what's shared: title, color/section/tags, “In my words”, “Details (exactly as I wrote them)”, steps, files",
-    "When I've built it and you tap Refresh, find its case in Testing"
+    "Read the message before sending: title, Feature/Bug fix, “What I want (my words, exactly)”, “More detail”, steps, files",
+    "After I build it and you tap Refresh, find its case in Testing"
    ],
-   "expect": "The case shows “Build N” and lists your idea under Related.",
+   "expect": "It reads like a clear request; my reply starts by saying back what I understood. The case shows Build N and your idea under Related.",
    "idea": "idea:1797992179596234"
   },
   {
-   "id": "c-ideas-cards",
-   "build": 98,
+   "id": "c-queue",
+   "build": 109,
    "added": "2026-12-23",
    "area": "Test Run",
-   "priority": 1,
-   "title": "Idea cards match case cards",
-   "why": "Ideas look and sort like cases, with a Send button instead of Works/Problem.",
+   "priority": 4,
+   "title": "One queue, quiet numbers",
+   "why": "Ideas and cases are numbered 1, 2, 3… in one queue (no repeats), in the order you'll send or test them (fix from your Problem).",
    "steps": [
-    "Test Run › Ideas: tap New idea, give it a short Title and steps, Add idea",
-    "Check its card: numbered color dot, bold title, steps, section and tags",
-    "Tap the Send button on it",
-    "Tap the Sent chip, then Not sent and All"
+    "Test Run › Ideas (Sort › Your queue): look at the small grey numbers",
+    "Drag a card by its grip ⋮⋮ to a new spot",
+    "Tap Send all: they go in queue order",
+    "Do the same on Testing"
    ],
-   "expect": "Sent ideas show under Sent with the date (tap the green icon to unsend). The quick 'jot it down' bar is gone."
+   "expect": "Numbers never repeat and follow your order; the order sticks; Send all sends #1 first."
+  },
+  {
+   "id": "c-messages-close",
+   "build": 109,
+   "added": "2026-12-23",
+   "area": "App",
+   "priority": 2,
+   "title": "Messages close by themselves",
+   "why": "Confirmations (deleted, sent, moved…) no longer stay forever.",
+   "steps": [
+    "Delete a task (or send an idea) and watch the message at the bottom",
+    "Do it again and tap the × on the message"
+   ],
+   "expect": "It closes by itself after about 10 seconds; × closes it at once; Undo still works while it shows.",
+   "idea": "idea:1797992236864570"
   },
   {
    "id": "c-idea-links",

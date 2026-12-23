@@ -45,6 +45,8 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 10),
           content: Text('Passed ✓ ${c.title}'),
           action: SnackBarAction(
             label: 'Undo',

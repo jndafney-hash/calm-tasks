@@ -38,7 +38,7 @@ void main() {
     ]);
     expect(
       suggestionReport(s),
-      contains('1. [Idea · Task] Dark mode for widgets'),
+      contains('1. Dark mode for widgets\n   [Feature] · seen on: Task'),
     );
     await t.markSent([s.first.key]);
     expect(t.unsent, 1);
@@ -58,7 +58,7 @@ void main() {
     expect((bug.from, bug.bug), ('Shopping', true));
     expect(
       suggestionReport(t.suggestions),
-      contains('[Bug · Shopping] Total is wrong'),
+      contains('Total is wrong\n   [Bug fix] · seen on: Shopping'),
     );
   });
 
@@ -289,12 +289,12 @@ void main() {
     // Your words are quoted exactly, with how to file it back.
     expect(
       r,
-      contains('Details (exactly as I wrote them):\n   > They look tiny'),
+      contains('More detail (exactly as I wrote it):\n   > They look tiny'),
     );
-    expect(r, contains('"idea" so it links back'));
+    expect(r, contains('"idea": its ref'));
     expect(r, contains('2) Tap Fern'));
     expect(r, contains('Attached: shot.png'));
-    expect(r, contains('(ref $key)'));
+    expect(r, contains('ref $key'));
     expect(store.tagged('testrun').tools.single.title, 'Fern');
 
     // Claude ships a case made from it: the idea moves out of the list.

@@ -16,6 +16,8 @@ Future<void> toggleArchive(BuildContext context, TaskList list) async {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 10),
         content: Text(
           on
               ? '“${list.name}” archived · find it under Lists › Archived'

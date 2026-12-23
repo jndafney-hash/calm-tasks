@@ -292,6 +292,8 @@ class _DrawingScreenState extends State<DrawingScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 10),
           content: const Text('Page cleared'),
           action: SnackBarAction(label: 'Undo', onPressed: _doUndo),
         ),

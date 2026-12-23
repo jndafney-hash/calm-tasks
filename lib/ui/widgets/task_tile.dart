@@ -384,6 +384,8 @@ Future<void> deleteWithUndo(BuildContext context, int taskId) async {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 10),
         content: Text(
           gone.length > 1
               ? 'Deleted “${gone.first.title}” and ${gone.length - 1} subtask${gone.length > 2 ? 's' : ''}'

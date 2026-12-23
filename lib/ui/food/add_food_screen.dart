@@ -164,6 +164,8 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 10),
           content: Text('Added ${r.food.name}'),
           action: SnackBarAction(
             label: 'Done',
