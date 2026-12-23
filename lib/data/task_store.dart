@@ -410,6 +410,9 @@ class TaskStore extends ChangeNotifier {
     await _saved();
   }
 
+  /// Redraw (e.g. so a just-ticked task leaves the list).
+  void refresh() => notifyListeners();
+
   Future<void> toggleDone(int id) async {
     final t = _index.task(id);
     if (t == null) return;

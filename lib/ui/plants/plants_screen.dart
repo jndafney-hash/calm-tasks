@@ -582,6 +582,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                   ],
                 ),
               ),
+              TestRunLink.sliver('Plants · Plant care'),
             ],
           ),
         );
@@ -962,6 +963,7 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
                   onChanged: (v) => setState(() => _wateredToday = v),
                   title: const Text('Watered it today'),
                 ),
+              TestRunLink(page: 'Plants · Add plant'),
             ],
           ),
         );

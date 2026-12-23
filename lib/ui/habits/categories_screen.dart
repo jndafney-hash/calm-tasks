@@ -58,6 +58,7 @@ class CategoriesScreen extends StatelessWidget {
                         .push(EditCategoryScreen.route(category: c)),
               ),
             ),
+          TestRunLink(page: 'Habits · Categories'),
         ],
       ),
     );

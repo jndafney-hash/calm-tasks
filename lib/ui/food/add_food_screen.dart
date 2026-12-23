@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../core/nutrition.dart';
 import '../../data/nutrition_store.dart';
 import '../../platform/food_lookup.dart';
@@ -323,6 +325,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
               ),
             ),
           for (final f in foods) _FoodTile(food: f, onTap: () => _open(f)),
+          TestRunLink(page: 'Food · Add food'),
         ],
       );
 
@@ -374,6 +377,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
             style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
           ),
         ),
+        TestRunLink(page: 'Food · Add food'),
       ],
     );
   }

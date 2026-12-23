@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../core/models.dart';
 import '../projects/project_screen.dart';
 import '../store_scope.dart';
@@ -101,6 +103,7 @@ class ArchivedScreen extends StatelessWidget {
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
                 ),
+                TestRunLink(page: 'Lists · Archived'),
               ],
             ),
     );

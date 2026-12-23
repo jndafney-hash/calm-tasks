@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../core/nutrition.dart';
 import '../../data/nutrition_store.dart';
 import '../store_scope.dart';
@@ -94,6 +96,7 @@ class RecipesScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                    TestRunLink(page: 'Food · Recipes'),
                   ],
                 ),
         );
@@ -257,6 +260,7 @@ class _RecipeEditorScreenState extends State<RecipeEditorScreen> {
             icon: const Icon(Icons.add_rounded),
             label: const Text('Add an ingredient'),
           ),
+          TestRunLink(page: 'Food · Recipe'),
         ],
       ),
     );

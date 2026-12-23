@@ -863,3 +863,17 @@ Buy, Amazon, Michaels. Goal: one-stop shop, never forget things.
   built-in quotes and tips by topic from the goal's name (no network).
   `ui/habits/goal_checkins.dart`: quote card, CheckInSection, check-in
   sheet, InspirationStrip, `GoalCheckInsSummary` (in the day Summary).
+
+## Build 155
+
+- IdeaBrief `expect` ('e', "What I expect") and `now` ('n', bugs:
+  "What's happening now"); report lines "Happening now:" / "Expected:".
+- Ticked tasks/subtasks leave lists after the check pop:
+  `visibleDone` = not done or done < `doneLinger` (400 ms) ago;
+  `CheckCircle.onSettled` → `store.refresh()` redraws (no timers).
+  SubtaskList hides done subtasks; Trash › Finished lists ticked subtasks
+  of open tasks ("Subtask of …").
+- TestRunLink at the bottom of every scrolling page (not on full-screen
+  tools: drawing, PDF, scanner, logo crop, note editor, Test Run).
+- Habits page category headings are plain (dot, name, count; tap =
+  restyle). Round icons made them look like habits (build 153 bug).

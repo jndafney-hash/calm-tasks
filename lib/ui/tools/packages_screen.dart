@@ -755,6 +755,7 @@ class LiveStatusScreen extends StatelessWidget {
                   'UPS or FedEx keys don’t cover.',
               idLabel: 'API key',
             ),
+            TestRunLink(page: 'Packages · Live status'),
           ],
         ),
       ),

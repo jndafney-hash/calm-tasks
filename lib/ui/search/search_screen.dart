@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../core/models.dart';
 import '../../core/notes.dart';
 import '../notes/notes_screen.dart';
@@ -59,9 +61,14 @@ class _SearchScreenState extends State<SearchScreen> {
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount:
-                  results.length + (notes.isEmpty ? 0 : notes.length + 1),
+                  results.length + (notes.isEmpty ? 0 : notes.length + 1) + 1,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, i) {
+                // Last: the Test Run link, like every page.
+                if (i ==
+                    results.length + (notes.isEmpty ? 0 : notes.length + 1)) {
+                  return const TestRunLink(page: 'Search');
+                }
                 if (i >= results.length) {
                   final j = i - results.length;
                   if (j == 0) {

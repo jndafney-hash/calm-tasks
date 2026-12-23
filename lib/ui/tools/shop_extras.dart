@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../core/shop_options.dart';
 import '../../core/shop_stores.dart';
 import '../../core/shopping.dart';
@@ -65,6 +67,7 @@ class StoresScreen extends StatelessWidget {
           ),
           body: ReorderableListView(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 120),
+            footer: TestRunLink(page: 'Shopping · Stores'),
             header: Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
               child: Text(

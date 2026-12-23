@@ -236,6 +236,21 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
             at: t.completedAt,
             restore: () => store.toggleDone(t.id),
           ),
+      // Ticked subtasks of tasks still open (a finished task's subtasks
+      // come back with it).
+      for (final t in index.tasks)
+        if (t.isDone &&
+            t.parentId != null &&
+            t.title.trim().isNotEmpty &&
+            !(index.task(t.parentId!)?.isDone ?? true))
+          _Row(
+            key: 'done:${t.id}',
+            section: store.sectionOfTask(t),
+            title: t.title,
+            detail: 'Subtask of ${index.task(t.parentId!)!.title}',
+            at: t.completedAt,
+            restore: () => store.toggleDone(t.id),
+          ),
       for (final l in index.lists)
         if (l.archived)
           _Row(

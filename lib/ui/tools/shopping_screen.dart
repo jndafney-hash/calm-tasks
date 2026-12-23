@@ -1439,6 +1439,7 @@ class _OptionEditorState extends State<_OptionEditor> {
             'on the product page once you pick your store).',
             style: TextStyle(color: scheme.onSurfaceVariant, height: 1.35),
           ),
+          TestRunLink(page: 'Shopping · Item'),
         ],
       ),
     );

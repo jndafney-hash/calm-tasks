@@ -341,8 +341,16 @@ class IdeaBrief {
     this.steps = '',
     this.files = const [],
     this.title = '',
+    this.expect = '',
+    this.now = '',
   });
   final String details;
+
+  /// What you want the end result to be.
+  final String expect;
+
+  /// A bug: what's happening now that shouldn't.
+  final String now;
 
   /// A short name for the card ("Places shortcut in address boxes").
   final String title;
@@ -355,7 +363,9 @@ class IdeaBrief {
       details.trim().isEmpty &&
       steps.trim().isEmpty &&
       files.isEmpty &&
-      title.trim().isEmpty;
+      title.trim().isEmpty &&
+      expect.trim().isEmpty &&
+      now.trim().isEmpty;
 
   List<String> get stepList => stepLines(steps);
 
@@ -364,11 +374,15 @@ class IdeaBrief {
     String? steps,
     List<String>? files,
     String? title,
+    String? expect,
+    String? now,
   }) => IdeaBrief(
     details: details ?? this.details,
     steps: steps ?? this.steps,
     files: files ?? this.files,
     title: title ?? this.title,
+    expect: expect ?? this.expect,
+    now: now ?? this.now,
   );
 
   Map<String, Object?> toJson() => {
@@ -376,6 +390,8 @@ class IdeaBrief {
     if (steps.isNotEmpty) 's': steps,
     if (files.isNotEmpty) 'f': files,
     if (title.isNotEmpty) 't': title,
+    if (expect.isNotEmpty) 'e': expect,
+    if (now.isNotEmpty) 'n': now,
   };
 
   static IdeaBrief fromJson(Object? j) {
@@ -384,6 +400,8 @@ class IdeaBrief {
       details: j['d'] as String? ?? '',
       steps: j['s'] as String? ?? '',
       title: j['t'] as String? ?? '',
+      expect: j['e'] as String? ?? '',
+      now: j['n'] as String? ?? '',
       files: [
         if (j['f'] case final List l)
           for (final x in l)
@@ -419,6 +437,10 @@ String withoutTag(String s) => s
 void _ideaBlock(StringBuffer b, int n, Suggestion x) {
   String indent(String t) => t.trim().split('\n').join('\n   ');
   b.writeln('\n$n. ${indent(x.text)}');
+  final now = x.brief.now.trim();
+  if (now.isNotEmpty) b.writeln('   Happening now: ${indent(now)}');
+  final exp = x.brief.expect.trim();
+  if (exp.isNotEmpty) b.writeln('   Expected: ${indent(exp)}');
   final d = x.brief.details.trim();
   if (d.isNotEmpty) b.writeln('   ${indent(d)}');
   for (final (j, st) in x.brief.stepList.indexed) {

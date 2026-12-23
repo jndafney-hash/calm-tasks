@@ -2,6 +2,67 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-idea-expect",
+   "build": 155,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "What I expect, and what's happening now",
+   "why": "The New idea page has What I expect (the end result you want). Bug reports also get What's happening now (what happens that shouldn't). Both go to Claude with the idea.",
+   "steps": [
+    "Test Run › New idea: fill What I expect",
+    "Switch to Bug report: fill What's happening now",
+    "Save, then send it"
+   ],
+   "expect": "Both boxes are kept on the idea; the sent text shows Happening now and Expected.",
+   "idea": "idea:1798039583300705"
+  },
+  {
+   "id": "c-tick-leaves",
+   "build": 155,
+   "added": "2026-12-23",
+   "area": "Tasks",
+   "priority": 1,
+   "title": "Ticked tasks and subtasks leave the list",
+   "why": "Ticking a task or subtask pops the check, then it leaves the list right away (not at the end of the day). It's in Trash › Finished, where Restore brings it back.",
+   "steps": [
+    "Today: tick a task",
+    "Open a task and tick a subtask",
+    "Trash › Finished"
+   ],
+   "expect": "Both disappear after the check animation; both are in Finished (the subtask says Subtask of …).",
+   "idea": "idea:1798040655184741"
+  },
+  {
+   "id": "c-link-everywhere",
+   "build": 155,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Idea or bug link at the bottom of every page",
+   "why": "The link is now on plant care, add plant, journal and summary, focus, recipes, food goals, add food, search, appearance, drafts, archive, stores and more.",
+   "steps": [
+    "Plants › open a plant, scroll to the bottom",
+    "Try Search, Journal, Focus"
+   ],
+   "expect": "Idea or bug? Add it to Test Run is at the bottom of each.",
+   "idea": "idea:1798040746841436"
+  },
+  {
+   "id": "c-habit-headings",
+   "build": 155,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Category headings no longer look like habits",
+   "why": "Build 153 gave category headings a round icon like a habit's, so they looked like extra habits. They're plain headings again (small dot, name, count); tap one to change its icon and color.",
+   "steps": [
+    "Open Habits"
+   ],
+   "expect": "HYGIENE, FITNESS… read as headings above their habits; no extra HABITS label.",
+   "idea": "idea:1798039384343128"
+  },
+  {
    "id": "c-sent-log",
    "build": 153,
    "added": "2026-12-23",

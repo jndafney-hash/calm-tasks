@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../core/nutrition.dart';
 import '../../data/nutrition_store.dart';
 import '../store_scope.dart';
@@ -107,6 +109,7 @@ class GoalsScreen extends StatelessWidget {
                 ),
                 onTap: () => _usda(context, n),
               ),
+              TestRunLink(page: 'Food · Goals'),
             ],
           ),
         );

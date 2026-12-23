@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../habits/goal_checkins.dart';
 
 import '../../core/dates.dart';
@@ -316,6 +318,7 @@ class _DaySummaryScreenState extends State<DaySummaryScreen> {
               border: OutlineInputBorder(),
             ),
           ),
+          TestRunLink(page: 'Calendar · Summary'),
         ],
       ),
     );
@@ -451,7 +454,10 @@ class JournalScreen extends StatelessWidget {
           }
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
-            children: children,
+            children: [
+              ...children,
+              TestRunLink(page: 'Calendar · Journal'),
+            ],
           );
         },
       ),

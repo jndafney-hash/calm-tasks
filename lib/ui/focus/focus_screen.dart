@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../core/focus.dart';
 import '../../core/models.dart';
 import '../store_scope.dart';
@@ -300,6 +302,7 @@ class _FocusScreenState extends State<FocusScreen>
                       ],
                     ],
                   ),
+                  TestRunLink(page: 'Focus'),
                 ],
               ),
             );

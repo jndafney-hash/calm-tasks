@@ -1300,6 +1300,7 @@ class _GoalEditorState extends State<GoalEditor> {
               ],
             ),
           ],
+          TestRunLink(page: 'Habits · Goal editor'),
         ],
       ),
     );

@@ -104,9 +104,15 @@ int compareTasks(TaskItem a, TaskItem b) {
   return a.id.compareTo(b.id);
 }
 
-/// Whether a finished task should still be shown: only if finished today.
+/// A ticked task stays just long enough for its check to pop, then
+/// leaves the list (it's in Trash › Finished). The tick's animation
+/// ending asks for the redraw that hides it (build 155).
+const doneLinger = Duration(milliseconds: 400);
+
+/// Whether a finished task should still be shown: only while its check
+/// animation plays.
 bool visibleDone(TaskItem t, DateTime now) =>
-    !t.isDone || daysBetween(t.completedAt!, now) == 0;
+    !t.isDone || now.difference(t.completedAt!) < doneLinger;
 
 class TaskIndex {
   TaskIndex(this.lists, this.tasks) {

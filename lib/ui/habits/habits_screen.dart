@@ -124,31 +124,6 @@ class HabitsScreen extends StatelessWidget {
           TestRunLink.sliver('Habits · Goals'),
           const SliverToBoxAdapter(child: SizedBox(height: 72)),
         ] else ...[
-          if (habits.isNotEmpty)
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 14, 16, 4),
-              sliver: SliverToBoxAdapter(
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.repeat_rounded,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'HABITS',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           if (habits.isEmpty)
             const SliverFillRemaining(hasScrollBody: false, child: _Empty())
           else ...[
@@ -248,53 +223,59 @@ class _GroupHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 12, 0, 6),
       child: Row(
         children: [
-          if (c == null)
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            )
-          else
-            // Tap the category's icon to change its icon and color here.
-            InkWell(
-              key: ValueKey('cat-style-${c.id}'),
-              customBorder: const CircleBorder(),
-              onTap: () => showStyleSheet(
-                context,
-                title: c.name,
-                icon: c.icon,
-                color: c.color,
-                onChanged: (i, col) =>
-                    StoreScope.read(context)
-                        .updateCategory(c.copyWith(icon: i, color: col)),
-              ),
-              child: Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.18),
-                  shape: BoxShape.circle,
+          // A heading, not a habit: small dot and name. Tap it to change
+          // the category's icon and color.
+          Expanded(
+            child: InkWell(
+              key: c == null ? null : ValueKey('cat-style-${c.id}'),
+              borderRadius: BorderRadius.circular(10),
+              onTap: c == null
+                  ? null
+                  : () => showStyleSheet(
+                      context,
+                      title: c.name,
+                      icon: c.icon,
+                      color: c.color,
+                      onChanged: (i, col) =>
+                          StoreScope.read(context)
+                              .updateCategory(c.copyWith(icon: i, color: col)),
+                    ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        (c?.name ?? 'Other').toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$count',
+                      style: TextStyle(fontSize: 13, color: scheme.outline),
+                    ),
+                  ],
                 ),
-                child: Icon(
-                  habitIcons[c.icon.clamp(0, habitIcons.length - 1)],
-                  size: 16,
-                  color: color,
-                ),
               ),
-            ),
-          const SizedBox(width: 10),
-          Text(
-            (c?.name ?? 'Other').toUpperCase(),
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-              color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(width: 8),
-          Text('$count', style: TextStyle(fontSize: 13, color: scheme.outline)),
-          const Spacer(),
           IconButton(
             tooltip: c == null ? 'New habit' : 'New ${c.name} habit',
             visualDensity: VisualDensity.compact,

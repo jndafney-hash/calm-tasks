@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../core/nutrition.dart';
 import '../../data/nutrition_store.dart';
 import '../store_scope.dart';
@@ -186,6 +188,7 @@ class _FoodEditorScreenState extends State<FoodEditorScreen> {
           ),
           if (_more)
             for (final n in groups['Vitamins and minerals']!) _field(n),
+          TestRunLink(page: 'Food · Edit food'),
         ],
       ),
     );

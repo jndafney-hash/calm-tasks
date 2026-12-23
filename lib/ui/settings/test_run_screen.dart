@@ -1975,6 +1975,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
       ? IdeaBrief(
           title: _run.draft('newidea_title'),
           details: _run.draft('newidea_details'),
+          expect: _run.draft('newidea_expect'),
+          now: _run.draft('newidea_now'),
           steps: _run.draft('newidea_steps'),
           files: [
             for (final f in _run.draft('newidea_files').split('\n'))
@@ -1988,6 +1990,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
     text: _isNew ? _run.draft('newidea_text') : (_idea?.text ?? ''),
   );
   late final _details = TextEditingController(text: _start.details);
+  late final _expect = TextEditingController(text: _start.expect);
+  late final _nowText = TextEditingController(text: _start.now);
   late final _title = TextEditingController(text: _start.title);
   late final _steps = TextEditingController(text: _start.steps);
 
@@ -2169,6 +2173,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
     details: _details.text,
     steps: _steps.text,
     files: _files,
+    expect: _expect.text.trim(),
+    now: _nowText.text.trim(),
   );
 
   Future<void> _save() async {
@@ -2176,6 +2182,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
       await _run.setDraft('newidea_text', _text.text);
       await _run.setDraft('newidea_title', _title.text);
       await _run.setDraft('newidea_details', _details.text);
+      await _run.setDraft('newidea_expect', _expect.text);
+      await _run.setDraft('newidea_now', _nowText.text);
       await _run.setDraft('newidea_steps', _steps.text);
       await _run.setDraft('newidea_files', _files.join('\n'));
     } else {
@@ -2213,6 +2221,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
       'text',
       'title',
       'details',
+      'expect',
+      'now',
       'steps',
       'files',
       'meta',
@@ -2261,7 +2271,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_details, _steps, _title]) {
+    for (final c in [_details, _steps, _title, _expect, _nowText]) {
       c.addListener(_saveSoon);
     }
     if (_isNew) _text.addListener(_saveSoon);
@@ -2271,7 +2281,13 @@ class _IdeaEditorState extends State<IdeaEditor> {
   /// Last time's unsent words: ask before carrying on with them.
   DraftOffer? _offer;
   void _offerDraft() {
-    const keys = ['newidea_text', 'newidea_title', 'newidea_details'];
+    const keys = [
+      'newidea_text',
+      'newidea_title',
+      'newidea_details',
+      'newidea_expect',
+      'newidea_now',
+    ];
     final parts = {
       for (final k in keys)
         if (_run.draft(k).trim().isNotEmpty) k: _run.draft(k),
@@ -2291,7 +2307,14 @@ class _IdeaEditorState extends State<IdeaEditor> {
           await DraftBox(StoreScope.read(context)).add(parts);
           _wait?.cancel();
           setState(() {
-            for (final c in [_text, _title, _details, _steps]) {
+            for (final c in [
+              _text,
+              _title,
+              _details,
+              _steps,
+              _expect,
+              _nowText,
+            ]) {
               c.clear();
             }
             for (final c in _lines) {
@@ -2392,7 +2415,15 @@ class _IdeaEditorState extends State<IdeaEditor> {
   void dispose() {
     _offer?.close();
     if (_wait?.isActive ?? false) unawaited(_flush());
-    for (final c in [_text, _details, _steps, _title, ..._lines]) {
+    for (final c in [
+      _text,
+      _details,
+      _steps,
+      _title,
+      _expect,
+      _nowText,
+      ..._lines,
+    ]) {
       c.dispose();
     }
     for (final f in _lineFocus) {
@@ -2532,6 +2563,38 @@ class _IdeaEditorState extends State<IdeaEditor> {
                 ),
               ),
             ),
+          // A bug: what's happening now. Any idea: what you expect.
+          if ((_isNew ? _bug : (idea != null && _run.isBugIdea(idea))) ||
+              _nowText.text.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('idea-now'),
+              controller: _nowText,
+              minLines: 2,
+              maxLines: null,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'What’s happening now',
+                hintText: 'What happens that shouldn’t…',
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('idea-expect'),
+            controller: _expect,
+            minLines: 2,
+            maxLines: null,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'What I expect',
+              hintText: 'How it should work when it’s done…',
+              alignLabelWithHint: true,
+              border: OutlineInputBorder(),
+            ),
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: _details,

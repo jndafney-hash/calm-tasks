@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../data/project_extras.dart';
 import '../store_scope.dart';
 
@@ -246,6 +248,7 @@ class _ProjectIdeaPageState extends State<ProjectIdeaPage> {
                 ),
               ),
             ),
+          TestRunLink(page: 'Projects · Idea'),
         ],
       ),
     );

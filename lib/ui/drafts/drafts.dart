@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/test_run_link.dart';
+
 import '../../core/dates.dart';
 import '../../data/drafts.dart';
 import '../../data/task_store.dart';
@@ -300,6 +302,7 @@ class _DraftsScreenState extends State<DraftsScreen> {
               ),
             ),
           for (final d in shown) _DraftCard(d: d, box: box, store: store),
+          TestRunLink(page: 'Drafts'),
         ],
       ),
     );

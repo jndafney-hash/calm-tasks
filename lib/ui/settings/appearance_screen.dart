@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'test_run_link.dart';
+
 import '../../core/theme_palette.dart';
 import '../store_scope.dart';
 import '../widgets/color_picker.dart';
@@ -98,6 +100,7 @@ class AppearanceScreen extends StatelessWidget {
             value: s.widgetOpacity,
             onChanged: (v) => save(s.copyWith(widgetOpacity: v)),
           ),
+          TestRunLink(page: 'Settings · Appearance'),
         ],
       ),
     );

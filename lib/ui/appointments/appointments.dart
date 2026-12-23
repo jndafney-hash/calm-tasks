@@ -395,6 +395,7 @@ class _AppointmentCard extends StatelessWidget {
                     done: task.isDone,
                     color: appointmentColor,
                     onTap: () => store.toggleDone(task.id),
+                    onSettled: store.refresh,
                   ),
                 ],
               ),

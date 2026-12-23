@@ -156,6 +156,7 @@ class TaskTile extends StatelessWidget {
               CheckCircle(
                 done: task.isDone,
                 onTap: () => store.toggleDone(task.id),
+                onSettled: store.refresh,
               ),
               Expanded(
                 child: Padding(

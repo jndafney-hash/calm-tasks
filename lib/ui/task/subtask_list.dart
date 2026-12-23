@@ -47,7 +47,12 @@ class SubtaskList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
-    final subs = store.index.childrenOf(parentId);
+    // Ticked subtasks leave once their check has popped; they're in
+    // Trash › Finished.
+    final subs = [
+      for (final s in store.index.childrenOf(parentId))
+        if (visibleDone(s, store.now)) s,
+    ];
     if (subs.isEmpty) return const SizedBox.shrink();
     return ReorderableListView(
       shrinkWrap: true,
@@ -299,6 +304,7 @@ class _SubtaskRowState extends State<SubtaskRow> {
             square: true,
             size: compact ? 20 : 22,
             onTap: () => store.toggleDone(task.id),
+            onSettled: store.refresh,
           ),
           Expanded(
             child: _edit != null

@@ -18,7 +18,11 @@ class CheckCircle extends StatefulWidget {
     this.square = false,
     this.color,
     this.semanticLabel,
+    this.onSettled,
   });
+
+  /// After a tick's pop finishes (e.g. to let the row leave the list).
+  final VoidCallback? onSettled;
 
   final bool done;
   final VoidCallback onTap;
@@ -39,6 +43,16 @@ class _CheckCircleState extends State<CheckCircle>
     value: 1,
     animationBehavior: AnimationBehavior.preserve,
   );
+
+  @override
+  void initState() {
+    super.initState();
+    _pop.addStatusListener((s) {
+      if (s == AnimationStatus.completed && widget.done) {
+        widget.onSettled?.call();
+      }
+    });
+  }
 
   @override
   void didUpdateWidget(CheckCircle old) {
