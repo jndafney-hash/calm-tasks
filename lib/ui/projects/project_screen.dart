@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/supplies.dart';
+import 'supplies_ui.dart';
+
 import '../../data/vibe_sync.dart';
 import 'project_board.dart';
 import 'vibe_panel.dart';
@@ -151,10 +154,18 @@ class _ProjectScreenState extends State<ProjectScreen> {
                       'People for this: tap to call or email.',
                     BlockKind.specs =>
                       'Sizes, colors, model numbers to keep handy.',
+                    BlockKind.supplies =>
+                      'What to buy: compare prices, brands and stores. '
+                          'Shows in Shopping too.',
                   }),
                   enabled:
                       k == BlockKind.tasks ||
                       k == BlockKind.shopping ||
+                      (k == BlockKind.supplies &&
+                          blocks
+                                  .where((b) => b.kind == BlockKind.supplies)
+                                  .length <
+                              SupplyRole.values.length) ||
                       !blocks.any((b) => b.kind == k),
                   onTap: () => Navigator.pop(context, k),
                 ),
@@ -166,7 +177,13 @@ class _ProjectScreenState extends State<ProjectScreen> {
     );
     if (kind == null || !mounted) return;
     ProjectBlock block;
-    if (kind == BlockKind.tasks || kind == BlockKind.shopping) {
+    if (kind == BlockKind.supplies) {
+      final project = store.index.list(widget.listId);
+      if (project == null) return;
+      final b = await pickSupplyBlock(context, project, blocks);
+      if (b == null) return;
+      block = b;
+    } else if (kind == BlockKind.tasks || kind == BlockKind.shopping) {
       final name = await _askName(
         context,
         title: kind == BlockKind.tasks ? 'New task list' : 'New shopping list',
@@ -197,6 +214,23 @@ class _ProjectScreenState extends State<ProjectScreen> {
         blocks.insert(i - 1, blocks.removeAt(i));
       case 'down' when i < blocks.length - 1:
         blocks.insert(i + 1, blocks.removeAt(i));
+      case 'rename' when b.kind == BlockKind.supplies:
+        final project = store.index.list(widget.listId);
+        if (project == null) return;
+        final label = await askSupplyLabel(
+          context,
+          project.name,
+          b.role!,
+          initial: supplyTitle(b),
+        );
+        if (label == null) return;
+        blocks[i] = b.copyWith(label: label);
+        await ShoppingList.of(store).relabel(
+          project.id,
+          b.role!,
+          section: projectSection(project),
+          label: label,
+        );
       case 'rename':
         final section = store.index.list(b.sectionId);
         if (section == null) return;
@@ -558,6 +592,9 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     color: Color(project.color),
                   ),
                 ],
+                BlockKind.supplies => [
+                  SuppliesSliver(project: project, block: b),
+                ],
               },
           ],
           SliverPadding(
@@ -635,6 +672,7 @@ IconData blockIcon(BlockKind k) => switch (k) {
   BlockKind.ideas => Icons.lightbulb_outline_rounded,
   BlockKind.contacts => Icons.contacts_outlined,
   BlockKind.specs => Icons.straighten_rounded,
+  BlockKind.supplies => Icons.inventory_2_outlined,
 };
 
 /// A section's name: the list's own name, else its kind.
@@ -644,6 +682,7 @@ String blockTitle(TaskStore store, ProjectBlock block) =>
       BlockKind.tasks => 'Tasks',
       BlockKind.shopping => 'Shopping',
       BlockKind.specs => 'Specs',
+      BlockKind.supplies => supplyTitle(block),
       final k => blockKindLabel(k),
     };
 
@@ -661,6 +700,11 @@ int blockCount(TaskStore store, int projectId, ProjectBlock block) {
     BlockKind.ideas ||
     BlockKind.contacts ||
     BlockKind.specs => x.entries(block.kind.name).length,
+    BlockKind.supplies =>
+      ShoppingList.of(store)
+          .supplies(projectId, block.role ?? SupplyRole.materials)
+          .where((i) => !i.done)
+          .length,
   };
 }
 
@@ -745,7 +789,7 @@ class _BlockHeader extends StatelessWidget {
                 ),
                 onSelected: onMenu,
                 itemBuilder: (_) => [
-                  if (section != null)
+                  if (section != null || block.kind == BlockKind.supplies)
                     const PopupMenuItem(value: 'rename', child: Text('Rename')),
                   if (!first)
                     const PopupMenuItem(value: 'up', child: Text('Move up')),
@@ -765,6 +809,7 @@ class _BlockHeader extends StatelessWidget {
                       BlockKind.ideas => 'Hide ideas',
                       BlockKind.contacts => 'Hide contacts',
                       BlockKind.specs => 'Hide specs',
+                      BlockKind.supplies => 'Hide ${title.toLowerCase()}',
                       _ when section != null => 'Delete list',
                       _ => 'Delete these tasks',
                     }),

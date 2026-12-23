@@ -2,6 +2,76 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-supplies-add",
+   "build": 167,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Materials, Tools, Furniture and Equipment on a project",
+   "why": "Projects get shopping fields with their own names (Clay, Filament).",
+   "steps": [
+    "Open a project (e.g. a clay one) and tap Add",
+    "Pick 'Materials, tools, furniture, equipment', then Materials",
+    "Check the suggested name (Clay for a clay project), change it if you like, Save",
+    "Type something in 'Add to clay' and press Enter",
+    "Tap it: set how much is needed, how many, and a price; Save"
+   ],
+   "expect": "The field shows with your name, the item shows 'Need …', and a total appears under the list.",
+   "idea": "1798047594789884"
+  },
+  {
+   "id": "c-supplies-shopping",
+   "build": 167,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "Project supplies show in Shopping as a section and subsection",
+   "why": "Things a project needs land in Shopping under the project, grouped by field.",
+   "steps": [
+    "Add an item to a project's Materials (or Tools)",
+    "Open Shopping",
+    "Find the project's section and the subsection (e.g. Clay) with its total",
+    "Tick the item in Shopping, then go back to the project"
+   ],
+   "expect": "Shopping shows Project › Field with the item, price and picture; ticking it in one place ticks it in the other.",
+   "idea": "1798047594789884"
+  },
+  {
+   "id": "c-supplies-compare",
+   "build": 167,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Find & compare: prices, pictures and stores",
+   "why": "Search once, see listings from many stores, cheapest and your brands first.",
+   "steps": [
+    "In a project field tap 'Find & compare'",
+    "Tap the key icon and paste a free SerpApi key (serpapi.com)",
+    "Search (e.g. white polymer clay)",
+    "Look for Best price / Your brand / Your store tags; try 'My stores only'",
+    "Tap + on a listing, enter how much is needed, Add"
+   ],
+   "expect": "Listings show picture, store and price; the added one appears in the project and Shopping with its picture and price.",
+   "idea": "1798047594789884"
+  },
+  {
+   "id": "c-supplies-brands",
+   "build": 167,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Brand preferences and your stores in the search",
+   "why": "Prefer or skip brands (saved), and open your usual stores' searches.",
+   "steps": [
+    "On the Find page tap a brand chip once (★ prefer), again (skip), again (either)",
+    "Add a brand with '+ Brand'",
+    "Tap one of your store chips; add a store with 'Stores'",
+    "Leave and come back to the same kind of search"
+   ],
+   "expect": "Preferences are remembered; preferred brands rank first and skipped ones vanish; store chips open that store's search with your brand.",
+   "idea": "1798047594789884"
+  },
+  {
    "id": "c-daily-joke",
    "build": 165,
    "added": "2026-12-23",

@@ -977,3 +977,23 @@ run's branch and the branches pushed last. It turns the project yellow
   swipe = joke ↔ quote, tap = punchline, hold = favorites. Off in widget
   tests (`DailyCard.enabled`), like VibeSync.
 - Releases since 163 push to main before the branch (keeps main runs odd).
+
+## Build 167: project supplies (Materials / Tools / Furniture / Equipment)
+
+- `BlockKind.supplies` blocks carry a `SupplyRole` and a `label` (default
+  the role's name; `suggestLabel` offers Clay, Filament… from the project
+  name). One block per role; `ProjectBlock.key` = `supplies:<role>`.
+- Items are ordinary `ShopItem`s: ref `proj:<listId>:<role>`, section
+  `Project › <project>` (same as #shopping), `sub` = the field's label,
+  plus `need` (amount text) and `offer` (`Offer`: title, store, price,
+  link, image). Shopping shows `sub` as subsections with a total. Renaming
+  the project or field moves its items (`ShoppingList.relabel`). `add()`
+  never merges into a supply item.
+- Find & compare (`ui/projects/supplies_ui.dart`): Google Shopping via
+  SerpApi with the user's own key (pref `serp_key`, `platform/price_search.dart`,
+  12 h memory cache; only the search words + key are sent). Without a key:
+  chips open each saved store's own search (with the preferred brand).
+- Brands: built-in top brands by topic (`topBrands`), preferences per topic
+  in pref `shop_brands` (`BrandPrefs`, tap cycles prefer → skip → either).
+  `rankOffers`: skipped brands out, preferred brands then your stores first,
+  then cheapest.

@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/supplies.dart';
+import '../../data/shopping_list.dart';
+
 import '../../core/blocks.dart';
 import '../../core/models.dart';
 import '../../data/project_extras.dart';
@@ -292,6 +295,12 @@ class _BoardCard extends StatelessWidget {
       case BlockKind.ideas || BlockKind.contacts || BlockKind.specs:
         final e = ProjectExtras(store, id).entries(block.kind.name);
         return (e.length, [for (final x in e) x.text]);
+      case BlockKind.supplies:
+        final s = ShoppingList.of(store)
+            .supplies(id, block.role ?? SupplyRole.materials)
+            .where((i) => !i.done)
+            .toList();
+        return (s.length, [for (final i in s) i.name]);
       case BlockKind.research || BlockKind.budget || BlockKind.log:
         return (null, const []);
     }

@@ -9,6 +9,7 @@ import 'dart:convert';
 
 import '../core/models.dart';
 import '../core/shopping.dart';
+import '../core/supplies.dart';
 import '../core/tags.dart';
 import 'task_store.dart';
 import '../core/trash.dart';
@@ -274,7 +275,11 @@ class ShoppingList extends ChangeNotifier {
       qty = int.parse(m.group(1)!).clamp(1, 99);
       name = m.group(2)!.trim();
     }
-    final same = items.indexWhere((i) => knownKey(i.name) == knownKey(name));
+    // A project's supplies stay their own items.
+    final same = items.indexWhere(
+      (i) =>
+          parseSupplyRef(i.ref) == null && knownKey(i.name) == knownKey(name),
+    );
     if (same >= 0) {
       final i = items[same];
       final next = [...items]
@@ -297,6 +302,109 @@ class ShoppingList extends ChangeNotifier {
       ),
       ...items,
     ]);
+  }
+
+  // ------------------------------------------------- project fields
+
+  /// A project field's items (Materials, Tools…), open first.
+  List<ShopItem> supplies(int listId, SupplyRole role) {
+    final ref = supplyRef(listId, role);
+    return [
+      for (final i in items)
+        if (i.ref == ref && !i.done) i,
+      for (final i in items)
+        if (i.ref == ref && i.done) i,
+    ];
+  }
+
+  /// Adds something a project needs: in Shopping under the project's
+  /// section ([section]) and the field's subsection ([label]).
+  Future<ShopItem> addSupply(
+    int listId,
+    SupplyRole role, {
+    required String name,
+    required String section,
+    required String label,
+    String need = '',
+    int qty = 1,
+    Offer? offer,
+  }) async {
+    final item = ShopItem(
+      id: _id(),
+      name: name.trim(),
+      qty: qty.clamp(1, 99),
+      section: section,
+      sub: label,
+      ref: supplyRef(listId, role),
+      need: need.trim(),
+      offer: offer,
+    );
+    if (section.isNotEmpty && _match(section) == null) {
+      await _saveSections([...mySections, section]);
+    }
+    await _save([item, ...items]);
+    return item;
+  }
+
+  /// Changes one item (amount, listing, name).
+  Future<void> update(String id, ShopItem Function(ShopItem) change) => _save([
+    for (final i in items)
+      if (i.id == id) change(i) else i,
+  ]);
+
+  /// A project or field was renamed: its items follow.
+  Future<void> relabel(
+    int listId,
+    SupplyRole role, {
+    String? section,
+    String? label,
+  }) async {
+    final ref = supplyRef(listId, role);
+    if (!items.any((i) => i.ref == ref)) return;
+    await _save([
+      for (final i in items)
+        if (i.ref == ref) i.copyWith(section: section, sub: label) else i,
+    ]);
+  }
+
+  /// Brands you prefer / skip for one topic (pref `shop_brands`).
+  BrandPrefs brandsFor(String topic) {
+    try {
+      final j = jsonDecode(_store.pref('shop_brands') ?? '{}');
+      return BrandPrefs.fromJson(j is Map ? j[topic] : null);
+    } catch (_) {
+      return const BrandPrefs();
+    }
+  }
+
+  Future<void> setBrands(String topic, BrandPrefs b) async {
+    Map<String, Object?> all;
+    try {
+      final j = jsonDecode(_store.pref('shop_brands') ?? '{}');
+      all = j is Map ? j.cast<String, Object?>() : {};
+    } catch (_) {
+      all = {};
+    }
+    all = {...all};
+    if (b.isEmpty) {
+      all.remove(topic);
+    } else {
+      all[topic] = b.toJson();
+    }
+    await _store.setPref('shop_brands', jsonEncode(all));
+  }
+
+  /// Every topic with brand preferences, for the stores page.
+  Map<String, BrandPrefs> get allBrands {
+    try {
+      final j = jsonDecode(_store.pref('shop_brands') ?? '{}');
+      return {
+        if (j is Map)
+          for (final e in j.entries) '${e.key}': BrandPrefs.fromJson(e.value),
+      };
+    } catch (_) {
+      return {};
+    }
   }
 
   // ---------------------------------------------------------- stores

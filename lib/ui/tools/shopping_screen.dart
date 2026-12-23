@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../projects/supplies_ui.dart' show OfferImage, roleIcon;
+import '../../core/supplies.dart';
+
 import '../trash/trash_screen.dart';
 import '../../core/trash.dart';
 
@@ -270,9 +273,27 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                   folded: list.folded.contains(sec),
                   mine: list.mySections.contains(sec),
                 ),
-                if (!list.folded.contains(sec))
+                if (!list.folded.contains(sec)) ...[
                   for (final i in open)
-                    if (i.section == sec) _Row(item: i, list: list, mode: mode),
+                    if (i.section == sec && i.sub.isEmpty)
+                      _Row(item: i, list: list, mode: mode),
+                  // Subsections (a project's Clay, Tools…).
+                  for (final sub in {
+                    for (final i in open)
+                      if (i.section == sec && i.sub.isNotEmpty) i.sub,
+                  }) ...[
+                    _SubHeader(
+                      name: sub,
+                      items: [
+                        for (final i in open)
+                          if (i.section == sec && i.sub == sub) i,
+                      ],
+                    ),
+                    for (final i in open)
+                      if (i.section == sec && i.sub == sub)
+                        _Row(item: i, list: list, mode: mode),
+                  ],
+                ],
               ],
               Align(
                 alignment: Alignment.centerLeft,
@@ -841,6 +862,11 @@ class _Row extends StatelessWidget {
                     color: walmartBlue,
                     onTap: () => list.toggle(item.id),
                   ),
+                  if (item.offer?.image.isNotEmpty ?? false)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: OfferImage(item.offer!.image, size: 40),
+                    ),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -859,6 +885,21 @@ class _Row extends StatelessWidget {
                               color: item.done ? scheme.onSurfaceVariant : null,
                             ),
                           ),
+                          if (item.offer != null || item.need.isNotEmpty)
+                            Text(
+                              [
+                                if (item.need.isNotEmpty) 'Need ${item.need}',
+                                if (item.offer?.store.isNotEmpty ?? false)
+                                  item.offer!.store,
+                                if (item.offer?.price != null)
+                                  money(item.offer!.price! * item.qty),
+                              ].join(' · '),
+                              key: ValueKey('shop-offer-${item.id}'),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
                           if (option != null && !item.done) ...[
                             Text(
                               option.label,
@@ -1445,6 +1486,53 @@ class _OptionEditorState extends State<_OptionEditor> {
             style: TextStyle(color: scheme.onSurfaceVariant, height: 1.35),
           ),
           TestRunLink(page: 'Shopping · Item'),
+        ],
+      ),
+    );
+  }
+}
+
+/// A subsection inside a section: its name and what it adds up to.
+class _SubHeader extends StatelessWidget {
+  const _SubHeader({required this.name, required this.items});
+  final String name;
+  final List<ShopItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    var total = 0.0;
+    for (final i in items) {
+      final p = i.offer?.price;
+      if (p != null) total += p * i.qty;
+    }
+    final role = parseSupplyRef(items.first.ref)?.$2;
+    return Padding(
+      key: ValueKey('shop-sub-$name'),
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+      child: Row(
+        children: [
+          Icon(
+            role == null
+                ? Icons.subdirectory_arrow_right_rounded
+                : roleIcon(role),
+            size: 16,
+            color: scheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            name,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const Spacer(),
+          if (total > 0)
+            Text(
+              money(total),
+              style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            ),
         ],
       ),
     );

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'supplies.dart';
+
 /// One thing on the shopping list. [walmartId] links it to a Walmart
 /// product so "Send to Walmart cart" can add it.
 class ShopItem {
@@ -14,7 +16,19 @@ class ShopItem {
     this.section = '',
     this.ref,
     this.fromTask,
+    this.sub = '',
+    this.need = '',
+    this.offer,
   });
+
+  /// The subsection inside its section (a project's "Clay", "Tools").
+  final String sub;
+
+  /// How much is needed ("2 lb", "4 blocks").
+  final String need;
+
+  /// The listing you picked: store, price, picture, link.
+  final Offer? offer;
 
   /// The section it sits in ('' = none, at the top).
   final String section;
@@ -50,6 +64,10 @@ class ShopItem {
     String? optionId,
     bool clearOption = false,
     String? section,
+    String? sub,
+    String? need,
+    Offer? offer,
+    bool clearOffer = false,
   }) => ShopItem(
     id: id,
     name: name ?? this.name,
@@ -61,6 +79,9 @@ class ShopItem {
     section: section ?? this.section,
     ref: ref,
     fromTask: fromTask,
+    sub: sub ?? this.sub,
+    need: need ?? this.need,
+    offer: clearOffer ? null : offer ?? this.offer,
   );
 
   Map<String, Object?> toJson() => {
@@ -74,6 +95,9 @@ class ShopItem {
     if (section.isNotEmpty) 'sec': section,
     'ref': ?ref,
     'ft': ?fromTask,
+    if (sub.isNotEmpty) 'sub': sub,
+    if (need.isNotEmpty) 'need': need,
+    if (offer != null) 'of': offer!.toJson(),
   };
 
   static ShopItem? fromJson(Object? j) {
@@ -93,6 +117,9 @@ class ShopItem {
       section: j['sec'] is String ? j['sec'] as String : '',
       ref: j['ref'] is String ? j['ref'] as String : null,
       fromTask: (j['ft'] as num?)?.toInt(),
+      sub: j['sub'] is String ? j['sub'] as String : '',
+      need: j['need'] is String ? j['need'] as String : '',
+      offer: Offer.fromJson(j['of']),
     );
   }
 }
