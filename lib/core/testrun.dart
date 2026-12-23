@@ -245,7 +245,16 @@ String sectionOf(String area) {
   return area.isEmpty ? 'Other' : area;
 }
 
-enum Verdict { works, problem }
+enum Verdict {
+  works,
+
+  /// Works, but didn't meet expectations (yellow minus).
+  partly,
+  problem;
+
+  /// Needs Claude's attention (not quite or failed).
+  bool get bad => this != works;
+}
 
 /// What the Testing tab shows.
 enum CaseFilter {
@@ -528,7 +537,7 @@ String batchReport({
   Verdict? v(TestCase c) => results[c.id]?.verdict;
   final bad = [
     for (final c in cases)
-      if (v(c) == Verdict.problem) c,
+      if (v(c)?.bad == true) c,
   ];
   final ok = [
     for (final c in cases)
@@ -627,7 +636,7 @@ String caseReport(
   int? build,
 }) {
   final ok = cases.where((c) => results[c.id]?.verdict == Verdict.works);
-  final bad = cases.where((c) => results[c.id]?.verdict == Verdict.problem);
+  final bad = cases.where((c) => results[c.id]?.verdict?.bad == true);
   final notes = cases.where(
     (c) =>
         results[c.id]?.verdict == Verdict.works &&
@@ -643,7 +652,11 @@ String caseReport(
     b.writeln('\nProblems:');
     for (final c in bad) {
       final n = results[c.id]!.note.trim();
-      b.writeln('✗ ${c.area} › ${c.title}: ${n.isEmpty ? '(no note)' : n}');
+      final meh = results[c.id]!.verdict == Verdict.partly;
+      b.writeln(
+        '${meh ? '− Not quite:' : '✗'} ${c.area} › ${c.title}: '
+        '${n.isEmpty ? '(no note)' : n}',
+      );
       final list = c.checklist;
       if (list.isNotEmpty) {
         final t = results[c.id]!.ticked;

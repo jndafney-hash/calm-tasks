@@ -284,7 +284,11 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
           section: TrashSection.testRun,
           title: '${c.area} › ${c.title}',
           detail: [
-            results[c.id]?.verdict == Verdict.works ? '✓ Works' : '✗ Problem',
+            switch (results[c.id]?.verdict) {
+              Verdict.works => '✓ Works',
+              Verdict.partly => '− Not quite',
+              _ => '✗ Problem',
+            },
             if (results[c.id]?.sentAt != null) 'sent' else 'not sent yet',
             if ((results[c.id]?.note ?? '').trim().isNotEmpty)
               results[c.id]!.note.trim(),

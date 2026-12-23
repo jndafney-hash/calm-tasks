@@ -68,11 +68,11 @@ void main() {
     expect(find.byType(TestRunScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('1. Open Food'), findsOneWidget);
-    expect(find.text('Pass'), findsNothing);
+    expect(find.text('Good'), findsNothing);
     await tester.tap(find.text('1. Open Food'));
     await tester.tap(find.text('2. Type milk'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pass'));
+    await tester.tap(find.text('Good'));
     await tester.pumpAndSettle();
     // Pass files it in the Trash can › Finished.
     expect(t.resultOf('x1').verdict, Verdict.works);

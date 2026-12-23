@@ -18,6 +18,7 @@ import '../store_scope.dart';
 
 const _ok = Color(0xFF3DA35D);
 const _bad = Color(0xFFD9534F);
+const _meh = Color(0xFFE0A21E);
 
 /// The next build's number for labels ("build 111"), or "the next build".
 /// The next build as GitHub's runs show it (0 until they're fetched).
@@ -279,7 +280,7 @@ class TestRunHome extends StatelessWidget {
     ];
     final bad = [
       for (final c in items.cases)
-        if (v(c) == Verdict.problem) c,
+        if (v(c)?.bad == true) c,
     ];
     final ok = [
       for (final c in items.cases)
@@ -747,7 +748,7 @@ class _Changelog extends StatelessWidget {
     final builds = byBuild.keys.toList()..sort((a, b) => b.compareTo(a));
     final retry = [
       for (final c in run.cases)
-        if (results[c.id]?.verdict == Verdict.problem) c,
+        if (results[c.id]?.verdict?.bad == true) c,
     ];
     void open(TestCase c) =>
         Navigator.of(context).push(TestRunScreen.route(tab: 2, focus: c.id));
@@ -797,7 +798,7 @@ class _Changelog extends StatelessWidget {
                   children: [
                     for (final c in retry)
                       _LogLine(
-                        v: Verdict.problem,
+                        v: run.results[c.id]?.verdict ?? Verdict.problem,
                         title: c.title,
                         sub: [
                           if (run.inBatch(c.id))
@@ -937,11 +938,12 @@ class _BuildLog extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     Verdict? v(TestCase c) => results[c.id]?.verdict;
     final ok = cases.where((c) => v(c) == Verdict.works).length;
-    final bad = cases.where((c) => v(c) == Verdict.problem).length;
+    final bad = cases.where((c) => v(c)?.bad == true).length;
     final left = cases.length - ok - bad;
     // Problems first, then not tested, then what worked.
     int rank(TestCase c) => switch (v(c)) {
       Verdict.problem => 0,
+      Verdict.partly => 0,
       null => 1,
       Verdict.works => 2,
     };
@@ -1001,6 +1003,7 @@ class _LogLine extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (icon, color) = switch (v) {
       Verdict.works => (Icons.check_circle_rounded, _ok),
+      Verdict.partly => (Icons.remove_circle_rounded, _meh),
       Verdict.problem => (Icons.cancel_rounded, _bad),
       null => (Icons.radio_button_unchecked_rounded, scheme.onSurfaceVariant),
     };
@@ -1670,12 +1673,16 @@ Future<void> showSendDetails(BuildContext context, TestRun run, SendRecord r) {
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 leading: Icon(
-                  run.results[c.id]?.verdict == Verdict.problem
-                      ? Icons.close_rounded
-                      : Icons.check_rounded,
-                  color: run.results[c.id]?.verdict == Verdict.problem
-                      ? _bad
-                      : _ok,
+                  switch (run.results[c.id]?.verdict) {
+                    Verdict.partly => Icons.remove_rounded,
+                    Verdict.problem => Icons.close_rounded,
+                    _ => Icons.check_rounded,
+                  },
+                  color: switch (run.results[c.id]?.verdict) {
+                    Verdict.partly => _meh,
+                    Verdict.problem => _bad,
+                    _ => _ok,
+                  },
                 ),
                 title: Text(c.title),
               ),

@@ -24,6 +24,7 @@ import 'test_run_player.dart';
 import 'test_run_home.dart';
 
 const _ok = Color(0xFF2F8F5B);
+const _meh = Color(0xFFE0A21E);
 
 /// Settings › Test run: your case log. Ideas (#testrun anywhere, or typed
 /// here) go to Claude in batches; each build's test cases get ✓ / ✗ and
@@ -857,6 +858,27 @@ class _CasesState extends State<_Cases> {
 
   void _filed(String id) => setState(() => _stay.remove(id));
 
+  /// The case you came back to (↗ on the testing card): opened right at it.
+  final _focusKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.focus != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _focusKey.currentContext;
+        if (c != null && c.mounted) {
+          Scrollable.ensureVisible(
+            c,
+            alignment: 0.02,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final run = widget.run;
@@ -880,15 +902,15 @@ class _CasesState extends State<_Cases> {
       _stay.addAll(
         _untested!
             .difference(untested)
-            .where((id) => results[id]?.verdict == Verdict.problem),
+            .where((id) => results[id]?.verdict?.bad == true),
       );
     }
-    _stay.removeWhere((id) => results[id]?.verdict != Verdict.problem);
+    _stay.removeWhere((id) => results[id]?.verdict?.bad != true);
     _untested = untested;
     // Problems wait here until sent or put in a build.
     bool waiting(TestCase c) =>
         untested.contains(c.id) ||
-        (results[c.id]?.verdict == Verdict.problem && !run.isPlanned(c.id));
+        (results[c.id]?.verdict?.bad == true && !run.isPlanned(c.id));
 
     // Everything not deleted: to test, and answered (Trash can › Finished).
     final everything = [
@@ -1057,6 +1079,7 @@ class _CasesState extends State<_Cases> {
             ),
           if (focused != null) ...[
             Padding(
+              key: _focusKey,
               padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
               child: Text(
                 widget.failed ? 'Failed: say what went wrong' : 'Working on',
@@ -1216,7 +1239,7 @@ class _CaseCardState extends State<_CaseCard>
   Future<void> _file(Verdict v) async {
     final run = widget.run, id = widget.c.id;
     final messenger = ScaffoldMessenger.of(context);
-    if (v == Verdict.problem && widget.r.verdict != Verdict.problem) {
+    if (v.bad && widget.r.verdict != v) {
       await run.mark(id, v);
     }
     await _leave.forward();
@@ -1231,6 +1254,8 @@ class _CaseCardState extends State<_CaseCard>
           content: Text(
             v == Verdict.works
                 ? 'Works ✓ · moved to the Trash can › Finished'
+                : v == Verdict.partly
+                ? 'Not quite filed · in the Trash can › Finished'
                 : 'Problem filed · in the Trash can › Finished',
           ),
           action: SnackBarAction(
@@ -1249,6 +1274,7 @@ class _CaseCardState extends State<_CaseCard>
     final p = widget.run.priorityOf(c);
     final tint = switch (r.verdict) {
       Verdict.works => _ok,
+      Verdict.partly => _meh,
       Verdict.problem => scheme.error,
       null => priorityColor(p),
     };
@@ -1260,7 +1286,7 @@ class _CaseCardState extends State<_CaseCard>
                 style: FilledButton.styleFrom(backgroundColor: color),
                 onPressed: () => widget.run.mark(c.id, null),
                 icon: Icon(icon),
-                label: Text(label),
+                label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
               )
             : OutlinedButton.icon(
                 onPressed: () {
@@ -1269,10 +1295,10 @@ class _CaseCardState extends State<_CaseCard>
                     return;
                   }
                   widget.run.mark(c.id, v);
-                  if (v == Verdict.problem) setState(() => _open = true);
+                  if (v.bad) setState(() => _open = true);
                 },
                 icon: Icon(icon, color: color),
-                label: Text(label),
+                label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
               ),
       );
     }
@@ -1566,7 +1592,14 @@ class _CaseCardState extends State<_CaseCard>
                   Row(
                     children: [
                       mark(Verdict.works, Icons.check_rounded, 'Works', _ok),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
+                      mark(
+                        Verdict.partly,
+                        Icons.remove_rounded,
+                        'Not quite',
+                        _meh,
+                      ),
+                      const SizedBox(width: 6),
                       mark(
                         Verdict.problem,
                         Icons.close_rounded,
@@ -1602,7 +1635,7 @@ class _CaseCardState extends State<_CaseCard>
                           );
                         },
                         decoration: InputDecoration(
-                          hintText: r.verdict == Verdict.problem
+                          hintText: r.verdict?.bad == true
                               ? 'What happened? What did you expect?'
                               : 'Notes',
                           border: const OutlineInputBorder(),
@@ -1610,7 +1643,7 @@ class _CaseCardState extends State<_CaseCard>
                       ),
                     ),
                   // A problem waits here until you send it or pick a build.
-                  if (r.verdict == Verdict.problem &&
+                  if (r.verdict?.bad == true &&
                       widget.onFiled != null &&
                       r.sentAt == null)
                     Container(
@@ -1668,7 +1701,7 @@ class _CaseCardState extends State<_CaseCard>
                         ),
                       ),
                     ),
-                  if (!(r.verdict == Verdict.problem &&
+                  if (!(r.verdict?.bad == true &&
                       widget.onFiled != null &&
                       r.sentAt == null))
                     BatchButtons(

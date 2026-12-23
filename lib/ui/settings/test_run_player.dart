@@ -8,6 +8,7 @@ import 'test_run_bits.dart';
 import 'test_run_screen.dart';
 
 const _pass = Color(0xFF2F8F5B);
+const _meh = Color(0xFFE0A21E);
 
 /// Starts testing [c]: back to Today with its checklist floating on top,
 /// so you can follow the steps while you use the app.
@@ -74,9 +75,49 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
       );
   }
 
-  Future<void> _failed(TestRun run, TestCase c) async {
-    await run.mark(c.id, Verdict.problem);
+  /// Not quite (yellow −) or Fail (red ×): opens the case with its note
+  /// box ready for what went wrong.
+  Future<void> _failed(TestRun run, TestCase c, Verdict v) async {
+    await run.mark(c.id, v);
     await _full(run, c, failed: true);
+  }
+
+  /// Notes any time while testing (saved on the case).
+  Future<void> _notes(TestRun run, TestCase c) async {
+    final ctx = appNavigator.currentContext;
+    if (ctx == null) return;
+    final t = TextEditingController(text: run.resultOf(c.id).note);
+    final v = await showDialog<String>(
+      context: ctx,
+      builder: (d) => AlertDialog(
+        title: Text('Notes · ${c.title}', maxLines: 2),
+        content: TextField(
+          key: const ValueKey('mini-note-text'),
+          controller: t,
+          autofocus: true,
+          minLines: 3,
+          maxLines: 8,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            hintText: 'Anything you notice while testing',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('mini-note-save'),
+            onPressed: () => Navigator.pop(d, t.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(const Duration(seconds: 1), t.dispose);
+    if (v != null) await run.note(c.id, v);
   }
 
   @override
@@ -144,16 +185,38 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
     final done = r.ticked.where((i) => i < steps.length).length;
     final all = done == steps.length;
     final color = priorityColor(run.priorityOf(c));
-    Widget small(IconData icon, String label, VoidCallback onTap) => Semantics(
-      button: true,
-      label: label,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 20,
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+    Widget small(IconData icon, String label, VoidCallback onTap, {Key? key}) =>
+        Semantics(
+          button: true,
+          label: label,
+          child: InkResponse(
+            key: key,
+            onTap: onTap,
+            radius: 20,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+            ),
+          ),
+        );
+    Widget verdict(
+      String key,
+      IconData icon,
+      String label,
+      Color color,
+      VoidCallback onTap,
+    ) => Expanded(
+      child: FilledButton.icon(
+        key: ValueKey(key),
+        style: FilledButton.styleFrom(
+          backgroundColor: color,
+          foregroundColor: Colors.white,
+          shape: const StadiumBorder(),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
         ),
+        onPressed: onTap,
+        icon: Icon(icon, size: 20),
+        label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
       ),
     );
     return KeyedSubtree(
@@ -217,9 +280,18 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
                         () => setState(() => _folded = !_folded),
                       ),
                       small(
+                        r.note.isEmpty
+                            ? Icons.sticky_note_2_outlined
+                            : Icons.sticky_note_2_rounded,
+                        'Notes',
+                        () => _notes(run, c),
+                        key: const ValueKey('mini-notes'),
+                      ),
+                      small(
                         Icons.open_in_new_rounded,
                         'Open the full case',
                         () => _full(run, c),
+                        key: const ValueKey('mini-open'),
                       ),
                       small(
                         Icons.close_rounded,
@@ -297,29 +369,28 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
                           padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                           child: Row(
                             children: [
-                              Expanded(
-                                child: FilledButton.icon(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: _pass,
-                                    shape: const StadiumBorder(),
-                                  ),
-                                  onPressed: () => _passed(run, c),
-                                  icon: const Icon(Icons.check_rounded),
-                                  label: const Text('Pass'),
-                                ),
+                              verdict(
+                                'mini-pass',
+                                Icons.check_rounded,
+                                'Good',
+                                _pass,
+                                () => _passed(run, c),
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: FilledButton.icon(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: scheme.error,
-                                    foregroundColor: scheme.onError,
-                                    shape: const StadiumBorder(),
-                                  ),
-                                  onPressed: () => _failed(run, c),
-                                  icon: const Icon(Icons.close_rounded),
-                                  label: const Text('Fail'),
-                                ),
+                              const SizedBox(width: 8),
+                              verdict(
+                                'mini-partly',
+                                Icons.remove_rounded,
+                                'Not quite',
+                                _meh,
+                                () => _failed(run, c, Verdict.partly),
+                              ),
+                              const SizedBox(width: 8),
+                              verdict(
+                                'mini-fail',
+                                Icons.close_rounded,
+                                'Fail',
+                                scheme.error,
+                                () => _failed(run, c, Verdict.problem),
                               ),
                             ],
                           ),

@@ -80,10 +80,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('status-red')));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('hold-reason')),
+      find.byKey(const ValueKey('status-note-text')),
       'Waiting on the landlord',
     );
-    await tester.tap(find.byKey(const ValueKey('hold-save')));
+    await tester.tap(find.byKey(const ValueKey('status-note-save')));
     await tester.pumpAndSettle();
     expect(find.text('On hold'), findsOneWidget);
     expect(find.text('Waiting on the landlord'), findsOneWidget);

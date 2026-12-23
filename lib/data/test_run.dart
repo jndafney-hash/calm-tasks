@@ -766,7 +766,7 @@ class TestRun extends ChangeNotifier {
 
   int get checked => active.where((c) => results[c.id]?.verdict != null).length;
   int get problems =>
-      active.where((c) => results[c.id]?.verdict == Verdict.problem).length;
+      active.where((c) => results[c.id]?.verdict?.bad == true).length;
 
   /// After a report: stamps the tested cases that were in it, which moves
   /// them to Sent. Notes without a ✓/✗ stay.

@@ -869,147 +869,189 @@ Future<void> editProjectStatus(BuildContext context, int listId) async {
     ),
   );
   if (pick == null || !context.mounted) return;
-  if (noteOnly) {
-    final h = x.hold;
-    final note = await askStatusNote(context, h.reason);
-    if (note == null) return;
-    await x.setHold(
-      ProjectHold(h.status, reason: note, taskId: h.taskId, back: h.back),
-    );
-    return;
-  }
-  switch (pick) {
-    case ProjectStatus.green:
-      final note = await askStatusNote(context, now.reason);
-      if (note == null) return;
-      await x.setHold(ProjectHold(ProjectStatus.green, reason: note));
-    case ProjectStatus.yellow:
-      final tasks = openTasksOf(store, listId);
-      if (tasks.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Add the task it is waiting on first')),
-        );
-        return;
-      }
-      final t = await showModalBottomSheet<TaskItem>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        builder: (c) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(c).height * 0.6,
-            ),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-                  child: Text(
-                    'Which task is holding it up?',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                for (final t in tasks)
-                  ListTile(
-                    key: ValueKey('hold-task-${t.id}'),
-                    leading: const Icon(Icons.radio_button_unchecked_rounded),
-                    title: Text(t.title),
-                    selected: now.taskId == t.id,
-                    onTap: () => Navigator.pop(c, t),
-                  ),
-              ],
-            ),
-          ),
+  await statusDetails(context, listId, pick, keepTask: noteOnly);
+}
+
+/// One card for every status: green = a note; yellow / red = "What's the
+/// hold up?" (the project's open tasks) plus a note; red also asks when
+/// to check back. [keepTask] = only editing the note of the current one.
+Future<void> statusDetails(
+  BuildContext context,
+  int listId,
+  ProjectStatus status, {
+  bool keepTask = false,
+}) async {
+  final store = StoreScope.read(context);
+  final x = ProjectExtras(store, listId);
+  final h = x.hold;
+  final same = h.status == status;
+  final held = status != ProjectStatus.green;
+  final tasks = held ? openTasksOf(store, listId) : const <TaskItem>[];
+  final note = TextEditingController(text: same || keepTask ? h.reason : '');
+  int? taskId = same && tasks.any((t) => t.id == h.taskId) ? h.taskId : null;
+  int? backDays = status == ProjectStatus.red && same && h.back != null
+      ? h.back!.difference(store.now).inDays.clamp(1, 90)
+      : null;
+  final color = statusColor(status);
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          16 + MediaQuery.viewInsetsOf(c).bottom,
         ),
-      );
-      if (t == null || !context.mounted) return;
-      final note = await askStatusNote(
-        context,
-        now.status == ProjectStatus.yellow ? now.reason : '',
-      );
-      if (note == null) return;
-      await x.setHold(
-        ProjectHold(ProjectStatus.yellow, taskId: t.id, reason: note),
-      );
-    case ProjectStatus.red:
-      final c = TextEditingController(
-        text: now.status == ProjectStatus.red ? now.reason : '',
-      );
-      // When to check whether it's still blocked (optional).
-      int? backDays = now.status == ProjectStatus.red && now.back != null
-          ? now.back!.difference(store.now).inDays.clamp(1, 90)
-          : null;
-      final why = await showDialog<String>(
-        context: context,
-        builder: (d) => AlertDialog(
-          title: const Text("What's holding it up?"),
-          content: StatefulBuilder(
-            builder: (context, set) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  key: const ValueKey('hold-reason'),
-                  controller: c,
-                  minLines: 1,
-                  maxLines: null,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    hintText: 'Waiting on the landlord to approve',
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.circle, size: 14, color: color),
+                  const SizedBox(width: 8),
+                  Text(
+                    statusLabel(status),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                const Text('Check back'),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final (label, days) in [
-                      ('No date', null),
-                      ('3 days', 3),
-                      ('1 week', 7),
-                      ('2 weeks', 14),
-                      ('1 month', 30),
-                    ])
-                      ChoiceChip(
-                        key: ValueKey('hold-back-${days ?? 0}'),
-                        label: Text(label),
-                        selected: backDays == days,
-                        onSelected: (_) => set(() => backDays = days),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (held) ...[
+                        const Text(
+                          "What's the hold up?",
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          status == ProjectStatus.yellow
+                              ? 'Pick the task it waits on: it turns green '
+                                    'again once that task is done.'
+                              : 'Pick a task if one is stuck, or just say '
+                                    'why below.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Theme.of(c).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        if (tasks.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Text('No open tasks in this project.'),
+                          ),
+                        for (final t in tasks)
+                          ListTile(
+                            key: ValueKey('hold-task-${t.id}'),
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              taskId == t.id
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              color: taskId == t.id ? color : null,
+                            ),
+                            title: Text(t.title),
+                            onTap: () => set(
+                              () => taskId = taskId == t.id ? null : t.id,
+                            ),
+                          ),
+                        const SizedBox(height: 8),
+                      ],
+                      TextField(
+                        key: const ValueKey('status-note-text'),
+                        controller: note,
+                        minLines: 1,
+                        maxLines: 5,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          labelText: 'Note',
+                          hintText: status == ProjectStatus.red
+                              ? 'Waiting on the landlord to approve'
+                              : 'Optional: what’s going on, what’s next',
+                        ),
                       ),
-                  ],
+                      if (status == ProjectStatus.red) ...[
+                        const SizedBox(height: 14),
+                        const Text('Check back'),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final (label, days) in [
+                              ('No date', null),
+                              ('3 days', 3),
+                              ('1 week', 7),
+                              ('2 weeks', 14),
+                              ('1 month', 30),
+                            ])
+                              ChoiceChip(
+                                key: ValueKey('hold-back-${days ?? 0}'),
+                                label: Text(label),
+                                selected: backDays == days,
+                                onSelected: (_) => set(() => backDays = days),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(c, false),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    key: const ValueKey('status-note-save'),
+                    style: FilledButton.styleFrom(backgroundColor: color),
+                    onPressed: () => Navigator.pop(c, true),
+                    child: Text(switch (status) {
+                      ProjectStatus.green => 'Save',
+                      ProjectStatus.yellow => 'Mark waiting',
+                      ProjectStatus.red => 'Put on hold',
+                    }),
+                  ),
+                ],
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(d),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              key: const ValueKey('hold-save'),
-              onPressed: () => Navigator.pop(d, c.text),
-              child: const Text('Put on hold'),
-            ),
-          ],
         ),
-      );
-      if (why != null) {
-        final today = DateTime(store.now.year, store.now.month, store.now.day);
-        await x.setHold(
-          ProjectHold(
-            ProjectStatus.red,
-            reason: why.trim(),
-            back: backDays == null
-                ? null
-                : today.add(Duration(days: backDays!)),
-          ),
-        );
-      }
-  }
+      ),
+    ),
+  );
+  final text = note.text.trim();
+  Future<void>.delayed(const Duration(seconds: 1), note.dispose);
+  if (ok != true) return;
+  final today = DateTime(store.now.year, store.now.month, store.now.day);
+  await x.setHold(
+    ProjectHold(
+      status,
+      reason: text,
+      taskId: held ? taskId : null,
+      back: status == ProjectStatus.red && backDays != null
+          ? today.add(Duration(days: backDays!))
+          : null,
+    ),
+  );
 }
 
 /// A colored status pill: dot and label. Tap to change.
@@ -1073,7 +1115,8 @@ class HoldupBanner extends StatelessWidget {
         : store.now.difference(h.since!).inHours ~/ 24;
     final overdue = h.back != null && !store.now.isBefore(h.back!);
     final what = [
-      if (task != null) 'Waiting on: ${task.title}',
+      if (task != null)
+        '${h.status == ProjectStatus.red ? 'Held up by' : 'Waiting on'}: ${task.title}',
       if (h.reason.isNotEmpty) h.reason,
       if (h.auto == null && days >= 1)
         '${h.status == ProjectStatus.red ? 'Blocked' : 'Waiting'} '

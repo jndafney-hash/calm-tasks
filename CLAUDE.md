@@ -1042,3 +1042,17 @@ run's branch and the branches pushed last. It turns the project yellow
   generated APP_KEY / ENC_KEY). Today Tools pill "Money". Credit scores
   are typed in (no API for personal apps). Optional phone lock (NoteLock).
 - Idea 1798051183348137.
+
+## Build 175
+
+- Project status: one card (`statusDetails`) for every color. Green = note;
+  yellow / red = "What's the hold up?" (open tasks, optional pick) + note;
+  red adds Check back. Red may carry a task ("Held up by: …"). Keys:
+  `hold-task-<id>`, `status-note-text`, `status-note-save`, `hold-back-N`.
+  Idea 1798045302508126.
+- Test Run: `Verdict.partly` ("Not quite", yellow −) between works and
+  problem; `Verdict.bad` = partly or problem (treated like problems:
+  note, kept for Claude, report line "− Not quite:"). Testing card:
+  ✓ Good / − Not quite / × Fail, a Notes button at the top right
+  (`mini-notes`), and ↗ opens Test Run scrolled to the case (`_focusKey`).
+  Idea 1798055119963983.

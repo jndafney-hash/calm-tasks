@@ -2,6 +2,53 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-status-card",
+   "build": 175,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "One status card for every color",
+   "why": "Changing a project's status always opens the same card.",
+   "steps": [
+    "Open a project, tap its status pill, pick On track",
+    "Pick Waiting on me: pick a task under 'What's the hold up?', add a note, Mark waiting",
+    "Pick On hold: pick a task (optional), add a note and a Check back date, Put on hold"
+   ],
+   "expect": "Green shows just the note. Yellow and red show the project's open tasks plus a note (red adds Check back). The banner says 'Waiting on: …' or 'Held up by: …' with your note.",
+   "idea": "1798045302508126"
+  },
+  {
+   "id": "c-test-card-verdicts",
+   "build": 175,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Testing card: ✓ Good, yellow − Not quite, red × Fail",
+   "why": "Say when something works but didn't meet expectations.",
+   "steps": [
+    "Start testing a case (▶)",
+    "Tap the note icon at the top right, write something, Save",
+    "Tick every step, then tap the yellow − Not quite"
+   ],
+   "expect": "The note is saved on the case at any time. Not quite opens the case to say what fell short; it's sent to Claude as '− Not quite'. Test Run's full card has the same three choices.",
+   "idea": "1798055119963983"
+  },
+  {
+   "id": "c-test-card-return",
+   "build": 175,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "↗ opens Test Run right at the case",
+   "why": "No scrolling to find the case you're testing.",
+   "steps": [
+    "Start testing a case low on the list",
+    "Tap ↗ on the testing card"
+   ],
+   "expect": "Test Run opens already scrolled to 'Working on' with that case open.",
+   "idea": "1798055119963983"
+  },
+  {
    "id": "c-money-health",
    "build": 173,
    "added": "2026-12-23",
