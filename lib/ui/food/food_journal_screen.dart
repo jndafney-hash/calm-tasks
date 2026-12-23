@@ -15,17 +15,20 @@ import '../settings/test_run_link.dart';
 /// The food journal: one day's meals, calories and every nutrient
 /// against its goal.
 class FoodJournalScreen extends StatefulWidget {
-  const FoodJournalScreen({super.key});
+  const FoodJournalScreen({super.key, this.day});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const FoodJournalScreen());
+  /// The day to open on; null = today.
+  final DateTime? day;
+
+  static Route<void> route({DateTime? day}) =>
+      MaterialPageRoute(builder: (_) => FoodJournalScreen(day: day));
 
   @override
   State<FoodJournalScreen> createState() => _FoodJournalScreenState();
 }
 
 class _FoodJournalScreenState extends State<FoodJournalScreen> {
-  late DateTime _day = dayOf(StoreScope.read(context).now);
+  late DateTime _day = dayOf(widget.day ?? StoreScope.read(context).now);
   bool _all = false;
 
   void _move(int days) =>

@@ -10,6 +10,13 @@ import '../core/testrun.dart';
 import '../core/update_info.dart';
 import 'task_store.dart';
 
+/// Not `loadString`: over 50 KB that decodes in an isolate, which never
+/// finishes in widget tests.
+Future<String> _bundledCases() async {
+  final d = await rootBundle.load('assets/testrun/cases.json');
+  return utf8.decode(Uint8List.sublistView(d));
+}
+
 /// The case log (Settings › Test run). Prefs: `testrun_results` (case id
 /// → result), `testrun_ideas` (typed suggestions), `testrun_sent`
 /// (suggestion key → when sent).
@@ -22,7 +29,7 @@ class TestRun extends ChangeNotifier {
   }) : _fetch = fetchCases ?? _fetchLatest,
        _build = build ?? appBuild {
     _store.addListener(notifyListeners);
-    (loadCases ?? () => rootBundle.loadString('assets/testrun/cases.json'))()
+    (loadCases ?? _bundledCases)()
         .then((raw) {
           _shipped = raw;
           notifyListeners();

@@ -18,26 +18,37 @@ import android.widget.RemoteViews
 import org.json.JSONArray
 
 /**
- * Habits widget: today's habits as round buttons, like Today in the app.
+ * Habits widget: a day's habits (DayNav) as round buttons, like Today in the app.
  * Tap ticks a yes/no habit (again to undo), adds one step to an amount,
  * or opens the app's log form for a habit with fields (a run's distance…).
  */
 class HabitsWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val views = build(context)
-        for (id in ids) manager.updateAppWidget(id, views)
+        for (id in ids) manager.updateAppWidget(id, build(context, id))
     }
 
+    override fun onDeleted(context: Context, ids: IntArray) = DayNav.forget(context, ids)
+
     override fun onReceive(context: Context, intent: Intent) {
+        DayNav.handle(context, intent)?.let {
+            redraw(context, it)
+            return
+        }
         if (intent.action == ACTION_TAP) {
+            val state = DayNav.state(context, DayNav.widgetId(intent))
+            // Drawn for a day that is locked by now (or no longer shown).
+            if (state.locked || intent.getStringExtra(EXTRA_DAY) != state.key) {
+                refreshAll(context)
+                return
+            }
             val id = intent.getLongExtra(EXTRA_HABIT, -1L)
             val pending = goAsync()
             Thread {
                 try {
-                    val h = HabitDb.habit(context, id)
+                    val h = HabitDb.habit(context, id, state.sinceKey)
                     if (h != null) {
-                        val day = WidgetDb.todayKey()
+                        val day = state.key
                         when {
                             h.amount -> HabitDb.addAmount(context, h, day, h.step)
                             h.doneOn(day) -> HabitDb.clear(context, h, day)
@@ -58,6 +69,7 @@ class HabitsWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_TAP = "com.calmtasks.calm_tasks.HABIT_TAP"
         const val EXTRA_HABIT = "habit_id"
+        private const val EXTRA_DAY = "day"
 
         private const val CELLS = 8
 
@@ -82,23 +94,29 @@ class HabitsWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, HabitsWidgetProvider::class.java))
             if (ids.isEmpty()) return
-            val views = build(context)
-            for (id in ids) manager.updateAppWidget(id, views)
+            for (id in ids) manager.updateAppWidget(id, build(context, id))
         }
 
-        private fun openApp(context: Context, code: Int, action: String, habitId: Long? = null): PendingIntent {
+        private fun redraw(context: Context, widgetId: Int) =
+            AppWidgetManager.getInstance(context).updateAppWidget(widgetId, build(context, widgetId))
+
+        private fun openApp(context: Context, code: Int, action: String, habitId: Long? = null, day: String? = null): PendingIntent {
             val i = LaunchKey.open(context)
                 .setAction(action)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             if (habitId != null) {
-                i.putExtra(EXTRA_HABIT, habitId).setData(Uri.parse("calmtasks://habit-log/$habitId"))
+                i.putExtra(EXTRA_HABIT, habitId)
+                    .putExtra(CalendarWidgetProvider.EXTRA_DAY, day)
+                    .setData(Uri.parse("calmtasks://habit-log/$habitId/$day"))
             }
             return PendingIntent.getActivity(
                 context, code, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         }
 
-        private fun build(context: Context): RemoteViews {
+        private fun build(context: Context, widgetId: Int): RemoteViews {
+            val state = DayNav.state(context, widgetId)
+            val self = HabitsWidgetProvider::class.java
             val views = RemoteViews(context.packageName, R.layout.widget_habits)
             val style = WidgetStyle.load(context)
             val density = context.resources.displayMetrics.density
@@ -109,18 +127,31 @@ class HabitsWidgetProvider : AppWidgetProvider() {
             val openHabits = openApp(context, 40, MainActivity.ACTION_OPEN_HABITS)
             // Circles tick; a tap anywhere else opens Habits.
             views.setOnClickPendingIntent(android.R.id.background, openHabits)
-            views.setOnClickPendingIntent(R.id.habits_header, openHabits)
+            DayNav.bind(context, views, self, widgetId, state, style)
+            views.setTextViewText(
+                R.id.habits_title,
+                if (state.past) DayNav.label(context, state, long = true) else context.getString(R.string.habits_title),
+            )
+            views.setTextViewText(
+                R.id.habits_empty,
+                context.getString(if (state.past) R.string.habits_empty_past else R.string.habits_empty),
+            )
+            views.setOnClickPendingIntent(
+                R.id.habits_header,
+                if (state.past) DayNav.intent(context, self, widgetId, DayNav.TODAY) else openHabits,
+            )
             views.setOnClickPendingIntent(R.id.habits_empty, openHabits)
 
-            val today = Dates.today()
-            val day = Dates.key(today)
-            val due = HabitDb.all(context).filter { it.dueOn(today) }
+            val day = state.key
+            val due = HabitDb.all(context, state.sinceKey)
+                .filter { it.dueOn(state.day) || (state.past && it.valueOn(day) > 0) }
             val done = due.count { it.doneOn(day) }
             views.setTextViewText(
                 R.id.habits_subtitle,
-                when {
+                (if (state.editing) context.getString(R.string.day_editing) + " · " else "") + when {
                     due.isEmpty() -> ""
-                    done == due.size -> context.getString(R.string.habits_all_done)
+                    done == due.size ->
+                        context.getString(if (state.past) R.string.habits_all_done_past else R.string.habits_all_done)
                     else -> context.getString(R.string.habits_progress, done, due.size)
                 },
             )
@@ -183,14 +214,18 @@ class HabitsWidgetProvider : AppWidgetProvider() {
                 views.setContentDescription(CELL[i], "${h.name}, " + if (isDone) "done" else "not done")
                 views.setOnClickPendingIntent(
                     CELL[i],
-                    if (h.hasFields) {
-                        openApp(context, 4100 + i, MainActivity.ACTION_LOG_HABIT, h.id)
+                    if (state.locked) {
+                        DayNav.intent(context, self, widgetId, DayNav.MENU)
+                    } else if (h.hasFields) {
+                        openApp(context, 4100 + i, MainActivity.ACTION_LOG_HABIT, h.id, day)
                     } else {
                         PendingIntent.getBroadcast(
                             context, 4000 + i,
-                            Intent(context, HabitsWidgetProvider::class.java)
+                            Intent(context, self)
                                 .setAction(ACTION_TAP)
-                                .setData(Uri.parse("calmtasks://habit/${h.id}"))
+                                .setData(Uri.parse("calmtasks://habit/$widgetId/${h.id}"))
+                                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                                .putExtra(EXTRA_DAY, day)
                                 .putExtra(EXTRA_HABIT, h.id),
                             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                         )

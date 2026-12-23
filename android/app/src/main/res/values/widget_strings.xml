@@ -58,4 +58,21 @@
     <string name="habits_more">+%d more</string>
     <string name="habits_log">Log</string>
     <string name="water_edit">Edit quick amounts</string>
+    <string name="day_prev">Day before</string>
+    <string name="day_next">Next day</string>
+    <string name="day_more">More</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="day_edit">Edit this day</string>
+    <string name="day_lock">Lock again</string>
+    <string name="day_back">Back to today</string>
+    <string name="day_close">Close</string>
+    <string name="day_locked">Locked, so taps change nothing</string>
+    <string name="day_unlocked">Unlocked: taps change this day</string>
+    <string name="day_locked_short">Locked</string>
+    <string name="day_editing">Editing</string>
+    <string name="day_nothing">Nothing on this day</string>
+    <string name="day_tasks">%1$d done · %2$d not done</string>
+    <string name="habits_empty_past">No habits on this day</string>
+    <string name="habits_all_done_past">All done</string>
+    <string name="water_short">%s short of the goal</string>
 </resources>

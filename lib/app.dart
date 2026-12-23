@@ -180,9 +180,9 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     } else if (action == 'plants') {
       nav.popUntil((r) => r.isFirst);
       nav.push(PlantsScreen.route());
-    } else if (action == 'food') {
+    } else if (action == 'food' || action.startsWith('food:')) {
       nav.popUntil((r) => r.isFirst);
-      nav.push(FoodJournalScreen.route());
+      nav.push(FoodJournalScreen.route(day: parseDateKey(arg)));
     } else if (action == 'quick_add' || action.startsWith('quick_add:')) {
       nav.popUntil((r) => r.isFirst);
       showQuickAdd(context, day: parseDateKey(arg));
@@ -204,8 +204,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       nav.popUntil((r) => r.isFirst);
       setState(() => _tab = 3);
     } else if (action.startsWith('log_habit:')) {
-      // From the Habits widget: a habit with fields opens its log form.
-      final id = int.tryParse(arg);
+      // From the Habits widget: a habit with fields opens its log form, on
+      // the day the widget shows (`log_habit:<id>:<day>`).
+      final id = int.tryParse(arg.split(':').first);
+      final day = parseDateKey(arg.split(':').last);
       final store = StoreScope.read(context);
       store.load().then((_) {
         if (!mounted || id == null) return;
@@ -213,7 +215,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         if (h == null) return;
         nav.popUntil((r) => r.isFirst);
         setState(() => _tab = 0);
-        showLogSheet(context, h, dayOf(store.now));
+        showLogSheet(context, h, day ?? dayOf(store.now));
       });
     }
   }

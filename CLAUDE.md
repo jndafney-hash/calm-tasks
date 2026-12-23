@@ -198,8 +198,8 @@ android/app/src/main/kotlin/.../
 - **Today modes** (pref `today_mode`): Tasks = days (Overdue … Upcoming)
   then **Anytime** (was "Someday": user found it bleak) grouped under each
   project / list (`groupByHome`). Projects = one card per top-level list or
-  project + Inbox (`TaskIndex.summaries`: progress ring, next up with a
-  tick, overdue / due this week, notes, + to add), on `projectShade` (a
+  project + Inbox (`TaskIndex.summaries`: progress ring, what's inside,
+  overdue / due this week, + to add), on `projectShade` (a
   deeper version of the theme). User picked both.
 - **Bubbly feel** (`ui/widgets/bouncy.dart`, user loves the design and
   asked for light, bubbly interactions): `Bouncy` squishes on press and
@@ -740,3 +740,20 @@ the user).
     prefs `proj.research|budget|budgetcap|log.<id>`), Today project card
     has + (`addToProject`, turns the block on via `ensureBlock`) and an
     arrow to open.
+- Build after 133:
+  - Widget days (`DayNav.kt`, `widget_day_menu.xml`): Today, Habits, Water
+    and Food have ‹ › (never past today), per placed widget (prefs
+    `day_widgets`), back to today each new day. Days before today are
+    locked (`State.locked`): a tap opens the ⋯ menu; "Edit this day"
+    unlocks until you move on. Tap actions carry the day they were drawn
+    for and do nothing if it isn't the shown day or it is locked. Food is
+    read-only: its Edit opens the journal there (`food:<day>`); fields
+    habits open `log_habit:<id>:<day>`. Build RemoteViews per widget id.
+  - Project cards: `projectContents` (data/project_extras.dart) counts each
+    section on the page ("2 things to research") in place of Next up.
+  - Item sections (`BlockKind.isItems`: research, ideas, questions,
+    milestones, decisions, people, facts) share `ProjectItem` (pref
+    `proj.<kind>.<id>`, the old research format) and `ItemsSliver` /
+    `editItem` (ui/projects/project_items_ui.dart). A new kind needs: the
+    enum, `blockKindLabel`, `blockCountLabel`, `blockIcon`, `_wordsOf`,
+    the Add sheet's subtitle and the + menu.

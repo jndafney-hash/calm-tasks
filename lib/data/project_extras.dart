@@ -1,16 +1,22 @@
 import 'dart:convert';
 
+import '../core/blocks.dart';
+import '../core/dates.dart';
+import '../core/models.dart';
 import 'task_store.dart';
 
-/// A link or finding saved while researching (a how-to, a part, a
-/// review). [url] is optional.
-class ResearchItem {
-  const ResearchItem({
+/// One line of a project's Research, Ideas, Questions, Milestones,
+/// Decisions, People or Key info (`BlockKind.isItems`). What [note] and
+/// [url] mean depends on the kind: what you found, the answer, why, a
+/// role; a link, a phone number or an email.
+class ProjectItem {
+  const ProjectItem({
     required this.id,
     required this.title,
     this.url = '',
     this.note = '',
     this.done = false,
+    this.day,
   });
 
   final String id;
@@ -18,15 +24,19 @@ class ResearchItem {
   final String url;
   final String note;
 
-  /// Read / looked into.
+  /// Looked up, used, answered, reached.
   final bool done;
 
-  ResearchItem copyWith({bool? done}) => ResearchItem(
+  /// Milestones: the date to reach it by.
+  final DateTime? day;
+
+  ProjectItem toggled() => ProjectItem(
     id: id,
     title: title,
     url: url,
     note: note,
-    done: done ?? this.done,
+    done: !done,
+    day: day,
   );
 
   Map<String, Object?> toJson() => {
@@ -35,15 +45,17 @@ class ResearchItem {
     if (url.isNotEmpty) 'u': url,
     if (note.isNotEmpty) 'n': note,
     if (done) 'd': true,
+    if (day != null) 'w': dateKey(day!),
   };
 
-  static ResearchItem? fromJson(Object? j) => j is Map && j['id'] is String
-      ? ResearchItem(
+  static ProjectItem? fromJson(Object? j) => j is Map && j['id'] is String
+      ? ProjectItem(
           id: j['id'] as String,
           title: '${j['t'] ?? ''}',
           url: '${j['u'] ?? ''}',
           note: '${j['n'] ?? ''}',
           done: j['d'] == true,
+          day: j['w'] is String ? parseDateKey(j['w'] as String) : null,
         )
       : null;
 }
@@ -133,9 +145,53 @@ String money(double v) {
   return '${neg ? '-' : ''}\$$s${c == 0 ? '' : '.${c.toString().padLeft(2, '0')}'}';
 }
 
-/// A project's Research, Budget and Progress log (prefs
-/// `proj.research.<id>`, `proj.budget.<id>`, `proj.budgetcap.<id>`,
-/// `proj.log.<id>`).
+/// The blocks on [listId]'s page (pref `blocks.<id>`).
+List<ProjectBlock> blocksOf(TaskStore store, int listId) => resolveBlocks(
+  parseBlocks(store.pref('blocks.$listId')),
+  sectionIds: [for (final s in store.index.sectionsOf(listId)) s.id],
+  hasLooseTasks: store.index
+      .tasksInList(listId, store.now, showDone: true)
+      .isNotEmpty,
+);
+
+/// What a project holds, for its card: "4 tasks", "3 notes", "2 things to
+/// research"… in the page's order. Kinds with nothing left are out.
+List<(BlockKind, String)> projectContents(TaskStore store, TaskList project) {
+  final x = ProjectExtras(store, project.id);
+  final counts = <BlockKind, int>{};
+  for (final b in blocksOf(store, project.id)) {
+    final n = switch (b.kind) {
+      BlockKind.tasks || BlockKind.shopping =>
+        store.index
+            .tasksInList(b.sectionId ?? project.id, store.now)
+            .where((t) => !t.isDone)
+            .length,
+      BlockKind.notes => store.notesFor(project.id).length,
+      BlockKind.files => store.filesFor(project.id).length,
+      BlockKind.budget => x.expenses.length,
+      BlockKind.log => x.log.length,
+      _ => x.count(b.kind),
+    };
+    // Several task lists add up to one number.
+    counts[b.kind] = (counts[b.kind] ?? 0) + n;
+  }
+  return [
+    for (final MapEntry(key: k, value: n) in counts.entries)
+      if (n > 0)
+        (k, k == BlockKind.budget ? _budgetLine(x) : blockCountLabel(k, n)),
+  ];
+}
+
+String _budgetLine(ProjectExtras x) {
+  final t = budgetTotals(x.expenses, x.cap);
+  final cap = t.cap;
+  return cap == null
+      ? '${money(t.planned)} planned'
+      : '${money(t.planned)} of ${money(cap)}';
+}
+
+/// A project's Budget, Progress log and item lists (prefs
+/// `proj.<kind>.<id>`, plus `proj.budgetcap.<id>`).
 class ProjectExtras {
   ProjectExtras(this._store, this.listId);
   final TaskStore _store;
@@ -158,30 +214,72 @@ class ProjectExtras {
 
   String _newId() => '${_store.now.microsecondsSinceEpoch}';
 
-  // Research
-  String get _rKey => 'proj.research.$listId';
-  List<ResearchItem> get research => _read(_rKey, ResearchItem.fromJson);
+  // Research, Ideas, Questions… (BlockKind.isItems)
+  String _iKey(BlockKind k) => 'proj.${k.name}.$listId';
 
-  Future<void> addResearch(String title, {String url = '', String note = ''}) =>
-      _write(_rKey, [
-        ...research.map((r) => r.toJson()),
-        ResearchItem(
-          id: _newId(),
-          title: title.trim().isEmpty ? url.trim() : title.trim(),
-          url: url.trim(),
-          note: note.trim(),
-        ).toJson(),
-      ]);
+  /// Open ones first; milestones by date (undated last).
+  List<ProjectItem> items(BlockKind k) {
+    final all = _read(_iKey(k), ProjectItem.fromJson);
+    if (k == BlockKind.milestones) {
+      final order = {for (final (n, i) in all.indexed) i.id: n};
+      int when(ProjectItem i) => i.day?.millisecondsSinceEpoch ?? 1 << 52;
+      all.sort((a, b) {
+        final d = when(a).compareTo(when(b));
+        return d != 0 ? d : order[a.id]!.compareTo(order[b.id]!);
+      });
+    }
+    return [
+      for (final i in all)
+        if (!i.done) i,
+      for (final i in all)
+        if (i.done) i,
+    ];
+  }
 
-  Future<void> toggleResearch(String id) => _write(_rKey, [
-    for (final r in research)
-      (r.id == id ? r.copyWith(done: !r.done) : r).toJson(),
-  ]);
+  Future<void> _writeItems(BlockKind k, Iterable<ProjectItem> l) =>
+      _write(_iKey(k), [for (final i in l) i.toJson()]);
 
-  Future<void> removeResearch(String id) => _write(_rKey, [
-    for (final r in research)
-      if (r.id != id) r.toJson(),
-  ]);
+  /// How many to show in counts: open ones where they get ticked off.
+  int count(BlockKind k) =>
+      items(k).where((i) => !k.checkable || !i.done).length;
+
+  /// Nothing to save (no title or link): null.
+  Future<ProjectItem?> addItem(
+    BlockKind k,
+    String title, {
+    String url = '',
+    String note = '',
+    DateTime? day,
+  }) async {
+    if (title.trim().isEmpty && url.trim().isEmpty) return null;
+    final before = items(k);
+    var id = _store.now.microsecondsSinceEpoch;
+    while (before.any((i) => i.id == '$id')) {
+      id++;
+    }
+    final item = ProjectItem(
+      id: '$id',
+      title: title.trim().isEmpty ? url.trim() : title.trim(),
+      url: url.trim(),
+      note: note.trim(),
+      day: day,
+    );
+    await _writeItems(k, [...before, item]);
+    return item;
+  }
+
+  Future<void> updateItem(BlockKind k, ProjectItem item) =>
+      _writeItems(k, [for (final i in items(k)) i.id == item.id ? item : i]);
+
+  Future<void> toggleItem(BlockKind k, String id) =>
+      _writeItems(k, [for (final i in items(k)) i.id == id ? i.toggled() : i]);
+
+  Future<void> removeItem(BlockKind k, String id) =>
+      _writeItems(k, items(k).where((i) => i.id != id));
+
+  /// Undo for [removeItem].
+  Future<void> putBack(BlockKind k, ProjectItem item) =>
+      _writeItems(k, [...items(k), item]);
 
   // Budget
   String get _bKey => 'proj.budget.$listId';

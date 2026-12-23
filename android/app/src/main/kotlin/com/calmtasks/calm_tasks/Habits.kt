@@ -83,21 +83,23 @@ object HabitDb {
     }
 
     /** Active habits with a reminder (or the one [onlyId]), with ~6 weeks of logs. */
-    fun withReminders(context: Context, onlyId: Long? = null): List<HabitRow> =
+    fun withReminders(context: Context, onlyId: Long? = null, sinceKey: String? = null): List<HabitRow> =
         query(
             context,
             if (onlyId != null) "id = $onlyId" else "reminder_minutes IS NOT NULL",
+            sinceKey = sinceKey,
         )
 
-    fun habit(context: Context, id: Long): HabitRow? = withReminders(context, id).firstOrNull()
+    fun habit(context: Context, id: Long, sinceKey: String? = null): HabitRow? =
+        withReminders(context, id, sinceKey).firstOrNull()
 
     /** Every active habit, with logs from [sinceKey] (yyyy-MM-dd) on. */
     fun all(context: Context, sinceKey: String? = null): List<HabitRow> =
         query(context, "1 = 1", sinceKey = sinceKey)
 
     /** The habit the water widget shows: the first glass habit. */
-    fun glassHabit(context: Context): HabitRow? =
-        query(context, "glass = 1 AND kind = 1", "sort_order, id", limit = 1).firstOrNull()
+    fun glassHabit(context: Context, sinceKey: String? = null): HabitRow? =
+        query(context, "glass = 1 AND kind = 1", "sort_order, id", limit = 1, sinceKey = sinceKey).firstOrNull()
 
     private fun query(
         context: Context,

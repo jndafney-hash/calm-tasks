@@ -11,21 +11,32 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /**
- * Food widget: today's calories as a ring (kcal left in the middle) and
+ * Food widget: a day's calories (DayNav) as a ring (kcal left in the middle) and
  * up to 4 pinned nutrients as bars (the app's Goals screen picks them).
- * Read-only from the food_log table; any tap opens the food journal.
+ * Read-only from the food_log table; any tap opens the food journal (on a
+ * day before today: the menu, and from there the journal on that day).
  */
 class FoodWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val views = build(context)
-        for (id in ids) manager.updateAppWidget(id, views)
+        for (id in ids) manager.updateAppWidget(id, build(context, id))
+    }
+
+    override fun onDeleted(context: Context, ids: IntArray) = DayNav.forget(context, ids)
+
+    override fun onReceive(context: Context, intent: Intent) {
+        DayNav.handle(context, intent)?.let {
+            redraw(context, it)
+            return
+        }
+        super.onReceive(context, intent)
     }
 
     private data class Nut(val label: String, val unit: String, val goal: Double)
@@ -85,12 +96,21 @@ class FoodWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, FoodWidgetProvider::class.java))
             if (ids.isEmpty()) return
-            val views = build(context)
-            for (id in ids) manager.updateAppWidget(id, views)
+            for (id in ids) manager.updateAppWidget(id, build(context, id))
         }
 
-        /** Today's totals from food_log (nutrients per serving × servings). */
-        private fun totals(context: Context): Map<String, Double> {
+        fun closeMenus(context: Context) {
+            val ids = AppWidgetManager.getInstance(context)
+                .getAppWidgetIds(ComponentName(context, FoodWidgetProvider::class.java))
+            for (id in ids) DayNav.setMenu(context, id, false)
+            refreshAll(context)
+        }
+
+        private fun redraw(context: Context, widgetId: Int) =
+            AppWidgetManager.getInstance(context).updateAppWidget(widgetId, build(context, widgetId))
+
+        /** [day]'s totals from food_log (nutrients per serving × servings). */
+        private fun totals(context: Context, day: String): Map<String, Double> {
             val out = HashMap<String, Double>()
             val file = context.getDatabasePath("calm_tasks.db")
             if (!file.exists()) return out
@@ -99,7 +119,7 @@ class FoodWidgetProvider : AppWidgetProvider() {
                 db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
                 db.rawQuery(
                     "SELECT servings, nutrients FROM food_log WHERE day = ?",
-                    arrayOf(WidgetDb.todayKey()),
+                    arrayOf(day),
                 ).use { c ->
                     while (c.moveToNext()) {
                         val servings = c.getDouble(0)
@@ -192,7 +212,9 @@ class FoodWidgetProvider : AppWidgetProvider() {
             return b
         }
 
-        private fun build(context: Context): RemoteViews {
+        private fun build(context: Context, widgetId: Int): RemoteViews {
+            val state = DayNav.state(context, widgetId)
+            val self = FoodWidgetProvider::class.java
             val views = RemoteViews(context.packageName, R.layout.widget_food)
             val style = WidgetStyle.load(context)
             val density = context.resources.displayMetrics.density
@@ -203,13 +225,25 @@ class FoodWidgetProvider : AppWidgetProvider() {
             val open = LaunchKey.open(context)
                 .setAction(MainActivity.ACTION_OPEN_FOOD)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            val pi = PendingIntent.getActivity(
+            if (state.past) {
+                open.putExtra(CalendarWidgetProvider.EXTRA_DAY, state.key)
+                    .setData(Uri.parse("calmtasks://food/${state.key}"))
+            }
+            val journal = PendingIntent.getActivity(
                 context, 50, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            DayNav.bind(context, views, self, widgetId, state, style, edit = journal)
+            val pi = if (state.past) DayNav.intent(context, self, widgetId, DayNav.MENU) else journal
+            views.setTextViewText(R.id.day_label, DayNav.label(context, state, long = false))
+            views.setTextColor(R.id.day_label, style.subtle)
+            views.setOnClickPendingIntent(
+                R.id.day_label,
+                if (state.past) DayNav.intent(context, self, widgetId, DayNav.TODAY) else journal,
             )
             views.setOnClickPendingIntent(android.R.id.background, pi)
             views.setOnClickPendingIntent(R.id.food_ring, pi)
 
-            val t = totals(context)
+            val t = totals(context, state.key)
             val g = goals(context)
             views.setImageViewBitmap(
                 R.id.food_ring,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../trash/trash_screen.dart';
 import '../../core/trash.dart';
 
+import '../../core/blocks.dart';
 import '../../core/dates.dart';
 import '../../core/palette.dart';
 import '../../core/models.dart';
@@ -21,6 +22,7 @@ import '../lists/lists_screen.dart';
 import '../lists/edit_list_sheet.dart';
 import '../projects/project_logo.dart';
 import '../projects/project_screen.dart';
+import '../../data/project_extras.dart';
 import '../../data/task_store.dart';
 import '../widgets/big_add_button.dart';
 import '../widgets/bouncy.dart';
@@ -1062,9 +1064,9 @@ class _ProjectCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final l = summary.list;
     final color = l == null ? scheme.outline : Color(l.color);
-    final notes = l != null && l.isProject ? store.notesFor(l.id).length : 0;
-    final next = summary.next;
-    final use24h = MediaQuery.of(context).alwaysUse24HourFormat;
+    final contents = l != null && l.isProject
+        ? projectContents(store, l)
+        : const <(BlockKind, String)>[];
 
     void open() => Navigator.of(context).push(
       l != null && l.isProject
@@ -1081,12 +1083,6 @@ class _ProjectCard extends StatelessWidget {
         ),
       if (summary.dueSoon > 0)
         (Icons.event_rounded, '${summary.dueSoon} due this week', null),
-      if (notes > 0)
-        (
-          Icons.sticky_note_2_outlined,
-          '$notes note${notes == 1 ? '' : 's'}',
-          null,
-        ),
       if (summary.open == 0 && summary.done > 0)
         (Icons.celebration_outlined, 'All done', scheme.primary),
     ];
@@ -1149,7 +1145,9 @@ class _ProjectCard extends StatelessWidget {
                           ),
                           Text(
                             summary.open + summary.done == 0
-                                ? 'Nothing here yet'
+                                ? contents.isEmpty
+                                      ? 'Nothing here yet'
+                                      : 'No tasks yet'
                                 : '${summary.open} open · ${summary.done} done',
                             style: text.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
@@ -1183,69 +1181,41 @@ class _ProjectCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (next != null) ...[
-                  const SizedBox(height: 10),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () =>
-                        Navigator.of(context)
-                            .push(TaskDetailScreen.route(next.id)),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(4, 6, 8, 6),
-                      margin: const EdgeInsets.only(right: 8),
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 40,
-                            height: 32,
-                            child: CheckCircle(
-                              done: false,
-                              color: color,
-                              onTap: () => store.toggleDone(next.id),
+                // What's inside: "3 notes", "4 tasks", "2 things to research".
+                if (contents.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Wrap(
+                      key: ValueKey('project-contents-${l?.id}'),
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final (kind, label) in contents)
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(14),
                             ),
-                          ),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  'NEXT UP',
-                                  style: text.labelSmall?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                    letterSpacing: 1,
+                                Icon(blockIcon(kind), size: 15, color: color),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    label,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.labelMedium?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  next.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: text.bodyMedium,
                                 ),
                               ],
                             ),
                           ),
-                          if (next.due != null)
-                            Text(
-                              [
-                                relativeDay(next.due!, store.now),
-                                if (next.dueMinutes != null)
-                                  formatMinutes(
-                                    next.dueMinutes!,
-                                    use24h: use24h,
-                                  ),
-                              ].join(' · '),
-                              style: text.labelMedium?.copyWith(
-                                color: daysBetween(store.now, next.due!) < 0
-                                    ? scheme.error
-                                    : scheme.primary,
-                              ),
-                            ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
                 ],

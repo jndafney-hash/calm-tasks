@@ -1,6 +1,72 @@
 {
- "rev": 3,
+ "rev": 4,
  "cases": [
+  {
+   "id": "c-widget-days",
+   "build": 135,
+   "added": "2026-12-23",
+   "area": "Widgets",
+   "priority": 1,
+   "title": "Widgets: arrows to earlier days",
+   "why": "The Today, Habits, Water and Food widgets have ‹ › arrows to look at earlier days. Calendar already had them.",
+   "steps": [
+    "On each widget, tap ‹ a few times",
+    "Tap › to come forward, or tap the date"
+   ],
+   "expect": "The widget shows that day. › stops at today, and tapping the date goes back to today.",
+   "idea": "idea:1798013060457661"
+  },
+  {
+   "id": "c-widget-lock",
+   "build": 135,
+   "added": "2026-12-23",
+   "area": "Widgets",
+   "priority": 1,
+   "title": "Widgets: earlier days are locked",
+   "why": "A stray tap on an earlier day should not change it. ⋯ has Edit this day.",
+   "steps": [
+    "Tap ‹ on the Water or Habits widget",
+    "Try to change something: a menu opens instead",
+    "Tap Edit this day and make a change",
+    "Tap ‹ and then ›"
+   ],
+   "expect": "Nothing changes until you choose Edit this day. The change is saved on that day, and moving to another day locks it again. On Food, Edit this day opens the food journal on that day.",
+   "idea": "idea:1798013060457661"
+  },
+  {
+   "id": "c-project-contents",
+   "build": 135,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Project cards show what is inside",
+   "why": "Instead of Next up, each project card counts what it holds: notes, tasks, things to research and so on.",
+   "steps": [
+    "Today › Projects",
+    "Look at a project with tasks and notes",
+    "Tick a task off"
+   ],
+   "expect": "The card says things like 3 notes, 4 tasks, 2 things to research. Finished things are not counted.",
+   "idea": "idea:1798013997771203"
+  },
+  {
+   "id": "c-project-fields",
+   "build": 135,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Research checklist and new project sections",
+   "why": "Research is a checklist you type straight into. New sections: Ideas, Questions, Milestones, Decisions, People and Key info.",
+   "steps": [
+    "Open a project › + Add › Research",
+    "Type something to look up and press enter, twice",
+    "Tick one off, then tap the other and add what you found",
+    "Add an Ideas section, tap an idea › Make it a task",
+    "Try the other new sections"
+   ],
+   "expect": "Each line is added right away and what you type is kept. The idea becomes a task and is ticked off. Research you saved before is still there.",
+   "idea": "idea:1798013997771203"
+  },
   {
    "id": "c-address-ask",
    "build": 133,
@@ -220,7 +286,7 @@
    "title": "Project cards: +, arrow, more sections",
    "why": "On Today › Projects each project shows its icon bigger, a + to add things and an arrow to open it. Projects can have Research, Budget and Progress log sections.",
    "steps": [
-    "Today › Projects, tap + on a project: Task, Note, Research, Cost, Update",
+    "Today › Projects, tap + on a project: Task, Note, Research, Idea, Cost, Update…",
     "Add a cost",
     "Tap the arrow",
     "In the project, tap + Add: Research, Budget, Progress log"

@@ -7,7 +7,39 @@ library;
 
 import 'dart:convert';
 
-enum BlockKind { tasks, shopping, notes, files, research, budget, log }
+enum BlockKind {
+  tasks,
+  shopping,
+  notes,
+  files,
+  research,
+  ideas,
+  questions,
+  milestones,
+  decisions,
+  people,
+  facts,
+  budget,
+  log;
+
+  /// Kept as a list of `ProjectItem`s (data/project_extras.dart).
+  bool get isItems => switch (this) {
+    research ||
+    ideas ||
+    questions ||
+    milestones ||
+    decisions ||
+    people ||
+    facts => true,
+    _ => false,
+  };
+
+  /// Its items get ticked off: only the open ones count.
+  bool get checkable => switch (this) {
+    research || ideas || questions || milestones => true,
+    _ => false,
+  };
+}
 
 String blockKindLabel(BlockKind k) => switch (k) {
   BlockKind.tasks => 'Task list',
@@ -15,9 +47,37 @@ String blockKindLabel(BlockKind k) => switch (k) {
   BlockKind.notes => 'Notes',
   BlockKind.files => 'Files',
   BlockKind.research => 'Research',
+  BlockKind.ideas => 'Ideas',
+  BlockKind.questions => 'Questions',
+  BlockKind.milestones => 'Milestones',
+  BlockKind.decisions => 'Decisions',
+  BlockKind.people => 'People',
+  BlockKind.facts => 'Key info',
   BlockKind.budget => 'Budget',
   BlockKind.log => 'Progress log',
 };
+
+/// "3 notes", "1 person", "2 things to research" (project cards). Budget
+/// is an amount, so it has none.
+String blockCountLabel(BlockKind k, int n) {
+  String s(String one, [String? many]) =>
+      '$n ${n == 1 ? one : many ?? '${one}s'}';
+  return switch (k) {
+    BlockKind.tasks => s('task'),
+    BlockKind.shopping => '$n to buy',
+    BlockKind.notes => s('note'),
+    BlockKind.files => s('file'),
+    BlockKind.research => s('thing to research', 'things to research'),
+    BlockKind.ideas => s('idea'),
+    BlockKind.questions => s('question'),
+    BlockKind.milestones => s('milestone'),
+    BlockKind.decisions => s('decision'),
+    BlockKind.people => s('person', 'people'),
+    BlockKind.facts => s('key fact'),
+    BlockKind.budget => s('cost'),
+    BlockKind.log => s('update'),
+  };
+}
 
 class ProjectBlock {
   const ProjectBlock(this.kind, {this.sectionId, this.collapsed = false});

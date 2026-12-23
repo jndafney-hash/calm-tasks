@@ -323,12 +323,18 @@ class MainActivity : FlutterFragmentActivity() {
                 .takeIf { it >= 0 }?.let { "open_task:$it" }
             ACTION_OPEN_CALENDAR -> "calendar:${day ?: ""}"
             ACTION_OPEN_HABITS -> "habits"
-            ACTION_OPEN_FOOD -> "food"
+            ACTION_OPEN_FOOD -> if (day != null) {
+                // Opened from the widget's menu: close that.
+                FoodWidgetProvider.closeMenus(this)
+                "food:$day"
+            } else {
+                "food"
+            }
             ACTION_OPEN_PLANTS -> "plants"
             ACTION_WATER_AMOUNTS -> "water_amounts"
             Focus.ACTION_OPEN_FOCUS -> "focus"
             ACTION_LOG_HABIT -> intent.getLongExtra(HabitsWidgetProvider.EXTRA_HABIT, -1L)
-                .takeIf { it >= 0 }?.let { "log_habit:$it" }
+                .takeIf { it >= 0 }?.let { "log_habit:$it" + if (day != null) ":$day" else "" }
             else -> null
         }
     }

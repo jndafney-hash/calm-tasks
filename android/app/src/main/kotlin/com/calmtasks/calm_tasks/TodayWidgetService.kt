@@ -8,9 +8,10 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 
 class TodayWidgetService : RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Factory(applicationContext, DayNav.widgetId(intent))
 
-    private class Factory(private val context: Context) : RemoteViewsFactory {
+    private class Factory(private val context: Context, private val widgetId: Int) : RemoteViewsFactory {
         private var tasks: List<WidgetTask> = emptyList()
         private var style: WidgetStyle? = null
         private val density = context.resources.displayMetrics.density
@@ -18,7 +19,8 @@ class TodayWidgetService : RemoteViewsService() {
         override fun onCreate() {}
         override fun onDestroy() {}
         override fun onDataSetChanged() {
-            tasks = WidgetDb.today(context)
+            val s = DayNav.state(context, widgetId)
+            tasks = if (s.past) WidgetDb.day(context, s.day) else WidgetDb.today(context)
             style = WidgetStyle.load(context)
         }
         override fun getCount() = tasks.size

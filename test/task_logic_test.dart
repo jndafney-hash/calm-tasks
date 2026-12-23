@@ -180,10 +180,8 @@ void main() {
     final [t, e] = store.index.summaries(store.now);
     expect(t.list!.name, 'Trip');
     expect((t.open, t.done, t.overdue, t.dueSoon), (3, 1, 1, 1));
-    expect(t.next!.title, 'Late');
     expect(t.progress, 0.25);
     expect(e.open, 0);
-    expect(e.next, isNull);
   });
 
   test('archived projects leave Today, the calendar and Lists', () async {

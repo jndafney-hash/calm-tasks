@@ -125,6 +125,46 @@ object WidgetDb {
         return out
     }
 
+    /** A day before today: top-level tasks due then or finished then. */
+    fun day(context: Context, day: Calendar): List<WidgetTask> {
+        val db = open(context, false) ?: return emptyList()
+        val out = mutableListOf<WidgetTask>()
+        try {
+            db.rawQuery(
+                """
+                SELECT t.id, t.title, t.completed_at, t.due_minutes, l.color
+                FROM tasks t LEFT JOIN lists l ON l.id = t.list_id
+                WHERE t.parent_id IS NULL ${active(db)}
+                  AND (t.due_date = ? OR (t.completed_at >= ? AND t.completed_at < ?))
+                ORDER BY t.completed_at IS NOT NULL, t.due_minutes IS NULL, t.due_minutes,
+                  t.priority DESC, t.sort_order, t.id
+                LIMIT 50
+                """.trimIndent(),
+                arrayOf(
+                    Dates.key(day),
+                    day.timeInMillis.toString(),
+                    Dates.addDays(day, 1).timeInMillis.toString(),
+                ),
+            ).use { c ->
+                while (c.moveToNext()) {
+                    out += WidgetTask(
+                        id = c.getLong(0),
+                        title = c.getString(1),
+                        done = !c.isNull(2),
+                        overdue = false,
+                        dueMinutes = if (c.isNull(3)) null else c.getInt(3),
+                        color = if (c.isNull(4)) null else c.getInt(4),
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            // Database busy or not set up yet: show nothing this time.
+        } finally {
+            db.close()
+        }
+        return out
+    }
+
     /** Every dated task (subtasks too) from [fromKey] to [toKey], inclusive. */
     fun range(context: Context, fromKey: String, toKey: String): List<DayTask> {
         val db = open(context, false) ?: return emptyList()

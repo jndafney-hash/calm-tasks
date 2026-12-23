@@ -13,6 +13,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
 
@@ -23,23 +24,34 @@ import android.widget.RemoteViews
  * lets widgets move only as a short burst of frames). Tapping the glass
  * opens the app on Today. Quick amounts (pref `water_quick`, 16.9 / 32 / 64
  * by default, up to 4) show under + when the habit counts oz or ml; the
- * pencil opens the app's editor for them.
+ * pencil opens the app's editor for them. ‹ › show other days (DayNav).
  */
 class WaterWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val views = build(context)
-        for (id in ids) manager.updateAppWidget(id, views)
+        for (id in ids) manager.updateAppWidget(id, build(context, id))
     }
 
+    override fun onDeleted(context: Context, ids: IntArray) = DayNav.forget(context, ids)
+
     override fun onReceive(context: Context, intent: Intent) {
+        DayNav.handle(context, intent)?.let {
+            redraw(context, it)
+            return
+        }
         if (intent.action == ACTION_ADD || intent.action == ACTION_UNDO || intent.action == ACTION_ADD_AMOUNT) {
+            val state = DayNav.state(context, DayNav.widgetId(intent))
+            // Drawn for a day that is locked by now (or no longer shown).
+            if (state.locked || intent.getStringExtra(EXTRA_DAY) != state.key) {
+                refreshAll(context)
+                return
+            }
             val pending = goAsync()
             Thread {
                 try {
-                    val h = HabitDb.glassHabit(context)
+                    val h = HabitDb.glassHabit(context, state.sinceKey)
                     if (h != null) {
-                        val day = WidgetDb.todayKey()
+                        val day = state.key
                         val before = h.valueOn(day)
                         val amount = intent.getDoubleExtra(EXTRA_AMOUNT, 0.0)
                         if (intent.action == ACTION_ADD_AMOUNT) {
@@ -49,8 +61,8 @@ class WaterWidgetProvider : AppWidgetProvider() {
                         } else {
                             HabitDb.undoAmount(context, h, day)
                         }
-                        val after = HabitDb.glassHabit(context)?.valueOn(day) ?: before
-                        animate(context, h, before, after)
+                        val after = HabitDb.glassHabit(context, state.sinceKey)?.valueOn(day) ?: before
+                        animate(context, h, before, after, state)
                     }
                     Widgets.refreshAll(context)
                 } catch (_: Exception) {
@@ -69,6 +81,7 @@ class WaterWidgetProvider : AppWidgetProvider() {
         const val ACTION_UNDO = "com.calmtasks.calm_tasks.WATER_UNDO"
         const val ACTION_ADD_AMOUNT = "com.calmtasks.calm_tasks.WATER_ADD_AMOUNT"
         const val EXTRA_AMOUNT = "amount"
+        private const val EXTRA_DAY = "day"
         private val QUICK = intArrayOf(R.id.water_q0, R.id.water_q1, R.id.water_q2, R.id.water_q3)
         private val QUICK_BG = intArrayOf(R.id.water_q0_bg, R.id.water_q1_bg, R.id.water_q2_bg, R.id.water_q3_bg)
         private val QUICK_LABEL = intArrayOf(
@@ -104,9 +117,11 @@ class WaterWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val ids = ids(context)
             if (ids.isEmpty()) return
-            val views = build(context)
-            for (id in ids) manager.updateAppWidget(id, views)
+            for (id in ids) manager.updateAppWidget(id, build(context, id))
         }
+
+        private fun redraw(context: Context, widgetId: Int) =
+            AppWidgetManager.getInstance(context).updateAppWidget(widgetId, build(context, widgetId))
 
         /** Pixels per dp for the glass: capped so frames stay small. */
         private fun scale(context: Context) =
@@ -116,9 +131,10 @@ class WaterWidgetProvider : AppWidgetProvider() {
             if (h.goal / h.step <= 12) Math.round(h.goal / h.step).toInt() else 0
 
         /** The water moving from [from] to [to], then settling. */
-        private fun animate(context: Context, h: HabitRow, from: Double, to: Double) {
+        private fun animate(context: Context, h: HabitRow, from: Double, to: Double, state: DayNav.State) {
             val manager = AppWidgetManager.getInstance(context)
-            val ids = ids(context)
+            // Only the widgets showing that day.
+            val ids = ids(context).filter { DayNav.state(context, it).key == state.key }.toIntArray()
             if (ids.isEmpty() || h.goal <= 0) return
             val s = scale(context)
             val a = (from / h.goal).coerceIn(0.0, 1.0)
@@ -126,7 +142,7 @@ class WaterWidgetProvider : AppWidgetProvider() {
             val rising = to >= from
             // Count first, so the number changes with the tap.
             val head = RemoteViews(context.packageName, R.layout.widget_water)
-            fillText(context, head, h, to, WidgetStyle.load(context))
+            fillText(context, head, h, to, WidgetStyle.load(context), state)
             manager.partiallyUpdateAppWidget(ids, head)
             for (f in 1..FRAMES) {
                 val t = f.toDouble() / FRAMES
@@ -153,7 +169,7 @@ class WaterWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun fillText(context: Context, views: RemoteViews, h: HabitRow, value: Double, style: WidgetStyle) {
+        private fun fillText(context: Context, views: RemoteViews, h: HabitRow, value: Double, style: WidgetStyle, state: DayNav.State) {
             val goal = h.goal
             val unit = if (h.unit.isEmpty()) "glasses" else h.unit
             views.setTextViewText(R.id.water_name, h.name)
@@ -167,16 +183,21 @@ class WaterWidgetProvider : AppWidgetProvider() {
                 if (value >= goal) {
                     context.getString(R.string.water_done)
                 } else {
-                    context.getString(R.string.water_left, "${formatAmount(goal - value)} $unit")
+                    context.getString(
+                        if (state.past) R.string.water_short else R.string.water_left,
+                        "${formatAmount(goal - value)} $unit",
+                    )
                 },
             )
             views.setTextColor(R.id.water_status, if (value >= goal) style.done else style.subtle)
         }
 
-        private fun build(context: Context): RemoteViews {
+        private fun build(context: Context, widgetId: Int): RemoteViews {
+            val state = DayNav.state(context, widgetId)
+            val self = WaterWidgetProvider::class.java
             val views = RemoteViews(context.packageName, R.layout.widget_water)
             val style = WidgetStyle.load(context)
-            val h = HabitDb.glassHabit(context)
+            val h = HabitDb.glassHabit(context, state.sinceKey)
             val s = scale(context)
 
             style.background(views)
@@ -191,6 +212,20 @@ class WaterWidgetProvider : AppWidgetProvider() {
             val openPi = PendingIntent.getActivity(
                 context, 30, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
+            DayNav.bind(context, views, self, widgetId, state, style)
+            views.setTextViewText(R.id.day_label, DayNav.label(context, state, long = false))
+            views.setTextColor(R.id.day_label, style.subtle)
+            views.setOnClickPendingIntent(
+                R.id.day_label,
+                if (state.past) DayNav.intent(context, self, widgetId, DayNav.TODAY) else openPi,
+            )
+            // A locked day: no buttons, just "Locked" (tap for the menu).
+            views.setViewVisibility(R.id.water_locked, if (state.locked) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.water_buttons, if (state.locked) View.GONE else View.VISIBLE)
+            style.paint(views, R.id.water_locked_bg, style.row, style.rowAlpha)
+            views.setInt(R.id.water_locked_icon, "setColorFilter", style.subtle)
+            views.setTextColor(R.id.water_locked_label, style.subtle)
+            views.setOnClickPendingIntent(R.id.water_locked, DayNav.intent(context, self, widgetId, DayNav.MENU))
             views.setOnClickPendingIntent(R.id.water_glass, openPi)
             views.setOnClickPendingIntent(R.id.water_text, openPi)
 
@@ -210,13 +245,13 @@ class WaterWidgetProvider : AppWidgetProvider() {
                 return views
             }
 
-            val day = WidgetDb.todayKey()
+            val day = state.key
             val value = h.valueOn(day)
             // The habit's own color for its name and button, like the app.
             views.setTextColor(R.id.water_name, h.color)
             style.paint(views, R.id.water_add_bg, h.color, 255)
             views.setTextColor(R.id.water_add_label, Color.WHITE)
-            fillText(context, views, h, value, style)
+            fillText(context, views, h, value, style, state)
             val stepLabel = if (h.unit.isEmpty() || h.unit.startsWith("glass")) {
                 "+  Glass"
             } else {
@@ -227,11 +262,11 @@ class WaterWidgetProvider : AppWidgetProvider() {
                 R.id.water_glass,
                 glass(if (h.goal > 0) value / h.goal else 0.0, marks(h), h.color, s),
             )
-            views.setOnClickPendingIntent(R.id.water_add, broadcast(context, ACTION_ADD, 31))
-            views.setOnClickPendingIntent(R.id.water_undo, broadcast(context, ACTION_UNDO, 32))
+            views.setOnClickPendingIntent(R.id.water_add, broadcast(context, ACTION_ADD, 31, widgetId, day))
+            views.setOnClickPendingIntent(R.id.water_undo, broadcast(context, ACTION_UNDO, 32, widgetId, day))
 
             val quick = if (h.unit.isNotEmpty() && !h.unit.startsWith("glass")) quickAmounts(context) else emptyList()
-            views.setViewVisibility(R.id.water_quick, if (quick.isEmpty()) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.water_quick, if (quick.isEmpty() || state.locked) View.GONE else View.VISIBLE)
             for (i in QUICK.indices) {
                 val a = quick.getOrNull(i)
                 views.setViewVisibility(QUICK[i], if (a == null) View.GONE else View.VISIBLE)
@@ -240,16 +275,7 @@ class WaterWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(QUICK_LABEL[i], "+${formatAmount(a)}")
                 views.setTextColor(QUICK_LABEL[i], h.color)
                 views.setContentDescription(QUICK[i], "Add ${formatAmount(a)} ${h.unit}")
-                val add = Intent(context, WaterWidgetProvider::class.java)
-                    .setAction(ACTION_ADD_AMOUNT)
-                    .putExtra(EXTRA_AMOUNT, a)
-                views.setOnClickPendingIntent(
-                    QUICK[i],
-                    PendingIntent.getBroadcast(
-                        context, 33 + i, add,
-                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                    ),
-                )
+                views.setOnClickPendingIntent(QUICK[i], broadcast(context, ACTION_ADD_AMOUNT, 33 + i, widgetId, day, a))
             }
             style.paint(views, R.id.water_edit_bg, style.row, style.rowAlpha)
             views.setInt(R.id.water_edit_icon, "setColorFilter", style.subtle)
@@ -265,10 +291,21 @@ class WaterWidgetProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun broadcast(context: Context, action: String, code: Int): PendingIntent =
+        private fun broadcast(
+            context: Context,
+            action: String,
+            code: Int,
+            widgetId: Int,
+            day: String,
+            amount: Double = 0.0,
+        ): PendingIntent =
             PendingIntent.getBroadcast(
                 context, code,
-                Intent(context, WaterWidgetProvider::class.java).setAction(action),
+                Intent(context, WaterWidgetProvider::class.java).setAction(action)
+                    .setData(Uri.parse("calmtasks://water/$widgetId"))
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                    .putExtra(EXTRA_DAY, day)
+                    .putExtra(EXTRA_AMOUNT, amount),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 

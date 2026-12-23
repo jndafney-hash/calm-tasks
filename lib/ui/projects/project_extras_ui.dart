@@ -2,69 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
 import '../../data/project_extras.dart';
-import '../../platform/links.dart';
 import '../store_scope.dart';
-
-/// Asks for a research link / finding. Returns (title, url, note).
-Future<(String, String, String)?> askResearch(BuildContext context) {
-  final title = TextEditingController();
-  final url = TextEditingController();
-  final note = TextEditingController();
-  return showDialog<(String, String, String)>(
-    context: context,
-    builder: (d) => AlertDialog(
-      title: const Text('Add research'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              key: const ValueKey('research-title'),
-              controller: title,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'What is it?',
-                hintText: 'Best primer for PLA',
-              ),
-            ),
-            TextField(
-              key: const ValueKey('research-url'),
-              controller: url,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'Link (optional)',
-                hintText: 'https://…',
-              ),
-            ),
-            TextField(
-              controller: note,
-              minLines: 1,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'What you found (optional)',
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(d),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (title.text.trim().isEmpty && url.text.trim().isEmpty) return;
-            Navigator.pop(d, (title.text, url.text, note.text));
-          },
-          child: const Text('Add'),
-        ),
-      ],
-    ),
-  );
-}
+export 'project_items_ui.dart';
 
 /// Asks for a cost. Returns (label, amount).
 Future<(String, double)?> askExpense(BuildContext context) {
@@ -153,12 +92,6 @@ Future<String?> askLog(BuildContext context) {
   );
 }
 
-Future<void> addResearchTo(BuildContext context, int listId) async {
-  final x = ProjectExtras(StoreScope.read(context), listId);
-  final r = await askResearch(context);
-  if (r != null) await x.addResearch(r.$1, url: r.$2, note: r.$3);
-}
-
 Future<void> addExpenseTo(BuildContext context, int listId) async {
   final x = ProjectExtras(StoreScope.read(context), listId);
   final r = await askExpense(context);
@@ -190,70 +123,6 @@ Widget _addRow(
       ),
     ),
   );
-}
-
-/// Research: links and findings, tick when looked into.
-class ResearchSliver extends StatelessWidget {
-  const ResearchSliver({super.key, required this.listId});
-  final int listId;
-
-  @override
-  Widget build(BuildContext context) {
-    final x = ProjectExtras(StoreScope.of(context), listId);
-    final scheme = Theme.of(context).colorScheme;
-    final items = x.research;
-    return SliverList.list(
-      children: [
-        for (final r in items)
-          ListTile(
-            key: ValueKey('research-${r.id}'),
-            contentPadding: const EdgeInsets.only(left: 12, right: 4),
-            leading: Checkbox(
-              value: r.done,
-              shape: const CircleBorder(),
-              onChanged: (_) => x.toggleResearch(r.id),
-            ),
-            title: Text(
-              r.title,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                decoration: r.done ? TextDecoration.lineThrough : null,
-                color: r.done ? scheme.onSurfaceVariant : null,
-              ),
-            ),
-            subtitle: r.note.isEmpty && r.url.isEmpty
-                ? null
-                : Text(
-                    [
-                      if (r.note.isNotEmpty) r.note,
-                      if (r.url.isNotEmpty) Uri.tryParse(r.url)?.host ?? r.url,
-                    ].join('\n'),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-            onTap: r.url.isEmpty
-                ? null
-                : () {
-                    final u = Uri.tryParse(
-                      r.url.contains('://') ? r.url : 'https://${r.url}',
-                    );
-                    if (u != null) Links.open(u);
-                  },
-            trailing: IconButton(
-              tooltip: 'Remove',
-              icon: const Icon(Icons.close_rounded, size: 18),
-              onPressed: () => x.removeResearch(r.id),
-            ),
-          ),
-        _addRow(
-          context,
-          'Add a link or finding',
-          () => addResearchTo(context, listId),
-          key: const ValueKey('add-research'),
-        ),
-      ],
-    );
-  }
 }
 
 /// Budget: costs with a running total against an optional cap.

@@ -41,7 +41,9 @@
                     android:id="@+id/widget_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
                     android:fontFamily="sans-serif-black"
+                    android:maxLines="1"
                     android:text="@string/widget_title"
                     android:textColor="@color/widget_ink"
                     android:textSize="18sp" />
@@ -50,9 +52,36 @@
                     android:id="@+id/widget_subtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:textColor="@color/widget_subtle"
                     android:textSize="12sp" />
             </LinearLayout>
+
+            <ImageView
+                android:id="@+id/day_prev"
+                android:layout_width="36dp"
+                android:layout_height="40dp"
+                android:contentDescription="@string/day_prev"
+                android:scaleType="center"
+                android:src="@drawable/widget_chevron_left" />
+
+            <ImageView
+                android:id="@+id/day_next"
+                android:layout_width="36dp"
+                android:layout_height="40dp"
+                android:contentDescription="@string/day_next"
+                android:scaleType="center"
+                android:src="@drawable/widget_chevron_right" />
+
+            <ImageView
+                android:id="@+id/day_more"
+                android:layout_width="36dp"
+                android:layout_height="40dp"
+            android:visibility="gone"
+                android:contentDescription="@string/day_more"
+                android:scaleType="center"
+                android:src="@drawable/widget_more" />
 
             <ImageView
                 android:id="@+id/widget_add"
@@ -87,4 +116,6 @@
                 android:textSize="14sp" />
         </FrameLayout>
     </LinearLayout>
+
+    <include layout="@layout/widget_day_menu" />
 </FrameLayout>
