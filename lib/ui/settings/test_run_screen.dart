@@ -133,9 +133,10 @@ Future<void> sendIdeas(
     build: appBuild,
     isBug: run.isBugIdea,
     about: (x) => [
-      priorityName(run.ideaPriority(x)),
-      run.ideaSection(x),
-      for (final t in run.tagsOf(x.key)) '#$t',
+      'Source: ${run.ideaSection(x)}',
+      'Priority: ${priorityName(run.ideaPriority(x))}',
+      if (run.tagsOf(x.key).isNotEmpty)
+        'Tags: ${[for (final t in run.tagsOf(x.key)) '#$t'].join(' ')}',
     ].join(' · '),
   );
   // Taken now: coming back from sharing can rebuild the page that sent
@@ -1821,7 +1822,7 @@ class _CaseEditorState extends State<CaseEditor> {
             },
           ),
           const SizedBox(height: 14),
-          Text('Section', style: Theme.of(context).textTheme.labelLarge),
+          Text('Source', style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 6),
           Wrap(
             spacing: 6,
@@ -1848,7 +1849,7 @@ class _CaseEditorState extends State<CaseEditor> {
                 key: const ValueKey('case-new-section'),
                 shape: const StadiumBorder(),
                 avatar: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('New section'),
+                label: const Text('New source'),
                 onPressed: () async {
                   final n = await newSection(context, _run);
                   if (n != null) {
@@ -1977,6 +1978,11 @@ class _IdeaEditorState extends State<IdeaEditor> {
           details: _run.draft('newidea_details'),
           expect: _run.draft('newidea_expect'),
           now: _run.draft('newidea_now'),
+          examples: _run.draft('newidea_examples'),
+          areas: [
+            for (final a in _run.draft('newidea_areas').split('\n'))
+              if (a.isNotEmpty) a,
+          ],
           steps: _run.draft('newidea_steps'),
           files: [
             for (final f in _run.draft('newidea_files').split('\n'))
@@ -1992,6 +1998,14 @@ class _IdeaEditorState extends State<IdeaEditor> {
   late final _details = TextEditingController(text: _start.details);
   late final _expect = TextEditingController(text: _start.expect);
   late final _nowText = TextEditingController(text: _start.now);
+  late final _examples = TextEditingController(text: _start.examples);
+  late List<String> _areas = [..._start.areas];
+
+  void _setAreas(List<String> a) {
+    setState(() => _areas = a);
+    _save();
+  }
+
   late final _title = TextEditingController(text: _start.title);
   late final _steps = TextEditingController(text: _start.steps);
 
@@ -2175,6 +2189,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
     files: _files,
     expect: _expect.text.trim(),
     now: _nowText.text.trim(),
+    examples: _examples.text.trim(),
+    areas: _areas,
   );
 
   Future<void> _save() async {
@@ -2184,6 +2200,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
       await _run.setDraft('newidea_details', _details.text);
       await _run.setDraft('newidea_expect', _expect.text);
       await _run.setDraft('newidea_now', _nowText.text);
+      await _run.setDraft('newidea_examples', _examples.text);
+      await _run.setDraft('newidea_areas', _areas.join('\n'));
       await _run.setDraft('newidea_steps', _steps.text);
       await _run.setDraft('newidea_files', _files.join('\n'));
     } else {
@@ -2223,6 +2241,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
       'details',
       'expect',
       'now',
+      'examples',
+      'areas',
       'steps',
       'files',
       'meta',
@@ -2271,7 +2291,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_details, _steps, _title, _expect, _nowText]) {
+    for (final c in [_details, _steps, _title, _expect, _nowText, _examples]) {
       c.addListener(_saveSoon);
     }
     if (_isNew) _text.addListener(_saveSoon);
@@ -2287,6 +2307,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
       'newidea_details',
       'newidea_expect',
       'newidea_now',
+      'newidea_examples',
     ];
     final parts = {
       for (final k in keys)
@@ -2314,9 +2335,11 @@ class _IdeaEditorState extends State<IdeaEditor> {
               _steps,
               _expect,
               _nowText,
+              _examples,
             ]) {
               c.clear();
             }
+            _areas = [];
             for (final c in _lines) {
               c.dispose();
             }
@@ -2348,7 +2371,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
         value: _meta.priority ?? 3,
         onChanged: (p) => _setMeta(_meta.copyWith(priority: p)),
       ),
-      label('Section'),
+      label('Source'),
       Wrap(
         spacing: 6,
         runSpacing: 6,
@@ -2365,7 +2388,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
             key: const ValueKey('idea-new-section'),
             shape: const StadiumBorder(),
             avatar: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('New section'),
+            label: const Text('New source'),
             onPressed: () async {
               final n = await newSection(context, _run);
               if (n != null) _setMeta(_meta.copyWith(section: n));
@@ -2422,6 +2445,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
       _title,
       _expect,
       _nowText,
+      _examples,
       ..._lines,
     ]) {
       c.dispose();
@@ -2595,6 +2619,22 @@ class _IdeaEditorState extends State<IdeaEditor> {
               border: OutlineInputBorder(),
             ),
           ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('idea-examples'),
+            controller: _examples,
+            minLines: 2,
+            maxLines: null,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Examples',
+              hintText: 'Like how another app does it, a case to try…',
+              alignLabelWithHint: true,
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          AreasPicker(areas: _areas, onChanged: _setAreas),
           const SizedBox(height: 12),
           TextField(
             controller: _details,
@@ -2780,4 +2820,52 @@ String _day(DateTime d) {
     'Dec',
   ];
   return '${m[d.month - 1]} ${d.day}';
+}
+
+/// Which parts of the app a change should touch: "All relevant areas"
+/// (nothing picked) or any pages, as pills.
+class AreasPicker extends StatelessWidget {
+  const AreasPicker({super.key, required this.areas, required this.onChanged});
+  final List<String> areas;
+  final ValueChanged<List<String>> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Areas affected', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 2),
+        Text(
+          'Where this change should apply.',
+          style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            FilterChip(
+              key: const ValueKey('area-all'),
+              shape: const StadiumBorder(),
+              label: const Text('All relevant areas'),
+              selected: areas.isEmpty,
+              onSelected: (_) => onChanged(const []),
+            ),
+            for (final a in appSections)
+              FilterChip(
+                key: ValueKey('area-$a'),
+                shape: const StadiumBorder(),
+                label: Text(a),
+                selected: areas.contains(a),
+                onSelected: (on) => onChanged(
+                  on ? [...areas, a] : [...areas.where((x) => x != a)],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }

@@ -2,7 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../projects/supplies_ui.dart' show OfferImage, roleIcon;
+import '../../core/related.dart';
 import '../../core/supplies.dart';
+import '../related/related_card.dart';
 
 import '../trash/trash_screen.dart';
 import '../../core/trash.dart';
@@ -1059,6 +1061,7 @@ class _ItemSheetState extends State<_ItemSheet> {
                 onChanged: () => _list.rename(item.id, _name.text),
                 padding: const EdgeInsets.symmetric(vertical: 8),
               ),
+
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -1216,6 +1219,8 @@ class _ItemSheetState extends State<_ItemSheet> {
                 icon: const Icon(Icons.delete_outline_rounded),
                 label: const Text('Remove from list'),
               ),
+              const SizedBox(height: 8),
+              RelatedCard(ref: shopRef(item.id)),
             ],
           ),
         );

@@ -818,6 +818,7 @@ Future<void> editProjectStatus(BuildContext context, int listId) async {
   final store = StoreScope.read(context);
   final x = ProjectExtras(store, listId);
   final now = x.status;
+  var noteOnly = false;
   final pick = await showModalBottomSheet<ProjectStatus>(
     context: context,
     showDragHandle: true,
@@ -832,6 +833,19 @@ Future<void> editProjectStatus(BuildContext context, int listId) async {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
           ),
+          if (now.reason.isNotEmpty || now.status != ProjectStatus.red)
+            ListTile(
+              key: const ValueKey('status-note'),
+              leading: const Icon(Icons.edit_note_rounded),
+              title: Text(now.reason.isEmpty ? 'Add a note' : 'Edit the note'),
+              subtitle: now.reason.isEmpty
+                  ? const Text('Context for where it stands')
+                  : Text(now.reason, maxLines: 2),
+              onTap: () {
+                noteOnly = true;
+                Navigator.pop(c, now.status);
+              },
+            ),
           for (final s in ProjectStatus.values)
             ListTile(
               key: ValueKey('status-${s.name}'),
@@ -855,9 +869,20 @@ Future<void> editProjectStatus(BuildContext context, int listId) async {
     ),
   );
   if (pick == null || !context.mounted) return;
+  if (noteOnly) {
+    final h = x.hold;
+    final note = await askStatusNote(context, h.reason);
+    if (note == null) return;
+    await x.setHold(
+      ProjectHold(h.status, reason: note, taskId: h.taskId, back: h.back),
+    );
+    return;
+  }
   switch (pick) {
     case ProjectStatus.green:
-      await x.setHold(ProjectHold.none);
+      final note = await askStatusNote(context, now.reason);
+      if (note == null) return;
+      await x.setHold(ProjectHold(ProjectStatus.green, reason: note));
     case ProjectStatus.yellow:
       final tasks = openTasksOf(store, listId);
       if (tasks.isEmpty) {
@@ -898,9 +923,15 @@ Future<void> editProjectStatus(BuildContext context, int listId) async {
           ),
         ),
       );
-      if (t != null) {
-        await x.setHold(ProjectHold(ProjectStatus.yellow, taskId: t.id));
-      }
+      if (t == null || !context.mounted) return;
+      final note = await askStatusNote(
+        context,
+        now.status == ProjectStatus.yellow ? now.reason : '',
+      );
+      if (note == null) return;
+      await x.setHold(
+        ProjectHold(ProjectStatus.yellow, taskId: t.id, reason: note),
+      );
     case ProjectStatus.red:
       final c = TextEditingController(
         text: now.status == ProjectStatus.red ? now.reason : '',
@@ -1032,7 +1063,9 @@ class HoldupBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final h = ProjectExtras(store, listId).status;
-    if (h.status == ProjectStatus.green) return const SizedBox.shrink();
+    if (h.status == ProjectStatus.green && h.reason.isEmpty) {
+      return const SizedBox.shrink();
+    }
     final c = statusColor(h.status);
     final task = h.taskId == null ? null : store.index.task(h.taskId!);
     final days = h.since == null
@@ -1109,4 +1142,112 @@ Widget? _ideaLine(BuildContext context, ProjectEntry e) {
   return bits.isEmpty
       ? null
       : Text(bits.join(' · '), maxLines: 2, overflow: TextOverflow.ellipsis);
+}
+
+/// A note on the status (optional): null = cancelled.
+Future<String?> askStatusNote(BuildContext context, String initial) async {
+  final c = TextEditingController(text: initial);
+  final v = await showDialog<String>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: const Text('A note on the status'),
+      content: TextField(
+        key: const ValueKey('status-note-text'),
+        controller: c,
+        minLines: 1,
+        maxLines: null,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(
+          hintText: 'Optional: what’s going on, what’s next',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(d),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('status-note-save'),
+          onPressed: () => Navigator.pop(d, c.text.trim()),
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  );
+  Future<void>.delayed(const Duration(seconds: 1), c.dispose);
+  return v;
+}
+
+/// Mark a project task as waiting (yellow) or blocked (red), with a note.
+Future<void> flagTask(BuildContext context, int taskId) async {
+  final store = StoreScope.read(context);
+  final now = taskFlag(store, taskId);
+  final c = TextEditingController(text: now?.$2 ?? '');
+  var pick = now?.$1;
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (s) => StatefulBuilder(
+      builder: (s, set) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          20 + MediaQuery.viewInsetsOf(s).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Is this task stopping the project?',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (st, label) in [
+                  (null, 'No'),
+                  (ProjectStatus.yellow, 'Waiting on me'),
+                  (ProjectStatus.red, 'Blocked'),
+                ])
+                  ChoiceChip(
+                    key: ValueKey('flag-${st?.name ?? 'none'}'),
+                    avatar: st == null
+                        ? null
+                        : Icon(Icons.circle, size: 14, color: statusColor(st)),
+                    label: Text(label),
+                    selected: pick == st,
+                    onSelected: (_) => set(() => pick = st),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('flag-note'),
+              controller: c,
+              minLines: 1,
+              maxLines: null,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Note',
+                hintText: 'Why it’s stuck, what it needs…',
+              ),
+            ),
+            const SizedBox(height: 14),
+            FilledButton(
+              key: const ValueKey('flag-save'),
+              onPressed: () => Navigator.pop(s, true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  final note = c.text;
+  Future<void>.delayed(const Duration(seconds: 1), c.dispose);
+  if (ok == true) await setTaskFlag(store, taskId, pick, note: note);
 }

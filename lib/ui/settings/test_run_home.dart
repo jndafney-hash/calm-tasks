@@ -78,9 +78,10 @@ Future<void> checkout(
     next: nextBuildNumber(run),
     isBug: run.isBugIdea,
     about: (x) => [
-      priorityName(run.ideaPriority(x)),
-      run.ideaSection(x),
-      for (final t in run.tagsOf(x.key)) '#$t',
+      'Source: ${run.ideaSection(x)}',
+      'Priority: ${priorityName(run.ideaPriority(x))}',
+      if (run.tagsOf(x.key).isNotEmpty)
+        'Tags: ${[for (final t in run.tagsOf(x.key)) '#$t'].join(' ')}',
     ].join(' · '),
   );
   final files = [for (final s in ideas) ...s.brief.files];

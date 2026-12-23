@@ -5,6 +5,8 @@ import '../../core/dates.dart';
 import '../../core/models.dart';
 import '../../core/task_fields.dart';
 import '../../core/task_logic.dart';
+import '../../data/project_extras.dart';
+import '../projects/project_extras_ui.dart' show statusColor, flagTask;
 import '../store_scope.dart';
 import '../task/task_detail_screen.dart';
 import '../task/task_fields_card.dart';
@@ -68,7 +70,17 @@ class TaskTile extends StatelessWidget {
       when = [if (showDate && !isToday) day, if (showTime) ?time].join(' · ');
       if (when.isEmpty) when = null;
     }
+    final flag = taskFlag(store, task.id);
     final meta = <Widget>[
+      if (flag != null && !task.isDone)
+        _Meta(
+          key: ValueKey('task-flag-${task.id}'),
+          leading: Icon(Icons.circle, size: 9, color: statusColor(flag.$1)),
+          label: [
+            flag.$1 == ProjectStatus.red ? 'Blocked' : 'Waiting on me',
+            if (flag.$2.isNotEmpty) flag.$2,
+          ].join(': '),
+        ),
       if (list != null && showList)
         _Meta(
           leading: ListDot(Color(list.color), size: 7),
@@ -354,6 +366,20 @@ Future<void> taskCopyMenu(BuildContext context, TaskItem task) async {
               title: const Text('Move to…'),
               onTap: () => Navigator.pop(context, 'moveTo'),
             ),
+            if (projectOfTask(store, task.id) != null)
+              ListTile(
+                key: const ValueKey('task-flag'),
+                leading: Icon(
+                  Icons.circle,
+                  color: switch (taskFlag(store, task.id)?.$1) {
+                    final s? => statusColor(s),
+                    null => Theme.of(context).colorScheme.outline,
+                  },
+                ),
+                title: const Text('Holding up the project?'),
+                subtitle: const Text('Mark it yellow or red, with a note'),
+                onTap: () => Navigator.pop(context, 'flag'),
+              ),
             ListTile(
               leading: const Icon(Icons.open_in_new_rounded),
               title: const Text('Open'),
@@ -372,6 +398,8 @@ Future<void> taskCopyMenu(BuildContext context, TaskItem task) async {
   );
   if (!context.mounted || pick == null) return;
   switch (pick) {
+    case 'flag':
+      await flagTask(context, task.id);
     case 'name':
       await copyText(context, task.title.trim(), what: 'the name');
     case 'all':
@@ -507,7 +535,7 @@ class _SubsToggle extends StatelessWidget {
 }
 
 class _Meta extends StatelessWidget {
-  const _Meta({required this.leading, required this.label});
+  const _Meta({super.key, required this.leading, required this.label});
 
   final Widget leading;
   final String label;

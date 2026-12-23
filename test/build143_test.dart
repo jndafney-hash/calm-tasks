@@ -95,6 +95,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Get the permit').last);
     await tester.pumpAndSettle();
+    // Build 169: an optional note comes next.
+    await tester.tap(find.byKey(const ValueKey('status-note-save')));
+    await tester.pumpAndSettle();
     expect(find.text('Waiting on: Get the permit'), findsOneWidget);
 
     // Today shows the summary, the dot and the holdup.

@@ -15,6 +15,8 @@ import '../../core/tags.dart';
 import '../../data/task_store.dart';
 import '../../platform/file_vault.dart';
 import '../../platform/note_lock.dart';
+import '../../core/related.dart';
+import '../related/related_card.dart';
 import '../store_scope.dart';
 import '../tags/tag_text.dart';
 import '../tags/tags_section.dart';
@@ -686,6 +688,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     onChanged: _changed,
                     padding: const EdgeInsets.only(top: 20),
                   ),
+                  const SizedBox(height: 16),
+                  RelatedCard(ref: noteRef(n.id)),
                 ],
               ),
             ),

@@ -36,7 +36,12 @@ void main() {
       'Dark mode for widgets',
       'Sort shopping by aisle',
     ]);
-    expect(suggestionReport(s), contains('1. Dark mode for widgets\n   ref '));
+    expect(
+      suggestionReport(s),
+      contains(
+        '1. Dark mode for widgets\n   Areas affected: All relevant areas',
+      ),
+    );
     await t.markSent([s.first.key]);
     expect(t.unsent, 1);
 
@@ -53,10 +58,7 @@ void main() {
     await t.addIdea('Total is wrong', page: 'Shopping', bug: true);
     final bug = t.suggestions.firstWhere((x) => x.text == 'Total is wrong');
     expect((bug.from, bug.bug), ('Shopping', true));
-    expect(
-      suggestionReport(t.suggestions),
-      contains('Total is wrong\n   ref '),
-    );
+    expect(suggestionReport(t.suggestions), contains('Total is wrong\n'));
   });
 
   testWidgets('Settings › Test run: tick a case, add a note', (tester) async {
@@ -252,6 +254,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2.'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Steps for Claude'), findsNothing);
+    // Examples and Areas affected sit above Notes now.
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextField, 'Notes'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.widgetWithText(TextField, 'Notes'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -381,8 +389,8 @@ void main() {
     final mine = all.firstWhere((s) => s.key == key);
     expect(mine.brief.stepList, ['Open Plants', 'Tap Fern']);
     final r = suggestionReport([mine]);
-    // Just your words: no labels, no added instructions.
-    expect(r, contains('\n   They look tiny'));
+    // Your words, each field named; no added instructions.
+    expect(r, contains('\n   Notes: They look tiny'));
     expect(r, isNot(contains('my words')));
     expect(r, isNot(contains('Test Run case')));
     expect(r, contains('2) Tap Fern'));

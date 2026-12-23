@@ -16,6 +16,7 @@ import 'project_extras_ui.dart';
 import 'project_logo.dart';
 import '../lists/edit_list_sheet.dart';
 import '../lists/lists_screen.dart';
+import '../home/home_screen.dart' show newProject;
 import '../store_scope.dart';
 import '../app_shortcuts.dart';
 import '../widgets/task_tile.dart';
@@ -503,8 +504,42 @@ class _ProjectScreenState extends State<ProjectScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // A hobby's page: its projects, one tap away.
+                  if (project.isFolder) ...[
+                    Text('Projects in ${project.name}', style: text.titleSmall),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final p in index.childLists(project.id))
+                          if (!p.archived)
+                            ActionChip(
+                              key: ValueKey('hobby-project-${p.id}'),
+                              shape: const StadiumBorder(),
+                              avatar: Icon(
+                                Icons.circle,
+                                size: 12,
+                                color: Color(p.color),
+                              ),
+                              label: Text(p.name),
+                              onPressed: () =>
+                                  Navigator.of(context)
+                                      .push(ProjectScreen.route(p.id)),
+                            ),
+                        ActionChip(
+                          shape: const StadiumBorder(),
+                          avatar: const Icon(Icons.add_rounded, size: 18),
+                          label: const Text('New project'),
+                          onPressed: () => newProject(context, area: project),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   StatusPill(listId: project.id),
-                  if (extras.status.status != ProjectStatus.green) ...[
+                  if (extras.status.status != ProjectStatus.green ||
+                      extras.status.reason.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     InkWell(
                       borderRadius: BorderRadius.circular(14),

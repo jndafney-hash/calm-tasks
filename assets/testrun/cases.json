@@ -2,6 +2,108 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-status-note",
+   "build": 169,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Notes on a project's status",
+   "why": "Give context on where a project stands, whatever its color.",
+   "steps": [
+    "Open a project and tap its status pill",
+    "Tap 'Add a note', write something, Save",
+    "Pick Waiting on me, choose a task, add a note",
+    "Set it back to On track with a note"
+   ],
+   "expect": "The note shows under the pill in every color (green too), and on Today's project card.",
+   "idea": "1798045302508126"
+  },
+  {
+   "id": "c-task-flag",
+   "build": 169,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Mark a project task yellow or red",
+   "why": "See which task is stopping the project.",
+   "steps": [
+    "Hold a task inside a project",
+    "Tap 'Holding up the project?'",
+    "Pick Blocked (red) or Waiting on me (yellow), add a note, Save",
+    "Look at the task row, the project's pill, and Today",
+    "Tick the task done"
+   ],
+   "expect": "The task shows a colored dot with the note; the project turns that color naming the task; it clears when the task is done. Tasks outside projects don't offer it.",
+   "idea": "1798045302508126"
+  },
+  {
+   "id": "c-link-anything",
+   "build": 169,
+   "added": "2026-12-23",
+   "area": "Tasks",
+   "priority": 1,
+   "title": "Link anything to anything",
+   "why": "Connect an appointment to something to buy, a note to a task, and so on.",
+   "steps": [
+    "Open an appointment (or a task, project, note or shopping item)",
+    "In Related tap 'Link something'",
+    "Search or pick a kind (Task, Note, To buy…) and tap one",
+    "Tap the linked item, then look at its own Related card"
+   ],
+   "expect": "The link opens the other item, and shows on both sides. Unlink removes it from both.",
+   "idea": "1798045557737047"
+  },
+  {
+   "id": "c-prompt-fields",
+   "build": 169,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "The Claude message has every field you filled in",
+   "why": "Full context for each idea.",
+   "steps": [
+    "Make an idea with a title, Expected, Examples, Notes, steps, tags, a source and some areas",
+    "Send it to Claude",
+    "Read the message before sending"
+   ],
+   "expect": "Each idea lists its title, words, Source · Priority · Tags, Areas affected, Expected, Examples, Notes, Steps, files and ref.",
+   "idea": "1798045811970945"
+  },
+  {
+   "id": "c-hobby-page",
+   "build": 169,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Hobbies open their own page",
+   "why": "Research and notes about a hobby in general, not one project.",
+   "steps": [
+    "On Today's Projects view tap a hobby's name (e.g. Clay ›)",
+    "See its projects as chips; tap one, then go back",
+    "Tap Add and add Research (or Ideas, Notes, Materials…)"
+   ],
+   "expect": "The hobby page works like a project page, with its own sections and its projects at the top.",
+   "idea": "1798047874579967"
+  },
+  {
+   "id": "c-idea-areas",
+   "build": 169,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Examples, Areas affected and Source on ideas",
+   "why": "Say where a change applies and show examples.",
+   "steps": [
+    "Make a new feature idea",
+    "Fill Examples",
+    "In Areas affected, 'All relevant areas' is on; tap Today and Shopping",
+    "Tap 'All relevant areas' again",
+    "Check the old 'Section' now reads 'Source'"
+   ],
+   "expect": "Picking pages turns 'All relevant areas' off; tapping it clears them. Source works as Section did.",
+   "idea": "1798045734972924"
+  },
+  {
    "id": "c-supplies-add",
    "build": 167,
    "added": "2026-12-23",

@@ -387,7 +387,7 @@ Future<String?> pickSection(BuildContext context, String current) {
               key: const ValueKey('new-section'),
               shape: const StadiumBorder(),
               avatar: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('New section'),
+              label: const Text('New source'),
               onPressed: () async {
                 final nav = Navigator.of(context);
                 final n = await newSection(context, run);
@@ -407,7 +407,7 @@ Future<String?> newSection(BuildContext context, TestRun run) async {
   final name = await showDialog<String>(
     context: context,
     builder: (d) => AlertDialog(
-      title: const Text('New section'),
+      title: const Text('New source'),
       content: TextField(
         key: const ValueKey('section-name'),
         controller: c,
@@ -836,7 +836,7 @@ class TestRunFilterBar extends StatelessWidget {
             children: [
               ...chips,
               menuChip<String>(
-                tooltip: 'Section',
+                tooltip: 'Source',
                 avatar: const Icon(Icons.folder_open_rounded, size: 18),
                 label: section.isEmpty ? 'All sections' : section,
                 on: section.isNotEmpty,
@@ -1135,7 +1135,7 @@ Future<void> showDetailsSheet(
                   onChanged: (v) =>
                       run.setMeta(itemKey, m.copyWith(priority: v)),
                 ),
-                label('Section'),
+                label('Source'),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -1152,7 +1152,7 @@ Future<void> showDetailsSheet(
                     ActionChip(
                       shape: const StadiumBorder(),
                       avatar: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('New section'),
+                      label: const Text('New source'),
                       onPressed: () async {
                         final n = await newSection(context, run);
                         if (n != null) {

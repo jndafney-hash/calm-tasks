@@ -913,13 +913,35 @@ class _AreaSection extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  a?.name ?? 'No hobby',
-                  style: text.titleLarge?.copyWith(
-                    fontFamily: 'Manrope',
-                    fontWeight: FontWeight.w800,
+                // A hobby opens its own page (research, notes… for the
+                // hobby in general).
+                child: InkWell(
+                  key: ValueKey('hobby-open-${a?.id}'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: a == null
+                      ? null
+                      : () =>
+                            Navigator.of(context)
+                                .push(ProjectScreen.route(a.id)),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          a?.name ?? 'No hobby',
+                          style: text.titleLarge?.copyWith(
+                            fontFamily: 'Manrope',
+                            fontWeight: FontWeight.w800,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (a != null)
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                    ],
                   ),
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               IconButton(

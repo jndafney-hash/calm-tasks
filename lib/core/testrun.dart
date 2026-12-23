@@ -356,8 +356,17 @@ class IdeaBrief {
     this.title = '',
     this.expect = '',
     this.now = '',
+    this.examples = '',
+    this.areas = const [],
   });
   final String details;
+
+  /// Examples of what you mean ("like Todoist's…", a case to try).
+  final String examples;
+
+  /// The parts of the app the change should touch (Test Run sections);
+  /// empty = all relevant areas.
+  final List<String> areas;
 
   /// What you want the end result to be.
   final String expect;
@@ -378,7 +387,9 @@ class IdeaBrief {
       files.isEmpty &&
       title.trim().isEmpty &&
       expect.trim().isEmpty &&
-      now.trim().isEmpty;
+      now.trim().isEmpty &&
+      examples.trim().isEmpty &&
+      areas.isEmpty;
 
   List<String> get stepList => stepLines(steps);
 
@@ -389,6 +400,8 @@ class IdeaBrief {
     String? title,
     String? expect,
     String? now,
+    String? examples,
+    List<String>? areas,
   }) => IdeaBrief(
     details: details ?? this.details,
     steps: steps ?? this.steps,
@@ -396,6 +409,8 @@ class IdeaBrief {
     title: title ?? this.title,
     expect: expect ?? this.expect,
     now: now ?? this.now,
+    examples: examples ?? this.examples,
+    areas: areas ?? this.areas,
   );
 
   Map<String, Object?> toJson() => {
@@ -405,6 +420,8 @@ class IdeaBrief {
     if (title.isNotEmpty) 't': title,
     if (expect.isNotEmpty) 'e': expect,
     if (now.isNotEmpty) 'n': now,
+    if (examples.isNotEmpty) 'x': examples,
+    if (areas.isNotEmpty) 'a': areas,
   };
 
   static IdeaBrief fromJson(Object? j) {
@@ -415,6 +432,12 @@ class IdeaBrief {
       title: j['t'] as String? ?? '',
       expect: j['e'] as String? ?? '',
       now: j['n'] as String? ?? '',
+      examples: j['x'] as String? ?? '',
+      areas: [
+        if (j['a'] case final List l)
+          for (final x in l)
+            if (x is String) x,
+      ],
       files: [
         if (j['f'] case final List l)
           for (final x in l)
@@ -447,15 +470,31 @@ String withoutTag(String s) => s
 
 /// One idea exactly as you wrote it: the words, details, steps, file
 /// names and its ref. Nothing added.
-void _ideaBlock(StringBuffer b, int n, Suggestion x) {
+void _ideaBlock(
+  StringBuffer b,
+  int n,
+  Suggestion x, [
+  String Function(Suggestion)? about,
+]) {
   String indent(String t) => t.trim().split('\n').join('\n   ');
-  b.writeln('\n$n. ${indent(x.text)}');
+  final title = x.brief.title.trim();
+  b.writeln('\n$n. ${title.isEmpty ? indent(x.text) : title}');
+  if (title.isNotEmpty) b.writeln('   ${indent(x.text)}');
+  final a = about?.call(x).trim() ?? '';
+  if (a.isNotEmpty) b.writeln('   $a');
+  b.writeln(
+    '   Areas affected: '
+    '${x.brief.areas.isEmpty ? 'All relevant areas' : x.brief.areas.join(', ')}',
+  );
   final now = x.brief.now.trim();
   if (now.isNotEmpty) b.writeln('   Happening now: ${indent(now)}');
   final exp = x.brief.expect.trim();
   if (exp.isNotEmpty) b.writeln('   Expected: ${indent(exp)}');
+  final ex = x.brief.examples.trim();
+  if (ex.isNotEmpty) b.writeln('   Examples: ${indent(ex)}');
   final d = x.brief.details.trim();
-  if (d.isNotEmpty) b.writeln('   ${indent(d)}');
+  if (d.isNotEmpty) b.writeln('   Notes: ${indent(d)}');
+  if (x.brief.stepList.isNotEmpty) b.writeln('   Steps:');
   for (final (j, st) in x.brief.stepList.indexed) {
     b.writeln('   ${j + 1}) $st');
   }
@@ -508,13 +547,13 @@ String batchReport({
   if (features.isNotEmpty) {
     b.writeln('\nFeatures:');
     for (final x in features) {
-      _ideaBlock(b, ++n, x);
+      _ideaBlock(b, ++n, x, about);
     }
   }
   if (bugs.isNotEmpty) {
     b.writeln('\nBugs:');
     for (final x in bugs) {
-      _ideaBlock(b, ++n, x);
+      _ideaBlock(b, ++n, x, about);
     }
   }
   void caseBlock(TestCase c) {
@@ -570,13 +609,13 @@ String suggestionReport(
   if (features.isNotEmpty) {
     if (both) b.writeln('\nFeatures:');
     for (final x in features) {
-      _ideaBlock(b, ++n, x);
+      _ideaBlock(b, ++n, x, about);
     }
   }
   if (bugs.isNotEmpty) {
     b.writeln('\nBugs:');
     for (final x in bugs) {
-      _ideaBlock(b, ++n, x);
+      _ideaBlock(b, ++n, x, about);
     }
   }
   return b.toString().trim();

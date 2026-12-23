@@ -738,11 +738,18 @@ class TaskStore extends ChangeNotifier {
       if (_refExists(r)) r,
   ];
 
-  bool _refExists(String ref) => switch (parseRef(ref)) {
-    ('task', final id) => index.task(id) != null,
-    ('list', final id) => index.list(id) != null,
-    _ => false,
-  };
+  bool _refExists(String ref) {
+    final shop = shopIdOf(ref);
+    if (shop != null) {
+      return parseShopList(pref('shopping')).any((i) => i.id == shop);
+    }
+    return switch (parseRef(ref)) {
+      ('task', final id) => index.task(id) != null,
+      ('list', final id) => index.list(id) != null,
+      ('note', final id) => note(id) != null,
+      _ => false,
+    };
+  }
 
   Future<void> link(String a, String b) => setPref(
     'related',

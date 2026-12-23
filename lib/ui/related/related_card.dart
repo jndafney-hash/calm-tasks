@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/notes.dart';
 import '../../core/related.dart';
+import '../../data/shopping_list.dart';
+import '../notes/note_editor_screen.dart';
+import '../tools/shopping_screen.dart';
 import '../../data/task_store.dart';
 import '../appointments/appointments.dart';
 import '../home/home_screen.dart';
@@ -14,7 +18,13 @@ import '../widgets/bubble_card.dart';
 enum RelatedKind {
   task('Task', Icons.check_circle_outline_rounded),
   appointment('Appointment', Icons.event_rounded),
-  project('Project', Icons.rocket_launch_outlined);
+  project('Project', Icons.rocket_launch_outlined),
+  list('List', Icons.checklist_rounded),
+  note('Note', Icons.sticky_note_2_outlined),
+  shopping('To buy', Icons.shopping_basket_outlined);
+
+  /// The kinds the card can make new, linked.
+  static const makeable = [task, appointment, project];
 
   const RelatedKind(this.label, this.icon);
   final String label;
@@ -24,24 +34,44 @@ enum RelatedKind {
     RelatedKind.task => todayModeColor('tasks'),
     RelatedKind.appointment => appointmentColor,
     RelatedKind.project => todayModeColor('projects'),
+    RelatedKind.list => const Color(0xFF5C7CFA),
+    RelatedKind.note => const Color(0xFFE0A526),
+    RelatedKind.shopping => const Color(0xFF0071DC),
   };
 }
 
 RelatedKind? kindOfRef(TaskStore store, String ref) {
+  if (shopIdOf(ref) case final id?) {
+    return ShoppingList.of(store).items.any((i) => i.id == id)
+        ? RelatedKind.shopping
+        : null;
+  }
   switch (parseRef(ref)) {
+    case ('note', final id):
+      return store.note(id) == null ? null : RelatedKind.note;
     case ('task', final id):
       final t = store.index.task(id);
       if (t == null) return null;
       if (t.listId == appointmentListId(store)) return RelatedKind.appointment;
       return RelatedKind.task;
     case ('list', final id):
-      return store.index.list(id) == null ? null : RelatedKind.project;
+      final l = store.index.list(id);
+      if (l == null) return null;
+      return l.isProject ? RelatedKind.project : RelatedKind.list;
   }
   return null;
 }
 
 String titleOfRef(TaskStore store, String ref) {
+  if (shopIdOf(ref) case final id?) {
+    return ShoppingList.of(store).items
+            .where((i) => i.id == id)
+            .firstOrNull
+            ?.name ??
+        'Untitled';
+  }
   final title = switch (parseRef(ref)) {
+    ('note', final id) => store.note(id)?.displayTitle,
     ('task', final id) => store.index.task(id)?.title,
     ('list', final id) => store.index.list(id)?.name,
     _ => null,
@@ -51,7 +81,17 @@ String titleOfRef(TaskStore store, String ref) {
 
 void openRef(BuildContext context, String ref) {
   final nav = Navigator.of(context);
+  if (shopIdOf(ref) case final id?) {
+    nav.push(ShoppingScreen.route());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = nav.context;
+      if (c.mounted) showShopItem(c, id);
+    });
+    return;
+  }
   switch (parseRef(ref)) {
+    case ('note', final id):
+      nav.push(NoteEditorScreen.route(id));
     case ('task', final id):
       nav.push(TaskDetailScreen.route(id));
     case ('list', final id):
@@ -91,6 +131,7 @@ class RelatedCard extends StatelessWidget {
         day: day,
       ),
       RelatedKind.project => newProject(context, relatedTo: ref),
+      _ => Future<void>.value(),
     };
     return BubbleCard(
       child: Padding(
@@ -109,12 +150,8 @@ class RelatedCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  'Make a ${me == RelatedKind.task
-                      ? 'project or appointment'
-                      : me == RelatedKind.appointment
-                      ? 'task or project'
-                      : 'task or appointment'} '
-                  'from here and they stay linked both ways.',
+                  'Link anything (tasks, notes, things to buy…) or make '
+                  'something new from here: they stay linked both ways.',
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ),
@@ -142,11 +179,25 @@ class RelatedCard extends StatelessWidget {
                     onPressed: () => store.unlink(ref, r),
                   ),
                 ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('related-link'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+                shape: const StadiumBorder(),
+              ),
+              onPressed: () async {
+                final other = await pickRelated(context, except: ref);
+                if (other != null) await store.link(ref, other);
+              },
+              icon: const Icon(Icons.add_link_rounded),
+              label: const Text('Link something'),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 for (final (i, k)
-                    in RelatedKind.values.where((k) => k != me).indexed) ...[
+                    in RelatedKind.makeable.where((k) => k != me).indexed) ...[
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
                     child: FilledButton.tonalIcon(
@@ -166,6 +217,144 @@ class RelatedCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Search everything (tasks, appointments, projects, lists, notes, things
+/// to buy) and pick one to link. Null = cancelled.
+Future<String?> pickRelated(BuildContext context, {required String except}) =>
+    showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => _RelatedPicker(except: except),
+    );
+
+class _RelatedPicker extends StatefulWidget {
+  const _RelatedPicker({required this.except});
+  final String except;
+
+  @override
+  State<_RelatedPicker> createState() => _RelatedPickerState();
+}
+
+class _RelatedPickerState extends State<_RelatedPicker> {
+  final _q = TextEditingController();
+  RelatedKind? _only;
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  List<(String, RelatedKind, String)> _all(TaskStore store) {
+    final appt = appointmentListId(store);
+    final have = store.relatedOf(widget.except).toSet();
+    final out = <(String, RelatedKind, String)>[
+      for (final t in store.index.tasks)
+        if (!t.isDone && t.parentId == null)
+          (
+            taskRef(t.id),
+            t.listId == appt ? RelatedKind.appointment : RelatedKind.task,
+            t.title,
+          ),
+      for (final l in store.index.lists)
+        if (!l.archived && !l.isFolder && !l.isSection)
+          (
+            listRef(l.id),
+            l.isProject ? RelatedKind.project : RelatedKind.list,
+            l.name,
+          ),
+      for (final n in store.allNotes)
+        if (!n.locked) (noteRef(n.id), RelatedKind.note, n.displayTitle),
+      for (final i in ShoppingList.of(store).items)
+        if (!i.done) (shopRef(i.id), RelatedKind.shopping, i.name),
+    ];
+    return [
+      for (final e in out)
+        if (e.$1 != widget.except && !have.contains(e.$1)) e,
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final q = _q.text.trim().toLowerCase();
+    final items = [
+      for (final e in _all(store))
+        if ((_only == null || e.$2 == _only) &&
+            (q.isEmpty || e.$3.toLowerCase().contains(q)))
+          e,
+    ];
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.75,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+              key: const ValueKey('related-search'),
+              controller: _q,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                hintText: 'Find a task, note, thing to buy…',
+                prefixIcon: Icon(Icons.search_rounded),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final k in [null, ...RelatedKind.values])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      key: ValueKey('related-kind-${k?.name ?? 'all'}'),
+                      shape: const StadiumBorder(),
+                      showCheckmark: false,
+                      avatar: k == null
+                          ? null
+                          : Icon(k.icon, size: 16, color: k.color),
+                      label: Text(k?.label ?? 'All'),
+                      selected: _only == k,
+                      onSelected: (_) => setState(() => _only = k),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: items.isEmpty
+                ? const Center(child: Text('Nothing found'))
+                : ListView.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, i) {
+                      final (ref, k, title) = items[i];
+                      return ListTile(
+                        key: ValueKey('related-pick-$ref'),
+                        leading: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: k.color.withValues(alpha: 0.16),
+                          child: Icon(k.icon, size: 18, color: k.color),
+                        ),
+                        title: Text(
+                          title.trim().isEmpty ? 'Untitled' : title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(k.label),
+                        onTap: () => Navigator.pop(context, ref),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }

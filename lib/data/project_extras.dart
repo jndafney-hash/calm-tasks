@@ -340,7 +340,27 @@ class ProjectExtras {
     var h = hold;
     if (h.status == ProjectStatus.yellow && h.taskId != null) {
       final t = _store.index.task(h.taskId!);
-      if (t == null || t.isDone) h = ProjectHold.none;
+      if (t == null || t.isDone) {
+        h = ProjectHold(ProjectStatus.green, reason: h.reason);
+      }
+    }
+    // A task you marked yellow / red colors the project while it's open.
+    if (h.status != ProjectStatus.red) {
+      final f = worstFlag(_store, listId);
+      if (f != null &&
+          (h.status == ProjectStatus.green || f.$2 == ProjectStatus.red)) {
+        final t = _store.index.task(f.$1)!;
+        h = ProjectHold(
+          f.$2,
+          taskId: f.$1,
+          reason: [
+            if (f.$2 == ProjectStatus.red) 'Blocked: ${t.title}',
+            if (f.$3.isNotEmpty) f.$3,
+            if (h.reason.isNotEmpty) h.reason,
+          ].join(' · '),
+          since: h.since,
+        );
+      }
     }
     if (h.status != ProjectStatus.red) {
       final v = VibeSync.of(_store).stateOf(listId);
@@ -402,7 +422,9 @@ class ProjectExtras {
         : h.copyWith(since: old.since);
     await _store.setPref(
       _hKey,
-      h.status == ProjectStatus.green ? '' : jsonEncode(stamped.toJson()),
+      h.status == ProjectStatus.green && h.reason.isEmpty
+          ? ''
+          : jsonEncode(stamped.toJson()),
     );
     if (changed) {
       final log = [
@@ -581,3 +603,70 @@ const ideaSparks = [
   'What would you do with ten times the budget?',
   'Combine it with another project: what happens?',
 ];
+
+// Task flags --------------------------------------------------------------
+
+/// The project a task belongs to (its list, or the project above its
+/// section), or null for tasks outside projects.
+int? projectOfTask(TaskStore store, int taskId) {
+  final t = store.index.task(taskId);
+  if (t == null) return null;
+  final path = store.index.listPath(t.listId);
+  return path.isNotEmpty && path.first.isProject ? path.first.id : null;
+}
+
+Map<String, Object?> _flags(TaskStore store) {
+  try {
+    final j = jsonDecode(store.pref('task.flags') ?? '{}');
+    return j is Map ? j.cast<String, Object?>() : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+/// A project task marked as waiting (yellow) or blocked (red), with a note.
+(ProjectStatus, String)? taskFlag(TaskStore store, int taskId) {
+  final f = _flags(store)['$taskId'];
+  if (f is! Map) return null;
+  final s = ProjectStatus.values.where((v) => v.name == f['s']).firstOrNull;
+  if (s == null || s == ProjectStatus.green) return null;
+  return (s, '${f['n'] ?? ''}');
+}
+
+/// Marks [taskId] yellow / red (null or green clears it).
+Future<void> setTaskFlag(
+  TaskStore store,
+  int taskId,
+  ProjectStatus? s, {
+  String note = '',
+}) {
+  final all = {..._flags(store)};
+  if (s == null || s == ProjectStatus.green) {
+    all.remove('$taskId');
+  } else {
+    all['$taskId'] = {
+      's': s.name,
+      if (note.trim().isNotEmpty) 'n': note.trim(),
+    };
+  }
+  return store.setPref('task.flags', jsonEncode(all));
+}
+
+/// The open flagged task that matters most in a project: red first.
+(int, ProjectStatus, String)? worstFlag(TaskStore store, int projectId) {
+  (int, ProjectStatus, String)? best;
+  for (final e in _flags(store).entries) {
+    final id = int.tryParse(e.key);
+    if (id == null) continue;
+    final t = store.index.task(id);
+    if (t == null || t.isDone) continue;
+    if (projectOfTask(store, id) != projectId) continue;
+    final f = taskFlag(store, id);
+    if (f == null) continue;
+    if (best == null ||
+        (f.$1 == ProjectStatus.red && best.$2 != ProjectStatus.red)) {
+      best = (id, f.$1, f.$2);
+    }
+  }
+  return best;
+}

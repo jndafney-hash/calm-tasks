@@ -997,3 +997,22 @@ run's branch and the branches pushed last. It turns the project yellow
   in pref `shop_brands` (`BrandPrefs`, tap cycles prefer → skip → either).
   `rankOffers`: skipped brands out, preferred brands then your stores first,
   then cheapest.
+
+## Build 169
+
+- Status notes: `ProjectHold.reason` is the note for every color; a green
+  hold with a note is stored (otherwise cleared). The status sheet has
+  "Add a note" (`askStatusNote`). `HoldupBanner` shows for green + note.
+- Task flags (pref `task.flags`, `{taskId: {s: yellow|red, n: note}}`) only
+  for tasks in a project (`projectOfTask`). Set from the task's hold menu
+  (`flagTask`); shown on `TaskTile`. `ProjectExtras.status` takes the worst
+  open flagged task when the set hold isn't red (red beats yellow/green).
+- Related links: refs `task:`, `list:`, `note:<id>`, `shop:<itemId>`.
+  `RelatedCard` on tasks, appointments, projects, notes and shopping items;
+  "Link something" (`pickRelated`) searches everything.
+- Hobbies (folders) open `ProjectScreen` (tap the hobby's name on Today):
+  same blocks, plus a "Projects in …" chip row.
+- Test Run ideas: `IdeaBrief.examples` ('x') and `areas` ('a', empty = all
+  relevant areas, `AreasPicker` pills). "Section" reads "Source" in the UI
+  (data unchanged). The Claude message lists title, Source · Priority ·
+  Tags, Areas affected, Expected, Examples, Notes, Steps, files and ref.

@@ -7,6 +7,12 @@ import 'dart:convert';
 
 String taskRef(int id) => 'task:$id';
 String listRef(int id) => 'list:$id';
+String noteRef(int id) => 'note:$id';
+
+/// Shopping items have text ids.
+String shopRef(String id) => 'shop:$id';
+String? shopIdOf(String ref) =>
+    ref.startsWith('shop:') ? ref.substring(5) : null;
 
 /// (kind, id) from a ref; null if it isn't one.
 (String, int)? parseRef(String ref) {
