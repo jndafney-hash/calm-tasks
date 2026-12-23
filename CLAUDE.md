@@ -697,3 +697,11 @@ the user).
   numbered list of lines (`_lines`, joined by newlines into the text),
   Details is "Notes", no Steps field; Add to build and Send now are a
   matching pair at the top (keys idea-in-build / idea-add-send).
+- Build 123: project pictures go through `LogoCropScreen`
+  (`ui/projects/logo_crop.dart`: InteractiveViewer under a rounded-square
+  frame, `logoRounding` 0.28 = the slot's corners; Use draws the framed
+  part to a 512 × 512 PNG, kept via `FileVault.storeBytes('logos')`).
+  The Icon sheet has Paste and "Crop this picture". Paste reads the
+  clipboard's image through `calm_tasks/files` `pasteImage`
+  (MainActivity `pastedImage()`, copies to cache). Suggestions have Paste
+  next to Screenshot / File (`pasteTestRunFile`).

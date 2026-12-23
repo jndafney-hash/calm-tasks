@@ -2099,6 +2099,23 @@ class _IdeaEditorState extends State<IdeaEditor> {
     await _save();
   }
 
+  /// A picture you copied (a screenshot, an image from the web…).
+  Future<void> _paste() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final p = await _vault.pasteTestRunFile();
+    if (!mounted) return;
+    if (p == null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('No picture on the clipboard. Copy one first.'),
+        ),
+      );
+      return;
+    }
+    setState(() => _files = [..._files, p]);
+    await _save();
+  }
+
   Future<void> _detach(String path) async {
     setState(() => _files = [..._files]..remove(path));
     await _save();
@@ -2361,6 +2378,15 @@ class _IdeaEditorState extends State<IdeaEditor> {
                   onPressed: _attach,
                   icon: const Icon(Icons.attach_file_rounded),
                   label: const Text('File'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('idea-paste'),
+                  onPressed: _paste,
+                  icon: const Icon(Icons.content_paste_rounded),
+                  label: const Text('Paste'),
                 ),
               ),
             ],

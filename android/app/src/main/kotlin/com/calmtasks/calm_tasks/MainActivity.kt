@@ -65,6 +65,9 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(messenger, FILES_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "filesDir" -> result.success(filesDir.path)
+                // The picture on the clipboard (copied image), saved to a
+                // temp file; null if there isn't one.
+                "pasteImage" -> result.success(pastedImage())
                 "secure" -> {
                     // Locked notes: no screenshots, blank in Recents.
                     val flag = android.view.WindowManager.LayoutParams.FLAG_SECURE
@@ -345,5 +348,26 @@ class MainActivity : FlutterFragmentActivity() {
         const val ACTION_LOG_HABIT = "com.calmtasks.calm_tasks.LOG_HABIT"
         const val LINKS_CHANNEL = "calm_tasks/links"
         private const val PERMISSION_REQUEST = 41
+    }
+
+    private fun pastedImage(): String? {
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val clip = cm.primaryClip ?: return null
+        for (i in 0 until clip.itemCount) {
+            val uri = clip.getItemAt(i).uri ?: continue
+            val type = contentResolver.getType(uri) ?: ""
+            if (!type.startsWith("image/")) continue
+            val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "png"
+            return try {
+                val out = File(cacheDir, "pasted_${System.currentTimeMillis()}.$ext")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    out.outputStream().use { input.copyTo(it) }
+                } ?: return null
+                out.path
+            } catch (e: Exception) {
+                null
+            }
+        }
+        return null
     }
 }

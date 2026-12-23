@@ -61,6 +61,50 @@ class FileVault {
     return l.isEmpty ? null : l.first.path;
   }
 
+  /// The picture on the phone's clipboard, as a temp file; null if
+  /// there's none (or no clipboard here).
+  Future<String?> pastedImage() async {
+    String? p;
+    try {
+      p = await _channel.invokeMethod<String>('pasteImage');
+    } on MissingPluginException {
+      p = null;
+    } on PlatformException {
+      p = null;
+    }
+    lastPasteEmpty = p == null;
+    return p;
+  }
+
+  /// The last [pastedImage] found nothing on the clipboard.
+  bool lastPasteEmpty = false;
+
+  /// Keeps [bytes] in the app's [folder] as `<micros>_<name>`; its path.
+  Future<String> storeBytes(String folder, String name, List<int> bytes) async {
+    final dir = await noteDir(folder);
+    final safe = name.replaceAll(RegExp(r'[^\w.\- ]'), '_');
+    final f = File(
+      '${dir.path}/${DateTime.now().microsecondsSinceEpoch}_$safe',
+    );
+    await f.writeAsBytes(bytes, flush: true);
+    return f.path;
+  }
+
+  /// A pasted picture, kept with a Test Run idea's files; null if the
+  /// clipboard has none.
+  Future<String?> pasteTestRunFile() async {
+    final p = await pastedImage();
+    if (p == null) return null;
+    final f = File(p);
+    final path = await storeBytes(
+      'testrun_files',
+      'pasted.${p.split('.').last}',
+      await f.readAsBytes(),
+    );
+    await f.delete().catchError((_) => f);
+    return path;
+  }
+
   Future<Directory> _root() async {
     String? dir;
     try {

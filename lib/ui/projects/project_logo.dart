@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/task_store.dart';
 import '../../platform/file_vault.dart';
+import 'logo_crop.dart';
 
 /// A project's own picture (e.g. the app's icon), pref `logo.<listId>`:
 /// a file under the app's `logos` folder, chosen from the phone.
@@ -12,14 +13,26 @@ String? logoPathOf(TaskStore store, int listId) {
   return p == null || p.isEmpty ? null : p;
 }
 
-/// Lets the user pick a picture and makes it the project's logo.
-Future<void> pickProjectLogo(
+/// Lets the user pick a picture (or paste one), fit it in the crop
+/// screen, and makes it the project's logo. False if nothing changed.
+Future<bool> pickProjectLogo(
+  BuildContext context,
   TaskStore store,
   int listId, {
   FileVault? vault,
+  bool paste = false,
 }) async {
-  final path = await (vault ?? FileVault()).pickLogo();
-  if (path == null) return;
+  final v = vault ?? FileVault();
+  final picked = paste ? await v.pastedImage() : await v.pickLogo();
+  if (picked == null) return false;
+  final file = File(picked);
+  final bytes = await file.readAsBytes();
+  // The picked copy is only needed until it's cropped.
+  await file.delete().catchError((_) => file);
+  if (!context.mounted) return false;
+  final cropped = await LogoCropScreen.crop(context, bytes);
+  if (cropped == null) return false;
+  final path = await v.storeBytes('logos', 'logo.png', cropped);
   final old = logoPathOf(store, listId);
   await store.setPref('logo.$listId', path);
   if (old != null && old != path) {
@@ -27,6 +40,7 @@ Future<void> pickProjectLogo(
       await File(old).delete();
     } catch (_) {}
   }
+  return true;
 }
 
 Future<void> removeProjectLogo(TaskStore store, int listId) async {
@@ -57,7 +71,7 @@ class ProjectLogo extends StatelessWidget {
     final p = path;
     if (p == null) return fallback;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(size * 0.28),
+      borderRadius: BorderRadius.circular(size * logoRounding),
       child: Image.file(
         File(p),
         width: size,
@@ -141,17 +155,82 @@ Future<void> showProjectIconSheet(
           children: [
             Text('Icon', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
-            FilledButton.tonalIcon(
-              onPressed: () async {
-                final nav = Navigator.of(context);
-                await pickProjectLogo(store, listId, vault: vault);
-                nav.pop();
-              },
-              icon: const Icon(Icons.image_outlined),
-              label: Text(
-                hasLogo ? 'Choose a different picture' : 'Use my own picture',
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: () async {
+                      final nav = Navigator.of(context);
+                      await pickProjectLogo(
+                        context,
+                        store,
+                        listId,
+                        vault: vault,
+                      );
+                      nav.pop();
+                    },
+                    icon: const Icon(Icons.image_outlined),
+                    label: Text(
+                      hasLogo
+                          ? 'Choose a different picture'
+                          : 'Use my own picture',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonalIcon(
+                  key: const ValueKey('logo-paste'),
+                  onPressed: () async {
+                    final nav = Navigator.of(context);
+                    final messenger = ScaffoldMessenger.of(context);
+                    final ok = await pickProjectLogo(
+                      context,
+                      store,
+                      listId,
+                      vault: vault,
+                      paste: true,
+                    );
+                    if (!ok && (vault ?? FileVault()).lastPasteEmpty) {
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'No picture on the clipboard. Copy one first.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    nav.pop();
+                  },
+                  icon: const Icon(Icons.content_paste_rounded),
+                  label: const Text('Paste'),
+                ),
+              ],
             ),
+            if (hasLogo) ...[
+              const SizedBox(height: 4),
+              TextButton.icon(
+                key: const ValueKey('logo-recrop'),
+                onPressed: () async {
+                  final nav = Navigator.of(context);
+                  final f = File(logoPathOf(store, listId)!);
+                  final bytes = await f.readAsBytes();
+                  if (!context.mounted) return;
+                  final cropped = await LogoCropScreen.crop(context, bytes);
+                  if (cropped == null) return;
+                  final path = await (vault ?? FileVault()).storeBytes(
+                    'logos',
+                    'logo.png',
+                    cropped,
+                  );
+                  await store.setPref('logo.$listId', path);
+                  await f.delete().catchError((_) => f);
+                  nav.pop();
+                },
+                icon: const Icon(Icons.crop_rounded),
+                label: const Text('Crop this picture'),
+              ),
+            ],
             if (hasLogo)
               TextButton(
                 onPressed: () async {

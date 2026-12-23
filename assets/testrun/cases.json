@@ -2,6 +2,37 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-logo-crop",
+   "build": 123,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Crop and paste a project picture",
+   "why": "Pick or paste a picture for a project's icon, then fit it in the rounded square so it fills the slot perfectly.",
+   "steps": [
+    "Open a project › ⋯ › Icon",
+    "Tap Use my own picture and pick one: Fit your picture opens",
+    "Drag and pinch it inside the rounded square, tap Use",
+    "Copy a picture somewhere (Chrome: long-press › Copy image), come back, tap Paste",
+    "With a picture set, tap Crop this picture to fit it again"
+   ],
+   "expect": "The icon fills its rounded square exactly with what was inside the frame. With nothing copied, Paste says so."
+  },
+  {
+   "id": "c-idea-paste",
+   "build": 123,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Paste a screenshot into a suggestion",
+   "why": "Next to Screenshot and File on a suggestion, Paste adds a picture you copied.",
+   "steps": [
+    "Copy an image (or take a screenshot and tap Copy)",
+    "Open a suggestion, tap Paste under Screenshots and files"
+   ],
+   "expect": "The picture shows with the other files and goes along when you send."
+  },
+  {
    "id": "c-suggestions",
    "build": 121,
    "added": "2026-12-23",
