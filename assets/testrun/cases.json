@@ -112,6 +112,21 @@
    "expect": "The card shows that color, your new section and tag, sits at the place you chose, and is in Home's batch."
   },
   {
+   "id": "c-idea-screen-send",
+   "build": 117,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Add to build / Send now inside an idea",
+   "why": "The open idea and New idea both let you add to the build or send right away.",
+   "steps": [
+    "Tap an idea card to open it: Add to build N and Send now are under Related",
+    "Tap Add to build N, go to Home: it's in the batch",
+    "New idea: fill it in and tap Add idea + send now"
+   ],
+   "expect": "Send now opens the share sheet with that one idea; the idea shows as sent."
+  },
+  {
    "id": "c-card-queue",
    "build": 115,
    "added": "2026-12-23",

@@ -109,6 +109,47 @@ Future<bool> sendToClaude(
   return true;
 }
 
+/// Sends ideas to Claude now (share sheet), marks them sent, with Undo.
+Future<void> sendIdeas(
+  BuildContext context,
+  TestRun run,
+  List<Suggestion> batch,
+) async {
+  final text = suggestionReport(
+    batch,
+    build: appBuild,
+    about: (x) => [
+      priorityName(run.ideaPriority(x)),
+      run.ideaSection(x),
+      for (final t in run.tagsOf(x.key)) '#$t',
+    ].join(' · '),
+  );
+  await sendToClaude(
+    context,
+    text,
+    files: [for (final s in batch) ...s.brief.files],
+  );
+  if (!context.mounted) return;
+  final keys = batch.map((s) => s.key).toList();
+  await run.markSent(keys);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 10),
+        content: Text(
+          'Sent ✓ ${keys.length == 1 ? ideaTitle(batch.single) : '${keys.length} ideas'}',
+        ),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => run.markSent(keys, sent: false),
+        ),
+      ),
+    );
+}
+
 class _Ideas extends StatefulWidget {
   const _Ideas({required this.run});
   final TestRun run;
@@ -127,42 +168,8 @@ class _IdeasState extends State<_Ideas> {
     super.dispose();
   }
 
-  Future<void> _send(List<Suggestion> batch) async {
-    final run = widget.run;
-    final text = suggestionReport(
-      batch,
-      build: appBuild,
-      about: (x) => [
-        priorityName(run.ideaPriority(x)),
-        run.ideaSection(x),
-        for (final t in run.tagsOf(x.key)) '#$t',
-      ].join(' · '),
-    );
-    await sendToClaude(
-      context,
-      text,
-      files: [for (final s in batch) ...s.brief.files],
-    );
-    if (!mounted) return;
-    final keys = batch.map((s) => s.key).toList();
-    await widget.run.markSent(keys);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          persist: false,
-          duration: const Duration(seconds: 10),
-          content: Text(
-            'Sent ✓ ${keys.length == 1 ? ideaTitle(batch.single) : '${keys.length} ideas'}',
-          ),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => widget.run.markSent(keys, sent: false),
-          ),
-        ),
-      );
-  }
+  Future<void> _send(List<Suggestion> batch) =>
+      sendIdeas(context, widget.run, batch);
 
   @override
   Widget build(BuildContext context) {
@@ -1929,7 +1936,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
     }
   }
 
-  Future<void> _add() async {
+  Future<void> _add({bool send = false}) async {
     final nav = Navigator.of(context);
     final queue = _ideaQueue;
     final key = await _run.addIdea(_text.text, brief: _brief);
@@ -1951,6 +1958,10 @@ class _IdeaEditorState extends State<IdeaEditor> {
       'build',
     ]) {
       await _run.setDraft('newidea_$k', '');
+    }
+    if (send && mounted) {
+      final idea = _run.suggestions.where((x) => x.key == key).firstOrNull;
+      if (idea != null) await sendIdeas(context, _run, [idea]);
     }
     nav.pop();
   }
@@ -2055,6 +2066,7 @@ class _IdeaEditorState extends State<IdeaEditor> {
       const SizedBox(height: 6),
       SwitchListTile(
         key: const ValueKey('idea-in-build'),
+        secondary: const Icon(Icons.playlist_add_rounded),
         contentPadding: EdgeInsets.zero,
         title: Text('Add to ${nextBuildLabel()}'),
         subtitle: const Text('Puts it in Home, ready to send'),
@@ -2150,6 +2162,15 @@ class _IdeaEditorState extends State<IdeaEditor> {
                       extra: [if (i.bug) 'Bug report'],
                     ),
                     LinkedItems.idea(run: _run, idea: i),
+                    if (i.caseId == null)
+                      BatchButtons(
+                        run: _run,
+                        itemKey: i.key,
+                        sent: i.sentAt != null,
+                        onSendNow: () => i.sentAt == null
+                            ? sendIdeas(context, _run, [i])
+                            : _run.markSent([i.key], sent: false),
+                      ),
                   ],
                 );
               },
@@ -2214,6 +2235,25 @@ class _IdeaEditorState extends State<IdeaEditor> {
             ),
           ),
           if (_isNew) ..._newDetails(context),
+          if (_isNew)
+            ListenableBuilder(
+              listenable: _text,
+              builder: (context, _) => Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: OutlinedButton.icon(
+                  key: const ValueKey('idea-add-send'),
+                  style: OutlinedButton.styleFrom(
+                    shape: const StadiumBorder(),
+                    minimumSize: const Size.fromHeight(44),
+                  ),
+                  onPressed: _text.text.trim().isEmpty
+                      ? null
+                      : () => _add(send: true),
+                  icon: const Icon(Icons.send_rounded, size: 18),
+                  label: const Text('Add idea + send now'),
+                ),
+              ),
+            ),
           const SizedBox(height: 18),
           Text(
             'Screenshots and files',

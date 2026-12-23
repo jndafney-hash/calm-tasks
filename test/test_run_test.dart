@@ -268,6 +268,16 @@ void main() {
     expect(run.tagsOf(idea.key), ['ui']);
     expect(run.inBatch(idea.key), isTrue);
     expect(run.allSections, contains('Widgets'));
+    // The open idea has Add to build and Send now too.
+    await run.setInBatch(idea.key, false);
+    await tester.tap(find.text('Dark widgets'));
+    await tester.pumpAndSettle();
+    expect(find.text('Send now'), findsOneWidget);
+    await tester.tap(find.textContaining('Add to'));
+    await tester.pumpAndSettle();
+    expect(run.inBatch(idea.key), isTrue);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
     expect(idea.text, 'Widgets follow dark mode');
     expect(idea.brief.title, 'Dark widgets');
     expect(find.text('Dark widgets'), findsOneWidget);
