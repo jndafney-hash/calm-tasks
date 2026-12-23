@@ -125,6 +125,40 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
   final _search = TextEditingController();
   String _query = '';
 
+  /// When it was deleted or finished.
+  var _when = _WhenFilter.any;
+  var _oldestFirst = false;
+
+  /// One day picked on the calendar (instead of [_when]).
+  DateTime? _day;
+
+  /// Days that have something, the only ones the calendar lets you pick.
+  Set<DateTime> _days = {};
+
+  bool _inTime(_Row r) {
+    final at = r.at;
+    if (_day != null) {
+      return at != null &&
+          at.year == _day!.year &&
+          at.month == _day!.month &&
+          at.day == _day!.day;
+    }
+    if (_when == _WhenFilter.any) return true;
+    if (at == null) return _when == _WhenFilter.older;
+    final today = DateTime(store.now.year, store.now.month, store.now.day);
+    return switch (_when) {
+      _WhenFilter.today => !at.isBefore(today),
+      _WhenFilter.week => !at.isBefore(today.subtract(const Duration(days: 6))),
+      _WhenFilter.month => !at.isBefore(
+        today.subtract(const Duration(days: 29)),
+      ),
+      _WhenFilter.older => at.isBefore(
+        today.subtract(const Duration(days: 29)),
+      ),
+      _WhenFilter.any => true,
+    };
+  }
+
   @override
   void dispose() {
     _search.dispose();
@@ -260,6 +294,10 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
       builder: (context, _) {
         final deleted = _deleted(store, run);
         final finished = _finished(store, run);
+        _days = {
+          for (final r in [...deleted, ...finished])
+            if (r.at != null) DateUtils.dateOnly(r.at!),
+        };
         return DefaultTabController(
           length: 2,
           initialIndex: widget.tab,
@@ -324,6 +362,62 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
                     ),
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: FilterChip(
+                                  key: const ValueKey('trash-day'),
+                                  selected: _day != null,
+                                  showCheckmark: false,
+                                  avatar: const Icon(
+                                    Icons.calendar_month_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    _day == null
+                                        ? 'Pick a day'
+                                        : '${monthShort(_day!)} ${_day!.day}',
+                                  ),
+                                  onSelected: (_) => _pickDay(context),
+                                ),
+                              ),
+                              for (final w in _WhenFilter.values)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: ChoiceChip(
+                                    label: Text(w.label),
+                                    selected: _day == null && _when == w,
+                                    onSelected: (_) => setState(() {
+                                      _day = null;
+                                      _when = w;
+                                    }),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: _oldestFirst ? 'Oldest first' : 'Newest first',
+                        onPressed: () =>
+                            setState(() => _oldestFirst = !_oldestFirst),
+                        icon: Icon(
+                          _oldestFirst
+                              ? Icons.arrow_upward_rounded
+                              : Icons.arrow_downward_rounded,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 Expanded(
                   child: TabBarView(
                     children: [
@@ -340,9 +434,26 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
     );
   }
 
+  /// A calendar: see what you deleted or finished on one day.
+  Future<void> _pickDay(BuildContext context) async {
+    final now = store.now;
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _day ?? now,
+      firstDate: DateTime(now.year - 5),
+      lastDate: now,
+      helpText: 'Deleted or finished on',
+      selectableDayPredicate: (d) =>
+          _days.contains(DateUtils.dateOnly(d)) ||
+          DateUtils.isSameDay(d, _day ?? now),
+    );
+    if (d != null) setState(() => _day = d);
+  }
+
   bool _matches(_Row r) =>
-      _query.isEmpty ||
-      trashMatches(_query, r.title, r.detail, r.section.label);
+      _inTime(r) &&
+      (_query.isEmpty ||
+          trashMatches(_query, r.title, r.detail, r.section.label));
 
   int _count(List<_Row> rows) => rows
       .where((r) => (_section == null || r.section == _section) && _matches(r))
@@ -389,7 +500,7 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
       counts[r.section] = (counts[r.section] ?? 0) + 1;
     }
     final shown = [
-      for (final r in matching)
+      for (final r in _oldestFirst ? matching.reversed : matching)
         if (_section == null || r.section == _section) r,
     ];
     final groups = <TrashSection, List<_Row>>{};
@@ -592,4 +703,15 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
     );
     if (yes == true) await r.forever!();
   }
+}
+
+enum _WhenFilter {
+  any('Any time'),
+  today('Today'),
+  week('Past 7 days'),
+  month('Past 30 days'),
+  older('Older');
+
+  const _WhenFilter(this.label);
+  final String label;
 }

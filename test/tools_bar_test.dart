@@ -10,7 +10,8 @@ void main() {
   testWidgets('Test Run pill; long-press and drag reorders the pills', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2340);
+    // Wide enough for both pills (Test Run's shows two counts).
+    tester.view.physicalSize = const Size(1800, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
     final store = TaskStore(

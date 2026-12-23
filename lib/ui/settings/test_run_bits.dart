@@ -304,12 +304,12 @@ class _RefreshCasesButtonState extends State<RefreshCasesButton>
 
 // ------------------------------------------- priority, section, tags
 
-/// Red (most important) → orange → yellow → white (least).
+/// Red (most important) → orange → yellow → green (bugs).
 Color priorityColor(int p) => switch (p) {
   1 => const Color(0xFFE5484D),
   2 => const Color(0xFFF76B15),
   3 => const Color(0xFFF5C400),
-  _ => const Color(0xFFFFFFFF),
+  _ => const Color(0xFF3DA35D),
 };
 
 class PriorityDot extends StatelessWidget {
@@ -739,3 +739,98 @@ class TestRunFilterBar extends StatelessWidget {
     );
   }
 }
+
+/// The numbered dot on a card: its place in its color. Drag it (when
+/// [dragIndex] is set) to move the card up or down.
+class RankBadge extends StatelessWidget {
+  const RankBadge({
+    super.key,
+    required this.number,
+    required this.priority,
+    this.dragIndex,
+  });
+  final int number;
+  final int priority;
+  final int? dragIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = priorityColor(priority);
+    final badge = Container(
+      constraints: const BoxConstraints(minWidth: 30),
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: c, width: 1.5),
+      ),
+      child: Text(
+        '$number',
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          color: Color.lerp(c, Colors.black, 0.35),
+        ),
+      ),
+    );
+    if (dragIndex == null) return badge;
+    return Semantics(
+      label: 'Drag to reorder',
+      child: ReorderableDragStartListener(
+        index: dragIndex!,
+        child: MouseRegion(cursor: SystemMouseCursors.grab, child: badge),
+      ),
+    );
+  }
+}
+
+/// "● Urgent · 3" above a color's cards.
+class ColorGroupLabel extends StatelessWidget {
+  const ColorGroupLabel({
+    super.key,
+    required this.priority,
+    required this.count,
+  });
+  final int priority;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+    child: Row(
+      children: [
+        PriorityDot(priority, size: 14),
+        const SizedBox(width: 8),
+        Text(
+          '${priorityName(priority)} · $count',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'drag the number to reorder',
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A card lifts a little while you drag it.
+Widget liftWhileDragging(Widget child, int index, Animation<double> anim) =>
+    AnimatedBuilder(
+      animation: anim,
+      builder: (context, child) => Transform.scale(
+        scale: 1 + 0.03 * Curves.easeOut.transform(anim.value),
+        child: Material(color: Colors.transparent, child: child),
+      ),
+      child: child,
+    );

@@ -599,3 +599,18 @@ the user).
   for the other kinds (`newTask(relatedTo:, appointment:)`,
   `newProject(relatedTo:)`). Join button: `JoinMeetingButton`, on the
   Today card and at the top of Details.
+
+## Test Run: play, colors, order (build 98)
+
+- Importance = color: 1 red, 2 orange, 3 yellow, 4 green (bugs; bug
+  reports start green). Inside a color, your drag order (pref
+  `testrun_rank`, `TestRun.byColor`/`setOrder`) numbers cards #1, #2…
+  (`RankBadge`, drag by the number). Default sort is Priority.
+- ▶ on a case (`playCase`) sets pref `testrun_playing` and goes to Today
+  (`ui/app_nav.dart`: `appNavigator`, `appMessenger`, `goToToday`);
+  `TestRunPlayer` floats over every page (MaterialApp builder Stack). All
+  steps ticked → Pass (works → Trash can › Finished, Undo) / Fail
+  (problem → Test Run opens on that case, note open). × stops, ↗ opens it.
+- Today pill: "Test Run · N ideas · M to test".
+- Trash can: When pills (Today / 7 / 30 days / Older) + "Pick a day"
+  calendar (only days with something), newest/oldest arrow.

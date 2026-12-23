@@ -1,13 +1,74 @@
 {
- "rev": 2,
+ "rev": 3,
  "cases": [
+  {
+   "id": "c-testrun-play",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Play a case from Today",
+   "why": "Test while you read: a small checklist floats over the app.",
+   "steps": [
+    "Test Run › Testing: tap ▶ on a case",
+    "You're back on Today with a small checklist at the bottom",
+    "Tick the steps as you do them (tap the title to fold it away)",
+    "When all are ticked, tap Pass",
+    "Play another and tap Fail"
+   ],
+   "expect": "Pass: it closes and the case goes to the Trash can › Finished. Fail: Test Run opens on that case with its note box ready. × stops; ↗ opens the full case."
+  },
+  {
+   "id": "c-testrun-rank",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Drag cases into order",
+   "why": "Importance is a color (red, orange, yellow, green for bugs) and you set the order inside each color.",
+   "steps": [
+    "Testing (sort: Priority): find the numbered circles",
+    "Drag a case by its number up or down",
+    "Change a card's color from its pill"
+   ],
+   "expect": "Cases stay grouped by color, renumber 1, 2, 3… as you drag, and keep that order. Ideas work the same way."
+  },
+  {
+   "id": "c-trash-when",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Trash can",
+   "priority": 2,
+   "title": "Trash can date filter",
+   "why": "Find things by when you deleted or finished them.",
+   "steps": [
+    "Open the Trash can",
+    "Tap the pills: Today, Past 7 days, Past 30 days, Older",
+    "Tap Pick a day: only days with something can be picked; pick one",
+    "Tap the arrow to flip the order"
+   ],
+   "expect": "Only things deleted or finished then show; the arrow flips newest/oldest first."
+  },
+  {
+   "id": "c-testrun-pill",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 2,
+   "title": "Test Run counts on Today",
+   "why": "See at a glance what's waiting in Test Run.",
+   "steps": [
+    "Look at the Test Run pill on Today"
+   ],
+   "expect": "It reads “Test Run · N ideas · M to test” and updates as you send ideas and test cases."
+  },
   {
    "id": "c-today-stays",
    "build": 92,
    "added": "2026-12-23",
    "area": "Today",
-   "priority": 1,
-   "title": "Today stays where you were",
+   "priority": 4,
+   "title": "Today keeps its scroll spot",
    "why": "Today kept sending you back to the top. Now it waits for its cards to load, then puts you back.",
    "steps": [
     "Scroll far down Today",
@@ -21,7 +82,7 @@
    "build": 92,
    "added": "2026-12-23",
    "area": "Today",
-   "priority": 3,
+   "priority": 2,
    "title": "Sunrise and sunset times",
    "why": "Next to the temperature and sky you now get today's sunrise and sunset.",
    "steps": [
@@ -37,7 +98,7 @@
    "added": "2026-12-23",
    "area": "Appointments",
    "priority": 1,
-   "title": "Make a task or project from an appointment, linked",
+   "title": "Linked tasks, appointments, projects",
    "why": "While setting up one thing you often think of another. Each page now ends with a Related card.",
    "steps": [
     "Open an appointment, scroll to Related",
@@ -53,7 +114,7 @@
    "build": 92,
    "added": "2026-12-23",
    "area": "Appointments",
-   "priority": 3,
+   "priority": 2,
    "title": "Join button in Details",
    "why": "The Join Zoom (Meet, Teams…) button was only on the Today card.",
    "steps": [
@@ -68,7 +129,7 @@
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
-   "title": "Testing tab: search, filters and sort",
+   "title": "Search and sort cases",
    "why": "Testing was a long mixed list. Now you can search, filter by answer and section, and sort.",
    "steps": [
     "Settings › Test Run › Testing",
@@ -84,8 +145,8 @@
    "build": 92,
    "added": "2026-12-23",
    "area": "Test Run",
-   "priority": 1,
-   "title": "Works and Problem file the case away",
+   "priority": 4,
+   "title": "Works / Problem file cases away",
    "why": "Answering a case now sends it to the Trash can › Finished, smoothly, with Undo.",
    "steps": [
     "On a case tap Works",
@@ -100,7 +161,7 @@
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
-   "title": "Refresh brings the newest cases",
+   "title": "Refresh the case list",
    "why": "You can't always update before testing. Refresh drops cases for old changes and adds new ones.",
    "steps": [
     "Settings › Test Run",
@@ -114,7 +175,7 @@
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
-   "title": "Priority, section and tags on every card",
+   "title": "Priority, section, tags on cards",
    "why": "Ideas and cases now share one design: a priority color, a section and tags you can change right on the card.",
    "steps": [
     "On a case, tap its priority pill and pick Urgent (red)",
@@ -130,7 +191,7 @@
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
-   "title": "Same filters on Ideas and Testing",
+   "title": "Shared Test Run filters",
    "why": "Section, priority and tag filters work the same on both tabs.",
    "steps": [
     "Ideas: tap Any priority ▾ › Urgent",
@@ -145,8 +206,8 @@
    "build": 92,
    "added": "2026-12-23",
    "area": "Test Run",
-   "priority": 3,
-   "title": "Writing a case: priority, section, tags",
+   "priority": 2,
+   "title": "Write a case with color and tags",
    "why": "When you write your own case you can set all three at once.",
    "steps": [
     "Testing › Write a case",
@@ -160,8 +221,8 @@
    "build": 92,
    "added": "2026-12-23",
    "area": "Test Run",
-   "priority": 3,
-   "title": "Each case says what it checks",
+   "priority": 2,
+   "title": "“What this checks” note",
    "why": "So you remember what you're testing before you start.",
    "steps": [
     "Open any case on Testing"
@@ -174,7 +235,7 @@
    "added": "2026-12-23",
    "area": "Test Run",
    "priority": 1,
-   "title": "Idea or bug from any page",
+   "title": "Idea or bug link on every page",
    "why": "Every page now ends with a link so you can note an idea the moment you have it.",
    "steps": [
     "Scroll to the bottom of Today (also try Calendar, Notes, Shopping, a task)",
@@ -189,8 +250,8 @@
    "build": 92,
    "added": "2026-12-23",
    "area": "Appointments",
-   "priority": 1,
-   "title": "Saved places wherever you type an address",
+   "priority": 4,
+   "title": "Saved places in address boxes",
    "why": "Your saved-place pills were missing from some address boxes.",
    "steps": [
     "Add something › swipe the picker to Appointment",
@@ -205,8 +266,8 @@
    "build": 92,
    "added": "2026-12-23",
    "area": "Habits",
-   "priority": 1,
-   "title": "Logging a workout with units",
+   "priority": 4,
+   "title": "Habit log accepts units",
    "why": "“Log it” used to go grey with no reason if you typed “30 min” or “3.1 mi”.",
    "steps": [
     "Habits › a Fitness habit with Time or Distance › log it",
@@ -221,8 +282,8 @@
    "build": 92,
    "added": "2026-12-23",
    "area": "Habits",
-   "priority": 1,
-   "title": "New habit Save says what's missing",
+   "priority": 4,
+   "title": "Habit Save explains what's missing",
    "why": "Save used to grey out silently.",
    "steps": [
     "Habits › + › Fitness",
@@ -237,7 +298,7 @@
    "added": "2026-12-23",
    "area": "Everywhere",
    "priority": 1,
-   "title": "Pages remember where you were",
+   "title": "Pages remember your spot",
    "why": "Leaving a page used to send you back to the top.",
    "steps": [
     "Scroll halfway down Today, a project and Settings",
@@ -251,7 +312,7 @@
    "added": "2026-12-23",
    "area": "Everywhere",
    "priority": 1,
-   "title": "Unsent text comes back, selected",
+   "title": "Unsent text comes back",
    "why": "Text you typed but didn't save used to be lost.",
    "steps": [
     "Start a new appointment (or quick add, shopping item, plant, list, habit), type a few words",
@@ -266,8 +327,8 @@
    "build": 92,
    "added": "2026-12-23",
    "area": "Today",
-   "priority": 3,
-   "title": "Water glass fills to your true progress",
+   "priority": 2,
+   "title": "Water glass fills accurately",
    "why": "The glass is wider at the top, so half your goal looked less than half full.",
    "steps": [
     "Set the water goal (e.g. 64 oz) and log half of it",
@@ -280,8 +341,8 @@
    "build": 92,
    "added": "2026-12-23",
    "area": "Today",
-   "priority": 3,
-   "title": "Water jiggles when you scroll",
+   "priority": 2,
+   "title": "Water jiggles on scroll",
    "why": "For liveliness: water and the hygiene orb react to scrolling.",
    "steps": [
     "On Today, scroll up and down quickly",
@@ -295,7 +356,7 @@
    "added": "2026-12-23",
    "area": "Tasks",
    "priority": 1,
-   "title": "Where it goes: Lists › Projects › Appointment",
+   "title": "Swipe picker: Lists, Projects, Appointment",
    "why": "Everything you added was being treated as a list item.",
    "steps": [
     "Tap + to add something",
@@ -309,8 +370,8 @@
    "build": 89,
    "added": "2026-12-23",
    "area": "Tasks",
-   "priority": 3,
-   "title": "Move to: grouped picker",
+   "priority": 2,
+   "title": "Grouped Move to picker",
    "why": "So a task doesn't land in a project by accident.",
    "steps": [
     "Open a task › Move to"
@@ -323,7 +384,7 @@
    "added": "2026-12-23",
    "area": "Tags",
    "priority": 1,
-   "title": "Tags section on every entry",
+   "title": "Tags on every entry",
    "why": "One place to add tags on tasks, appointments, notes, habits, plants, shopping, packages and lists.",
    "steps": [
     "Open a task: under the title, see tag pills",
@@ -338,7 +399,7 @@
    "added": "2026-12-23",
    "area": "Trash can",
    "priority": 1,
-   "title": "One Trash can for the whole app",
+   "title": "One Trash can",
    "why": "Deleted and finished things from every section now live in one place.",
    "steps": [
     "Delete a task, a note and a shopping item",
@@ -353,7 +414,7 @@
    "added": "2026-12-22",
    "area": "Tasks",
    "priority": 3,
-   "title": "New task opens the full page",
+   "title": "New task opens full page",
    "why": "So you can set details while creating it.",
    "steps": [
     "Tap + › New task"
@@ -366,7 +427,7 @@
    "added": "2026-12-22",
    "area": "Projects",
    "priority": 3,
-   "title": "Projects, hobbies and goals in greens",
+   "title": "Green projects, hobbies, goals",
    "why": "Projects got natural green shades; hobbies and goals are their own sections.",
    "steps": [
     "Today › Projects view",
@@ -380,7 +441,7 @@
    "added": "2026-12-22",
    "area": "Projects",
    "priority": 3,
-   "title": "Project + button (hold for more)",
+   "title": "Project + menu",
    "why": "Adding projects got a radial menu.",
    "steps": [
     "Today › Projects › tap +",
@@ -394,7 +455,7 @@
    "added": "2026-12-22",
    "area": "Appointments",
    "priority": 3,
-   "title": "Saved places with icons and colors",
+   "title": "Saved place pills",
    "why": "Saved places show as colored pills under Where.",
    "steps": [
     "New appointment › Where",
@@ -422,7 +483,7 @@
    "added": "2026-12-22",
    "area": "Appointments",
    "priority": 3,
-   "title": "Repeat pills on appointments",
+   "title": "Appointment repeat pills",
    "why": "Repeat pills replaced typing a date.",
    "steps": [
     "New appointment › Repeat: try Weekly"
@@ -435,7 +496,7 @@
    "added": "2026-12-22",
    "area": "Today",
    "priority": 3,
-   "title": "+ follows the view you're in",
+   "title": "+ adds for the current view",
    "why": "Tapping + adds what fits the Today view; holding shows every kind.",
    "steps": [
     "On Today › Appointments tap +",
@@ -449,7 +510,7 @@
    "build": 89,
    "added": "2026-12-22",
    "area": "Today",
-   "priority": 4,
+   "priority": 3,
    "title": "All tasks / projects / appointments",
    "why": "A link at the end of each Today view opens everything of that kind.",
    "steps": [
@@ -464,7 +525,7 @@
    "added": "2026-12-22",
    "area": "Appointments",
    "priority": 3,
-   "title": "Address suggestions while typing",
+   "title": "Address suggestions",
    "why": "Where suggests real places as you type (only your typed text is sent).",
    "steps": [
     "New appointment › Where: type “starbucks” slowly"
@@ -472,12 +533,12 @@
    "expect": "After a moment, suggestions appear; tapping one fills the full address."
   },
   {
-   "id": "c-testrun-pill",
+   "id": "c-testrun-pill-old",
    "build": 89,
    "added": "2026-12-22",
    "area": "Today",
-   "priority": 4,
-   "title": "Today pills: Test Run, reorder",
+   "priority": 3,
+   "title": "Test Run pill, reorder pills",
    "why": "Test Run got a pill on Today, and the pills can be reordered.",
    "steps": [
     "Today pill row: find Test Run",
@@ -490,8 +551,8 @@
    "build": 89,
    "added": "2026-12-22",
    "area": "Today",
-   "priority": 4,
-   "title": "Today views in their own color",
+   "priority": 3,
+   "title": "Today view colors",
    "why": "Each Today view has its color, fading in as you scroll; weather stays clear at the top.",
    "steps": [
     "Switch Tasks / Projects / Appointments",
@@ -505,7 +566,7 @@
    "added": "2026-12-22",
    "area": "Tasks",
    "priority": 3,
-   "title": "Backlog instead of Anytime",
+   "title": "Backlog replaces Anytime",
    "why": "Undated tasks are now Backlog; project tasks stay in Projects.",
    "steps": [
     "Today › Tasks",
@@ -518,8 +579,8 @@
    "build": 89,
    "added": "2026-12-22",
    "area": "Appointments",
-   "priority": 1,
-   "title": "Picking dates and times",
+   "priority": 4,
+   "title": "Appointment dates stick",
    "why": "Picked appointment dates used to reset.",
    "steps": [
     "New appointment: tap a day pill, then the inline calendar",
@@ -534,7 +595,7 @@
    "added": "2026-12-22",
    "area": "Appointments",
    "priority": 3,
-   "title": "Several reminders, remote appointments",
+   "title": "Several reminders, Join links",
    "why": "Tasks and appointments can have more than one reminder; online ones get a Join link.",
    "steps": [
     "New appointment › add two reminders",
@@ -547,8 +608,8 @@
    "build": 89,
    "added": "2026-12-22",
    "area": "Focus",
-   "priority": 4,
-   "title": "Focus timer clock",
+   "priority": 3,
+   "title": "Focus timer dial",
    "why": "The focus timer got a clock dial with a shrinking wedge.",
    "steps": [
     "Start a focus session on a task"
@@ -561,7 +622,7 @@
    "added": "2026-12-22",
    "area": "Plants",
    "priority": 3,
-   "title": "Plants with photos and care guide",
+   "title": "Plants with photos and care",
    "why": "Plants can have photos, care tips and a watering schedule.",
    "steps": [
     "Tools › Plants › add a plant with a photo, pick its kind"
@@ -574,7 +635,7 @@
    "added": "2026-12-22",
    "area": "Shopping",
    "priority": 3,
-   "title": "Shopping item options and store prices",
+   "title": "Shopping options and prices",
    "why": "Items can carry brand and size, with store prices and aisle order.",
    "steps": [
     "Shopping › add an item › set brand and size",
@@ -587,7 +648,7 @@
    "build": 89,
    "added": "2026-12-22",
    "area": "Projects",
-   "priority": 4,
+   "priority": 3,
    "title": "Project logos",
    "why": "Projects can have a picture.",
    "steps": [
@@ -601,7 +662,7 @@
    "added": "2026-12-22",
    "area": "Projects",
    "priority": 3,
-   "title": "Project pages built from blocks",
+   "title": "Project page blocks",
    "why": "Project pages are made of blocks you add.",
    "steps": [
     "Open a project › Add block: task list, shopping list, note, files"
@@ -641,7 +702,7 @@
    "build": 89,
    "added": "2026-12-22",
    "area": "Tasks",
-   "priority": 1,
+   "priority": 4,
    "title": "No swipe to tick",
    "why": "Swiping right used to tick tasks by accident.",
    "steps": [
@@ -669,7 +730,7 @@
    "build": 89,
    "added": "2026-12-22",
    "area": "Today",
-   "priority": 4,
+   "priority": 3,
    "title": "Weather on Today",
    "why": "Live sky on Today and forecasts on the calendar (rough location, only if turned on).",
    "steps": [

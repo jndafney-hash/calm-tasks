@@ -1,0 +1,112 @@
+import 'package:calm_tasks/app.dart';
+import 'package:calm_tasks/data/task_repository.dart';
+import 'package:calm_tasks/data/task_store.dart';
+import 'package:calm_tasks/core/testrun.dart';
+import 'package:calm_tasks/data/test_run.dart';
+import 'package:calm_tasks/platform/app_updater.dart';
+import 'package:calm_tasks/ui/home/home_screen.dart';
+import 'package:calm_tasks/ui/settings/test_run_screen.dart';
+import 'package:calm_tasks/platform/home_widget_bridge.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _cases =
+    '{"cases":[{"id":"x1","area":"Food","title":"Search food",'
+    '"steps":["Open Food","Type milk"],"expect":"Results show"},'
+    '{"id":"x2","area":"Calendar","title":"Add event","do":"d","expect":"e"}]}';
+
+void main() {
+  testWidgets('▶ tests a case from Today: tick, Pass, Fail, ×', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 22, 9),
+    );
+    await store.load(seed: false);
+    await store.setPref('tools_order', 'testrun');
+    final t = TestRun(store, loadCases: () async => _cases);
+    TestRun.use(store, t);
+    await tester.pumpWidget(
+      CalmTasksApp(
+        store: store,
+        widgets: HomeWidgetBridge(),
+        updater: AppUpdater(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // The Today pill counts ideas and cases to test.
+    expect(find.text('Test Run · 0 ideas · 2 to test'), findsOneWidget);
+
+    await tester.tap(find.text('Test Run · 0 ideas · 2 to test'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Testing'));
+    await tester.pumpAndSettle();
+    // Colors in your order, numbered.
+    expect(find.text('Medium · 2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Test it now').first);
+    await tester.pumpAndSettle();
+
+    // Back on Today with the small checklist.
+    expect(find.byType(TestRunScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('1. Open Food'), findsOneWidget);
+    expect(find.text('Pass'), findsNothing);
+    await tester.tap(find.text('1. Open Food'));
+    await tester.tap(find.text('2. Type milk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pass'));
+    await tester.pumpAndSettle();
+    // Pass files it in the Trash can › Finished.
+    expect(t.resultOf('x1').verdict, Verdict.works);
+    expect(t.toTest.map((c) => c.id), ['x2']);
+    expect(find.text('1. Open Food'), findsNothing);
+
+    // Fail: back to Test Run on that case, note open.
+    await t.play('x2');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1. d'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fail'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TestRunScreen), findsOneWidget);
+    expect(find.text('Failed: say what went wrong'), findsOneWidget);
+    expect(find.byKey(const ValueKey('case-note')), findsOneWidget);
+    expect(t.playing, isNull);
+
+    // × just stops.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await t.mark('x2', null);
+    await t.play('x2');
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Stop testing'));
+    await tester.pumpAndSettle();
+    expect(t.playing, isNull);
+    expect(find.text('1. d'), findsNothing);
+  });
+
+  test('your order inside each color', () async {
+    final store = TaskStore(
+      MemoryTaskRepository(),
+      clock: () => DateTime(2026, 12, 22, 9),
+    );
+    await store.load(seed: false);
+    final t = TestRun(store, loadCases: () async => '{"cases":[]}');
+    final items = [('a', 3), ('b', 1), ('c', 3), ('d', 4)];
+    Map<int, List<String>> g() => {
+      for (final e
+          in t.byColor(items, key: (x) => x.$1, priority: (x) => x.$2).entries)
+        e.key: [for (final x in e.value) x.$1],
+    };
+    expect(g(), {
+      1: ['b'],
+      3: ['a', 'c'],
+      4: ['d'],
+    });
+    await t.setOrder(['c', 'a']);
+    expect(g()[3], ['c', 'a']);
+    expect(g().keys, [1, 3, 4]);
+  });
+}

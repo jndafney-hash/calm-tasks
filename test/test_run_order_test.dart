@@ -101,15 +101,11 @@ void main() {
     double y(String s) => tester.getTopLeft(find.text(s)).dy;
     expect(y('Add') < y('Barcode') && y('Barcode') < y('Search'), isTrue);
 
-    // Queue: #1 goes to the top.
-    await tester.tap(find.text('Set order').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('#1'));
-    await tester.pumpAndSettle();
-    expect(t.queue['x1'], 1);
+    // Your order inside a color (what dragging saves): first is #1.
+    await t.setOrder(['x1']);
     await tester.tap(find.byTooltip('Sort'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Queue order'));
+    await tester.tap(find.text('Priority').last);
     await tester.pumpAndSettle();
     expect(y('Search') < y('Add'), isTrue);
 

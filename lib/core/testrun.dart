@@ -27,7 +27,7 @@ class TestCase {
   /// made).
   final DateTime? added;
 
-  /// 1 red (most important), 2 orange, 3 yellow, 4 white (least).
+  /// 1 red (most important), 2 orange, 3 yellow, 4 green (bugs).
   final int priority;
 
   /// What this checks and why it changed: a reminder before you test.
@@ -124,12 +124,12 @@ int casesRev(String raw) {
   }
 }
 
-/// Priority names, 1 (red) … 4 (white).
+/// Importance, most to least: 1 red, 2 orange, 3 yellow, 4 green (bugs).
 String priorityName(int p) => switch (p) {
   1 => 'Urgent',
   2 => 'High',
   3 => 'Medium',
-  _ => 'Low',
+  _ => 'Bug',
 };
 
 /// The app's sections, for filing ideas and cases.

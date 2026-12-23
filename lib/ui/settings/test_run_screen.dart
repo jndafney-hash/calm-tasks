@@ -14,6 +14,7 @@ import '../widgets/bubble_card.dart';
 import 'test_run_bits.dart';
 import '../trash/trash_screen.dart';
 import '../../core/trash.dart';
+import 'test_run_player.dart';
 
 const _ok = Color(0xFF2F8F5B);
 
@@ -21,11 +22,24 @@ const _ok = Color(0xFF2F8F5B);
 /// here) go to Claude in batches; each build's test cases get ✓ / ✗ and
 /// notes, and the report goes to Claude too (Android's share sheet).
 class TestRunScreen extends StatelessWidget {
-  const TestRunScreen({super.key, this.tab = 0});
+  const TestRunScreen({
+    super.key,
+    this.tab = 0,
+    this.focus,
+    this.failed = false,
+  });
   final int tab;
 
-  static Route<void> route({int tab = 0}) =>
-      MaterialPageRoute(builder: (_) => TestRunScreen(tab: tab));
+  /// A case to show first, open (after testing it from the checklist).
+  final String? focus;
+
+  /// It failed: its note box opens for what went wrong.
+  final bool failed;
+
+  static Route<void> route({int tab = 0, String? focus, bool failed = false}) =>
+      MaterialPageRoute(
+        builder: (_) => TestRunScreen(tab: tab, focus: focus, failed: failed),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +69,7 @@ class TestRunScreen extends StatelessWidget {
           body: TabBarView(
             children: [
               _Ideas(run: t),
-              _Cases(run: t),
+              _Cases(run: t, focus: focus, failed: failed),
             ],
           ),
         ),
@@ -192,6 +206,38 @@ class _IdeasState extends State<_Ideas> {
         if (s.caseId != null) s,
     ];
     _picked.removeWhere((k) => !fresh.any((s) => s.key == k));
+    final number = <String, int>{
+      for (final g
+          in run
+              .byColor(newOnes, key: (s) => s.key, priority: run.ideaPriority)
+              .values)
+        for (final (i, s) in g.indexed) s.key: i + 1,
+    };
+    Widget tile(Suggestion s, int n, {int? index}) => _IdeaTile(
+      key: ValueKey(s.key),
+      run: run,
+      s: s,
+      number: n,
+      dragIndex: index,
+      picked: _picked.contains(s.key),
+      onPick: (v) =>
+          setState(() => v ? _picked.add(s.key) : _picked.remove(s.key)),
+      onRemove: () async {
+        final messenger = ScaffoldMessenger.of(context);
+        await run.trash(s.key);
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: const Text('Moved to the Trash can'),
+              action: SnackBarAction(
+                label: 'Undo',
+                onPressed: () => run.restore(s.key),
+              ),
+            ),
+          );
+      },
+    );
     final batch = [
       for (final s in fresh)
         if (_picked.contains(s.key)) s,
@@ -286,34 +332,40 @@ class _IdeasState extends State<_Ideas> {
                 ),
               ),
             ),
-          for (final (i, s) in fresh.indexed) ...[
-            if (run.sort == TestRunSort.source &&
-                (i == 0 || run.ideaSection(fresh[i - 1]) != run.ideaSection(s)))
-              _GroupLabel(run.ideaSection(s)),
-            _IdeaTile(
-              run: run,
-              s: s,
-              picked: _picked.contains(s.key),
-              onPick: (v) => setState(
-                () => v ? _picked.add(s.key) : _picked.remove(s.key),
+          if (run.sort == TestRunSort.priority)
+            for (final e
+                in run
+                    .byColor(
+                      fresh,
+                      key: (s) => s.key,
+                      priority: run.ideaPriority,
+                    )
+                    .entries) ...[
+              ColorGroupLabel(priority: e.key, count: e.value.length),
+              ReorderableListView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+                proxyDecorator: liftWhileDragging,
+                onReorderItem: (from, to) {
+                  final l = [...e.value];
+                  l.insert(to, l.removeAt(from));
+                  run.setOrder([for (final s in l) s.key]);
+                },
+                children: [
+                  for (final (i, s) in e.value.indexed)
+                    tile(s, i + 1, index: i),
+                ],
               ),
-              onRemove: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                await run.trash(s.key);
-                messenger
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: const Text('Moved to the Trash can'),
-                      action: SnackBarAction(
-                        label: 'Undo',
-                        onPressed: () => run.restore(s.key),
-                      ),
-                    ),
-                  );
-              },
-            ),
-          ],
+            ]
+          else
+            for (final (i, s) in fresh.indexed) ...[
+              if (run.sort == TestRunSort.source &&
+                  (i == 0 ||
+                      run.ideaSection(fresh[i - 1]) != run.ideaSection(s)))
+                _GroupLabel(run.ideaSection(s)),
+              tile(s, number[s.key] ?? 1),
+            ],
           if (fresh.isEmpty)
             Padding(
               padding: const EdgeInsets.all(28),
@@ -357,6 +409,9 @@ class _IdeasState extends State<_Ideas> {
 
 class _IdeaTile extends StatelessWidget {
   const _IdeaTile({
+    super.key,
+    this.number,
+    this.dragIndex,
     required this.run,
     required this.s,
     required this.picked,
@@ -367,6 +422,10 @@ class _IdeaTile extends StatelessWidget {
 
   final TestRun run;
   final Suggestion s;
+
+  /// Its place in its color (#1, #2…), and where it is for dragging.
+  final int? number;
+  final int? dragIndex;
   final bool picked;
   final ValueChanged<bool>? onPick;
   final VoidCallback? onRemove;
@@ -387,9 +446,7 @@ class _IdeaTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: BubbleCard(
-        tint: run.ideaPriority(s) == 4
-            ? null
-            : priorityColor(run.ideaPriority(s)),
+        tint: priorityColor(run.ideaPriority(s)),
         strength: onPick == null ? 0.3 : 0.7,
         child: InkWell(
           onTap: () => Navigator.of(context).push(IdeaEditor.route(s.key)),
@@ -401,6 +458,14 @@ class _IdeaTile extends StatelessWidget {
                   value: onPick == null ? true : picked,
                   onChanged: onPick == null ? null : (v) => onPick!(v ?? false),
                 ),
+                if (number != null) ...[
+                  RankBadge(
+                    number: number!,
+                    priority: run.ideaPriority(s),
+                    dragIndex: dragIndex,
+                  ),
+                  const SizedBox(width: 10),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,6 +474,7 @@ class _IdeaTile extends StatelessWidget {
                         s.text,
                         maxLines: 5,
                         overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 6),
                       MetaRow(
@@ -424,7 +490,6 @@ class _IdeaTile extends StatelessWidget {
                         runSpacing: 2,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (onPick != null) QueueChip(run: run, id: s.key),
                           SourceLink(
                             store: StoreScope.of(context),
                             ideaKey: s.key,
@@ -485,8 +550,10 @@ bool _isImage(String path) => RegExp(
 ).hasMatch(path);
 
 class _Cases extends StatefulWidget {
-  const _Cases({required this.run});
+  const _Cases({required this.run, this.focus, this.failed = false});
   final TestRun run;
+  final String? focus;
+  final bool failed;
 
   @override
   State<_Cases> createState() => _CasesState();
@@ -583,6 +650,31 @@ class _CasesState extends State<_Cases> {
     }
     final ok = cases.where((c) => results[c.id]?.verdict == Verdict.works);
     final toGo = cases.where(waiting).length;
+    // The case you just tested, first and open.
+    final focused = widget.focus == null
+        ? null
+        : everything.where((c) => c.id == widget.focus).firstOrNull;
+    // Its place in its color: 1, 2, 3…
+    final number = <String, int>{
+      for (final g
+          in run
+              .byColor(everything, key: (c) => c.id, priority: run.priorityOf)
+              .values)
+        for (final (i, c) in g.indexed) c.id: i + 1,
+    };
+    Widget card(TestCase c, int n, {int? index, bool openNote = false}) =>
+        _CaseCard(
+          key: ValueKey(c.id),
+          c: c,
+          r: results[c.id] ?? const CaseResult(),
+          run: run,
+          number: n,
+          dragIndex: index,
+          openNote: openNote,
+          onFiled: waiting(c) || c.id == focused?.id
+              ? () => _filed(c.id)
+              : null,
+        );
     final soon = run.comingWithUpdate;
     return Scaffold(
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
@@ -717,26 +809,60 @@ class _CasesState extends State<_Cases> {
                 ),
               ),
             ),
-          for (final e in groups.entries) ...[
-            if (e.key.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 20, 4, 6),
-                child: Text(
-                  '${e.key} · ${e.value.length}',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              )
-            else
-              const SizedBox(height: 14),
-            for (final c in e.value)
-              _CaseCard(
-                key: ValueKey(c.id),
-                c: c,
-                r: results[c.id] ?? const CaseResult(),
-                run: run,
-                onFiled: waiting(c) ? () => _filed(c.id) : null,
+          if (focused != null) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
+              child: Text(
+                widget.failed ? 'Failed: say what went wrong' : 'Working on',
+                style: Theme.of(context).textTheme.titleMedium,
               ),
+            ),
+            card(focused, number[focused.id] ?? 1, openNote: widget.failed),
           ],
+          if (run.sort == TestRunSort.priority)
+            for (final e
+                in run
+                    .byColor(
+                      [
+                        for (final c in shown)
+                          if (c.id != focused?.id) c,
+                      ],
+                      key: (c) => c.id,
+                      priority: run.priorityOf,
+                    )
+                    .entries) ...[
+              ColorGroupLabel(priority: e.key, count: e.value.length),
+              ReorderableListView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+                proxyDecorator: liftWhileDragging,
+                onReorderItem: (from, to) {
+                  final l = [...e.value];
+                  l.insert(to, l.removeAt(from));
+                  run.setOrder([for (final c in l) c.id]);
+                },
+                children: [
+                  for (final (i, c) in e.value.indexed)
+                    card(c, i + 1, index: i),
+                ],
+              ),
+            ]
+          else
+            for (final e in groups.entries) ...[
+              if (e.key.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 20, 4, 6),
+                  child: Text(
+                    '${e.key} · ${e.value.length}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                )
+              else
+                const SizedBox(height: 14),
+              for (final c in e.value)
+                if (c.id != focused?.id) card(c, number[c.id] ?? 1),
+            ],
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: TextButton.icon(
@@ -761,10 +887,20 @@ class _CaseCard extends StatefulWidget {
     required this.r,
     required this.run,
     this.onFiled,
+    this.number = 1,
+    this.dragIndex,
+    this.openNote = false,
   });
   final TestCase c;
   final CaseResult r;
   final TestRun run;
+
+  /// Its place in its color (#1, #2…).
+  final int number;
+
+  /// Set when it can be dragged to a new place in its color.
+  final int? dragIndex;
+  final bool openNote;
 
   /// A ✗ with its note is done: let it leave the list.
   final VoidCallback? onFiled;
@@ -776,7 +912,7 @@ class _CaseCard extends StatefulWidget {
 class _CaseCardState extends State<_CaseCard>
     with SingleTickerProviderStateMixin {
   late final _note = TextEditingController(text: widget.r.note);
-  late bool _open = widget.r.note.isNotEmpty;
+  late bool _open = widget.r.note.isNotEmpty || widget.openNote;
 
   /// Leaving: shrinks and fades before it goes to the Trash can.
   late final _leave = AnimationController(
@@ -826,7 +962,7 @@ class _CaseCardState extends State<_CaseCard>
     final tint = switch (r.verdict) {
       Verdict.works => _ok,
       Verdict.problem => scheme.error,
-      null => p == 4 ? scheme.outline : priorityColor(p),
+      null => priorityColor(p),
     };
     Widget mark(Verdict v, IconData icon, String label, Color color) {
       final on = r.verdict == v;
@@ -869,16 +1005,31 @@ class _CaseCardState extends State<_CaseCard>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
+                      // Drag by the number to reorder within its color.
+                      RankBadge(
+                        number: widget.number,
+                        priority: p,
+                        dragIndex: widget.dragIndex,
+                      ),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           c.title,
-                          style: Theme.of(context).textTheme.titleSmall,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                height: 1.2,
+                              ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      QueueChip(run: widget.run, id: c.id),
+                      const SizedBox(width: 4),
+                      IconButton.filledTonal(
+                        tooltip: 'Test it now',
+                        onPressed: () => playCase(widget.run, c),
+                        icon: const Icon(Icons.play_arrow_rounded),
+                      ),
                       PopupMenuButton<String>(
                         tooltip: 'Case options',
                         padding: EdgeInsets.zero,

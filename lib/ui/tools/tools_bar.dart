@@ -118,9 +118,9 @@ class ToolsBar extends StatelessWidget {
           ),
           ToolPill(
             Icons.fact_check_outlined,
-            run.unsent > 0
-                ? 'Test Run · ${run.unsent} new'
-                : 'Test Run · ${run.checked}/${run.active.length}',
+            // Ideas waiting to send · cases waiting to be tested.
+            'Test Run · ${run.unsent} idea${run.unsent == 1 ? '' : 's'} · '
+            '${run.toTest.length} to test',
             const Color(0xFFCC8A2E),
             (c) => Navigator.of(c).push(TestRunScreen.route()),
             id: 'testrun',

@@ -31,6 +31,8 @@ import 'platform/parcel_tracker.dart';
 import 'platform/weather_service.dart';
 import 'ui/food/food_journal_screen.dart';
 import 'ui/habits/water_card.dart';
+import 'ui/app_nav.dart';
+import 'ui/settings/test_run_player.dart';
 
 class CalmTasksApp extends StatelessWidget {
   const CalmTasksApp({
@@ -82,6 +84,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    rootTabRequest.addListener(_tabRequested);
     _actions = widget.widgets.actions.listen(_handleAction);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final a = await widget.widgets.takeLaunchAction();
@@ -130,6 +133,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     _store?.rolls.removeListener(_rolled);
+    rootTabRequest.removeListener(_tabRequested);
     WidgetsBinding.instance.removeObserver(this);
     _actions?.cancel();
     _calendarDay.dispose();
@@ -148,6 +152,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       // Leaving: draw the widgets now, not after the app is asleep.
       widget.widgets.flush();
     }
+  }
+
+  void _tabRequested() {
+    final t = rootTabRequest.value;
+    if (t != null && mounted) setState(() => _tab = t);
   }
 
   void _handleAction(String action) {
@@ -451,7 +460,14 @@ class _ThemedAppState extends State<_ThemedApp> {
     localizationsDelegates: FlutterQuillLocalizations.localizationsDelegates,
     // Scrolling anywhere nudges the water glass, the routine orb, etc.
     // and every page keeps its scroll place.
-    builder: (context, child) => ScrollSlosh(child: KeepPlace(child: child!)),
+    navigatorKey: appNavigator,
+    scaffoldMessengerKey: appMessenger,
+    builder: (context, child) => ScrollSlosh(
+      child: KeepPlace(
+        // Testing a case: its checklist floats over every page.
+        child: Stack(children: [child!, const TestRunPlayer()]),
+      ),
+    ),
     home: widget.home,
   );
 }

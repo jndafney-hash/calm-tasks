@@ -201,7 +201,7 @@ class TestRun extends ChangeNotifier {
   /// How both tabs are ordered (pref `testrun_sort`).
   TestRunSort get sort => TestRunSort.values.firstWhere(
     (v) => v.name == _store.pref('testrun_sort'),
-    orElse: () => TestRunSort.queue,
+    orElse: () => TestRunSort.priority,
   );
 
   Future<void> setSort(TestRunSort v) => _store.setPref('testrun_sort', v.name);
@@ -231,8 +231,63 @@ class TestRun extends ChangeNotifier {
   int priorityOf(TestCase c) => meta(c.id).priority ?? c.priority;
   String sectionOfCase(TestCase c) => meta(c.id).section ?? c.section;
 
-  /// Bug reports start orange, other ideas yellow.
-  int ideaPriority(Suggestion s) => meta(s.key).priority ?? (s.bug ? 2 : 3);
+  /// Bug reports start green, other ideas yellow.
+  int ideaPriority(Suggestion s) => meta(s.key).priority ?? (s.bug ? 4 : 3);
+
+  // ------------------------------------------- your order in each color
+
+  /// Keys in the order you dragged them (pref `testrun_rank`). Inside a
+  /// color, items go by this; ones you never moved follow, as listed.
+  List<String> get _rank => (_store.pref('testrun_rank') ?? '')
+      .split('\n')
+      .where((k) => k.isNotEmpty)
+      .toList();
+
+  /// [items] split by color (1…4), each in your order.
+  Map<int, List<T>> byColor<T>(
+    List<T> items, {
+    required String Function(T) key,
+    required int Function(T) priority,
+  }) {
+    final r = {for (final (i, k) in _rank.indexed) k: i};
+    final pos = {for (final (i, x) in items.indexed) key(x): i};
+    final out = <int, List<T>>{};
+    for (final x in items) {
+      (out[priority(x)] ??= []).add(x);
+    }
+    for (final l in out.values) {
+      l.sort((a, b) {
+        final ra = r[key(a)], rb = r[key(b)];
+        if (ra != null && rb != null) return ra.compareTo(rb);
+        if ((ra == null) != (rb == null)) return ra != null ? -1 : 1;
+        return pos[key(a)]!.compareTo(pos[key(b)]!);
+      });
+    }
+    return Map.fromEntries(
+      out.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
+    );
+  }
+
+  /// One color's items after a drag, top first.
+  Future<void> setOrder(List<String> keys) {
+    final rest = _rank.where((k) => !keys.contains(k));
+    return _store.setPref('testrun_rank', [...rest, ...keys].join('\n'));
+  }
+
+  // ------------------------------------------------ testing on the go
+
+  /// The case open in the small checklist over the app (pref
+  /// `testrun_playing`), if any.
+  TestCase? get playing {
+    final id = _store.pref('testrun_playing') ?? '';
+    if (id.isEmpty || isTrashed(id)) return null;
+    for (final c in cases) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  Future<void> play(String? id) => _store.setPref('testrun_playing', id ?? '');
   String ideaSection(Suggestion s) => meta(s.key).section ?? sectionOf(s.from);
 
   List<String> tagsOf(String key) => meta(key).tags;
