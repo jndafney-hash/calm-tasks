@@ -5,10 +5,12 @@ import '../trash/trash_screen.dart';
 import '../../core/trash.dart';
 
 import '../../core/shop_options.dart';
+import '../../core/models.dart';
 import '../../core/shopping.dart';
 import '../../data/shopping_list.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
+import '../task/task_detail_screen.dart';
 import '../tags/tag_text.dart';
 import '../tags/tags_section.dart';
 import '../widgets/bubble_card.dart';
@@ -215,7 +217,37 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                     ],
                   ),
                 ),
-              for (final i in open) _Row(item: i, list: list, mode: mode),
+              // No section first, then each section (folds with ▾).
+              for (final i in open)
+                if (i.section.isEmpty) _Row(item: i, list: list, mode: mode),
+              for (final sec in list.sections) ...[
+                _SectionHeader(
+                  list: list,
+                  name: sec,
+                  count: open.where((i) => i.section == sec).length,
+                  folded: list.folded.contains(sec),
+                  mine: list.mySections.contains(sec),
+                ),
+                if (!list.folded.contains(sec))
+                  for (final i in open)
+                    if (i.section == sec) _Row(item: i, list: list, mode: mode),
+              ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('shop-add-section'),
+                  onPressed: () async {
+                    final n = await _askText(
+                      context,
+                      title: 'New section',
+                      hint: 'Hardware store',
+                    );
+                    if (n != null) await list.addSection(n);
+                  },
+                  icon: const Icon(Icons.create_new_folder_outlined),
+                  label: const Text('Add a section'),
+                ),
+              ),
               if (unlinked > 0 && open.length > unlinked)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
@@ -260,6 +292,355 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
 }
 
 const hebRed = Color(0xFFDC2F2F);
+
+Future<String?> _askText(
+  BuildContext context, {
+  required String title,
+  String hint = '',
+}) {
+  final c = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text(title),
+      content: TextField(
+        key: const ValueKey('shop-ask'),
+        controller: c,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(hintText: hint),
+        onSubmitted: (v) => Navigator.pop(d, v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(d),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('shop-ask-ok'),
+          onPressed: () => Navigator.pop(d, c.text),
+          child: const Text('Add'),
+        ),
+      ],
+    ),
+  ).then((v) => v == null || v.trim().isEmpty ? null : v.trim());
+}
+
+/// Icons and colors a section can wear.
+const shopIcons = <IconData>[
+  Icons.shopping_basket_rounded,
+  Icons.local_grocery_store_rounded,
+  Icons.eco_rounded,
+  Icons.bakery_dining_rounded,
+  Icons.egg_alt_rounded,
+  Icons.set_meal_rounded,
+  Icons.icecream_rounded,
+  Icons.local_drink_rounded,
+  Icons.cleaning_services_rounded,
+  Icons.pets_rounded,
+  Icons.medication_rounded,
+  Icons.child_care_rounded,
+  Icons.handyman_rounded,
+  Icons.yard_rounded,
+  Icons.checkroom_rounded,
+  Icons.card_giftcard_rounded,
+  Icons.palette_rounded,
+  Icons.work_outline_rounded,
+  Icons.event_rounded,
+  Icons.checklist_rounded,
+  Icons.inbox_rounded,
+  Icons.star_rounded,
+];
+const shopColors = <Color>[
+  Color(0xFF3DA35D), // green
+  Color(0xFF0071DC), // Walmart blue
+  Color(0xFFE07B5F), // coral
+  Color(0xFFE0A526), // amber
+  Color(0xFF8A6BBE), // purple
+  Color(0xFFC0607A), // rose
+  Color(0xFF2F8FBF), // teal blue
+  Color(0xFF5E7C8C), // slate
+  Color(0xFF9C6B3F), // brown
+];
+
+/// A section's look: yours if you picked one, else a sensible default
+/// (Grocery green with a basket; project / list / appointment sections
+/// by where they came from).
+(IconData, Color) sectionLook(ShoppingList list, String name) {
+  final s = list.styles[name];
+  if (s != null) {
+    return (
+      shopIcons[s.$1.clamp(0, shopIcons.length - 1)],
+      shopColors[s.$2.clamp(0, shopColors.length - 1)],
+    );
+  }
+  final n = name.toLowerCase();
+  if (n.startsWith('grocer')) return (shopIcons[0], shopColors[0]);
+  if (n.startsWith('project ›')) {
+    return (Icons.work_outline_rounded, shopColors[4]);
+  }
+  if (n.startsWith('appointment ›')) {
+    return (Icons.event_rounded, shopColors[2]);
+  }
+  if (n.startsWith('list ›')) return (Icons.checklist_rounded, shopColors[6]);
+  return (Icons.label_rounded, shopColors[1]);
+}
+
+/// Pick a section's icon and color.
+Future<void> _styleSection(
+  BuildContext context,
+  ShoppingList list,
+  String name,
+) async {
+  final (icon0, color0) = sectionLook(list, name);
+  var icon = shopIcons.indexOf(icon0).clamp(0, shopIcons.length - 1);
+  var color = shopColors.indexOf(color0).clamp(0, shopColors.length - 1);
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final (i, col) in shopColors.indexed)
+                    GestureDetector(
+                      key: ValueKey('shop-color-$i'),
+                      onTap: () => set(() => color = i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: col,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: i == color
+                                ? Theme.of(c).colorScheme.onSurface
+                                : Colors.transparent,
+                            width: 3,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (i, ic) in shopIcons.indexed)
+                    InkWell(
+                      key: ValueKey('shop-icon-$i'),
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => set(() => icon = i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: i == icon
+                              ? shopColors[color]
+                              : shopColors[color].withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
+                          ic,
+                          color: i == icon ? Colors.white : shopColors[color],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const ValueKey('shop-style-save'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: shopColors[color],
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: () => Navigator.pop(c, true),
+                  child: const Text('Save'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  if (ok == true) await list.setStyle(name, icon, color);
+}
+
+/// A section's title: ▾ folds it, + adds an item to it.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.list,
+    required this.name,
+    required this.count,
+    required this.folded,
+    required this.mine,
+  });
+  final ShoppingList list;
+  final String name;
+  final int count;
+  final bool folded;
+  final bool mine;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final parts = name.split(' › ');
+    final (icon, color) = sectionLook(list, name);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
+      child: Material(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          key: ValueKey('shop-section-$name'),
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => list.toggleFold(name),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 2, 6),
+            child: Row(
+              children: [
+                // One bounce in when the list opens, then still.
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.6, end: 1),
+                  duration: const Duration(milliseconds: 650),
+                  curve: Curves.elasticOut,
+                  builder: (_, v, child) =>
+                      Transform.scale(scale: v, child: child),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: color.withValues(alpha: 0.35),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Icon(icon, color: Colors.white, size: 20),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        for (final (i, p) in parts.indexed) ...[
+                          if (i > 0)
+                            TextSpan(
+                              text: '  ›  ',
+                              style: TextStyle(color: scheme.onSurfaceVariant),
+                            ),
+                          TextSpan(
+                            text: p,
+                            style: TextStyle(
+                              fontSize: i == parts.length - 1 ? 16 : 13,
+                              fontWeight: i == parts.length - 1
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: i == parts.length - 1
+                                  ? null
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: folded ? -0.25 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(Icons.expand_more_rounded, color: color),
+                ),
+                IconButton(
+                  key: ValueKey('shop-section-add-$name'),
+                  tooltip: 'Add to $name',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.add_rounded, size: 20, color: color),
+                  onPressed: () async {
+                    final t = await _askText(
+                      context,
+                      title: 'Add to $name',
+                      hint: '2 milk',
+                    );
+                    if (t != null) await list.add(t, section: name);
+                  },
+                ),
+                PopupMenuButton<String>(
+                  key: ValueKey('shop-section-menu-$name'),
+                  tooltip: 'More',
+                  icon: const Icon(Icons.more_vert_rounded, size: 20),
+                  onSelected: (v) => v == 'style'
+                      ? _styleSection(context, list, name)
+                      : list.removeSection(name),
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: 'style',
+                      child: Text('Icon & color'),
+                    ),
+                    if (mine || count == 0)
+                      const PopupMenuItem(
+                        value: 'remove',
+                        child: Text('Remove section (items stay)'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _Totals extends StatelessWidget {
   const _Totals({required this.heb, required this.walmart, this.mode});
@@ -528,6 +909,14 @@ class _ItemSheetState extends State<_ItemSheet> {
   ShopItem? get _item =>
       _list.items.where((i) => i.id == widget.id).firstOrNull;
 
+  /// The task that put [i] here (its #shopping task).
+  TaskItem? _fromTask(ShopItem i) {
+    final r = i.ref;
+    if (r == null || !r.startsWith('task:')) return null;
+    final id = int.tryParse(r.substring(5));
+    return id == null ? null : StoreScope.read(context).index.task(id);
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -587,6 +976,53 @@ class _ItemSheetState extends State<_ItemSheet> {
                 onChanged: () => _list.rename(item.id, _name.text),
                 padding: const EdgeInsets.symmetric(vertical: 8),
               ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  // Its section: tap to move it.
+                  PopupMenuButton<String>(
+                    key: const ValueKey('item-section'),
+                    tooltip: 'Section',
+                    position: PopupMenuPosition.under,
+                    onSelected: (v) => _list.moveTo(item.id, v),
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(value: '', child: Text('No section')),
+                      for (final sec in _list.sections)
+                        PopupMenuItem(value: sec, child: Text(sec)),
+                    ],
+                    child: Chip(
+                      shape: const StadiumBorder(),
+                      avatar: Icon(
+                        item.section.isEmpty
+                            ? Icons.folder_outlined
+                            : sectionLook(_list, item.section).$1,
+                        size: 16,
+                        color: item.section.isEmpty
+                            ? null
+                            : sectionLook(_list, item.section).$2,
+                      ),
+                      label: Text(
+                        item.section.isEmpty
+                            ? 'No section ▾'
+                            : '${item.section} ▾',
+                      ),
+                    ),
+                  ),
+                  // Where it came from: open it.
+                  if (_fromTask(item) case final t?)
+                    ActionChip(
+                      key: const ValueKey('item-from'),
+                      shape: const StadiumBorder(),
+                      avatar: const Icon(Icons.north_east_rounded, size: 16),
+                      label: Text('From: ${t.title}'),
+                      onPressed: () =>
+                          Navigator.of(context)
+                              .push(TaskDetailScreen.route(t.id)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   const Text('How many'),

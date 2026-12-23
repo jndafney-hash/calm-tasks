@@ -6,6 +6,7 @@ import '../../data/task_store.dart';
 import '../../data/project_extras.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
+import 'idea_page.dart';
 
 /// Asks for a research link / finding. Returns (title, url, note).
 Future<(String, String, String)?> askResearch(
@@ -184,6 +185,11 @@ Future<(String, String)?> askEntry(
 }
 
 Future<void> addEntryTo(BuildContext context, int listId, String kind) async {
+  // Ideas get their own page, with questions to think it through.
+  if (kind == 'ideas') {
+    await Navigator.of(context).push(ProjectIdeaPage.route(listId));
+    return;
+  }
   final x = ProjectExtras(StoreScope.read(context), listId);
   final r = await askEntry(context, kind);
   if (r != null) await x.addEntry(kind, r.$1, detail: r.$2);
@@ -688,7 +694,9 @@ class EntrySliver extends StatelessWidget {
               e.text,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: e.detail.isEmpty
+            subtitle: kind == 'ideas'
+                ? _ideaLine(context, e)
+                : e.detail.isEmpty
                 ? null
                 : Text(
                     e.detail,
@@ -700,6 +708,11 @@ class EntrySliver extends StatelessWidget {
                         : null,
                   ),
             onTap: () async {
+              if (kind == 'ideas') {
+                await Navigator.of(context)
+                    .push(ProjectIdeaPage.route(listId, e.id));
+                return;
+              }
               final r = await askEntry(context, kind, editing: e);
               if (r != null) {
                 await x.updateEntry(kind, e.id, text: r.$1, detail: r.$2);
@@ -1012,4 +1025,27 @@ class HoldupBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Under an idea: stars, size, stage, how far it's thought through.
+Widget? _ideaLine(BuildContext context, ProjectEntry e) {
+  final done = ideaQuestions
+      .where((q) => (e.answers[q.$1] ?? '').trim().isNotEmpty)
+      .length;
+  final bits = [
+    if (e.stars > 0) '★' * e.stars,
+    if (e.effort.isNotEmpty)
+      switch (e.effort) {
+        'quick' => 'Quick win',
+        'weekend' => 'A weekend',
+        _ => 'Big project',
+      },
+    if (e.stage.isNotEmpty)
+      ideaStages.firstWhere((s) => s.$1 == e.stage, orElse: () => ('', '')).$2,
+    if (done > 0) '$done/${ideaQuestions.length} thought through',
+    if (e.detail.isNotEmpty) e.detail,
+  ];
+  return bits.isEmpty
+      ? null
+      : Text(bits.join(' · '), maxLines: 2, overflow: TextOverflow.ellipsis);
 }

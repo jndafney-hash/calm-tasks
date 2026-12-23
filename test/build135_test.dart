@@ -119,10 +119,10 @@ void main() {
     await tester.tap(find.text('Idea'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('entry-text')),
+      find.byKey(const ValueKey('idea-page-title')),
       'Speckled glaze',
     );
-    await tester.tap(find.byKey(const ValueKey('entry-save')));
+    await tester.tap(find.byKey(const ValueKey('idea-page-done')));
     await tester.pumpAndSettle();
     expect(x.entries('ideas').single.text, 'Speckled glaze');
     final ideas = find.byKey(ValueKey('project-sum-${p.id}-ideas:'));

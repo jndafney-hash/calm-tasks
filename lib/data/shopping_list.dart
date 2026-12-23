@@ -3,7 +3,12 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../core/shop_options.dart';
+
+import 'dart:convert';
+
+import '../core/models.dart';
 import '../core/shopping.dart';
+import '../core/tags.dart';
 import 'task_store.dart';
 import '../core/trash.dart';
 
@@ -36,11 +41,201 @@ class ShoppingList extends ChangeNotifier {
       notifyListeners();
     }
     final raw = _store.pref('shopping');
-    if (raw == _raw) return;
-    _raw = raw;
-    items = parseShopList(raw);
-    known = parseKnown(_store.pref('shopping_known'));
-    notifyListeners();
+    if (raw != _raw) {
+      _raw = raw;
+      items = parseShopList(raw);
+      known = parseKnown(_store.pref('shopping_known'));
+      notifyListeners();
+    }
+    if (!_syncing) _syncTags();
+  }
+
+  // Sections -------------------------------------------------------------
+
+  /// Sections you made (pref `shopping_sections`); Grocery to start.
+  List<String> get mySections {
+    final raw = _store.pref('shopping_sections');
+    if (raw == null) return const ['Grocery'];
+    try {
+      final j = jsonDecode(raw);
+      return [
+        if (j is List)
+          for (final x in j)
+            if (x is String && x.trim().isNotEmpty) x,
+      ];
+    } catch (_) {
+      return const ['Grocery'];
+    }
+  }
+
+  /// Yours first, then ones that came from #shopping tags.
+  List<String> get sections => [
+    ...mySections,
+    for (final s in {for (final i in items) i.section})
+      if (s.isNotEmpty && !mySections.contains(s)) s,
+  ];
+
+  Future<void> _saveSections(List<String> l) =>
+      _store.setPref('shopping_sections', jsonEncode(l));
+
+  Future<void> addSection(String name) async {
+    final n = name.trim();
+    if (n.isEmpty || _match(n) != null) return;
+    await _saveSections([...mySections, n]);
+  }
+
+  /// The section called [name] (any case), if there is one.
+  String? _match(String name) => sections
+      .where((s) => s.toLowerCase() == name.trim().toLowerCase())
+      .firstOrNull;
+
+  /// Removes a section; its items move to the top (no section).
+  Future<void> removeSection(String name) async {
+    await _saveSections([
+      for (final s in mySections)
+        if (s != name) s,
+    ]);
+    await _save([
+      for (final i in items)
+        if (i.section == name) i.copyWith(section: '') else i,
+    ]);
+  }
+
+  Future<void> moveTo(String id, String section) => _save([
+    for (final i in items)
+      if (i.id == id) i.copyWith(section: section) else i,
+  ]);
+
+  /// Each section's look (pref `shopping_style`): {name: [icon, color]}
+  /// as indexes into the shopping screen's icon and color sets.
+  Map<String, (int, int)> get styles {
+    try {
+      final j = jsonDecode(_store.pref('shopping_style') ?? '{}');
+      return {
+        if (j is Map)
+          for (final e in j.entries)
+            if (e.value is List && (e.value as List).length == 2)
+              '${e.key}': (
+                ((e.value as List)[0] as num).toInt(),
+                ((e.value as List)[1] as num).toInt(),
+              ),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> setStyle(String section, int icon, int color) => _store.setPref(
+    'shopping_style',
+    jsonEncode({
+      for (final e in styles.entries) e.key: [e.value.$1, e.value.$2],
+      section: [icon, color],
+    }),
+  );
+
+  /// Folded sections (pref `shopping_folded`).
+  Set<String> get folded => (_store.pref('shopping_folded') ?? '')
+      .split('\n')
+      .where((s) => s.isNotEmpty)
+      .toSet();
+
+  Future<void> toggleFold(String section) {
+    final f = folded;
+    if (!f.remove(section)) f.add(section);
+    return _store.setQuietPref('shopping_folded', f.join('\n'));
+  }
+
+  // #shopping tags -------------------------------------------------------
+
+  var _syncing = false;
+
+  /// Where plain #shopping puts things: named after where it was typed
+  /// ("Project › Clay Projects", "List › Errands", "Appointment › Vet").
+  String sourceSection(TaskItem t) {
+    final index = _store.index;
+    if ('${t.listId}' == _store.pref('appt_list')) {
+      final top = t.parentId == null ? t : index.task(t.parentId!) ?? t;
+      return 'Appointment › ${_plain(top.title)}';
+    }
+    final path = index.listPath(t.listId);
+    if (path.isEmpty) return 'Inbox';
+    final kind = path.first.isProject ? 'Project' : 'List';
+    return '$kind › ${path.map((l) => l.name).join(' › ')}';
+  }
+
+  static String _plain(String text) =>
+      splitTags(text)
+          .where((p) => p.$2 == null)
+          .map((p) => p.$1)
+          .join()
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+
+  /// Subtasks already added (pref `shopping_tagged`), so one you remove
+  /// from the list doesn't come back.
+  Set<int> get _tagged => {
+    for (final x in (_store.pref('shopping_tagged') ?? '').split(','))
+      ?int.tryParse(x),
+  };
+
+  /// Tasks tagged #shopping or #shopping-<section>: their open subtasks
+  /// become items there, linked back to the task. A subtask ticked off
+  /// ticks its item.
+  Future<void> _syncTags() async {
+    final index = _store.index;
+    final tagged = _tagged;
+    final added = <ShopItem>[];
+    var next = items;
+    var changed = false;
+    for (final t in index.tasks) {
+      if (t.isDone || !'${t.title}\n${t.note}'.contains('#shop')) continue;
+      final tags = tagsIn('${t.title}\n${t.note}').where(isShoppingTag);
+      if (tags.isEmpty) continue;
+      final tag = tags.first;
+      final named = sectionFromTag(tag);
+      final section = named == null
+          ? sourceSection(t)
+          : (_match(named) ?? named);
+      for (final k in index.childrenOf(t.id)) {
+        if (k.isDone || tagged.contains(k.id)) continue;
+        final name = _plain(k.title);
+        tagged.add(k.id);
+        if (name.isEmpty) continue;
+        added.add(
+          ShopItem(
+            id: '${_id()}${k.id}',
+            name: name,
+            section: section,
+            ref: 'task:${t.id}',
+            fromTask: k.id,
+          ),
+        );
+      }
+    }
+    // Ticked off where it came from: ticked here too.
+    next = [
+      for (final i in next)
+        if (!i.done &&
+            i.fromTask != null &&
+            (index.task(i.fromTask!)?.isDone ?? false))
+          i.copyWith(done: true)
+        else
+          i,
+    ];
+    changed =
+        added.isNotEmpty ||
+        !identical(next, items) &&
+            next.indexed.any((e) => e.$2.done != items[e.$1].done);
+    if (!changed) return;
+    _syncing = true;
+    try {
+      if (added.isNotEmpty) {
+        await _store.setQuietPref('shopping_tagged', tagged.join(','));
+      }
+      await _save([...added, ...next]);
+    } finally {
+      _syncing = false;
+    }
   }
 
   int get left => items.where((i) => !i.done).length;
@@ -61,7 +256,7 @@ class ShoppingList extends ChangeNotifier {
 
   /// Adds [name] ("2 milk" = two), linked if it was linked before. An
   /// item already on the list just comes back / gets one more.
-  Future<void> add(String text) async {
+  Future<void> add(String text, {String section = ''}) async {
     var name = text.trim();
     if (name.isEmpty) return;
     var qty = 1;
@@ -88,6 +283,7 @@ class ShoppingList extends ChangeNotifier {
         qty: qty,
         walmartId: opt?.walmartId ?? known[knownKey(name)],
         optionId: opt?.id,
+        section: section,
       ),
       ...items,
     ]);
@@ -170,10 +366,20 @@ class ShoppingList extends ChangeNotifier {
 
   static String newOptionId() => _id();
 
-  Future<void> toggle(String id) => _save([
-    for (final i in items)
-      if (i.id == id) i.copyWith(done: !i.done) else i,
-  ]);
+  /// Ticks an item; one from a #shopping task ticks that subtask too.
+  Future<void> toggle(String id) async {
+    final item = items.where((i) => i.id == id).firstOrNull;
+    await _save([
+      for (final i in items)
+        if (i.id == id) i.copyWith(done: !i.done) else i,
+    ]);
+    final k = item?.fromTask == null
+        ? null
+        : _store.index.task(item!.fromTask!);
+    if (item != null && k != null && k.isDone == item.done) {
+      await _store.toggleDone(k.id);
+    }
+  }
 
   Future<void> setQty(String id, int qty) => _save([
     for (final i in items)

@@ -138,9 +138,46 @@ String money(double v) {
 /// `proj.log.<id>`).
 /// One line in a simple project list: an idea, a contact, a measurement.
 class ProjectEntry {
-  const ProjectEntry({required this.id, required this.text, this.detail = ''});
+  const ProjectEntry({
+    required this.id,
+    required this.text,
+    this.detail = '',
+    this.answers = const {},
+    this.stars = 0,
+    this.effort = '',
+    this.stage = '',
+  });
 
   final String id;
+
+  /// Ideas: brainstorm answers by question key (see ideaQuestions).
+  final Map<String, String> answers;
+
+  /// Ideas: how excited you are, 0–5.
+  final int stars;
+
+  /// Ideas: 'quick', 'weekend', 'big' or ''.
+  final String effort;
+
+  /// Ideas: 'maybe', 'love', 'doing', 'dropped' or ''.
+  final String stage;
+
+  ProjectEntry copyWith({
+    String? text,
+    String? detail,
+    Map<String, String>? answers,
+    int? stars,
+    String? effort,
+    String? stage,
+  }) => ProjectEntry(
+    id: id,
+    text: text ?? this.text,
+    detail: detail ?? this.detail,
+    answers: answers ?? this.answers,
+    stars: stars ?? this.stars,
+    effort: effort ?? this.effort,
+    stage: stage ?? this.stage,
+  );
 
   /// The idea / name / what was measured.
   final String text;
@@ -152,6 +189,14 @@ class ProjectEntry {
     'id': id,
     't': text,
     if (detail.isNotEmpty) 'd': detail,
+    if (answers.values.any((v) => v.trim().isNotEmpty))
+      'q': {
+        for (final e in answers.entries)
+          if (e.value.trim().isNotEmpty) e.key: e.value,
+      },
+    if (stars > 0) 's': stars,
+    if (effort.isNotEmpty) 'e': effort,
+    if (stage.isNotEmpty) 'g': stage,
   };
 
   static ProjectEntry? fromJson(Object? j) => j is Map && j['id'] is String
@@ -159,6 +204,13 @@ class ProjectEntry {
           id: j['id'] as String,
           text: '${j['t'] ?? ''}',
           detail: '${j['d'] ?? ''}',
+          answers: {
+            if (j['q'] is Map)
+              for (final e in (j['q'] as Map).entries) '${e.key}': '${e.value}',
+          },
+          stars: ((j['s'] as num?)?.toInt() ?? 0).clamp(0, 5),
+          effort: '${j['e'] ?? ''}',
+          stage: '${j['g'] ?? ''}',
         )
       : null;
 }
@@ -282,6 +334,18 @@ class ProjectExtras {
           .toJson(),
   ]);
 
+  /// Adds [e], or replaces the entry with its id.
+  Future<void> saveEntry(String kind, ProjectEntry e) {
+    final l = entries(kind);
+    final i = l.indexWhere((x) => x.id == e.id);
+    return _write(_eKey(kind), [
+      for (final x in l) (x.id == e.id ? e : x).toJson(),
+      if (i < 0) e.toJson(),
+    ]);
+  }
+
+  String newEntryId() => _newId();
+
   Future<void> removeEntry(String kind, String id) => _write(_eKey(kind), [
     for (final e in entries(kind))
       if (e.id != id) e.toJson(),
@@ -372,3 +436,31 @@ class ProjectExtras {
       if (e.id != id) e.toJson(),
   ]);
 }
+
+/// Questions that help an idea grow, in order. (key, question, hint)
+const ideaQuestions = [
+  ('why', 'Why does this excite you?', 'It would make mornings easier'),
+  ('problem', 'What problem does it solve?', 'Clutter on the desk'),
+  ('look', 'What would "done" look like?', 'Picture it finished'),
+  ('need', 'What would it take?', 'Time, money, tools, skills'),
+  ('first', 'What is the smallest first step?', 'Measure the wall'),
+  ('risk', 'What could go wrong, and a way around it?', ''),
+  ('help', 'Who or what could help or inspire?', 'A video, a friend, a store'),
+  ('twist', 'A wild twist: what if…', 'It cost nothing? It was twice as big?'),
+];
+
+/// Quick sparks for when you're stuck.
+const ideaSparks = [
+  'What if you had to finish it this weekend?',
+  'How would a kid do it?',
+  'What if it cost nothing at all?',
+  'What would make it twice as fun?',
+  'What could you borrow instead of buy?',
+  'How could you do it with only what you have?',
+  'What would the opposite idea be?',
+  'Who would love to see this happen?',
+  'What part could you try out in 10 minutes?',
+  'If it had to be beautiful, what would change?',
+  'What would you do with ten times the budget?',
+  'Combine it with another project: what happens?',
+];

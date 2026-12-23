@@ -1791,6 +1791,19 @@ class _CaseEditorState extends State<CaseEditor> {
                 ),
               ),
             ),
+          TextField(
+            controller: _title,
+            focusNode: _titleFocus,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            onSubmitted: (_) => _stepsFocus.requestFocus(),
+            decoration: const InputDecoration(
+              labelText: 'What to test',
+              hintText: 'Scan a barcode with the flashlight on',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 16),
           Text('Priority', style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 6),
           PriorityPicker(
@@ -1807,17 +1820,38 @@ class _CaseEditorState extends State<CaseEditor> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final a in appSections)
+              // The app's sections and yours, like New idea.
+              for (final a in {
+                if (_meta.section != null) _meta.section!,
+                ..._run.allSections,
+              })
                 ChoiceChip(
+                  key: ValueKey('case-section-$a'),
                   shape: const StadiumBorder(),
                   showCheckmark: false,
                   label: Text(a),
-                  selected: sectionOf(_area.text) == a,
+                  selected: (_meta.section ?? sectionOf(_area.text)) == a,
                   onSelected: (_) => setState(() {
                     _area.text = a;
                     _meta = _meta.copyWith(section: a);
+                    if (_isNew) _run.setDraft('case_area', a);
                   }),
                 ),
+              ActionChip(
+                key: const ValueKey('case-new-section'),
+                shape: const StadiumBorder(),
+                avatar: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('New section'),
+                onPressed: () async {
+                  final n = await newSection(context, _run);
+                  if (n != null) {
+                    setState(() {
+                      _area.text = n;
+                      _meta = _meta.copyWith(section: n);
+                    });
+                  }
+                },
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -1838,6 +1872,7 @@ class _CaseEditorState extends State<CaseEditor> {
                   ),
                 ),
               ActionChip(
+                key: const ValueKey('case-add-tag'),
                 shape: const StadiumBorder(),
                 avatar: const Icon(Icons.add_rounded, size: 18),
                 label: const Text('Add a tag'),
@@ -1853,18 +1888,6 @@ class _CaseEditorState extends State<CaseEditor> {
             ],
           ),
           const SizedBox(height: 16),
-          TextField(
-            controller: _title,
-            focusNode: _titleFocus,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.next,
-            onSubmitted: (_) => _stepsFocus.requestFocus(),
-            decoration: const InputDecoration(
-              labelText: 'What to test',
-              hintText: 'Scan a barcode with the flashlight on',
-              border: OutlineInputBorder(),
-            ),
-          ),
           const SizedBox(height: 12),
           TextField(
             controller: _steps,

@@ -2,6 +2,86 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-shop-tags",
+   "build": 145,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "#shopping fills the list, by section",
+   "why": "A task with #shopping-grocery (any name after the dash) puts its subtasks in that section of the Shopping list. Plain #shopping uses where you typed it: Project › Clay Projects, List › Errands, Appointment › Vet.",
+   "steps": [
+    "Make a task 'Taco night #shopping-grocery' with subtasks Tortillas and Salsa",
+    "In a project, a task with #shopping and two subtasks",
+    "Open Shopping list",
+    "Tick Tortillas there; open the task"
+   ],
+   "expect": "Both sections show with their items; ticking an item ticks its subtask (and the other way). An item you remove doesn't come back.",
+   "idea": "idea:1798034188285415"
+  },
+  {
+   "id": "c-shop-sections",
+   "build": 145,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "Shopping sections that stand out",
+   "why": "Sections are colored cards with an icon (Grocery is green with a basket), a count, ▾ to fold, + to add straight into it. ⋮ › Icon & color customizes any section.",
+   "steps": [
+    "Shopping list › Add a section",
+    "Its ⋮ › Icon & color: pick one, Save",
+    "Tap a section to fold it; + to add an item to it"
+   ],
+   "expect": "The icons pop in once when the list opens; your icon and color stick.",
+   "idea": "idea:1798034188285415"
+  },
+  {
+   "id": "c-shop-from",
+   "build": 145,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 2,
+   "title": "Open what an item came from",
+   "why": "Items from a #shopping task show From: <task> in their sheet; tap to open it. The sheet also moves an item to another section.",
+   "steps": [
+    "Tap an item that came from a #shopping task",
+    "Tap From: …",
+    "Back, tap the section chip and move it"
+   ],
+   "expect": "The task opens; the item moves to the section you pick.",
+   "idea": "idea:1798034188285415"
+  },
+  {
+   "id": "c-project-idea-page",
+   "build": 145,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Ideas that help you brainstorm",
+   "why": "Each project idea has its own page: excitement stars, size (Quick win / A weekend / Big project), stage, a Spark button with a random what-if, and eight think-it-through questions.",
+   "steps": [
+    "Project › Ideas › Add an idea",
+    "Give it stars and a size; tap Spark a few times",
+    "Answer a couple of questions, Done"
+   ],
+   "expect": "The idea row shows its stars, size, stage and how many questions are answered.",
+   "idea": "idea:1798033371831508"
+  },
+  {
+   "id": "c-case-sections",
+   "build": 145,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Write a case: your sections too",
+   "why": "Writing a case now offers your own sections and New section, like New idea does.",
+   "steps": [
+    "Testing › Write a case",
+    "Pick a color, tap New section and name it, add a tag",
+    "Type what to test, Save"
+   ],
+   "expect": "Your case shows with that color, section and tag, labeled Yours."
+  },
+  {
    "id": "c-idea-finish",
    "build": 143,
    "added": "2026-12-23",

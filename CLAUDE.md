@@ -768,3 +768,27 @@ the user).
   (test_run_home.dart: Add to build ▾ `finish-build[-N]`, Send now
   `finish-send`, Save `finish-save`) in IdeaEditor and the Test Run link
   sheet; the editor's top button says Save.
+
+## Shopping sections, project idea page (build 145)
+
+- Shopping items have `section` (json `sec`), `ref` (`task:<id>`) and
+  `fromTask`. Sections: pref `shopping_sections` (default Grocery),
+  `shopping_folded`, looks in `shopping_style` ({name: [icon, color]}
+  indexes into `shopIcons` / `shopColors`; `sectionLook` gives defaults:
+  Grocery green basket, Project/Appointment/List › by source).
+- Tag sync (`ShoppingList._syncTags`, on every reload): open subtasks of an
+  undone task tagged `#shopping-<name>` go to section `<Name>`; plain
+  `#shopping` goes to `sourceSection` (Project › path, List › path,
+  Appointment › title, Inbox). Synced subtask ids in `shopping_tagged`
+  so a removed item doesn't come back. Ticking either side ticks both.
+- Section headers: tinted card, icon pops in once (elasticOut, no loop),
+  count, fold, + add, ⋮ Icon & color / Remove. Item sheet: section chip
+  (`item-section`) and `From: <task>` (`item-from`).
+- Project ideas open `ProjectIdeaPage` (ui/projects/idea_page.dart):
+  stars, effort, stage, Spark (`ideaSparks`), `ideaQuestions` answers;
+  saved on ProjectEntry (`q`, `s`, `e`, `g`) via `saveEntry`.
+- Case editor: title first; your sections + New section, like New idea.
+- Next (user's request, waiting on their stores): shopping revamp: saved
+  products with store links, usuals/restock reminders, recipe →
+  ingredients, price memory (live prices only where an official API exists,
+  e.g. Kroger).

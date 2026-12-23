@@ -11,7 +11,19 @@ class ShopItem {
     this.walmartId,
     this.sentAt,
     this.optionId,
+    this.section = '',
+    this.ref,
+    this.fromTask,
   });
+
+  /// The section it sits in ('' = none, at the top).
+  final String section;
+
+  /// What made it (`task:<id>`), to open it from the item.
+  final String? ref;
+
+  /// The subtask it mirrors, when it came from a #shopping tag.
+  final int? fromTask;
 
   /// Which of the product's options (brand / size) is wanted.
   final String? optionId;
@@ -37,6 +49,7 @@ class ShopItem {
     bool clearSent = false,
     String? optionId,
     bool clearOption = false,
+    String? section,
   }) => ShopItem(
     id: id,
     name: name ?? this.name,
@@ -45,6 +58,9 @@ class ShopItem {
     walmartId: clearWalmart ? null : walmartId ?? this.walmartId,
     sentAt: clearSent ? null : sentAt ?? this.sentAt,
     optionId: clearOption ? null : optionId ?? this.optionId,
+    section: section ?? this.section,
+    ref: ref,
+    fromTask: fromTask,
   );
 
   Map<String, Object?> toJson() => {
@@ -55,6 +71,9 @@ class ShopItem {
     'walmart': ?walmartId,
     if (sentAt != null) 'sent': sentAt!.millisecondsSinceEpoch,
     'opt': ?optionId,
+    if (section.isNotEmpty) 'sec': section,
+    'ref': ?ref,
+    'ft': ?fromTask,
   };
 
   static ShopItem? fromJson(Object? j) {
@@ -71,6 +90,9 @@ class ShopItem {
       walmartId: w is String && isWalmartId(w) ? w : null,
       sentAt: sent is int ? DateTime.fromMillisecondsSinceEpoch(sent) : null,
       optionId: j['opt'] is String ? j['opt'] as String : null,
+      section: j['sec'] is String ? j['sec'] as String : '',
+      ref: j['ref'] is String ? j['ref'] as String : null,
+      fromTask: (j['ft'] as num?)?.toInt(),
     );
   }
 }
@@ -140,3 +162,19 @@ Map<String, String> parseKnown(String? raw) {
 }
 
 String knownKey(String name) => name.trim().toLowerCase();
+
+/// The shopping section a `#shopping-<name>` tag names ("Grocery",
+/// "Home Depot"), or null for plain `#shopping` / other tags.
+String? sectionFromTag(String tag) {
+  if (!tag.startsWith('shopping-')) return null;
+  final words = tag
+      .substring('shopping-'.length)
+      .split(RegExp(r'[-_]+'))
+      .where((w) => w.isNotEmpty);
+  if (words.isEmpty) return null;
+  return words.map((w) => w[0].toUpperCase() + w.substring(1)).join(' ');
+}
+
+/// Whether [tag] sends things to the shopping list.
+bool isShoppingTag(String tag) =>
+    tag == 'shopping' || sectionFromTag(tag) != null;
