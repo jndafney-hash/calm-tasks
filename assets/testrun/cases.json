@@ -2,6 +2,63 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-ready-changelog-today",
+   "build": 189,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "'Build N ready to test' shows what's new, expandable",
+   "why": "Know what to test right from Today, short and to the point.",
+   "steps": [
+    "Wait for a new Calm Tasks build (after 189) and open Today",
+    "Find Calm Tasks' 'Build N ready to test' line",
+    "Tap 'New: …' under it, then tap again"
+   ],
+   "expect": "Under the ready line: 'New: <first change> +N more'. Tapping opens a bullet list of that build's changes (one line each) and folds it back. Same on the project page and for other projects that publish their cases.",
+   "idea": "1798069182237034"
+  },
+  {
+   "id": "c-live-build-bar",
+   "build": 189,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Live build bar under each project's name",
+   "why": "See every build on its way at a glance.",
+   "steps": [
+    "When Claude is building (Today's project card or the project page), watch the bar under the name",
+    "If it says '+1' or more, tap it"
+   ],
+   "expect": "'Build N · Checking/Building · ~M min' with a bar that keeps moving while you watch (rechecks GitHub about every 90 s). Tapping lists the other builds in flight, each with a thin bar; tap again to fold. Nothing shows when nothing is building."
+  },
+  {
+   "id": "c-send-direct-chat",
+   "build": 189,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Send opens that project's own Claude chat",
+   "why": "Reports land in the right conversation (Calm in Calm's, TrailerSaver in TrailerSaver's).",
+   "steps": [
+    "In TrailerSaver's Test Run, send an idea or a build verdict (Save & send)",
+    "Do the same in Calm Tasks' Test Run"
+   ],
+   "expect": "The report is copied and the project's Claude chat opens ('Copied. Paste it into the TrailerSaver chat.'). With screenshots attached you choose: open the chat (attach there) or the share sheet. A project with no known chat link uses the share sheet as before (set one with GitHub and Claude on the project page)."
+  },
+  {
+   "id": "c-testrun-update-app",
+   "build": 189,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Update Calm Tasks from Test Run",
+   "why": "Install the build you're about to test without leaving Test Run.",
+   "steps": [
+    "When a new build is out, open Test Run (Calm Tasks)"
+   ],
+   "expect": "An 'Update available' card sits at the top of Home, the same as on Today: Update downloads with progress, then Android's installer opens. Other projects' Test Runs don't show it."
+  },
+  {
    "id": "c-testrun-project-colors",
    "build": 187,
    "added": "2026-12-23",

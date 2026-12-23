@@ -1152,3 +1152,18 @@ run's branch and the branches pushed last. It turns the project yellow
   .fromSeed, fidelity). Seed = icon color (`learnProjectSeed`:
   `ColorScheme.fromImageProvider`, cached in pref `logo.seed.<id>` as
   `<path>|<argb>`, cleared wherever `logo.<id>` is set), else list color.
+
+## Build 189: send to the project's chat, live builds, update in Test Run
+
+- `sendToClaude(..., run:)`: with a chat link (`claudeChatFor` =
+  `VibeSync.sessionOf`, Calm = its linked project) it copies and opens the
+  chat; with files it asks (`send-chat` / `send-share`). Tests: mock
+  `calm_tasks/links` and the clipboard, and don't await it unpumped.
+- `ProjectBuildBar` (vibe_panel.dart): `buildsInFlight` past
+  max(tested, release), ready ones left to the banner; 5 s ticker +
+  `VibeSync.refreshRuns` (1 request) every 90 s only while something
+  builds and it's mounted. Keys `vibe-builds-<id>`, `vibe-build-top-<id>`,
+  `vibe-build-<n>`.
+- Sync stores Calm's newest `assets/testrun/cases.json` in
+  `testrun_cases_latest`, so the ready banner's `Changelog` has lines.
+- Test Run Home (Calm only) shows `UpdateCard(inset: false)`.

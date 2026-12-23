@@ -335,6 +335,31 @@ class VibeSync {
     await writeWidget();
   }
 
+  /// Just the CI runs (one request), for the live build bar. False if
+  /// GitHub couldn't be reached.
+  Future<bool> refreshRuns(int listId) async {
+    if (!enabled) return false;
+    final repo = repoOf(listId);
+    final old = snapshotOf(listId);
+    if (repo == null || old == null) return false;
+    final (c, b) = await _get(
+      Uri.parse('https://api.github.com/repos/$repo/actions/runs?per_page=30'),
+    );
+    if (c != 200) return false;
+    final runs = parseRuns(utf8.decode(b, allowMalformed: true));
+    if (runs.isEmpty) return false;
+    final snap = VibeSnapshot(
+      repo: old.repo,
+      note: old.note,
+      runs: runs,
+      release: old.release,
+      at: old.at,
+      commitDays: old.commitDays,
+    );
+    await store.setPref('vibe.snap.$listId', jsonEncode(snap.toJson()));
+    return true;
+  }
+
   /// Refresh just this project now: its builds, status note, build to
   /// test, Test Run cases and description (the project page's refresh).
   /// False if GitHub couldn't be reached.
@@ -422,7 +447,24 @@ class VibeSync {
     }
     // Its Test Run: changelog and cases the project publishes (this app
     // ships its own).
-    if (r.fullName != ownRepo) {
+    if (r.fullName == ownRepo) {
+      // This app: the newest cases, so a build that's ready to test
+      // shows what's in it before you update.
+      final (tc, tb) = await _get(
+        Uri.parse(
+          'https://raw.githubusercontent.com/${r.fullName}/${r.branch}/'
+          'assets/testrun/cases.json',
+        ),
+      );
+      if (tc == 200) {
+        final raw = utf8.decode(tb, allowMalformed: true);
+        final had = store.pref('testrun_cases_latest') ?? '';
+        if (parseCases(raw).isNotEmpty &&
+            (had.isEmpty || casesAtLeastAsNew(raw, had))) {
+          await store.setQuietPref('testrun_cases_latest', raw);
+        }
+      }
+    } else {
       final (tc, tb) = await _get(
         Uri.parse(
           'https://raw.githubusercontent.com/${r.fullName}/${r.branch}/'

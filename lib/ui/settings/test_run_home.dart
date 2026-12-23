@@ -17,6 +17,7 @@ import '../search/search_screen.dart';
 import '../projects/vibe_panel.dart' show VibePanel;
 import '../store_scope.dart';
 import 'build_verdict.dart';
+import '../widgets/update_card.dart';
 
 const _ok = Color(0xFF3DA35D);
 const _bad = Color(0xFFD9534F);
@@ -90,7 +91,7 @@ Future<void> checkout(
     ].join(' · '),
   );
   final files = [for (final s in ideas) ...s.brief.files];
-  await sendToClaude(context, text, files: files);
+  await sendToClaude(context, text, files: files, run: run);
   await run.noteSentFor(nextBuildNumber(run));
   final ideaKeys = [for (final s in ideas) s.key];
   final caseIds = [for (final c in cases) c.id];
@@ -327,6 +328,12 @@ class TestRunHome extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
       children: [
+        // A newer Calm Tasks: update right here (same card as Today).
+        if (run.projectId == null)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: UpdateCard(inset: false),
+          ),
         // The upcoming build and the checkout.
         BubbleCard(
           tint: scheme.primary,

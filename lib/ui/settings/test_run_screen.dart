@@ -210,12 +210,70 @@ Future<int?> pickTestRunProject(
 }
 
 /// Opens the share sheet (pick Claude); copies instead if it can't.
+/// The Claude chat a run's reports go to: the project's session link
+/// (yours, else the one in its `.calm/status.json`); Calm Tasks uses its
+/// own project's. Empty if none is known.
+String claudeChatFor(TaskStore store, TestRun run) {
+  final sync = VibeSync.of(store);
+  final id = run.projectId ?? sync.links[ownRepo];
+  return id == null ? '' : sync.sessionOf(id);
+}
+
+/// Sends [text] to that project's own Claude chat: copies it and opens
+/// the chat to paste it in. With [files], or with no chat known, it uses
+/// the share sheet (pick Claude) as before; copies if that fails too.
 Future<bool> sendToClaude(
   BuildContext context,
   String text, {
   List<String> files = const [],
+  TestRun? run,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
+  final store = StoreScope.read(context);
+  final r = run ?? TestRun.shown(store);
+  final chat = claudeChatFor(store, r);
+  final uri = Uri.tryParse(chat);
+  if (uri != null && chat.isNotEmpty) {
+    var direct = files.isEmpty;
+    if (!direct) {
+      final pick = await showModalBottomSheet<bool>(
+        context: context,
+        showDragHandle: true,
+        builder: (c) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                key: const ValueKey('send-chat'),
+                leading: const Icon(Icons.forum_rounded),
+                title: Text('Open the ${r.appName} chat'),
+                subtitle: const Text('Text copied; attach the files there'),
+                onTap: () => Navigator.pop(c, true),
+              ),
+              ListTile(
+                key: const ValueKey('send-share'),
+                leading: const Icon(Icons.ios_share_rounded),
+                title: const Text('Share with the files'),
+                subtitle: const Text('Pick Claude (starts a new chat)'),
+                onTap: () => Navigator.pop(c, false),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (pick == null) return false;
+      direct = pick;
+    }
+    if (direct) {
+      await Clipboard.setData(ClipboardData(text: text));
+      lastSentTo = chat;
+      await Links.open(uri);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Copied. Paste it into the ${r.appName} chat.')),
+      );
+      return true;
+    }
+  }
   final ok = await Links.share(text, files: files);
   if (!ok) {
     await Clipboard.setData(ClipboardData(text: text));
@@ -231,6 +289,9 @@ Future<bool> sendToClaude(
   }
   return true;
 }
+
+/// The chat the last report was opened in (for tests).
+String? lastSentTo;
 
 /// Sends ideas to Claude now (share sheet), marks them sent, with Undo.
 Future<void> sendIdeas(
@@ -254,7 +315,7 @@ Future<void> sendIdeas(
   // it, and the idea must still leave the queue (build 141).
   final messenger = ScaffoldMessenger.maybeOf(context);
   final files = [for (final s in batch) ...s.brief.files];
-  await sendToClaude(context, text, files: files);
+  await sendToClaude(context, text, files: files, run: run);
   final keys = batch.map((s) => s.key).toList();
   await run.noteSentFor(nextBuildNumber(run));
   final record = await run.recordSend(

@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/build_progress.dart';
 import '../../core/vibe.dart';
 import '../../data/project_extras.dart';
 import '../../data/vibe_sync.dart';
@@ -103,27 +107,7 @@ class VibePanel extends StatelessWidget {
         : null;
 
     final bar = st?.kind == VibeKind.building
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Build ${st!.build} on its way'
-                '${st.left.inMinutes > 0 ? ' · about ${st.left.inMinutes} min' : ''}',
-                style: const TextStyle(fontSize: 12.5),
-              ),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  key: ValueKey('vibe-bar-$listId'),
-                  value: st.fraction,
-                  minHeight: 6,
-                  color: vibeColor,
-                  backgroundColor: vibeColor.withValues(alpha: 0.15),
-                ),
-              ),
-            ],
-          )
+        ? ProjectBuildBar(listId: listId)
         : st?.kind == VibeKind.working
         ? Text(
             st!.text,
@@ -192,6 +176,182 @@ class VibePanel extends StatelessWidget {
           Momentum(listId: listId),
           StatusHistory(listId: listId),
         ],
+      ),
+    );
+  }
+}
+
+/// The builds on their way for a project, live: the newest with its bar
+/// and time left; tap to see every build in flight. Checks GitHub every
+/// 90 s while one is building and the bar is on screen, and moves the
+/// bars every few seconds; stops when nothing is building.
+class ProjectBuildBar extends StatefulWidget {
+  const ProjectBuildBar({super.key, required this.listId});
+  final int listId;
+
+  @override
+  State<ProjectBuildBar> createState() => _ProjectBuildBarState();
+}
+
+class _ProjectBuildBarState extends State<ProjectBuildBar> {
+  var _open = false;
+  Timer? _tick;
+  DateTime? _lastFetch;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  void _keepLive(bool moving) {
+    if (!moving) {
+      _tick?.cancel();
+      _tick = null;
+      return;
+    }
+    _tick ??= Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted) return;
+      final now = DateTime.now();
+      if (_lastFetch == null ||
+          now.difference(_lastFetch!) > const Duration(seconds: 90)) {
+        _lastFetch = now;
+        VibeSync.of(StoreScope.read(context)).refreshRuns(widget.listId);
+      }
+      setState(() {});
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final sync = VibeSync.of(store);
+    final snap = sync.snapshotOf(widget.listId);
+    final scheme = Theme.of(context).colorScheme;
+    final current = math.max(sync.testedOf(widget.listId), snap?.release ?? 0);
+    final all = snap == null
+        ? const <BuildProgress>[]
+        : buildsInFlight(snap.runs, current: current, now: store.now);
+    final live = [
+      for (final b in all)
+        if (b.stage != BuildStage.ready) b,
+    ];
+    final moving = live.any(
+      (b) => b.stage == BuildStage.checking || b.stage == BuildStage.building,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _keepLive(moving);
+    });
+    if (live.isEmpty) return const SizedBox.shrink();
+    final top = live.first;
+    String label(BuildProgress b) => switch (b.stage) {
+      BuildStage.checking => 'Checking',
+      BuildStage.building => 'Building',
+      BuildStage.failed => 'Failed',
+      _ => 'Coming',
+    };
+    String eta(BuildProgress b) =>
+        b.stage == BuildStage.failed || b.left == Duration.zero
+        ? ''
+        : ' · ~${b.left.inMinutes.clamp(1, 999)} min';
+    Widget barOf(BuildProgress b, double h) {
+      final bad = b.stage == BuildStage.failed;
+      final color = bad ? scheme.error : vibeColor;
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(h),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: bad ? 1 : b.fraction),
+          duration: const Duration(milliseconds: 900),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, _) => LinearProgressIndicator(
+            value: v,
+            minHeight: h,
+            color: color,
+            backgroundColor: color.withValues(alpha: 0.15),
+          ),
+        ),
+      );
+    }
+
+    final more = live.length - 1;
+    return InkWell(
+      key: ValueKey('vibe-builds-${widget.listId}'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: more == 0 ? null : () => setState(() => _open = !_open),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topLeft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Build ${top.build} · ${label(top)}${eta(top)}',
+                      key: ValueKey('vibe-build-top-${widget.listId}'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (more > 0) ...[
+                    Text(
+                      '+$more',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: _open ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 220),
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 4),
+              KeyedSubtree(
+                key: ValueKey('vibe-bar-${widget.listId}'),
+                child: barOf(top, 6),
+              ),
+              if (_open)
+                for (final b in live.skip(1))
+                  Padding(
+                    key: ValueKey('vibe-build-${b.build}'),
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 128,
+                          child: Text(
+                            'Build ${b.build} · ${label(b)}${eta(b)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        Expanded(child: barOf(b, 4)),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -79,6 +79,7 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
     }
     if (send && mounted) {
       await sendToClaude(
+        run: widget.run,
         context,
         buildVerdictReport(widget.run.appName, widget.build, v),
       );

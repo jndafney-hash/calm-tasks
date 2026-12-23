@@ -6,7 +6,10 @@ import '../update_scope.dart';
 /// A quiet card on the Today screen when a newer build is out:
 /// Update → download with progress → Android's installer.
 class UpdateCard extends StatelessWidget {
-  const UpdateCard({super.key});
+  const UpdateCard({super.key, this.inset = true});
+
+  /// Its own side margins (Today); off where the page has them.
+  final bool inset;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +31,9 @@ class UpdateCard extends StatelessWidget {
       child: !show
           ? const SizedBox(width: double.infinity)
           : Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: inset
+                  ? const EdgeInsets.fromLTRB(16, 12, 16, 0)
+                  : EdgeInsets.zero,
               child: Card(
                 color: scheme.primaryContainer,
                 child: Padding(
