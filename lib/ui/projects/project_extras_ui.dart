@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
+import '../../core/models.dart';
+import '../../data/task_store.dart';
 import '../../data/project_extras.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
@@ -731,6 +733,283 @@ class EntrySliver extends StatelessWidget {
           key: ValueKey('add-$kind'),
         ),
       ],
+    );
+  }
+}
+
+// Summary and status ---------------------------------------------------
+
+Color statusColor(ProjectStatus s) => switch (s) {
+  ProjectStatus.green => const Color(0xFF3DA35D),
+  ProjectStatus.yellow => const Color(0xFFE0A526),
+  ProjectStatus.red => const Color(0xFFD9534F),
+};
+
+String statusLabel(ProjectStatus s) => switch (s) {
+  ProjectStatus.green => 'On track',
+  ProjectStatus.yellow => 'Waiting on a task',
+  ProjectStatus.red => 'On hold',
+};
+
+/// Edits the short summary under a project's name.
+Future<void> editProjectSummary(BuildContext context, int listId) async {
+  final x = ProjectExtras(StoreScope.read(context), listId);
+  final c = TextEditingController(text: x.summary);
+  final v = await showDialog<String>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: const Text('Summary'),
+      content: TextField(
+        key: const ValueKey('summary-text'),
+        controller: c,
+        minLines: 1,
+        maxLines: null,
+        maxLength: 160,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(
+          hintText: 'Turning the spare room into an office',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(d),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('summary-save'),
+          onPressed: () => Navigator.pop(d, c.text),
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  );
+  if (v != null) await x.setSummary(v);
+}
+
+/// The project's open tasks, its lists included.
+List<TaskItem> openTasksOf(TaskStore store, int projectId) {
+  final index = store.index;
+  return [
+    for (final id in [
+      projectId,
+      for (final s in index.sectionsOf(projectId)) s.id,
+    ])
+      ...index.tasksInList(id, store.now).where((t) => !t.isDone),
+  ];
+}
+
+/// Green / yellow (pick the task) / red (say why).
+Future<void> editProjectStatus(BuildContext context, int listId) async {
+  final store = StoreScope.read(context);
+  final x = ProjectExtras(store, listId);
+  final now = x.status;
+  final pick = await showModalBottomSheet<ProjectStatus>(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(
+              'How is it going?',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+          ),
+          for (final s in ProjectStatus.values)
+            ListTile(
+              key: ValueKey('status-${s.name}'),
+              leading: Icon(Icons.circle, color: statusColor(s)),
+              title: Text(statusLabel(s)),
+              subtitle: Text(switch (s) {
+                ProjectStatus.green => "We're good: nothing holding it up.",
+                ProjectStatus.yellow =>
+                  'Paused until one of its tasks is done.',
+                ProjectStatus.red =>
+                  'Paused by something outside your control.',
+              }),
+              trailing: now.status == s
+                  ? const Icon(Icons.check_rounded)
+                  : null,
+              onTap: () => Navigator.pop(c, s),
+            ),
+          const SizedBox(height: 12),
+        ],
+      ),
+    ),
+  );
+  if (pick == null || !context.mounted) return;
+  switch (pick) {
+    case ProjectStatus.green:
+      await x.setHold(ProjectHold.none);
+    case ProjectStatus.yellow:
+      final tasks = openTasksOf(store, listId);
+      if (tasks.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Add the task it is waiting on first')),
+        );
+        return;
+      }
+      final t = await showModalBottomSheet<TaskItem>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (c) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(c).height * 0.6,
+            ),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Text(
+                    'Which task is holding it up?',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                for (final t in tasks)
+                  ListTile(
+                    key: ValueKey('hold-task-${t.id}'),
+                    leading: const Icon(Icons.radio_button_unchecked_rounded),
+                    title: Text(t.title),
+                    selected: now.taskId == t.id,
+                    onTap: () => Navigator.pop(c, t),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (t != null) {
+        await x.setHold(ProjectHold(ProjectStatus.yellow, taskId: t.id));
+      }
+    case ProjectStatus.red:
+      final c = TextEditingController(
+        text: now.status == ProjectStatus.red ? now.reason : '',
+      );
+      final why = await showDialog<String>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: const Text("What's holding it up?"),
+          content: TextField(
+            key: const ValueKey('hold-reason'),
+            controller: c,
+            minLines: 1,
+            maxLines: null,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              hintText: 'Waiting on the landlord to approve',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(d),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const ValueKey('hold-save'),
+              onPressed: () => Navigator.pop(d, c.text),
+              child: const Text('Put on hold'),
+            ),
+          ],
+        ),
+      );
+      if (why != null) {
+        await x.setHold(ProjectHold(ProjectStatus.red, reason: why.trim()));
+      }
+  }
+}
+
+/// A colored status pill: dot and label. Tap to change.
+class StatusPill extends StatelessWidget {
+  const StatusPill({super.key, required this.listId, this.onTap});
+  final int listId;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = ProjectExtras(StoreScope.of(context), listId).status;
+    final c = statusColor(h.status);
+    return Material(
+      color: c.withValues(alpha: 0.14),
+      shape: const StadiumBorder(),
+      child: InkWell(
+        key: ValueKey('status-pill-$listId'),
+        customBorder: const StadiumBorder(),
+        onTap: onTap ?? () => editProjectStatus(context, listId),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.circle, size: 10, color: c),
+              const SizedBox(width: 6),
+              Text(
+                statusLabel(h.status),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color.lerp(c, Colors.black, 0.25),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Yellow / red: what it's waiting on, in a soft colored box. Nothing
+/// when green.
+class HoldupBanner extends StatelessWidget {
+  const HoldupBanner({super.key, required this.listId, this.dense = false});
+  final int listId;
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final h = ProjectExtras(store, listId).status;
+    if (h.status == ProjectStatus.green) return const SizedBox.shrink();
+    final c = statusColor(h.status);
+    final task = h.taskId == null ? null : store.index.task(h.taskId!);
+    final what = [
+      if (task != null) 'Waiting on: ${task.title}',
+      if (h.reason.isNotEmpty) h.reason,
+    ].join(' · ');
+    return Container(
+      key: ValueKey('holdup-$listId'),
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: dense ? 7 : 10),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            h.status == ProjectStatus.red
+                ? Icons.front_hand_outlined
+                : Icons.hourglass_top_rounded,
+            size: dense ? 16 : 18,
+            color: c,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              what.isEmpty ? statusLabel(h.status) : what,
+              maxLines: dense ? 2 : null,
+              overflow: dense ? TextOverflow.ellipsis : null,
+              style: TextStyle(fontSize: dense ? 12.5 : 14),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

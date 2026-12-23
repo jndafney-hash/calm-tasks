@@ -21,6 +21,8 @@ import '../lists/lists_screen.dart';
 import '../lists/edit_list_sheet.dart';
 import '../projects/project_logo.dart';
 import '../../core/blocks.dart';
+import '../../data/project_extras.dart';
+import '../projects/project_extras_ui.dart';
 import '../projects/project_screen.dart';
 import '../../data/task_store.dart';
 import '../widgets/big_add_button.dart';
@@ -1138,6 +1140,9 @@ class _ProjectCard extends StatelessWidget {
     // Projects: what's in each section; plain lists: the next task.
     final sections = isProject ? blocksOf(store, l.id) : const <ProjectBlock>[];
     final next = isProject ? null : summary.next;
+    final extras = isProject ? ProjectExtras(store, l.id) : null;
+    final summaryText = extras?.summary ?? '';
+    final hold = extras?.status;
     final use24h = MediaQuery.of(context).alwaysUse24HourFormat;
 
     void open() => Navigator.of(context).push(
@@ -1207,14 +1212,40 @@ class _ProjectCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            l?.name ?? 'Inbox',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  l?.name ?? 'Inbox',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              if (hold != null) ...[
+                                const SizedBox(width: 6),
+                                Tooltip(
+                                  message: statusLabel(hold.status),
+                                  child: Icon(
+                                    Icons.circle,
+                                    key: ValueKey('status-dot-${l!.id}'),
+                                    size: 10,
+                                    color: statusColor(hold.status),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
+                          if (summaryText.isNotEmpty)
+                            Text(
+                              summaryText,
+                              key: ValueKey('today-summary-${l!.id}'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodyMedium,
+                            ),
                           Text(
                             summary.open + summary.done == 0
                                 ? 'Nothing here yet'
@@ -1314,6 +1345,17 @@ class _ProjectCard extends StatelessWidget {
                             ),
                         ],
                       ),
+                    ),
+                  ),
+                ],
+                if (hold != null && hold.status != ProjectStatus.green) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => editProjectStatus(context, l.id),
+                      child: HoldupBanner(listId: l!.id, dense: true),
                     ),
                   ),
                 ],

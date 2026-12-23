@@ -271,6 +271,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final color = Color(project.color);
     final (done, total) = index.listProgress(project.id);
     final path = index.listPath(project.id);
+    final extras = ProjectExtras(store, project.id);
     final blocks = _blocks(store);
 
     return Scaffold(
@@ -379,6 +380,25 @@ class _ProjectScreenState extends State<ProjectScreen> {
                             ),
                           ),
                         Text(project.name, style: text.headlineMedium),
+                        // Short summary: tap to write or change it.
+                        InkWell(
+                          key: const ValueKey('project-summary'),
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => editProjectSummary(context, project.id),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: Text(
+                              extras.summary.isEmpty
+                                  ? '+ Add a short summary'
+                                  : extras.summary,
+                              style: text.bodyMedium?.copyWith(
+                                color: extras.summary.isEmpty
+                                    ? scheme.primary
+                                    : scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ),
                         Text(
                           [
                             total == 0
@@ -395,6 +415,25 @@ class _ProjectScreenState extends State<ProjectScreen> {
                       ],
                     ),
                   ),
+                ],
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StatusPill(listId: project.id),
+                  if (extras.status.status != ProjectStatus.green) ...[
+                    const SizedBox(height: 8),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => editProjectStatus(context, project.id),
+                      child: HoldupBanner(listId: project.id),
+                    ),
+                  ],
                 ],
               ),
             ),

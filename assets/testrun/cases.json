@@ -2,6 +2,38 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-project-summary-line",
+   "build": 141,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "A short summary under the project name",
+   "why": "Each project can have a line or two under its name, shown on Today's project card too.",
+   "steps": [
+    "Open a project › tap + Add a short summary",
+    "Write one, Save",
+    "Today › Projects"
+   ],
+   "expect": "The summary shows under the name on the project and on its Today card.",
+   "idea": "idea:1798032588582421"
+  },
+  {
+   "id": "c-project-status",
+   "build": 141,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Project status: green, yellow, red",
+   "why": "Tap the status pill under a project's name: On track (green), Waiting on a task (yellow: pick the task) or On hold (red: say what's holding it up).",
+   "steps": [
+    "Open a project › tap On track › On hold, write why",
+    "Change it to Waiting on a task, pick one",
+    "Tick that task done"
+   ],
+   "expect": "A colored box shows why it's paused, on the project and on Today (with a dot by the name). Ticking the task turns it green by itself.",
+   "idea": "idea:1798032889831062"
+  },
+  {
    "id": "c-no-keyboard",
    "build": 139,
    "added": "2026-12-23",

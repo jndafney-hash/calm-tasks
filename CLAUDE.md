@@ -759,3 +759,8 @@ the user).
   - `sendIdeas` marks sent / drops from the batch even if the page was
     rebuilt while sharing; sent ideas get no queue number.
   - `PropertyPill(arrow: true)` ▾ on the list pill; picker ‹ › arrows.
+- Build 141: project summary (`proj.summary.<id>`, under the name on the
+  project and Today card) and status (`ProjectHold` in
+  `proj.status.<id>`: green / yellow + taskId / red + reason; yellow reads
+  green once its task is done). `StatusPill`, `HoldupBanner`,
+  `editProjectStatus` in project_extras_ui.dart; Today card shows a dot.

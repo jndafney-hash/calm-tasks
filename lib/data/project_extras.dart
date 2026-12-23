@@ -163,6 +163,48 @@ class ProjectEntry {
       : null;
 }
 
+/// How a project is going: green on track, yellow waiting on one of its
+/// own tasks, red held up by something outside your control.
+enum ProjectStatus { green, yellow, red }
+
+/// What's holding a project up (pref `proj.status.<id>`).
+class ProjectHold {
+  const ProjectHold(this.status, {this.reason = '', this.taskId});
+  static const none = ProjectHold(ProjectStatus.green);
+
+  final ProjectStatus status;
+
+  /// Why it's paused (optional for yellow).
+  final String reason;
+
+  /// Yellow: the task it's waiting on.
+  final int? taskId;
+
+  Map<String, Object?> toJson() => {
+    's': status.name,
+    if (reason.isNotEmpty) 'r': reason,
+    't': ?taskId,
+  };
+
+  static ProjectHold parse(String? raw) {
+    try {
+      final j = jsonDecode(raw ?? '');
+      if (j is! Map) return none;
+      final st = ProjectStatus.values
+          .where((v) => v.name == j['s'])
+          .firstOrNull;
+      if (st == null) return none;
+      return ProjectHold(
+        st,
+        reason: '${j['r'] ?? ''}',
+        taskId: (j['t'] as num?)?.toInt(),
+      );
+    } catch (_) {
+      return none;
+    }
+  }
+}
+
 class ProjectExtras {
   ProjectExtras(this._store, this.listId);
   final TaskStore _store;
@@ -184,6 +226,32 @@ class ProjectExtras {
       _store.setPref(key, jsonEncode(l));
 
   String _newId() => '${_store.now.microsecondsSinceEpoch}';
+
+  // Summary: a line or two under the name (also on Today).
+  String get summary => _store.pref('proj.summary.$listId') ?? '';
+  Future<void> setSummary(String v) =>
+      _store.setPref('proj.summary.$listId', v.trim());
+
+  // Status / holdup
+  String get _hKey => 'proj.status.$listId';
+
+  /// As set. See [status] for how it reads now.
+  ProjectHold get hold => ProjectHold.parse(_store.pref(_hKey));
+
+  /// Yellow clears by itself once the task it waits on is done (or gone).
+  ProjectHold get status {
+    final h = hold;
+    if (h.status == ProjectStatus.yellow && h.taskId != null) {
+      final t = _store.index.task(h.taskId!);
+      if (t == null || t.isDone) return ProjectHold.none;
+    }
+    return h;
+  }
+
+  Future<void> setHold(ProjectHold h) => _store.setPref(
+    _hKey,
+    h.status == ProjectStatus.green ? '' : jsonEncode(h.toJson()),
+  );
 
   // Simple lists: ideas, contacts, specs ([kind] = BlockKind name).
   String _eKey(String kind) => 'proj.$kind.$listId';
