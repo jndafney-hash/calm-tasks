@@ -35,7 +35,7 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
     final nav = appNavigator.currentState;
     if (nav == null) return;
     nav.popUntil((r) => r.isFirst);
-    nav.push(TestRunScreen.route(tab: 1, focus: c.id, failed: failed));
+    nav.push(TestRunScreen.route(tab: 2, focus: c.id, failed: failed));
   }
 
   Future<void> _passed(TestRun run, TestCase c) async {

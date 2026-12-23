@@ -16,6 +16,7 @@ import 'test_run_bits.dart';
 import '../trash/trash_screen.dart';
 import '../../core/trash.dart';
 import 'test_run_player.dart';
+import 'test_run_home.dart';
 
 const _ok = Color(0xFF2F8F5B);
 
@@ -48,7 +49,7 @@ class TestRunScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: t,
       builder: (context, _) => DefaultTabController(
-        length: 2,
+        length: 3,
         initialIndex: tab,
         child: Scaffold(
           appBar: AppBar(
@@ -62,6 +63,10 @@ class TestRunScreen extends StatelessWidget {
             ],
             bottom: TabBar(
               tabs: [
+                Tab(
+                  text:
+                      'Home${t.batch.isEmpty ? '' : ' · ${t.batchItems.ideas.length + t.batchItems.cases.length}'}',
+                ),
                 Tab(text: 'Ideas${t.unsent == 0 ? '' : ' · ${t.unsent}'}'),
                 Tab(text: 'Testing · ${t.toTest.length}'),
               ],
@@ -69,6 +74,7 @@ class TestRunScreen extends StatelessWidget {
           ),
           body: TabBarView(
             children: [
+              TestRunHome(run: t),
               _Ideas(run: t),
               _Cases(run: t, focus: focus, failed: failed),
             ],
@@ -492,24 +498,6 @@ class _IdeaTile extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (onSend != null)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: sent
-                            ? IconButton(
-                                tooltip: 'Sent · tap to unsend',
-                                onPressed: onSend,
-                                icon: const Icon(
-                                  Icons.mark_email_read_rounded,
-                                  color: _ok,
-                                ),
-                              )
-                            : IconButton.filledTonal(
-                                tooltip: 'Send to Claude',
-                                onPressed: onSend,
-                                icon: const Icon(Icons.send_rounded),
-                              ),
-                      ),
                     if (onRemove != null)
                       IconButton(
                         tooltip: 'Delete idea',
@@ -593,6 +581,13 @@ class _IdeaTile extends StatelessWidget {
                   ],
                 ),
                 LinkedItems.idea(run: run, idea: s),
+                if (onSend != null)
+                  BatchButtons(
+                    run: run,
+                    itemKey: s.key,
+                    sent: sent,
+                    onSendNow: onSend!,
+                  ),
               ],
             ),
           ),
@@ -630,7 +625,7 @@ class LinkedItems extends StatelessWidget {
             c.title,
             () =>
                 Navigator.of(context)
-                    .push(TestRunScreen.route(tab: 1, focus: c.id)),
+                    .push(TestRunScreen.route(tab: 2, focus: c.id)),
             onUnlink: c.id == s.caseId
                 ? null
                 : () => run.linkIdea(s.key, c.id, on: false),
@@ -831,6 +826,7 @@ class _CasesState extends State<_Cases> {
       source: run.sectionOfCase,
       added: (c) => c.added,
       priority: run.priorityOf,
+      build: (c) => c.build,
     );
     final untested = {
       for (final c in cases)
@@ -892,7 +888,11 @@ class _CasesState extends State<_Cases> {
         : everything.where((c) => !fits(c) && matches(c)).length;
     final groups = <String, List<TestCase>>{};
     for (final c in shown) {
-      final g = run.sort == TestRunSort.source ? run.sectionOfCase(c) : '';
+      final g = switch (run.sort) {
+        TestRunSort.source => run.sectionOfCase(c),
+        TestRunSort.build => c.build > 0 ? 'Build ${c.build}' : 'No build',
+        _ => '',
+      };
       (groups[g] ??= []).add(c);
     }
     final ok = cases.where((c) => results[c.id]?.verdict == Verdict.works);
@@ -1313,6 +1313,38 @@ class _CaseCardState extends State<_CaseCard>
                       ),
                     ],
                   ),
+                  if (c.build > 0)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        key: ValueKey('build-${c.id}'),
+                        margin: const EdgeInsets.only(top: 6),
+                        padding: const EdgeInsets.fromLTRB(8, 3, 10, 3),
+                        decoration: BoxDecoration(
+                          color: scheme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.inventory_2_outlined,
+                              size: 14,
+                              color: scheme.onSecondaryContainer,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'Build ${c.build}',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSecondaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: MetaRow(
@@ -1321,7 +1353,6 @@ class _CaseCardState extends State<_CaseCard>
                       priority: widget.run.priorityOf(c),
                       section: widget.run.sectionOfCase(c),
                       extra: [
-                        if (c.build > 0) 'Build ${c.build}',
                         if (c.added != null) 'Added ${_day(c.added!)}',
                         if (c.mine) 'Yours',
                       ],
@@ -1526,6 +1557,21 @@ class _CaseCardState extends State<_CaseCard>
                         ),
                       ),
                     ),
+                  BatchButtons(
+                    run: widget.run,
+                    itemKey: c.id,
+                    sent: r.sentAt != null && r.verdict != null,
+                    onSendNow: () async {
+                      final run = widget.run;
+                      if (r.sentAt != null && r.verdict != null) {
+                        await run.unsend([c.id]);
+                        return;
+                      }
+                      await run.addToBatch([c.id]);
+                      if (!context.mounted) return;
+                      await checkout(context, run, only: {c.id});
+                    },
+                  ),
                 ],
               ),
             ),

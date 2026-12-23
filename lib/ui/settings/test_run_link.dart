@@ -142,7 +142,7 @@ class _EntrySheetState extends State<_EntrySheet> {
           ),
           action: SnackBarAction(
             label: 'Open',
-            onPressed: () => nav.push(TestRunScreen.route(tab: 1)),
+            onPressed: () => nav.push(TestRunScreen.route(tab: 2)),
           ),
         ),
       );

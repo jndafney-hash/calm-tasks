@@ -48,6 +48,8 @@ void main() {
 
     await tester.tap(find.textContaining('Test Run'));
     await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Ideas').first);
+    await tester.pumpAndSettle();
     expect(find.text('New idea'), findsOneWidget);
   });
 }

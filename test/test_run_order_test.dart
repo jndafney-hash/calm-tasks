@@ -83,6 +83,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Ideas').first);
+    await tester.pumpAndSettle();
 
     // The source is a link to the task.
     await tester.tap(find.text('Task'));

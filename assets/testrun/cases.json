@@ -51,6 +51,66 @@
    "idea": "idea:1797992179596234"
   },
   {
+   "id": "c-tr-home",
+   "build": 111,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Test Run Home: build cart",
+   "why": "Home collects what goes to Claude for the next build, like a cart; Send is the checkout.",
+   "steps": [
+    "Open Test Run: Home is first and shows NEXT BUILD #111",
+    "On an idea card tap “Add to build 111”; on a case answer Works or Problem",
+    "Back on Home: it's sorted into New features, Bug fixes, Problems to fix, Worked; − takes one out",
+    "Open Queued ideas: every unsent idea in your order, + to add",
+    "Tap Send N to Claude and read the message"
+   ],
+   "expect": "One organized message for the whole build; the cart empties (Undo puts it back)."
+  },
+  {
+   "id": "c-tr-sendnow",
+   "build": 111,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Send now on a card",
+   "why": "Every idea and case card can skip the cart and go to Claude right away.",
+   "steps": [
+    "Tap Send now on an idea card",
+    "Tap Send now on an answered case"
+   ],
+   "expect": "Only that one is sent; an idea shows “Sent · unsend”."
+  },
+  {
+   "id": "c-build-sort",
+   "build": 111,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Build number on cases + sort",
+   "why": "Each case card shows the build it came with; Sort › Build number groups them, newest first.",
+   "steps": [
+    "Open Testing: each card shows a Build N pill under its title",
+    "Tap Sort › Build number"
+   ],
+   "expect": "Cases grouped as “Build 111 · N”, “Build 109 · N”… newest first."
+  },
+  {
+   "id": "c-tr-changelog",
+   "build": 111,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Changelog",
+   "why": "Home's Changelog lists each build's changes with how testing went.",
+   "steps": [
+    "Scroll Home to CHANGELOG",
+    "Open a build",
+    "Tap a line in Try again"
+   ],
+   "expect": "✓ worked, ✗ try again, ○ not tested; Try again lists every Problem and opens its case."
+  },
+  {
    "id": "c-queue",
    "build": 109,
    "added": "2026-12-23",

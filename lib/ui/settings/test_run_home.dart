@@ -1,0 +1,841 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/testrun.dart';
+import '../../data/test_run.dart';
+import '../../core/update_info.dart';
+import '../widgets/bubble_card.dart';
+import 'test_run_bits.dart';
+import 'test_run_screen.dart';
+
+const _ok = Color(0xFF3DA35D);
+const _bad = Color(0xFFD9534F);
+
+/// The next build's number for labels ("build 111"), or "the next build".
+String nextBuildLabel() {
+  final n = TestRun.nextBuildAfter(appBuild);
+  return n == 0 ? 'the next build' : 'build $n';
+}
+
+/// Sends the whole cart (or [only] these keys) in one message, marks
+/// them sent and empties them out of the cart, with Undo.
+Future<void> checkout(
+  BuildContext context,
+  TestRun run, {
+  Set<String>? only,
+}) async {
+  final items = run.batchItems;
+  final ideas = [
+    for (final s in items.ideas)
+      if (only == null || only.contains(s.key)) s,
+  ];
+  final cases = [
+    for (final c in items.cases)
+      if (only == null || only.contains(c.id)) c,
+  ];
+  if (ideas.isEmpty && cases.isEmpty) return;
+  final messenger = ScaffoldMessenger.of(context);
+  final results = run.results;
+  final text = batchReport(
+    ideas: ideas,
+    cases: cases,
+    results: results,
+    build: appBuild,
+    next: TestRun.nextBuildAfter(appBuild),
+    isBug: (s) => s.bug || run.ideaPriority(s) == 4,
+    about: (x) => [
+      priorityName(run.ideaPriority(x)),
+      run.ideaSection(x),
+      for (final t in run.tagsOf(x.key)) '#$t',
+    ].join(' · '),
+  );
+  await sendToClaude(
+    context,
+    text,
+    files: [for (final s in ideas) ...s.brief.files],
+  );
+  final ideaKeys = [for (final s in ideas) s.key];
+  final caseIds = [for (final c in cases) c.id];
+  final all = [...ideaKeys, ...caseIds];
+  await run.markSent(ideaKeys);
+  final moved = await run.markReportSent(only: caseIds.toSet());
+  await run.dropFromBatch(all);
+  final n = all.length;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 10),
+        content: Text('Sent $n item${n == 1 ? '' : 's'} to Claude ✓'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            await run.markSent(ideaKeys, sent: false);
+            await run.unsend(moved);
+            await run.addToBatch(all);
+          },
+        ),
+      ),
+    );
+}
+
+/// Under every idea and case card: put it in the next build, or send
+/// it on its own right now.
+class BatchButtons extends StatelessWidget {
+  const BatchButtons({
+    super.key,
+    required this.run,
+    required this.itemKey,
+    required this.onSendNow,
+    this.sent = false,
+  });
+  final TestRun run;
+  final String itemKey;
+  final VoidCallback onSendNow;
+
+  /// Already sent: Send now becomes "Sent · unsend".
+  final bool sent;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final inIt = run.inBatch(itemKey);
+    final label = nextBuildLabel();
+    final small = TextButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      shape: const StadiumBorder(),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              transitionBuilder: (c, a) => ScaleTransition(
+                scale: Tween(begin: 0.92, end: 1.0).animate(a),
+                child: FadeTransition(opacity: a, child: c),
+              ),
+              child: sent
+                  ? const SizedBox.shrink()
+                  : inIt
+                  ? FilledButton.tonalIcon(
+                      key: const ValueKey('in'),
+                      style: small,
+                      onPressed: () => run.setInBatch(itemKey, false),
+                      icon: const Icon(Icons.playlist_add_check_rounded),
+                      label: Text(
+                        'In ${label.replaceFirst('the ', '')}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    )
+                  : OutlinedButton.icon(
+                      key: const ValueKey('out'),
+                      style: small,
+                      onPressed: () => run.setInBatch(itemKey, true),
+                      icon: const Icon(Icons.playlist_add_rounded),
+                      label: Text(
+                        'Add to ${label.replaceFirst('the ', '')}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          sent
+              ? TextButton.icon(
+                  style: small,
+                  onPressed: onSendNow,
+                  icon: const Icon(Icons.mark_email_read_rounded, color: _ok),
+                  label: const Text('Sent · unsend'),
+                )
+              : TextButton.icon(
+                  style: small.copyWith(
+                    foregroundColor: WidgetStatePropertyAll(scheme.primary),
+                  ),
+                  onPressed: onSendNow,
+                  icon: const Icon(Icons.send_rounded, size: 18),
+                  label: const Text('Send now'),
+                ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Test Run › Home: the next build's cart (what goes to Claude, sorted
+/// into features, bug fixes, problems and what worked) and the changelog.
+class TestRunHome extends StatelessWidget {
+  const TestRunHome({super.key, required this.run});
+  final TestRun run;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final items = run.batchItems;
+    final results = run.results;
+    bool bug(Suggestion s) => s.bug || run.ideaPriority(s) == 4;
+    Verdict? v(TestCase c) => results[c.id]?.verdict;
+    final features = [
+      for (final s in items.ideas)
+        if (!bug(s)) s,
+    ];
+    final bugs = [
+      for (final s in items.ideas)
+        if (bug(s)) s,
+    ];
+    final bad = [
+      for (final c in items.cases)
+        if (v(c) == Verdict.problem) c,
+    ];
+    final ok = [
+      for (final c in items.cases)
+        if (v(c) == Verdict.works) c,
+    ];
+    final again = [
+      for (final c in items.cases)
+        if (v(c) == null) c,
+    ];
+    final total = items.ideas.length + items.cases.length;
+    final next = TestRun.nextBuildAfter(appBuild);
+
+    Widget ideaRow(Suggestion s) => _CartRow(
+      color: priorityColor(run.ideaPriority(s)),
+      title: ideaTitle(s),
+      sub: [
+        run.ideaSection(s),
+        if (s.brief.stepList.isNotEmpty) '${s.brief.stepList.length} steps',
+        if (s.brief.files.isNotEmpty)
+          '${s.brief.files.length} file${s.brief.files.length == 1 ? '' : 's'}',
+      ].join(' · '),
+      onTap: () => Navigator.of(context).push(IdeaEditor.route(s.key)),
+      onRemove: () => run.setInBatch(s.key, false),
+    );
+    Widget caseRow(TestCase c, {bool note = false}) {
+      final n = results[c.id]?.note.trim() ?? '';
+      return _CartRow(
+        color: priorityColor(run.priorityOf(c)),
+        title: c.title,
+        sub: note && n.isNotEmpty
+            ? '“$n”'
+            : [c.area, if (c.build > 0) 'build ${c.build}'].join(' · '),
+        onTap: () =>
+            Navigator.of(context)
+                .push(TestRunScreen.route(tab: 2, focus: c.id)),
+        onRemove: () => run.setInBatch(c.id, false),
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
+      children: [
+        // The upcoming build and the checkout.
+        BubbleCard(
+          tint: scheme.primary,
+          strength: 0.9,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'NEXT BUILD',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    letterSpacing: 1.2,
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      next == 0 ? 'Next' : '#$next',
+                      key: const ValueKey('next-build'),
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          appBuild == 0
+                              ? 'Development build'
+                              : "You're on build $appBuild",
+                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _Count(
+                      Icons.auto_awesome_rounded,
+                      features.length,
+                      'features',
+                      one: 'feature',
+                    ),
+                    _Count(
+                      Icons.bug_report_rounded,
+                      bugs.length,
+                      'bug fixes',
+                      one: 'bug fix',
+                    ),
+                    _Count(
+                      Icons.close_rounded,
+                      bad.length,
+                      'to fix',
+                      color: _bad,
+                    ),
+                    _Count(
+                      Icons.check_rounded,
+                      ok.length,
+                      'worked',
+                      color: _ok,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  key: const ValueKey('checkout'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: total == 0 ? null : () => checkout(context, run),
+                  icon: const Icon(Icons.send_rounded),
+                  label: Text(
+                    total == 0
+                        ? 'Nothing to send yet'
+                        : 'Send $total to Claude',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (total == 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 18, 8, 4),
+            child: Text(
+              'Tap “Add to ${nextBuildLabel().replaceFirst('the ', '')}” on an '
+              'idea or case to put it here. Your Works and Problem answers '
+              'come here by themselves.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          ),
+        _CartSection(
+          icon: Icons.auto_awesome_rounded,
+          title: 'New features',
+          rows: [for (final s in features) ideaRow(s)],
+        ),
+        _CartSection(
+          icon: Icons.bug_report_rounded,
+          title: 'Bug fixes',
+          color: priorityColor(4),
+          rows: [for (final s in bugs) ideaRow(s)],
+        ),
+        _CartSection(
+          icon: Icons.close_rounded,
+          title: 'Problems to fix',
+          color: _bad,
+          rows: [for (final c in bad) caseRow(c, note: true)],
+        ),
+        _CartSection(
+          icon: Icons.replay_rounded,
+          title: 'Look at again',
+          rows: [for (final c in again) caseRow(c, note: true)],
+        ),
+        _CartSection(
+          icon: Icons.check_rounded,
+          title: 'Worked',
+          color: _ok,
+          rows: [for (final c in ok) caseRow(c, note: true)],
+        ),
+        const SizedBox(height: 22),
+        _Queue(run: run),
+        const SizedBox(height: 22),
+        _Changelog(run: run),
+      ],
+    );
+  }
+}
+
+class _Count extends StatelessWidget {
+  const _Count(this.icon, this.n, this.label, {this.color, this.one});
+  final String? one;
+  final IconData icon;
+  final int n;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final c = color ?? scheme.primary;
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 200),
+      opacity: n == 0 ? 0.45 : 1,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+        decoration: BoxDecoration(
+          color: c.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: c),
+            const SizedBox(width: 4),
+            Text(
+              '$n ${n == 1 ? (one ?? label) : label}',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CartSection extends StatelessWidget {
+  const _CartSection({
+    required this.icon,
+    required this.title,
+    required this.rows,
+    this.color,
+  });
+  final IconData icon;
+  final String title;
+  final List<Widget> rows;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final c = color ?? scheme.primary;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: c),
+                const SizedBox(width: 6),
+                Text(
+                  '${title.toUpperCase()} · ${rows.length}',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          BubbleCard(
+            tint: c,
+            strength: 0.4,
+            child: Column(children: rows),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CartRow extends StatelessWidget {
+  const _CartRow({
+    required this.color,
+    required this.title,
+    required this.sub,
+    required this.onTap,
+    required this.onRemove,
+  });
+  final Color color;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
+        child: Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  if (sub.isNotEmpty)
+                    Text(
+                      sub,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Take out of this build',
+              onPressed: onRemove,
+              icon: Icon(
+                Icons.remove_circle_outline_rounded,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What each build changed (its cases), with how your testing went:
+/// ✓ worked, ✗ try again, ○ not tested yet. "Try again" lists every ✗.
+class _Changelog extends StatelessWidget {
+  const _Changelog({required this.run});
+  final TestRun run;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final results = run.results;
+    final byBuild = <int, List<TestCase>>{};
+    for (final c in run.cases) {
+      if (c.build > 0) (byBuild[c.build] ??= []).add(c);
+    }
+    final builds = byBuild.keys.toList()..sort((a, b) => b.compareTo(a));
+    final retry = [
+      for (final c in run.cases)
+        if (results[c.id]?.verdict == Verdict.problem) c,
+    ];
+    void open(TestCase c) =>
+        Navigator.of(context).push(TestRunScreen.route(tab: 2, focus: c.id));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text(
+            'CHANGELOG',
+            style: theme.textTheme.labelLarge?.copyWith(
+              letterSpacing: 1.2,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        if (retry.isNotEmpty) ...[
+          BubbleCard(
+            tint: _bad,
+            strength: 0.6,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.replay_rounded, size: 18, color: _bad),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Try again · ${retry.length}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  for (final c in retry)
+                    _LogLine(
+                      v: Verdict.problem,
+                      title: c.title,
+                      sub: [
+                        if (c.build > 0) 'build ${c.build}',
+                        if ((results[c.id]?.note.trim() ?? '').isNotEmpty)
+                          '“${results[c.id]!.note.trim()}”',
+                      ].join(' · '),
+                      onTap: () => open(c),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (builds.isEmpty)
+          Text(
+            'Builds show here with what changed in each.',
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
+        for (final (i, b) in builds.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _BuildLog(
+              number: b,
+              cases: byBuild[b]!,
+              results: results,
+              current: b == appBuild,
+              open: i == 0,
+              onCase: open,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _BuildLog extends StatelessWidget {
+  const _BuildLog({
+    required this.number,
+    required this.cases,
+    required this.results,
+    required this.current,
+    required this.open,
+    required this.onCase,
+  });
+  final int number;
+  final List<TestCase> cases;
+  final Map<String, CaseResult> results;
+  final bool current;
+  final bool open;
+  final void Function(TestCase) onCase;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Verdict? v(TestCase c) => results[c.id]?.verdict;
+    final ok = cases.where((c) => v(c) == Verdict.works).length;
+    final bad = cases.where((c) => v(c) == Verdict.problem).length;
+    final left = cases.length - ok - bad;
+    // Problems first, then not tested, then what worked.
+    int rank(TestCase c) => switch (v(c)) {
+      Verdict.problem => 0,
+      null => 1,
+      Verdict.works => 2,
+    };
+    final sorted = [...cases]..sort((a, b) => rank(a).compareTo(rank(b)));
+    return BubbleCard(
+      tint: bad > 0 ? _bad : (left == 0 ? _ok : scheme.primary),
+      strength: 0.35,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: open,
+          shape: const Border(),
+          title: Text(
+            'Build $number${current ? ' · on your phone' : ''}',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          subtitle: Text(
+            [
+              '${cases.length} change${cases.length == 1 ? '' : 's'}',
+              if (ok > 0) '✓ $ok',
+              if (bad > 0) '✗ $bad',
+              if (left > 0) '○ $left to test',
+            ].join('  ·  '),
+          ),
+          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+          children: [
+            for (final c in sorted)
+              _LogLine(
+                v: v(c),
+                title: c.title,
+                sub: c.area,
+                onTap: () => onCase(c),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LogLine extends StatelessWidget {
+  const _LogLine({
+    required this.v,
+    required this.title,
+    required this.sub,
+    required this.onTap,
+  });
+  final Verdict? v;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (icon, color) = switch (v) {
+      Verdict.works => (Icons.check_circle_rounded, _ok),
+      Verdict.problem => (Icons.cancel_rounded, _bad),
+      null => (Icons.radio_button_unchecked_rounded, scheme.onSurfaceVariant),
+    };
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  if (sub.isNotEmpty)
+                    Text(
+                      sub,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Every idea still to send, in your queue order (#1 goes first), folded
+/// away until opened. Tap + to put one in the next build.
+class _Queue extends StatelessWidget {
+  const _Queue({required this.run});
+  final TestRun run;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final ideas = run.inQueue(
+      [
+        for (final s in run.suggestions)
+          if (s.sentAt == null && s.caseId == null && !run.isTrashed(s.key)) s,
+      ],
+      key: (s) => s.key,
+      priority: run.ideaPriority,
+    );
+    return BubbleCard(
+      tint: scheme.primary,
+      strength: 0.35,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          key: const ValueKey('queue'),
+          shape: const Border(),
+          leading: const Icon(Icons.format_list_numbered_rounded),
+          title: Text(
+            'Queued ideas · ${ideas.length}',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          subtitle: const Text("In the order you'll send them"),
+          childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          children: [
+            if (ideas.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  'No ideas waiting.',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ),
+            for (final (i, s) in ideas.indexed)
+              ListTile(
+                dense: true,
+                contentPadding: const EdgeInsets.only(left: 8),
+                leading: SizedBox(
+                  width: 28,
+                  child: Text(
+                    '${i + 1}',
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                title: Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: BoxDecoration(
+                        color: priorityColor(run.ideaPriority(s)),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        ideaTitle(s),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+                onTap: () =>
+                    Navigator.of(context).push(IdeaEditor.route(s.key)),
+                trailing: IconButton(
+                  tooltip: run.inBatch(s.key)
+                      ? 'In ${nextBuildLabel()} · tap to take out'
+                      : 'Add to ${nextBuildLabel()}',
+                  onPressed: () => run.setInBatch(s.key, !run.inBatch(s.key)),
+                  icon: Icon(
+                    run.inBatch(s.key)
+                        ? Icons.playlist_add_check_rounded
+                        : Icons.playlist_add_rounded,
+                    color: run.inBatch(s.key) ? scheme.primary : null,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

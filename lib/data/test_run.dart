@@ -305,6 +305,58 @@ class TestRun extends ChangeNotifier {
     return _store.setPref('testrun_rank', [...rest, ...keys].join('\n'));
   }
 
+  // ------------------------------------------- build batch (the cart)
+
+  /// Ideas and cases going to Claude together for the next build, in the
+  /// order added (pref `testrun_batch`, idea keys and case ids).
+  List<String> get batch => (_store.pref('testrun_batch') ?? '')
+      .split('\n')
+      .where((k) => k.isNotEmpty)
+      .toList();
+
+  bool inBatch(String key) => batch.contains(key);
+
+  Future<void> setInBatch(String key, bool on) {
+    final b = batch..remove(key);
+    if (on) b.add(key);
+    return _store.setPref('testrun_batch', b.join('\n'));
+  }
+
+  Future<void> dropFromBatch(Iterable<String> keys) {
+    final k = keys.toSet();
+    return _store.setPref(
+      'testrun_batch',
+      batch.where((x) => !k.contains(x)).join('\n'),
+    );
+  }
+
+  Future<void> addToBatch(Iterable<String> keys) {
+    final b = batch;
+    for (final k in keys) {
+      if (!b.contains(k)) b.add(k);
+    }
+    return _store.setPref('testrun_batch', b.join('\n'));
+  }
+
+  /// What's in the cart now: unsent ideas, and cases not yet reported.
+  ({List<Suggestion> ideas, List<TestCase> cases}) get batchItems {
+    final keys = batch;
+    final pos = {for (final (i, k) in keys.indexed) k: i};
+    final ideas = [
+      for (final s in suggestions)
+        if (pos.containsKey(s.key) && s.sentAt == null && !isTrashed(s.key)) s,
+    ]..sort((a, b) => pos[a.key]!.compareTo(pos[b.key]!));
+    final cs = [
+      for (final c in cases)
+        if (pos.containsKey(c.id) && !isSent(c)) c,
+    ]..sort((a, b) => pos[a.id]!.compareTo(pos[b.id]!));
+    return (ideas: ideas, cases: cs);
+  }
+
+  /// The build these will come in: each change makes two CI runs (its
+  /// branch, then main), so the next one is two up. 0 = not known.
+  static int nextBuildAfter(int current) => current <= 0 ? 0 : current + 2;
+
   // ------------------------------------------------ testing on the go
 
   /// The case open in the small checklist over the app (pref
@@ -356,6 +408,7 @@ class TestRun extends ChangeNotifier {
     required String Function(T) source,
     DateTime? Function(T)? added,
     int Function(T)? priority,
+    int Function(T)? build,
   }) {
     final q = queue;
     final pos = {for (var i = 0; i < items.length; i++) key(items[i]): i};
@@ -389,6 +442,12 @@ class TestRun extends ChangeNotifier {
           if (da != null && db != null && da != db) return db.compareTo(da);
           if ((da == null) != (db == null)) return da != null ? -1 : 1;
           return pos[key(b)]!.compareTo(pos[key(a)]!);
+        });
+      case TestRunSort.build:
+        // Newest build first; ones without a build after.
+        out.sort((a, b) {
+          final c = (build?.call(b) ?? 0).compareTo(build?.call(a) ?? 0);
+          return c != 0 ? c : byQueue(a, b);
         });
       case TestRunSort.priority:
         out.sort((a, b) {
@@ -428,8 +487,10 @@ class TestRun extends ChangeNotifier {
     await _store.setPref('testrun_results', jsonEncode(m));
   }
 
-  Future<void> mark(String id, Verdict? v) {
+  Future<void> mark(String id, Verdict? v) async {
     final r = resultOf(id);
+    // An answer goes in the next build's batch by itself.
+    if (v != null && r.verdict == null) await addToBatch([id]);
     return setResult(
       id,
       CaseResult(
@@ -575,18 +636,20 @@ class TestRun extends ChangeNotifier {
 
   /// After a report: stamps the tested cases that were in it, which moves
   /// them to Sent. Notes without a ✓/✗ stay.
-  Future<List<String>> markReportSent() async {
+  Future<List<String>> markReportSent({Set<String>? only}) async {
     final m = _map('testrun_results');
     final now = _store.now.millisecondsSinceEpoch;
     final moved = <String>[];
     for (final e in m.entries) {
       final v = e.value;
+      if (only != null && !only.contains(e.key)) continue;
       if (v is Map && v['v'] != null && v['sent'] == null) {
         v['sent'] = now;
         moved.add(e.key);
       }
     }
     await _store.setPref('testrun_results', jsonEncode(m));
+    await dropFromBatch(moved);
     return moved;
   }
 

@@ -402,6 +402,153 @@ String withoutTag(String s) => s
     .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
     .trim();
 
+void _ideaBlock(
+  StringBuffer b,
+  int n,
+  Suggestion x,
+  String Function(Suggestion)? about,
+) {
+  String quote(String t) =>
+      t.trim().split('\n').map((l) => '   > $l').join('\n');
+  final kind = x.bug ? 'Bug fix' : 'Feature';
+  b.writeln('\n$n. ${ideaTitle(x)}');
+  b.writeln(
+    '   [$kind${about == null ? '' : ' · ${about(x)}'}] · seen on: ${x.from}',
+  );
+  b.writeln(
+    x.bug
+        ? '   What goes wrong (my words, exactly):'
+        : '   What I want (my words, exactly):',
+  );
+  b.writeln(quote(x.text));
+  final d = x.brief.details.trim();
+  if (d.isNotEmpty) {
+    b.writeln('   More detail (exactly as I wrote it):');
+    b.writeln(quote(d));
+  }
+  final steps = x.brief.stepList;
+  if (steps.isNotEmpty) {
+    b.writeln(x.bug ? '   How to make it happen:' : '   How it should work:');
+    for (final (j, st) in steps.indexed) {
+      b.writeln('   ${j + 1}) $st');
+    }
+  }
+  if (x.brief.files.isNotEmpty) {
+    b.writeln(
+      '   Attached: ${x.brief.files.map(_fileName).join(', ')} '
+      '(look at these: they show what I mean)',
+    );
+  }
+  b.writeln('   ref ${x.key}');
+}
+
+/// One message for the whole build batch (the cart's checkout): a
+/// summary line, then New features, Bug fixes, Problems to fix (with
+/// their steps), What worked, and Look again, then what to do.
+String batchReport({
+  required List<Suggestion> ideas,
+  required List<TestCase> cases,
+  required Map<String, CaseResult> results,
+  int? build,
+  int? next,
+  String Function(Suggestion)? about,
+  bool Function(Suggestion)? isBug,
+}) {
+  bool bug(Suggestion x) => isBug?.call(x) ?? x.bug;
+  final features = [
+    for (final x in ideas)
+      if (!bug(x)) x,
+  ];
+  final bugs = [
+    for (final x in ideas)
+      if (bug(x)) x,
+  ];
+  Verdict? v(TestCase c) => results[c.id]?.verdict;
+  final bad = [
+    for (final c in cases)
+      if (v(c) == Verdict.problem) c,
+  ];
+  final ok = [
+    for (final c in cases)
+      if (v(c) == Verdict.works) c,
+  ];
+  final again = [
+    for (final c in cases)
+      if (v(c) == null) c,
+  ];
+  String count(int n, String one, [String? many]) =>
+      '$n ${n == 1 ? one : (many ?? '${one}s')}';
+  final b = StringBuffer(
+    'Calm Tasks build batch'
+    '${next == null || next == 0 ? '' : ' for build $next'}'
+    '${build == null || build == 0 ? '' : ' (I\'m on build $build)'}:\n'
+    '${[if (features.isNotEmpty) count(features.length, 'new feature'), if (bugs.isNotEmpty) count(bugs.length, 'bug fix', 'bug fixes'), if (bad.isNotEmpty) '${count(bad.length, 'problem')} to fix', if (ok.isNotEmpty) '${ok.length} worked', if (again.isNotEmpty) '${again.length} to look at again'].join(' · ')}\n',
+  );
+  var n = 0;
+  if (features.isNotEmpty) {
+    b.writeln('\n== New features ==');
+    for (final x in features) {
+      _ideaBlock(b, ++n, x, about);
+    }
+  }
+  if (bugs.isNotEmpty) {
+    b.writeln('\n== Bug fixes ==');
+    for (final x in bugs) {
+      _ideaBlock(b, ++n, x, about);
+    }
+  }
+  void caseBlock(TestCase c) {
+    final r = results[c.id] ?? const CaseResult();
+    final note = r.note.trim();
+    b.writeln(
+      '\n${++n}. ${c.area} › ${c.title}'
+      '${c.build > 0 ? ' (build ${c.build})' : ''}',
+    );
+    b.writeln(
+      note.isEmpty
+          ? '   (no note)'
+          : '   What I saw (my words, exactly):\n'
+                '${note.split('\n').map((l) => '   > $l').join('\n')}',
+    );
+    final list = c.checklist;
+    for (final (j, st) in list.indexed) {
+      b.writeln('   ${r.ticked.contains(j) ? '☑' : '☐'} ${j + 1}) $st');
+    }
+    if (c.expect.trim().isNotEmpty) {
+      b.writeln('   Expected: ${c.expect.trim()}');
+    }
+    if (c.idea != null) b.writeln('   idea ${c.idea}');
+  }
+
+  if (bad.isNotEmpty) {
+    b.writeln('\n== Problems to fix (tested, didn\'t work) ==');
+    bad.forEach(caseBlock);
+  }
+  if (again.isNotEmpty) {
+    b.writeln('\n== Look at again ==');
+    again.forEach(caseBlock);
+  }
+  if (ok.isNotEmpty) {
+    b.writeln('\n== Worked ✓ ==');
+    for (final c in ok) {
+      final note = results[c.id]!.note.trim();
+      b.writeln('✓ ${c.area} › ${c.title}${note.isEmpty ? '' : ': $note'}');
+    }
+  }
+  b.writeln(
+    '\nFor this build:\n'
+    '- Say back in one line per item what you understood, then build them '
+    'all in one build, matching how the app looks now.\n'
+    '- My words are the source of truth. If they could mean two things, '
+    'pick the likelier one and tell me which.\n'
+    '- Fix every problem; leave what worked alone.\n'
+    '- Add a Test Run case for each change (title, what it checks, steps, '
+    'what I should see, its build, and "idea": its ref when it has one).\n'
+    '- Tell me which build to test.',
+  );
+  return b.toString().trim();
+}
+
 /// What Send gives Claude: one clear build request per idea. Your own
 /// words come first and are quoted exactly (nothing paraphrased away),
 /// then where it is, the steps and files, and how to file it back as a
@@ -411,43 +558,12 @@ String suggestionReport(
   int? build,
   String Function(Suggestion)? about,
 }) {
-  String quote(String t) =>
-      t.trim().split('\n').map((l) => '   > $l').join('\n');
   final b = StringBuffer(
     'Calm Tasks: please build ${s.length == 1 ? 'this' : 'these ${s.length}'}'
     '${build == null || build == 0 ? '' : ' (I\'m on build $build)'}.\n',
   );
   for (final (i, x) in s.indexed) {
-    final kind = x.bug ? 'Bug fix' : 'Feature';
-    b.writeln('\n${i + 1}. ${ideaTitle(x)}');
-    b.writeln(
-      '   [$kind${about == null ? '' : ' · ${about(x)}'}] · seen on: ${x.from}',
-    );
-    b.writeln(
-      x.bug
-          ? '   What goes wrong (my words, exactly):'
-          : '   What I want (my words, exactly):',
-    );
-    b.writeln(quote(x.text));
-    final d = x.brief.details.trim();
-    if (d.isNotEmpty) {
-      b.writeln('   More detail (exactly as I wrote it):');
-      b.writeln(quote(d));
-    }
-    final steps = x.brief.stepList;
-    if (steps.isNotEmpty) {
-      b.writeln(x.bug ? '   How to make it happen:' : '   How it should work:');
-      for (final (j, st) in steps.indexed) {
-        b.writeln('   ${j + 1}) $st');
-      }
-    }
-    if (x.brief.files.isNotEmpty) {
-      b.writeln(
-        '   Attached: ${x.brief.files.map(_fileName).join(', ')} '
-        '(look at these: they show what I mean)',
-      );
-    }
-    b.writeln('   ref ${x.key}');
+    _ideaBlock(b, i + 1, x, about);
   }
   b.writeln(
     '\nFor each one:\n'
@@ -515,7 +631,8 @@ enum TestRunSort {
   newest('Date added'),
   az('A–Z'),
   source('Section'),
-  priority('Your queue');
+  priority('Your queue'),
+  build('Build number');
 
   const TestRunSort(this.label);
   final String label;

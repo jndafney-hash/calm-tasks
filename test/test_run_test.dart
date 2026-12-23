@@ -83,11 +83,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Ideas').first);
+    await tester.pumpAndSettle();
     await TestRun.of(store).addIdea('Weekly review screen');
     await tester.pumpAndSettle();
     // Idea cards: bold title, a Send button, related cases.
     expect(find.text('Weekly review screen'), findsOneWidget);
-    expect(find.byTooltip('Send to Claude'), findsOneWidget);
+    expect(find.text('Send now'), findsOneWidget);
+    expect(find.textContaining('Add to'), findsOneWidget);
     expect(find.text('Link a case'), findsOneWidget);
     expect(find.text('Send it to Claude'), findsOneWidget);
 
@@ -206,6 +209,8 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Test Run'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Ideas').first);
     await tester.pumpAndSettle();
 
     // New idea: a title, and what's typed is kept if you leave.

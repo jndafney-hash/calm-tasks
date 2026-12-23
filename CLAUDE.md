@@ -652,3 +652,16 @@ the user).
   all goes in queue order.
 - SnackBars: every one with an action has `persist: false` and 10 s;
   the theme adds a close ×. Keep that for new ones.
+
+## Test Run Home (build 111)
+
+- Tabs: Home (0), Ideas (1), Testing (2). `ui/settings/test_run_home.dart`.
+- Cart = pref `testrun_batch` (idea keys / case ids; `batch`, `setInBatch`,
+  `addToBatch`, `batchItems`). Answering a case adds it. `BatchButtons`
+  under every card: "Add to build N" / "Send now".
+- Next build = `TestRun.nextBuildAfter(appBuild)` (+2: branch run, then main).
+- Checkout `checkout()` → `batchReport` (core): New features, Bug fixes,
+  Problems to fix, Look at again, Worked; marks sent, empties, Undo.
+- Home also: Queued ideas (folded, queue order) and Changelog (cases by
+  build, ✓/✗/○, Try again = every Problem).
+- Case cards show a "Build N" pill; Sort › Build number (`TestRunSort.build`) groups by build, newest first.
