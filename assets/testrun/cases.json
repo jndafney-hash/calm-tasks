@@ -2,6 +2,37 @@
  "rev": 2,
  "cases": [
   {
+   "id": "c-related",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Appointments",
+   "priority": 1,
+   "title": "Make a task or project from an appointment, linked",
+   "why": "While setting up one thing you often think of another. Each page now ends with a Related card.",
+   "steps": [
+    "Open an appointment, scroll to Related",
+    "Tap Add task, name it, go back",
+    "Tap the new task under Related",
+    "On the task, check Related shows the appointment; tap it",
+    "From a task try Add appointment; from a project try Add task"
+   ],
+   "expect": "The new entry shows where it belongs (Tasks, Appointments, Projects) and both pages list each other under Related. Tapping opens it; the unlink icon removes the link only."
+  },
+  {
+   "id": "c-join-details",
+   "build": 92,
+   "added": "2026-12-23",
+   "area": "Appointments",
+   "priority": 3,
+   "title": "Join button in Details",
+   "why": "The Join Zoom (Meet, Teams…) button was only on the Today card.",
+   "steps": [
+    "Open a remote appointment with a meeting link",
+    "Look at Details"
+   ],
+   "expect": "A Join button at the top of Details opens the meeting."
+  },
+  {
    "id": "c-testrun-tests",
    "build": 92,
    "added": "2026-12-23",

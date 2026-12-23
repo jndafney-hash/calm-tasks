@@ -26,6 +26,8 @@ import '../widgets/keep_place.dart';
 import '../settings/test_run_link.dart';
 import '../places/saved_places.dart';
 import '../../core/task_fields.dart';
+import '../../core/related.dart';
+import '../related/related_card.dart';
 
 /// One task: title, when / list / priority, subtasks (renamed in place,
 /// dragged to reorder, each opens its own page, to any depth) and a note. Edits save as you type.
@@ -654,6 +656,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
+          if (task.parentId == null) ...[
+            const SizedBox(height: 14),
+            RelatedCard(ref: taskRef(task.id)),
+          ],
           TestRunLink(page: 'Task'),
         ],
       ),
@@ -664,19 +670,32 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 /// Makes a task and opens its full page (notes, subtasks, files,
 /// reminders…). Starts on [day] (else today, or no date with [someday])
 /// in [listId].
+///
+/// [relatedTo] (a ref like `task:3`) links the new one to it. With
+/// [appointment] it's an appointment: [day] (else tomorrow) at [minutes]
+/// (else 9:00).
 Future<void> newTask(
   BuildContext context, {
   int? listId,
   bool someday = false,
   DateTime? day,
+  String? relatedTo,
+  bool appointment = false,
+  int? minutes,
 }) async {
   final store = StoreScope.read(context);
   final nav = Navigator.of(context);
+  if (appointment) {
+    listId = await ensureAppointmentList(store);
+    day ??= dayOf(store.now).add(const Duration(days: 1));
+  }
   final t = await store.addTask(
     title: '',
     listId: listId,
     due: day != null ? dayOf(day) : (someday ? null : dayOf(store.now)),
+    dueMinutes: appointment ? (minutes ?? 9 * 60) : null,
   );
+  if (relatedTo != null) await store.link(relatedTo, taskRef(t.id));
   await nav.push(TaskDetailScreen.route(t.id, isNew: true));
 }
 

@@ -19,6 +19,7 @@ import '../../data/task_store.dart';
 import '../widgets/bubble_card.dart';
 import '../widgets/keep_place.dart';
 import '../settings/test_run_link.dart';
+import '../related/related_card.dart';
 
 /// A project: a stack of blocks you choose and order (task lists,
 /// shopping lists, notes, files), under its area.
@@ -424,6 +425,12 @@ class _ProjectScreenState extends State<ProjectScreen> {
                 ],
               },
           ],
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            sliver: SliverToBoxAdapter(
+              child: RelatedCard(ref: 'list:${widget.listId}'),
+            ),
+          ),
           TestRunLink.sliver('Projects'),
           const SliverToBoxAdapter(child: SizedBox(height: 72)),
         ],

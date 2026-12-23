@@ -5,6 +5,7 @@ import '../../core/task_fields.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import '../places/saved_places.dart';
+import '../appointments/appointments.dart';
 
 IconData fieldIcon(FieldKind k) => switch (k) {
   FieldKind.phone => Icons.call_outlined,
@@ -38,6 +39,14 @@ class TaskFieldsCard extends StatelessWidget {
               child: Text('Details', style: text.titleMedium),
             ),
             const SizedBox(height: 4),
+            if (meetingOf(store, taskId) case final link?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: JoinMeetingButton(link: link),
+                ),
+              ),
             for (final f in fields) _FieldRow(field: f),
             Align(
               alignment: Alignment.centerLeft,

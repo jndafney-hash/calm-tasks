@@ -298,25 +298,7 @@ class _AppointmentCard extends StatelessWidget {
                           if (!past)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
-                              child: FilledButton.icon(
-                                onPressed: () {
-                                  final u = fieldUri(
-                                    FieldKind.website,
-                                    meeting,
-                                  );
-                                  if (u != null) Links.open(u);
-                                },
-                                style: FilledButton.styleFrom(
-                                  visualDensity: VisualDensity.compact,
-                                  backgroundColor: scheme.primary,
-                                  foregroundColor: scheme.onPrimary,
-                                ),
-                                icon: const Icon(
-                                  Icons.video_call_rounded,
-                                  size: 18,
-                                ),
-                                label: Text('Join ${meetingKind(meeting)}'),
-                              ),
+                              child: JoinMeetingButton(link: meeting),
                             ),
                         ],
                         if (place != null)
@@ -690,6 +672,31 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Join Zoom" (Meet, Teams…): opens a remote appointment's link. On the
+/// Today card and in the appointment's Details.
+class JoinMeetingButton extends StatelessWidget {
+  const JoinMeetingButton({super.key, required this.link});
+  final String link;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FilledButton.icon(
+      onPressed: () {
+        final u = fieldUri(FieldKind.website, link);
+        if (u != null) Links.open(u);
+      },
+      style: FilledButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+      ),
+      icon: const Icon(Icons.video_call_rounded, size: 18),
+      label: Text('Join ${meetingKind(link)}'),
     );
   }
 }

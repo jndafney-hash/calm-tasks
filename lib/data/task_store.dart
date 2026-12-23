@@ -16,6 +16,7 @@ import '../core/theme_palette.dart';
 import '../core/trash.dart';
 import 'task_repository.dart';
 import '../core/focus.dart';
+import '../core/related.dart';
 
 /// App state: every list and task, held in memory (a to-do set is small)
 /// and written through to the repository. Widgets listen to it.
@@ -698,6 +699,30 @@ class TaskStore extends ChangeNotifier {
     for (final f in _fields)
       if (f.taskId == taskId) f.kind,
   };
+
+  // ------------------------------------------------- related entries
+
+  /// Linked entries of [ref] that still exist (pref `related`).
+  List<String> relatedOf(String ref) => [
+    for (final r in linkedTo(parseLinks(pref('related')), ref))
+      if (_refExists(r)) r,
+  ];
+
+  bool _refExists(String ref) => switch (parseRef(ref)) {
+    ('task', final id) => index.task(id) != null,
+    ('list', final id) => index.list(id) != null,
+    _ => false,
+  };
+
+  Future<void> link(String a, String b) => setPref(
+    'related',
+    encodeLinks(withLink(parseLinks(pref('related')), a, b)),
+  );
+
+  Future<void> unlink(String a, String b) => setPref(
+    'related',
+    encodeLinks(withoutLink(parseLinks(pref('related')), a, b)),
+  );
 
   Future<TaskField> addField(
     int taskId,

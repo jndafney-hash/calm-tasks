@@ -592,3 +592,10 @@ the user).
   Tag) and `MetaRow` on cards; your priority/section/tags live in pref
   `testrun_meta` (key → p/s/t). Works files a case at once (shrinks away,
   Undo); Problem opens the note, File it sends it on.
+- Related entries: pref `related` = list of [refA, refB] (`task:<id>`,
+  `list:<id>`), both ways (`core/related.dart`, `TaskStore.relatedOf` /
+  `link` / `unlink`). `RelatedCard(ref:)` at the bottom of the task page
+  (not subtasks) and project page: linked entries + two "Add …" buttons
+  for the other kinds (`newTask(relatedTo:, appointment:)`,
+  `newProject(relatedTo:)`). Join button: `JoinMeetingButton`, on the
+  Today card and at the top of Details.

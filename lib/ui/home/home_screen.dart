@@ -992,7 +992,12 @@ Future<void> newArea(BuildContext context, {bool goal = false}) async {
 }
 
 /// A new project in [area] (its color), then open it.
-Future<void> newProject(BuildContext context, {TaskList? area}) async {
+/// [relatedTo] (a ref like `task:3`) links the new project to it.
+Future<void> newProject(
+  BuildContext context, {
+  TaskList? area,
+  String? relatedTo,
+}) async {
   final store = StoreScope.read(context);
   final nav = Navigator.of(context);
   final r = await _askNameAndColor(
@@ -1009,6 +1014,7 @@ Future<void> newProject(BuildContext context, {TaskList? area}) async {
     parentId: area?.id,
     kind: ListKind.project,
   );
+  if (relatedTo != null) await store.link(relatedTo, 'list:${p.id}');
   nav.push(ProjectScreen.route(p.id));
 }
 
