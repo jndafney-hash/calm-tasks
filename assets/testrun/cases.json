@@ -2,6 +2,99 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-shop-tabs",
+   "build": 163,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "Packages is a tab in Shopping",
+   "why": "Shopping now has List | Packages at the top (Packages shows how many are coming). The Packages shortcut on Today still opens straight on the Packages tab.",
+   "steps": [
+    "Today › Shopping",
+    "Tap Packages",
+    "Back, then Today › Packages"
+   ],
+   "expect": "Both tabs work; the shortcut lands on Packages.",
+   "idea": "idea:1798044284309999"
+  },
+  {
+   "id": "c-parcel-story",
+   "build": 163,
+   "added": "2026-12-23",
+   "area": "Packages",
+   "priority": 1,
+   "title": "A package's story: for, from, notes, pictures",
+   "why": "Tap a package for its own page: add pictures of the item, pick who it's for (Me, names you've used, a new name, or someone from Contacts), where it's from, and write notes. The card shows the first picture, For Mom · from Target, and the note.",
+   "steps": [
+    "Open a package",
+    "Add pictures",
+    "For: Contacts, pick someone",
+    "From: Target; write a note"
+   ],
+   "expect": "Everything saves as you go and shows on the card.",
+   "idea": "idea:1798044284309999"
+  },
+  {
+   "id": "c-parcel-sort",
+   "build": 163,
+   "added": "2026-12-23",
+   "area": "Packages",
+   "priority": 2,
+   "title": "Sort packages by store or person",
+   "why": "Chips above the list: Newest, Arriving, Store, Who it's for. Store and person group the packages under headings.",
+   "steps": [
+    "Packages tab",
+    "Tap Who it's for, then Store"
+   ],
+   "expect": "Headings like For Mom / Target; the choice is remembered.",
+   "idea": "idea:1798044284309999"
+  },
+  {
+   "id": "c-parcel-progress",
+   "build": 163,
+   "added": "2026-12-23",
+   "area": "Packages",
+   "priority": 1,
+   "title": "Animated journey bar",
+   "why": "Each package rides a track (label, on the way, out for delivery, home): it slides into place with a little hop when shown or when the status changes, then stays still. On the way, it creeps toward the arrival day. Delivered shows a house with a check; problems give one small shake.",
+   "steps": [
+    "Open Packages",
+    "Change a package's status"
+   ],
+   "expect": "The icon slides to its new spot once and stops.",
+   "idea": "idea:1798044284309999"
+  },
+  {
+   "id": "c-parcel-status",
+   "build": 163,
+   "added": "2026-12-23",
+   "area": "Packages",
+   "priority": 1,
+   "title": "Set the status yourself, add your own updates",
+   "why": "Status chips are always there now, even with live tracking. A status you set stays until the carrier posts something newer. Add your own updates (Driver called); they show in the timeline as You and stay through live checks. Hold one to delete it.",
+   "steps": [
+    "Package page › Status: Out for delivery",
+    "Add an update",
+    "Pull to refresh"
+   ],
+   "expect": "Your status and updates stay; newer carrier news takes over the status.",
+   "idea": "idea:1798044284309999"
+  },
+  {
+   "id": "c-parcel-keep",
+   "build": 163,
+   "added": "2026-12-23",
+   "area": "Packages",
+   "priority": 2,
+   "title": "Delivered packages with a story stay",
+   "why": "Delivered packages are tidied away after 2 weeks, except ones with notes, pictures or your own updates.",
+   "steps": [
+    "Have a delivered package with a picture"
+   ],
+   "expect": "It's still under Delivered after 2 weeks.",
+   "idea": "idea:1798044284309999"
+  },
+  {
    "id": "c-board",
    "build": 161,
    "added": "2026-12-23",

@@ -95,15 +95,19 @@ int stageStep(ParcelStage s) => switch (s) {
 };
 
 class ParcelEvent {
-  const ParcelEvent(this.at, this.text, this.where);
+  const ParcelEvent(this.at, this.text, this.where, {this.mine = false});
   final DateTime? at;
   final String text;
   final String? where;
+
+  /// An update you wrote (or a status you set), not the carrier's.
+  final bool mine;
 
   Map<String, Object?> toJson() => {
     if (at != null) 'at': at!.toIso8601String(),
     't': text,
     'w': ?where,
+    if (mine) 'm': true,
   };
 
   static ParcelEvent? fromJson(Object? j) {
@@ -112,7 +116,52 @@ class ParcelEvent {
       DateTime.tryParse(j['at'] as String? ?? ''),
       j['t'] as String,
       j['w'] as String?,
+      mine: j['m'] == true,
     );
+  }
+}
+
+/// Newest first, nulls last.
+List<ParcelEvent> sortEvents(Iterable<ParcelEvent> e) =>
+    e.toList()
+      ..sort((a, b) => (b.at ?? DateTime(0)).compareTo(a.at ?? DateTime(0)));
+
+/// Stores people often order from (the picker also offers your own).
+const commonShops = [
+  'Amazon',
+  'Target',
+  'Walmart',
+  'eBay',
+  'Etsy',
+  'Best Buy',
+  'Temu',
+  'Shein',
+];
+
+/// How far along it is, 0–1, for the progress bar: the stage's place,
+/// and while it travels, how much of the wait to the arrival day is done.
+double parcelProgress(Parcel p, DateTime now) {
+  switch (p.stage) {
+    case ParcelStage.delivered:
+      return 1;
+    case ParcelStage.outForDelivery:
+    case ParcelStage.pickup:
+      return 0.86;
+    case ParcelStage.unknown:
+      return 0.04;
+    case ParcelStage.infoReceived:
+      return 0.14;
+    case ParcelStage.inTransit:
+    case ParcelStage.exception:
+    case ParcelStage.failedAttempt:
+      final eta = p.eta;
+      if (p.stage == ParcelStage.failedAttempt) return 0.8;
+      if (eta == null) return 0.45;
+      final start = p.events.lastOrNull?.at ?? p.added;
+      final total = eta.difference(start).inMinutes;
+      if (total <= 0) return 0.7;
+      final f = now.difference(start).inMinutes / total;
+      return 0.24 + 0.54 * f.clamp(0.0, 1.0);
   }
 }
 
@@ -129,7 +178,34 @@ class Parcel {
     this.checkedAt,
     this.trackerId,
     this.error,
+    this.shop = '',
+    this.forWho = '',
+    this.notes = '',
+    this.photos = const [],
+    this.manualAt,
   });
+
+  /// Where it was bought ("Target").
+  final String shop;
+
+  /// Who it's for ("Me", "Mom"), maybe picked from contacts.
+  final String forWho;
+
+  /// The story: anything you want to remember about it.
+  final String notes;
+
+  /// Pictures of the item (the app's own copies).
+  final List<String> photos;
+
+  /// When you last set the status yourself: it stays until the carrier
+  /// posts something newer.
+  final DateTime? manualAt;
+
+  /// Has more than a tracking number (kept after delivery).
+  bool get hasStory =>
+      notes.trim().isNotEmpty ||
+      photos.isNotEmpty ||
+      events.any((e) => e.mine && !e.text.startsWith('Marked '));
 
   final String id;
   final String number;
@@ -161,6 +237,11 @@ class Parcel {
     String? trackerId,
     String? error,
     bool clearError = false,
+    String? shop,
+    String? forWho,
+    String? notes,
+    List<String>? photos,
+    DateTime? manualAt,
   }) => Parcel(
     id: id,
     number: number,
@@ -173,6 +254,11 @@ class Parcel {
     checkedAt: checkedAt ?? this.checkedAt,
     trackerId: trackerId ?? this.trackerId,
     error: clearError ? null : error ?? this.error,
+    shop: shop ?? this.shop,
+    forWho: forWho ?? this.forWho,
+    notes: notes ?? this.notes,
+    photos: photos ?? this.photos,
+    manualAt: manualAt ?? this.manualAt,
   );
 
   Map<String, Object?> toJson() => {
@@ -182,11 +268,22 @@ class Parcel {
     'c': carrier.name,
     'a': added.toIso8601String(),
     's': stage.name,
-    'e': [for (final e in events.take(30)) e.toJson()],
+    'e': [
+      for (final e in [
+        ...events.where((e) => e.mine),
+        ...events.where((e) => !e.mine).take(30),
+      ])
+        e.toJson(),
+    ],
     if (eta != null) 'eta': eta!.toIso8601String(),
     if (checkedAt != null) 'ck': checkedAt!.toIso8601String(),
     'tr': ?trackerId,
     'err': ?error,
+    if (shop.isNotEmpty) 'sh': shop,
+    if (forWho.isNotEmpty) 'fw': forWho,
+    if (notes.isNotEmpty) 'no': notes,
+    if (photos.isNotEmpty) 'ph': photos,
+    if (manualAt != null) 'ma': manualAt!.toIso8601String(),
   };
 
   static Parcel? fromJson(Object? j) {
@@ -207,6 +304,14 @@ class Parcel {
       checkedAt: DateTime.tryParse(j['ck'] as String? ?? ''),
       trackerId: j['tr'] as String?,
       error: j['err'] as String?,
+      shop: j['sh'] as String? ?? '',
+      forWho: j['fw'] as String? ?? '',
+      notes: j['no'] as String? ?? '',
+      photos: [
+        for (final x in (j['ph'] as List? ?? const []))
+          if (x is String) x,
+      ],
+      manualAt: DateTime.tryParse(j['ma'] as String? ?? ''),
     );
   }
 }
@@ -448,3 +553,61 @@ String _title(String s) => s.length <= 3
           .split(' ')
           .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
           .join(' ');
+
+/// How the packages list is ordered (and grouped).
+enum ParcelSort {
+  newest('Newest'),
+  arriving('Arriving'),
+  shop('Store'),
+  who('Who it’s for');
+
+  const ParcelSort(this.label);
+  final String label;
+}
+
+/// Packages in [sort] order, grouped under a heading for store and
+/// person (null heading: one plain group).
+List<(String?, List<Parcel>)> groupParcels(List<Parcel> list, ParcelSort sort) {
+  switch (sort) {
+    case ParcelSort.newest:
+      return [
+        if (list.isNotEmpty)
+          (null, [...list]..sort((a, b) => b.added.compareTo(a.added))),
+      ];
+    case ParcelSort.arriving:
+      int rank(Parcel p) => -(stageStep(p.stage));
+      return [
+        if (list.isNotEmpty)
+          (
+            null,
+            [...list]..sort((a, b) {
+              final r = rank(a).compareTo(rank(b));
+              if (r != 0) return r;
+              final ea = a.eta ?? DateTime(9999);
+              final eb = b.eta ?? DateTime(9999);
+              return ea.compareTo(eb);
+            }),
+          ),
+      ];
+    case ParcelSort.shop:
+    case ParcelSort.who:
+      final none = sort == ParcelSort.shop ? 'No store' : 'Not said';
+      final groups = <String, List<Parcel>>{};
+      for (final p in [...list]..sort((a, b) => b.added.compareTo(a.added))) {
+        final k = (sort == ParcelSort.shop ? p.shop : p.forWho).trim();
+        groups.putIfAbsent(k.isEmpty ? none : k, () => []).add(p);
+      }
+      final keys = groups.keys.toList()
+        ..sort((a, b) {
+          if (a == none) return 1;
+          if (b == none) return -1;
+          if (a == 'Me') return -1;
+          if (b == 'Me') return 1;
+          return a.toLowerCase().compareTo(b.toLowerCase());
+        });
+      return [
+        for (final k in keys)
+          (sort == ParcelSort.who && k != none ? 'For $k' : k, groups[k]!),
+      ];
+  }
+}

@@ -947,3 +947,17 @@ run's branch and the branches pushed last. It turns the project yellow
   `open_project:<id>`.
 - `vibe.shipped` log (release went up during a sync) → `ShippedSummary`
   in the day summary. Momentum from run days kept 120 days.
+
+## Build 163: packages in Shopping
+
+- `ui/tools/shop_tabs.dart` `ShopTabs`: List | Packages; both screens
+  take `tabs` (AppBar bottom). `ShoppingScreen.route()` = tab 0,
+  `PackagesScreen.route()` = tab 1 (Today shortcut).
+- `Parcel`: `shop` 'sh', `forWho` 'fw', `notes` 'no', `photos` 'ph'
+  (`package_photos/`, in backups), `manualAt` 'ma'; `ParcelEvent.mine` 'm'.
+  `keepMine` keeps your updates and a status you set until newer carrier
+  news. `tidy` keeps `hasStory` packages.
+- Sort `ParcelSort` (pref `parcels.sort`), `groupParcels`.
+- `ui/tools/package_page.dart`: `ParcelProgress` (one-shot slide + hop,
+  `parcelProgress`), `ParcelScreen`. Contacts: `FileVault.pickContact`
+  → MainActivity `pickContact` (ACTION_PICK, name only, no permission).

@@ -107,14 +107,76 @@ class ParcelTracker extends ChangeNotifier {
   /// Kept for the old Ship24-only screens.
   Future<void> setKey(String? key) => setKeys(Tracking.ship24, key ?? '');
 
-  /// Status set by hand (carriers without live status).
+  /// Status set by hand: noted in the updates, and kept until the
+  /// carrier posts something newer.
   Future<void> setStage(String id, ParcelStage stage) => _save([
     for (final p in parcels)
       if (p.id == id)
-        p.copyWith(stage: stage, checkedAt: _store.now, clearError: true)
+        p.copyWith(
+          stage: stage,
+          manualAt: _store.now,
+          clearError: true,
+          events: sortEvents([
+            ParcelEvent(
+              _store.now,
+              'Marked ${stageLabel(stage).toLowerCase()}',
+              null,
+              mine: true,
+            ),
+            ...p.events,
+          ]),
+        )
       else
         p,
   ]);
+
+  /// Changes one package (story fields, photos).
+  Future<void> edit(String id, Parcel Function(Parcel) change) => _save([
+    for (final p in parcels)
+      if (p.id == id) change(p) else p,
+  ]);
+
+  /// An update you write yourself ("Seller says it shipped late").
+  Future<void> addUpdate(String id, String text) {
+    final t = text.trim();
+    if (t.isEmpty) return Future.value();
+    return edit(
+      id,
+      (p) => p.copyWith(
+        events: sortEvents([
+          ParcelEvent(_store.now, t, null, mine: true),
+          ...p.events,
+        ]),
+      ),
+    );
+  }
+
+  Future<void> removeUpdate(String id, ParcelEvent e) => edit(
+    id,
+    (p) => p.copyWith(
+      events: [
+        for (final x in p.events)
+          if (!identical(x, e)) x,
+      ],
+    ),
+  );
+
+  /// Names used before, most used first ("Me" always there).
+  List<String> get people =>
+      _ranked([for (final p in parcels) p.forWho], first: 'Me');
+
+  /// Stores used before, most used first.
+  List<String> get shops => _ranked([for (final p in parcels) p.shop]);
+
+  static List<String> _ranked(List<String> all, {String? first}) {
+    final n = <String, int>{};
+    for (final s in all) {
+      if (s.trim().isNotEmpty) n[s.trim()] = (n[s.trim()] ?? 0) + 1;
+    }
+    final out = n.keys.toList()..sort((a, b) => n[b]!.compareTo(n[a]!));
+    if (first != null && !out.contains(first)) out.insert(0, first);
+    return out;
+  }
 
   void _reload() {
     final raw = _store.pref('parcels');
@@ -137,7 +199,12 @@ class ParcelTracker extends ChangeNotifier {
   }
 
   /// Adds a package and checks it straight away (with a key).
-  Future<Parcel?> add(String number, String label) async {
+  Future<Parcel?> add(
+    String number,
+    String label, {
+    String shop = '',
+    String forWho = '',
+  }) async {
     final n = cleanTrackingNumber(number);
     if (!looksLikeTracking(n)) return null;
     final existing = parcels.where((p) => p.number == n).firstOrNull;
@@ -148,6 +215,10 @@ class ParcelTracker extends ChangeNotifier {
       label: label.trim(),
       carrier: guessCarrier(n),
       added: _store.now,
+      shop: shop.trim().isEmpty && guessCarrier(n) == Carrier.amazon
+          ? 'Amazon'
+          : shop.trim(),
+      forWho: forWho.trim(),
     );
     await _save([p, ...parcels]);
     unawaited(_check(p.id));
@@ -193,12 +264,14 @@ class ParcelTracker extends ChangeNotifier {
     await _store.dropTrash(t.key);
   }
 
-  /// Delivered more than 2 weeks ago: tidied away.
+  /// Delivered more than 2 weeks ago: tidied away, unless it has a
+  /// story (notes, pictures, your updates).
   Future<void> tidy() async {
     final cut = _store.now.subtract(const Duration(days: 14));
     final keep = [
       for (final p in parcels)
-        if (!p.delivered || (p.checkedAt ?? p.added).isAfter(cut)) p,
+        if (!p.delivered || p.hasStory || (p.checkedAt ?? p.added).isAfter(cut))
+          p,
     ];
     if (keep.length != parcels.length) await _save(keep);
   }
@@ -337,7 +410,7 @@ class ParcelTracker extends ChangeNotifier {
     final t = p == null ? null : serviceFor(p);
     if (p == null || t == null) return true;
     try {
-      final next = await _ask(t, p);
+      final next = keepMine(p, await _ask(t, p));
       error = null;
       await _save([for (final x in parcels) x.id == id ? next : x]);
       return true;
@@ -405,4 +478,22 @@ Future<Map<String, Object?>> _httpCall(
   } finally {
     client.close();
   }
+}
+
+/// After a live check: your own updates stay, and a status you set stays
+/// until the carrier posts something newer than it.
+Parcel keepMine(Parcel before, Parcel after) {
+  final mine = before.events.where((e) => e.mine);
+  final live = after.events.where((e) => !e.mine).toList();
+  final newest = live
+      .map((e) => e.at)
+      .whereType<DateTime>()
+      .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
+  final manual = before.manualAt;
+  final keepStage =
+      manual != null && (newest == null || !newest.isAfter(manual));
+  return after.copyWith(
+    events: sortEvents([...live, ...mine]),
+    stage: keepStage ? before.stage : null,
+  );
 }

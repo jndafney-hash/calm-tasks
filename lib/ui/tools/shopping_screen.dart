@@ -12,6 +12,7 @@ import '../../platform/links.dart';
 import '../store_scope.dart';
 import '../task/task_detail_screen.dart';
 import 'shop_extras.dart';
+import 'shop_tabs.dart';
 import '../tags/tag_text.dart';
 import '../tags/tags_section.dart';
 import '../widgets/bubble_card.dart';
@@ -26,10 +27,13 @@ const walmartYellow = Color(0xFFFFC220);
 /// The shopping list. Items linked to a Walmart product go into the
 /// Walmart cart with one button (Walmart's add-to-cart link).
 class ShoppingScreen extends StatefulWidget {
-  const ShoppingScreen({super.key});
+  const ShoppingScreen({super.key, this.tabs});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const ShoppingScreen());
+  /// List | Packages (from [ShopTabs]).
+  final PreferredSizeWidget? tabs;
+
+  /// Opens Shopping on the list tab.
+  static Route<void> route() => ShopTabs.route(0);
 
   @override
   State<ShoppingScreen> createState() => _ShoppingScreenState();
@@ -124,6 +128,7 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Shopping list'),
+            bottom: widget.tabs,
             actions: [
               IconButton(
                 key: const ValueKey('shop-stores'),

@@ -26,6 +26,7 @@ class FileVault {
     'attachments',
     'logos',
     'plant_photos',
+    'package_photos',
     'testrun_files',
     ...noteFolders,
   ];
@@ -59,6 +60,28 @@ class FileVault {
     ))
       f.path,
   ];
+
+  /// Pictures of a package's item; their new paths.
+  Future<List<String>> pickPackagePhotos() async => [
+    for (final f in await _pickInto(
+      'package_photos',
+      title: 'Add pictures',
+      type: FileType.image,
+    ))
+      f.path,
+  ];
+
+  /// A person from the phone's contacts (just the name), or null.
+  Future<String?> pickContact() async {
+    try {
+      final n = await _channel.invokeMethod<String>('pickContact');
+      return n == null || n.trim().isEmpty ? null : n.trim();
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
 
   /// Lets the user choose one picture for a project's logo; its new path,
   /// or null if they canceled.

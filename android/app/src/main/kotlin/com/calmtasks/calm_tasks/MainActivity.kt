@@ -18,6 +18,7 @@ import io.flutter.plugin.common.MethodChannel
 
 // A FragmentActivity: local_auth (locked notes) needs one.
 class MainActivity : FlutterFragmentActivity() {
+    private var contactResult: MethodChannel.Result? = null
     private var channel: MethodChannel? = null
     private var pendingAction: String? = null
     private var permissionResult: MethodChannel.Result? = null
@@ -88,6 +89,23 @@ class MainActivity : FlutterFragmentActivity() {
                 "open" -> {
                     val path = call.argument<String>("path")
                     result.success(path != null && openFile(File(path)))
+                }
+                // Android's contact picker: only the one person chosen is
+                // shared with us (no contacts permission), and only the name
+                // is read.
+                "pickContact" -> {
+                    contactResult?.success(null)
+                    contactResult = result
+                    try {
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(
+                            Intent(Intent.ACTION_PICK, android.provider.ContactsContract.Contacts.CONTENT_URI),
+                            CONTACT_REQUEST,
+                        )
+                    } catch (_: Exception) {
+                        contactResult = null
+                        result.success(null)
+                    }
                 }
                 else -> result.notImplemented()
             }
@@ -197,6 +215,24 @@ class MainActivity : FlutterFragmentActivity() {
 
     @Deprecated("Activity result API is not used here")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == CONTACT_REQUEST) {
+            val r = contactResult
+            contactResult = null
+            val uri = data?.data
+            if (resultCode != RESULT_OK || uri == null) {
+                r?.success(null)
+                return
+            }
+            val name = try {
+                contentResolver.query(
+                    uri, arrayOf(android.provider.ContactsContract.Contacts.DISPLAY_NAME), null, null, null,
+                )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            } catch (_: Exception) {
+                null
+            }
+            r?.success(name)
+            return
+        }
         if (backups.onResult(requestCode, resultCode, data)) return
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
@@ -401,6 +437,7 @@ class MainActivity : FlutterFragmentActivity() {
         const val ACTION_OPEN_HABITS = "com.calmtasks.calm_tasks.OPEN_HABITS"
         const val ACTION_OPEN_FOOD = "com.calmtasks.calm_tasks.OPEN_FOOD"
         const val ACTION_OPEN_PLANTS = "com.calmtasks.calm_tasks.OPEN_PLANTS"
+        const val CONTACT_REQUEST = 7301
         const val ACTION_OPEN_PROJECT = "com.calmtasks.calm_tasks.OPEN_PROJECT"
         const val EXTRA_PROJECT = "project_id"
         const val ACTION_WATER_AMOUNTS = "com.calmtasks.calm_tasks.WATER_AMOUNTS"
