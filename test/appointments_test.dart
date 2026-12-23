@@ -19,6 +19,7 @@ void main() {
   setUp(() {
     placeSearch = PlaceSearch(get: (_) async => '{}');
     placeNear = (_) async => null;
+    placeLocationAsk = (_) async {};
   });
 
   test('place search: Photon answers and Google Maps links', () {
@@ -82,6 +83,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(asked, ['smile den']);
     expect(find.text('Check it on Google Maps'), findsOneWidget);
+    // No location here: a tip instead of "Nearby first".
+    expect(find.byKey(const ValueKey('near-hint')), findsOneWidget);
+    await tester.ensureVisible(find.text('Smile Dental'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Smile Dental'));
     await tester.pumpAndSettle();
     expect(

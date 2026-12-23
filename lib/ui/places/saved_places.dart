@@ -464,11 +464,27 @@ class _AddressInputState extends State<AddressInput> {
   Timer? _wait;
   String _picked = '';
 
+  /// Where suggestions are centered (null: anywhere).
+  (double, double)? _near;
+  bool _warmed = false;
+
+  /// First tap in the field: ask for location once, and look it up now
+  /// so the first search is already near you.
+  Future<void> _warm() async {
+    if (_warmed) return;
+    _warmed = true;
+    final store = StoreScope.read(context);
+    await placeLocationAsk(store);
+    final n = await placeNear(store);
+    if (mounted) setState(() => _near = n);
+  }
+
   @override
   void initState() {
     super.initState();
     _picked = widget.controller.text.trim();
     _focus.addListener(() {
+      if (_focus.hasFocus) unawaited(_warm());
       if (!_focus.hasFocus) {
         widget.onCommit?.call(widget.controller.text.trim());
       }
@@ -493,11 +509,13 @@ class _AddressInputState extends State<AddressInput> {
     _wait = Timer(const Duration(milliseconds: 500), () async {
       if (!mounted) return;
       setState(() => _looking = true);
-      final hits = await placeSearch.find(text, near: await placeNear(store));
+      final near = await placeNear(store);
+      final hits = await placeSearch.find(text, near: near);
       if (!mounted || widget.controller.text != text) return;
       setState(() {
         _looking = false;
         _hits = hits;
+        _near = near;
       });
     });
   }
@@ -546,6 +564,21 @@ class _AddressInputState extends State<AddressInput> {
           border: widget.outlined ? const OutlineInputBorder() : null,
         ),
       ),
+      if (_hits.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+          child: Text(
+            _near != null
+                ? 'Nearby first'
+                : 'Tip: allow location (Settings › Apps › Calm Tasks) '
+                      'for places near you',
+            key: const ValueKey('near-hint'),
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
       for (final h in _hits)
         ListTile(
           dense: true,

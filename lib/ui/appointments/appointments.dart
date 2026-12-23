@@ -596,36 +596,14 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
                   AddressInput(
                     controller: _place,
                     label: 'Where (optional)',
-                    onChanged: () => setState(() {
-                      // A pasted meeting link means it's remote.
-                      if (looksLikeMeetingLink(_place.text)) {
-                        _link.text = _place.text.trim();
-                        _place.clear();
-                        _remote = true;
-                      }
-                    }),
+                    onChanged: () => setState(() {}),
                   ),
-                  Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (_place.text.trim().isNotEmpty)
-                        TextButton.icon(
-                          onPressed: () =>
-                              Links.open(mapsSearchUri(_place.text)),
-                          icon: const Icon(Icons.map_outlined, size: 18),
-                          label: const Text('Check it on Google Maps'),
-                        ),
-                      // The other kind of "where": a video call.
-                      ActionChip(
-                        key: const ValueKey('where-remote'),
-                        avatar: const Icon(Icons.videocam_outlined, size: 18),
-                        label: const Text('Remote instead'),
-                        shape: const StadiumBorder(),
-                        onPressed: () => setState(() => _remote = true),
-                      ),
-                    ],
-                  ),
+                  if (_place.text.trim().isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () => Links.open(mapsSearchUri(_place.text)),
+                      icon: const Icon(Icons.map_outlined, size: 18),
+                      label: const Text('Check it on Google Maps'),
+                    ),
                 ],
               ),
             const SizedBox(height: 12),
@@ -721,15 +699,4 @@ class JoinMeetingButton extends StatelessWidget {
       label: Text('Join ${meetingKind(link)}'),
     );
   }
-}
-
-/// A Zoom / Meet / Teams (or any web) link typed or pasted into Where.
-bool looksLikeMeetingLink(String text) {
-  final t = text.trim().toLowerCase();
-  if (t.contains(' ')) return false;
-  return t.startsWith('http://') ||
-      t.startsWith('https://') ||
-      RegExp(
-        r'^(zoom\.us|[\w-]+\.zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com)/',
-      ).hasMatch(t);
 }

@@ -5,7 +5,6 @@ import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
 import 'package:calm_tasks/data/test_run.dart';
 import 'package:calm_tasks/platform/place_search.dart';
-import 'package:calm_tasks/ui/appointments/appointments.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _cases =
@@ -154,13 +153,5 @@ void main() {
     expect(x.log.single.text, 'Primed it');
     // Each project keeps its own.
     expect(ProjectExtras(store, 8).log, isEmpty);
-  });
-
-  test('a meeting link in Where means remote', () {
-    expect(looksLikeMeetingLink('https://zoom.us/j/123'), isTrue);
-    expect(looksLikeMeetingLink('meet.google.com/abc-defg-hij'), isTrue);
-    expect(looksLikeMeetingLink('us02web.zoom.us/j/9'), isTrue);
-    expect(looksLikeMeetingLink('12 Main Street'), isFalse);
-    expect(looksLikeMeetingLink('Smile Dental'), isFalse);
   });
 }

@@ -17,6 +17,7 @@ Future<TaskStore> _open(WidgetTester tester) async {
   addTearDown(tester.view.reset);
   placeSearch = PlaceSearch(get: (_) async => '{}');
   placeNear = (_) async => null;
+  placeLocationAsk = (_) async {};
   final store = TaskStore(
     MemoryTaskRepository(),
     clock: () => DateTime(2026, 12, 22, 9),

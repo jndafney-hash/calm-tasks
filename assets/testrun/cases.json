@@ -2,19 +2,18 @@
  "rev": 3,
  "cases": [
   {
-   "id": "c-where-remote",
-   "build": 131,
+   "id": "c-address-ask",
+   "build": 133,
    "added": "2026-12-23",
    "area": "Appointments",
-   "priority": 2,
-   "title": "Remote right in Where",
-   "why": "Under the Where field there's a Remote instead chip, and pasting a Zoom / Meet / Teams link into Where switches it to Remote by itself.",
+   "priority": 1,
+   "title": "Nearby addresses: asks for location",
+   "why": "Address suggestions only knew where you are if weather used your location. Now the first tap in Where asks once for approximate location, and the list says Nearby first when it's using it.",
    "steps": [
-    "New appointment › tap Remote instead",
-    "Switch back to In person, paste a meeting link into Where"
+    "New appointment › tap Where: allow approximate location",
+    "Type a business near you (4+ letters)"
    ],
-   "expect": "Both end up on Remote with the link in the meeting link box.",
-   "idea": "idea:1798010212186778"
+   "expect": "The list says Nearby first and the top results are close to you. If you said no, it shows a tip instead."
   },
   {
    "id": "c-idea-wrap",

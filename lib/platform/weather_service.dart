@@ -129,6 +129,16 @@ class WeatherService extends ChangeNotifier {
     return true;
   }
 
+  /// From the address field, the first time: asks Android once for
+  /// approximate location, so suggestions can favor places near you.
+  Future<void> askForPlacesOnce() async {
+    if (_store.pref('places_loc_asked') == '1') return;
+    if (await locationState() != 'ask') return;
+    await _store.setQuietPref('places_loc_asked', '1');
+    await _invoke<String>('request');
+    _roughAt = null; // look again now that it may be allowed
+  }
+
   /// "on", "ask", "off" or "none" (not on this platform).
   Future<String> locationState() async =>
       await _invoke<String>('state') ?? 'none';
@@ -234,6 +244,10 @@ Future<String> _httpGet(Uri uri) async {
     client.close();
   }
 }
+
+/// Asks once for location from the address field; tests swap it.
+Future<void> Function(TaskStore store) placeLocationAsk = (s) =>
+    WeatherService.of(s).askForPlacesOnce();
 
 /// Rough location for nearer address suggestions; tests swap it.
 Future<(double, double)?> Function(TaskStore store) placeNear = (s) =>
