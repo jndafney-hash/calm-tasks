@@ -56,6 +56,14 @@ void main() {
     await tester.pumpAndSettle();
 
     final walk = store.habits.habits.firstWhere((h) => h.name == 'Walk');
+    // Build 185: the card opens on today's summary; swipe left for the
+    // circles.
+    final next = find.byKey(const ValueKey('fit-next'));
+    await tester.ensureVisible(next);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(next).data, 'Walk');
+    await tester.fling(next, const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
     final circle = find.byKey(ValueKey('fit-${walk.id}'));
     await tester.ensureVisible(circle);
     await tester.pumpAndSettle();

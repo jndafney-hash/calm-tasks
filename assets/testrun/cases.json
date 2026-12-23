@@ -2,6 +2,53 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-fitness-summary",
+   "build": 185,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Fitness card opens on today's summary",
+   "why": "See your day at a glance and log the next activity in one tap.",
+   "steps": [
+    "On Home, find the Fitness card (Habits & goals: Add fitness if you don't have it)",
+    "Look at the ring, 'Up next', the little figure and the week dots",
+    "Tap Log"
+   ],
+   "expect": "Ring shows done / total for today; 'Up next' names the first activity not done yet, with a small figure doing it that moves a few seconds and then rests. Log marks it done, the ring fills, the next activity takes its place, today's dot turns into a check and the 🔥 streak goes up.",
+   "idea": "1798048152762017"
+  },
+  {
+   "id": "c-fitness-swipe-circles",
+   "build": 185,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Swipe the Fitness card left for every activity",
+   "why": "Shortcuts to all your fitness habits, like the hygiene circles.",
+   "steps": [
+    "Swipe the Fitness card to the left (or tap › or the second dot)",
+    "Swipe right (or tap the first dot) to go back"
+   ],
+   "expect": "A circle per activity (Walk, Stretch, Run…) with rings that fill. The dots under the card show which page you're on. Swiping right returns to the summary.",
+   "idea": "1798048152762017"
+  },
+  {
+   "id": "c-fitness-activity-day",
+   "build": 185,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Tap an activity: figure, stats, today's numbers, goals",
+   "why": "Everything about that activity for the day in one place.",
+   "steps": [
+    "Swipe to the circles and tap Run (or Walk)",
+    "Watch the figure, then tap it to play again",
+    "Look below the Log button"
+   ],
+   "expect": "A figure does the activity (running, stretching…) for a few seconds, then rests. Under the week bars: Streak, Best and This month tiles; if the activity has fields (distance, time) a TODAY row shows what you logged; goals that include it are listed with how far along you are.",
+   "idea": "1798048152762017"
+  },
+  {
    "id": "c-project-refresh",
    "build": 183,
    "added": "2026-12-23",

@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/habit_log.dart';
 import '../../core/habits.dart';
+import '../../data/goals.dart';
+import '../../data/task_store.dart';
 import '../store_scope.dart';
+import 'goals_ui.dart' show goalLine;
 import 'edit_habit_screen.dart';
 import 'habit_style.dart';
 import 'habit_widgets.dart';
@@ -73,6 +76,15 @@ class FitnessCard extends StatefulWidget {
 class _FitnessCardState extends State<FitnessCard> {
   int? _open;
 
+  /// 0 = today's summary, 1 = a circle per activity (swipe left).
+  int _page = 0;
+
+  void _toPage(int p) {
+    if (p == _page) return;
+    HapticFeedback.selectionClick();
+    setState(() => _page = p);
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
@@ -109,7 +121,7 @@ class _FitnessCardState extends State<FitnessCard> {
               child: SlideTransition(
                 position: Tween(
                   begin: Offset(
-                    child.key == const ValueKey('all') ? -0.06 : 0.06,
+                    child.key == const ValueKey('summary') ? -0.08 : 0.08,
                     0,
                   ),
                   end: Offset.zero,
@@ -118,12 +130,36 @@ class _FitnessCardState extends State<FitnessCard> {
               ),
             ),
             child: open == null
-                ? _All(
-                    key: const ValueKey('all'),
-                    category: widget.category,
-                    steps: steps,
-                    day: widget.day,
-                    onOpen: (h) => setState(() => _open = h.id),
+                ? GestureDetector(
+                    key: ValueKey(_page == 0 ? 'summary' : 'all'),
+                    behavior: HitTestBehavior.translucent,
+                    onHorizontalDragEnd: (d) {
+                      final v = d.primaryVelocity ?? 0;
+                      if (v < -150) _toPage(1);
+                      if (v > 150) _toPage(0);
+                    },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_page == 0)
+                          _Summary(
+                            category: widget.category,
+                            steps: steps,
+                            day: widget.day,
+                            onMore: () => _toPage(1),
+                            onOpen: (h) => setState(() => _open = h.id),
+                          )
+                        else
+                          _All(
+                            category: widget.category,
+                            steps: steps,
+                            day: widget.day,
+                            onOpen: (h) => setState(() => _open = h.id),
+                          ),
+                        _PageDots(page: _page, color: color, onTap: _toPage),
+                      ],
+                    ),
                   )
                 : _One(
                     key: ValueKey('one-${open.id}'),
@@ -139,10 +175,283 @@ class _FitnessCardState extends State<FitnessCard> {
   }
 }
 
+/// Two little dots under the card: which page you're on (tap to switch).
+class _PageDots extends StatelessWidget {
+  const _PageDots({
+    required this.page,
+    required this.color,
+    required this.onTap,
+  });
+  final int page;
+  final Color color;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (final i in [0, 1])
+          GestureDetector(
+            key: ValueKey('fit-page-$i'),
+            onTap: () => onTap(i),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutBack,
+              margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+              width: page == i ? 18 : 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: page == i ? color : color.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Days in a row (ending today, or yesterday if today isn't done yet)
+/// with at least one of [steps] done.
+int fitnessStreak(TaskStore store, List<Habit> steps, DateTime day) {
+  bool any(DateTime d) => steps.any((h) => store.habits.doneOn(h, d));
+  var d = DateTime(day.year, day.month, day.day);
+  if (!any(d)) d = d.subtract(const Duration(days: 1));
+  var n = 0;
+  while (n < 400 && any(d)) {
+    n++;
+    d = d.subtract(const Duration(days: 1));
+  }
+  return n;
+}
+
+/// Today's summary: a ring for the day, what's next with a little figure
+/// doing it, a big Log button, and the week as dots. Swipe left for a
+/// circle per activity.
+class _Summary extends StatelessWidget {
+  const _Summary({
+    required this.category,
+    required this.steps,
+    required this.day,
+    required this.onMore,
+    required this.onOpen,
+  });
+  final HabitCategory category;
+  final List<Habit> steps;
+  final DateTime day;
+  final VoidCallback onMore;
+  final ValueChanged<Habit> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final color = Color(category.color);
+    var progress = 0.0;
+    var done = 0;
+    for (final h in steps) {
+      final v = store.habits.valueOn(h.id, day);
+      progress += (v / h.goal).clamp(0.0, 1.0);
+      if (v >= h.goal) done++;
+    }
+    final all = done == steps.length;
+    final next = steps.where((h) => !store.habits.doneOn(h, day)).firstOrNull;
+    final streak = fitnessStreak(store, steps, day);
+    final today = DateTime(day.year, day.month, day.day);
+    // Monday..Sunday of this week.
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    final week = [for (var i = 0; i < 7; i++) monday.add(Duration(days: i))];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 14, 8, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(
+                category.name.toUpperCase(),
+                style: text.labelMedium?.copyWith(
+                  color: color,
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              if (streak > 0)
+                Text(
+                  '🔥 $streak-day streak',
+                  key: const ValueKey('fit-streak'),
+                  style: text.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              IconButton(
+                key: const ValueKey('fit-more'),
+                tooltip: 'All activities',
+                onPressed: onMore,
+                icon: const Icon(Icons.chevron_right_rounded),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              _Ring(
+                fraction: progress / steps.length,
+                color: color,
+                size: 96,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$done',
+                      style: const TextStyle(
+                        fontFamily: 'Manrope',
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                      ),
+                    ),
+                    Text(
+                      'of ${steps.length}',
+                      style: text.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      all ? 'All moved today 💪' : next!.name,
+                      key: const ValueKey('fit-next'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      all
+                          ? 'Nice work. Swipe for each activity'
+                          : done == 0
+                          ? 'Up next · ${steps.length} today'
+                          : 'Up next · ${steps.length - done} to go',
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (!all)
+                      FilledButton.icon(
+                        key: const ValueKey('fit-log-next'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: color,
+                          foregroundColor: Colors.white,
+                          shape: const StadiumBorder(),
+                        ),
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          store.tapHabit(next!, day);
+                        },
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Log'),
+                      ),
+                  ],
+                ),
+              ),
+              if (next != null)
+                GestureDetector(
+                  onTap: () => onOpen(next),
+                  child: SizedBox(
+                    width: 84,
+                    child: MoveFigure(
+                      key: ValueKey('fit-figure-${next.id}'),
+                      move: moveFor(next.name),
+                      color: color,
+                      height: 96,
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (final d in week)
+                Expanded(
+                  child: Column(
+                    children: [
+                      _WeekDot(
+                        done: steps.any((h) => store.habits.doneOn(h, d)),
+                        today: d == today,
+                        future: d.isAfter(today),
+                        color: color,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'MTWTFSS'[d.weekday - 1],
+                        style: text.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: d == today ? FontWeight.w800 : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(width: 8),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeekDot extends StatelessWidget {
+  const _WeekDot({
+    required this.done,
+    required this.today,
+    required this.future,
+    required this.color,
+  });
+  final bool done;
+  final bool today;
+  final bool future;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: const Duration(milliseconds: 300),
+    curve: Curves.easeOutBack,
+    width: 22,
+    height: 22,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: done
+          ? color
+          : future
+          ? color.withValues(alpha: 0.08)
+          : color.withValues(alpha: 0.16),
+      border: today && !done ? Border.all(color: color, width: 2) : null,
+    ),
+    child: done
+        ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
+        : null,
+  );
+}
+
 /// All activities: a header and a ring per activity.
 class _All extends StatelessWidget {
   const _All({
-    super.key,
     required this.category,
     required this.steps,
     required this.day,
@@ -583,10 +892,170 @@ class _One extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: _DayStats(habit: habit, color: color, day: day),
+          ),
         ],
       ),
     );
   }
+}
+
+/// One activity's day: streaks and counts as tiles, what you logged today
+/// (distance, time…) and the goals it counts toward.
+class _DayStats extends StatelessWidget {
+  const _DayStats({
+    required this.habit,
+    required this.color,
+    required this.day,
+  });
+  final Habit habit;
+  final Color color;
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final fw = firstWeekdayOf(context);
+    final h = store.habits;
+    final streak = h.streak(habit, day, firstWeekday: fw);
+    final best = h.bestStreak(habit, day, firstWeekday: fw);
+    final month = h.doneBetween(
+      habit,
+      DateTime(day.year, day.month, 1),
+      DateTime(day.year, day.month + 1, 0),
+    );
+    final todays = store.entriesFor(habit.id, day: day);
+    final goals = [
+      for (final g in GoalStore.of(store).active)
+        if (g.habitsIn(h).any((x) => x.id == habit.id)) g,
+    ];
+    String num(double v) =>
+        v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+    Widget tile(String key, String label, String value) => Expanded(
+      child: Container(
+        key: ValueKey('fit-stat-$key'),
+        padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+        decoration: BoxDecoration(
+          color: scheme.surface.withValues(alpha: 0.7),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: const TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            tile('streak', 'Streak', h.streakLabel(habit, streak)),
+            const SizedBox(width: 6),
+            tile('best', 'Best', h.streakLabel(habit, best)),
+            const SizedBox(width: 6),
+            tile('month', 'This month', '$month×'),
+          ],
+        ),
+        if (habit.measures.any((m) => m.isNumeric)) ...[
+          const SizedBox(height: 10),
+          Text('TODAY', style: _label(text, color)),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final m in habit.measures.where((m) => m.isNumeric))
+                Chip(
+                  key: ValueKey('fit-today-${m.id}'),
+                  shape: const StadiumBorder(),
+                  side: BorderSide(color: color.withValues(alpha: 0.3)),
+                  backgroundColor: color.withValues(alpha: 0.08),
+                  label: Text(switch (summarize(todays, m)) {
+                    final s? =>
+                      '${m.name}: ${num(s.total)}'
+                          '${m.unit.isEmpty ? '' : ' ${m.unit}'}',
+                    null => '${m.name}: —',
+                  }),
+                ),
+              if (Pace.of(habit.measures) case final pace?)
+                if (todays.map(pace.speed).nonNulls.firstOrNull case final sp?)
+                  Chip(
+                    shape: const StadiumBorder(),
+                    side: BorderSide(color: color.withValues(alpha: 0.3)),
+                    backgroundColor: color.withValues(alpha: 0.08),
+                    label: Text('Speed: ${pace.formatSpeed(sp)}'),
+                  ),
+            ],
+          ),
+        ],
+        if (goals.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            'GOALS',
+            key: const ValueKey('fit-goals'),
+            style: _label(text, color),
+          ),
+          for (final g in goals)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  Icon(Icons.flag_rounded, size: 16, color: color),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      g.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  Flexible(
+                    child: Text(
+                      goalLine(g, day),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  static TextStyle? _label(TextTheme text, Color color) => text.labelSmall
+      ?.copyWith(color: color, letterSpacing: 1.1, fontWeight: FontWeight.w800);
 }
 
 /// A little figure doing [move]: plays a few seconds when shown (or

@@ -1133,3 +1133,14 @@ run's branch and the branches pushed last. It turns the project yellow
   `project-testrun-<id>`, `ptr-<idea|bug|ideas|testing|verdict>-<id>`):
   sets the active Test Run then opens it. The project's Ideas list stays
   on the page (user wants ideas as a standard field there).
+
+## Build 185: Fitness card summary
+
+- `FitnessCard` pages: 0 = `_Summary` (ring done/total, `fit-next` +
+  `fit-log-next`, small `MoveFigure` `fit-figure-<id>`, Mon–Sun
+  `_WeekDot`s, `fit-streak` from `fitnessStreak`), 1 = `_All` circles.
+  Horizontal fling switches; `_PageDots` (`fit-page-0/1`), `fit-more`.
+  Page isn't saved (opens on the summary).
+- `_One` adds `_DayStats`: `fit-stat-streak/best/month`, TODAY chips per
+  numeric measure (`summarize` of today's entries, speed via `Pace`),
+  GOALS whose `habitsIn` include it (`goalLine`).
