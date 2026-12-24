@@ -19,6 +19,7 @@ import '../store_scope.dart';
 import 'app_standards_ui.dart';
 import '../widgets/copy_text.dart';
 import 'coming_up.dart';
+import 'plan_editor.dart';
 import 'project_extras_ui.dart';
 import 'self_update.dart';
 
@@ -165,6 +166,18 @@ class VibePanel extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
+              ),
+              IconButton(
+                key: ValueKey('plan-edit-$listId'),
+                tooltip: 'Reorder the plan',
+                icon: const Icon(Icons.low_priority_rounded, size: 20),
+                onPressed: () => openPlanEditor(context, listId),
+              ),
+              IconButton(
+                key: ValueKey('app-notify-$listId'),
+                tooltip: 'Notifications for this app',
+                icon: const Icon(Icons.notifications_outlined, size: 20),
+                onPressed: () => showAppNotify(context, listId),
               ),
               IconButton(
                 tooltip: 'GitHub and Claude',

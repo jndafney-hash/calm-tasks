@@ -12,6 +12,7 @@ import '../core/trash.dart';
 import '../core/vibe.dart';
 import '../platform/file_vault.dart';
 import '../platform/notifications.dart';
+import 'build_bells.dart';
 import 'project_extras.dart';
 import 'task_store.dart';
 
@@ -332,6 +333,29 @@ class VibeSync {
       final l = store.index.list(id);
       if (l == null || l.archived) continue;
       final st = stateOf(id);
+      final wants = AppNotify.of(store, id);
+      final post = notify ?? Notifications.post;
+      // Ready to test / failed (build 263, per app's settings): once per
+      // build.
+      for (final (kind, on, pref, title) in [
+        (VibeKind.ready, wants.ready, 'vibe.readynote.$id', 'is ready to test'),
+        (VibeKind.failed, wants.failed, 'vibe.failnote.$id', 'failed'),
+      ]) {
+        if (st?.kind != kind || st!.build <= 0) continue;
+        final seen = store.pref(pref);
+        if (seen == '${st.build}') continue;
+        await store.setQuietPref(pref, '${st.build}');
+        // The first look after updating only notes where things are.
+        if (!on || seen == null) continue;
+        unawaited(
+          post(
+            '${kind == VibeKind.failed ? '❌' : '🧪'} ${l.name} ${st.build} $title',
+            kind == VibeKind.failed
+                ? 'Open Calm Tasks to tell Claude.'
+                : 'Test it when you have a minute.',
+          ).then<void>((_) {}, onError: (_) {}),
+        );
+      }
       final k = 'vibe.asked.$id';
       if (st?.kind != VibeKind.question) {
         if (store.pref(k) != null) await store.setQuietPref(k, '');
@@ -339,16 +363,28 @@ class VibeSync {
       }
       if (store.pref(k) == st!.text) continue;
       await store.setQuietPref(k, st.text);
+      if (!wants.question) continue;
       // Not awaited: a sync never waits on the notification service.
       // No notifications here: the blue hand on Today still shows.
       unawaited(
-        (notify ?? Notifications.post)(
+        post(
           '${l.name} needs you',
           'Claude asked: ${st.text}',
         ).then<void>((_) {}, onError: (_) {}),
       );
     }
+    // Build bells (build 263): builds you rang, and each app's automatic
+    // ones (newest planned build, every build), notify when they finish.
+    await placeAutoBells(store, [
+      for (final e in links.entries)
+        if (store.index.list(e.value) case final l? when !l.archived)
+          (e.value, e.key, l.name, snapshotOf(e.value)),
+    ]);
+    await ringBells(store, _snapForRepo);
   }
+
+  VibeSnapshot? _snapForRepo(String repo) =>
+      links[repo] == null ? null : snapshotOf(links[repo]!);
 
   /// What the project needs now; null if it isn't a vibe project.
   VibeState? stateOf(int listId) {

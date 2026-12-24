@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/page_theme.dart';
 import '../../data/task_store.dart';
 import '../store_scope.dart';
+import 'vibe_hobby.dart' show CodeBackdrop;
 
 /// The theme [listId]'s page wears: its own choice, else its name, else
 /// its hobby's (so a hobby's projects all match). null = plain.
@@ -155,6 +156,16 @@ class _ThemedHeaderState extends State<ThemedHeader>
 /// The whole project page in its theme (build 247): the theme's
 /// gradient behind everything, cards see-through and tinted, words in
 /// the theme's ink. Wrap the page's Scaffold; it gets a clear background.
+/// What drifts behind a themed page; empty = code typing in.
+const _backdropGlyphs = <PageMotif, List<String>>{
+  PageMotif.code: [],
+  PageMotif.pixels: ['👾', '🎮', '★', '◆', '🕹️', '▲'],
+  PageMotif.clay: ['🏺', '🧸', '●', '✦', '🎨'],
+  PageMotif.wheel: ['🏺', '☕', '🥣', '●', '🔥'],
+  PageMotif.printer: ['🧩', '▤', '⚙️', '◼', '🧵'],
+  PageMotif.terrarium: ['🌿', '🍃', '💧', '🍄', '🌱'],
+};
+
 class ThemedPage extends StatelessWidget {
   const ThemedPage({super.key, required this.theme, required this.child});
   final PageTheme? theme;
@@ -234,7 +245,22 @@ class ThemedPage extends StatelessWidget {
             actionsIconTheme: IconThemeData(color: scheme.onSurface),
           ),
         ),
-        child: child,
+        // Build 263: code pages get code typing in behind everything.
+        // Hobby pages get their own things drifting behind (build 263).
+        child: switch (_backdropGlyphs[t.motif]) {
+          final g? => Stack(
+            children: [
+              Positioned.fill(
+                child: CodeBackdrop(
+                  ink: Color(t.ink),
+                  glyphs: g.isEmpty ? null : g,
+                ),
+              ),
+              child,
+            ],
+          ),
+          null => child,
+        },
       ),
     );
   }

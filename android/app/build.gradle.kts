@@ -68,5 +68,8 @@ dependencies {
     // FileProvider, to hand downloaded updates to the installer.
     implementation("androidx.core:core-ktx:1.15.0")
     // AppCompat launch theme: local_auth's prompt needs it on older Android.
-    implementation("androidx.appcompat:appcompat:1.7.0")
+        implementation("androidx.appcompat:appcompat:1.7.0")
+    // Build bells: checks CI in the background for builds you rang.
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+
 }

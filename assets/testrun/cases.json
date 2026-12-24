@@ -74,6 +74,153 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-plan-editor",
+   "build": 263,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Reorder what goes in each build",
+   "why": "Change what's planned before a build starts: move, add or remove, 5 per build (Limit menu: up to 12).",
+   "steps": [
+    "Open an app's page",
+    "Tap the reorder icon in its header",
+    "Drag an item by its handle to another build",
+    "Add one and remove one",
+    "Tap Send to Claude"
+   ],
+   "expect": "Items slide into place; a full build shows 5/5 and won't take more (change it with the Limit menu, 1–12). Builds already building show locked with a 🔒. Builds shows your order right away. Send to Claude copies the new plan and opens the chat."
+  },
+  {
+   "id": "c-bell-style",
+   "build": 263,
+   "added": "2026-12-24",
+   "area": "Notifications",
+   "priority": 2,
+   "title": "The build bell matches the page",
+   "why": "The 🔔 looks like the stage pill next to it.",
+   "steps": [
+    "Open an app's Builds",
+    "Tap a build's bell"
+   ],
+   "expect": "A small pill in the build's colors; on, it fills in and gives a little wiggle."
+  },
+  {
+   "id": "c-notify-last-build",
+   "build": 263,
+   "added": "2026-12-24",
+   "area": "Notifications",
+   "priority": 1,
+   "title": "Notified when the last planned build is done",
+   "why": "When several builds are queued, one notification tells you everything you asked for is in.",
+   "steps": [
+    "Have an app with builds coming up",
+    "Close Calm Tasks",
+    "Wait for the newest planned build to finish"
+   ],
+   "expect": "A notification: \"✅ <app> <build> is done: all planned builds are in\". Its 🔔 shows lit in Builds until then."
+  },
+  {
+   "id": "c-notify-build-bell",
+   "build": 263,
+   "added": "2026-12-24",
+   "area": "Notifications",
+   "priority": 1,
+   "title": "🔔 next to a build number",
+   "why": "Get told about just the build you care about.",
+   "steps": [
+    "Open an app's page",
+    "In Builds, tap the 🔔 next to a build number",
+    "Wait for that build to finish (app can be closed)"
+   ],
+   "expect": "The bell lights up and wiggles; a notification arrives when that build is done or failed. Tap again to turn it off."
+  },
+  {
+   "id": "c-notify-settings",
+   "build": 263,
+   "added": "2026-12-24",
+   "area": "Notifications",
+   "priority": 1,
+   "title": "Notification settings per app",
+   "why": "Choose what each app tells you about.",
+   "steps": [
+    "Open an app's page (or its info on the Today card)",
+    "Tap the bell icon in the header",
+    "Turn switches on or off"
+   ],
+   "expect": "Last planned build (on), Every build, Ready to test, Claude has a question (on), A build failed (on). Changes stick per app."
+  },
+  {
+   "id": "c-vibe-today-card",
+   "build": 263,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Vibe Coding shows one card on Today",
+   "why": "All your apps in one row with status lights instead of a card per app.",
+   "steps": [
+    "Open Today, Projects",
+    "Find Vibe code"
+   ],
+   "expect": "One dark card: code drifting by, your apps as icons with lights; a spinning ring on one that's building and a waving hand on one with a question."
+  },
+  {
+   "id": "c-vibe-tap-info",
+   "build": 263,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Tap an app to see its info in the card",
+   "why": "The ready-to-test box, builds, coming up and buttons, right in the card.",
+   "steps": [
+    "On the Vibe Coding card, tap an app's icon"
+   ],
+   "expect": "The icon lifts with a mint outline and its info opens below. An app that needs you opens by itself."
+  },
+  {
+   "id": "c-vibe-tap-again",
+   "build": 263,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Tap the open app again to open its page",
+   "why": "Two taps get you to the full app page.",
+   "steps": [
+    "Tap an app's icon once",
+    "Tap the same icon again"
+   ],
+   "expect": "The app's project page opens with everything on it. Back returns to Today."
+  },
+  {
+   "id": "c-vibe-page",
+   "build": 263,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Vibe Coding page with Building and Testing",
+   "why": "One place for every app: what needs you, what's building, what to test.",
+   "steps": [
+    "Tap \"Vibe code\" on Today",
+    "Look at Building",
+    "Switch to Testing",
+    "Tap an app's icon"
+   ],
+   "expect": "Building: Needs you, Building now, My apps, Momentum, Coming up. Testing: Ready to test, Ideas inbox, Failed builds. Tapping an app opens its page."
+  },
+  {
+   "id": "c-hobby-backdrops",
+   "build": 263,
+   "added": "2026-12-24",
+   "area": "Themes",
+   "priority": 2,
+   "title": "Animated backgrounds on hobby pages",
+   "why": "Each hobby page feels like its own place, like Vibe Coding.",
+   "steps": [
+    "Open the Vibe code, Gaming, Clay, 3D printing and Plants pages",
+    "Watch for 30 seconds"
+   ],
+   "expect": "Code types in behind Vibe code; 👾/🎮, 🏺/🧸, 🧩/⚙️ and 🌿/💧 drift and twinkle on the others, then stop."
+  },
+  {
    "id": "c-hobby-today-card",
    "build": 261,
    "added": "2026-12-24",

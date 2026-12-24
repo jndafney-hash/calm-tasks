@@ -58,6 +58,7 @@ import '../habits/goals_ui.dart';
 import '../projects/gaming_today.dart';
 import '../projects/panel_home.dart';
 import 'hobby_today.dart';
+import '../projects/vibe_hobby.dart';
 
 import '../widgets/shortcut_dock.dart';
 
@@ -1123,7 +1124,9 @@ class _AreaSection extends StatelessWidget {
     final folded = store.pref(_foldKey(a)) == '1';
     // Build 261: a hobby with its own page (Gaming, Clay, 3D printing,
     // Plants) shows one hobby card instead of a card per project.
-    final hobbyCard = a != null && panelHome(store, a.id) == a.id;
+    // Build 263: Vibe Coding (apps linked to GitHub) gets its own card.
+    final vibeCard = a != null && isVibeHobby(store, a.id);
+    final hobbyCard = vibeCard || (a != null && panelHome(store, a.id) == a.id);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Column(
@@ -1241,7 +1244,9 @@ class _AreaSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          if (hobbyCard && !folded)
+          if (vibeCard && !folded)
+            VibeTodayCard(key: ValueKey('vibe-today-${a.id}'), area: a)
+          else if (hobbyCard && !folded)
             HobbyTodayCard(
               key: ValueKey('hobby-today-${a.id}'),
               area: a,

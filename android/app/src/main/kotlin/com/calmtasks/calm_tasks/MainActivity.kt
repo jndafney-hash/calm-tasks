@@ -145,7 +145,12 @@ class MainActivity : FlutterFragmentActivity() {
 
         MethodChannel(messenger, NOTIFY_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
-                "state" -> result.success(notificationState())
+                                "state" -> result.success(notificationState())
+                "bells" -> result.success(BuildBell.get(applicationContext))
+                "setBells" -> {
+                    BuildBell.set(applicationContext, call.argument<String>("json") ?: "[]")
+                    result.success(null)
+                }
                 // A one-off note from the app (e.g. an API running low).
                 "post" -> {
                     try {

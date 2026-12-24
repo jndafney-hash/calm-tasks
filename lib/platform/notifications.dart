@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 /// Whether reminders can show: on, off (only phone Settings can change it),
@@ -49,6 +51,34 @@ class Notifications {
     } on MissingPluginException {
       return false;
     }
+  }
+
+  /// Build bells the Android background check still waits on (JSON);
+  /// null where there's no such check (tests, other platforms).
+  static Future<List<({String repo, int build})>?> bells() async {
+    try {
+      final s = await _channel.invokeMethod<String>('bells');
+      if (s == null) return null;
+      final j = jsonDecode(s);
+      return [
+        if (j is List)
+          for (final e in j)
+            if (e is Map && e['r'] is String && e['b'] is num)
+              (repo: e['r'] as String, build: (e['b'] as num).toInt()),
+      ];
+    } on MissingPluginException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> setBells(String json) async {
+    try {
+      await _channel.invokeMethod<void>('setBells', {'json': json});
+    } on MissingPluginException {
+      // Tests / other platforms: the app's own check still rings.
+    } catch (_) {}
   }
 
   static Future<void> openSettings() async {

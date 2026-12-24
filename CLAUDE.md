@@ -1630,3 +1630,31 @@ run's branch and the branches pushed last. It turns the project yellow
 - `core/hobby_kit.dart` + `ui/projects/hobby_kit_ui.dart`: shared engine
   for 3D printing and Plants. Themes `printer`, `terrarium`.
 - Header animations play ~30 s, then rest; reduced motion = still.
+
+## Build 263
+
+- `ui/projects/vibe_hobby.dart`: a hobby with apps linked to GitHub
+  (`isVibeHobby`) shows `VibeTodayCard` on Today: app row (`vibe-app-<id>`,
+  light, spinning ring while building, waving ✋ on a question), tap = the
+  app's info in the card (`vibe-details-<id>`: CardNextBuildBox +
+  VibePanel dense), tap the open one again = its page. Needs-you apps
+  open by themselves. The hobby page shows `VibeHobbyPanel` with
+  Building / Testing (pref `vibe.mode.<id>`); tapping an app opens it.
+- `CodeBackdrop` behind themed pages (`ThemedPage`): code typing for the
+  code motif, drifting emoji for pixels/clay/wheel/printer/terrarium.
+  30 s then rests; still with reduced motion.
+- Notifications (`data/build_bells.dart`, `BuildBell.kt`): bells on builds
+  (pref `vibe.bells`, mirrored to Android SharedPreferences; WorkManager
+  checks public CI runs every 15 min while any are left). 🔔 per build in
+  BuildsBox (`BuildBellButton`). `AppNotify` per app (pref
+  `vibe.notify.<id>`): last (default on) = automatic bell on the newest
+  planned/building build, each, ready, question, failed. Turning an
+  automatic bell off is remembered (`vibe.bells.off`). Same notification
+  id on both sides (Java String.hashCode).
+- Plan editor (`ui/projects/plan_editor.dart`, pref `vibe.plan.<id>`):
+  reorder / move / add / remove items of builds not started yet, at most
+  5 a build by default (`planLimit`, pref `vibe.plan.max`, 1–12). Shown in Builds via `withPlan`; "Send to
+  Claude" copies the new plan and opens the chat. Dropped once Claude's
+  note is newer than the sent edit.
+- **Planning rule:** at most 5 items per build in `.calm/status.json`
+  `coming` (the user's limit).

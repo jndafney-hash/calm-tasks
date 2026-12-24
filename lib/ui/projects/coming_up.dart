@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/build_bells.dart';
+import '../../platform/notifications.dart';
+import 'plan_editor.dart';
+
 import '../../core/build_progress.dart';
 import '../../core/vibe.dart';
 import '../../data/vibe_sync.dart';
@@ -171,7 +175,8 @@ class _BuildsBoxState extends State<BuildsBox> {
     final rows = snap == null
         ? const <BuildRow>[]
         : buildRows(
-            snap,
+            // Your edited plan (build 263) shows until Claude's changes.
+            withPlan(snap, planOverride(store, id)),
             current: [
               sync.testedOf(id),
               snap.release,
@@ -438,6 +443,13 @@ class _BuildsBoxState extends State<BuildsBox> {
                         fontSize: 12,
                       ),
                     ),
+                  if (b.stage != 'failed')
+                    BuildBellButton(
+                      listId: widget.listId,
+                      number: b.build,
+                      fg: fg,
+                      bg: bg,
+                    ),
                 ],
               ),
               const SizedBox(height: 6),
@@ -570,3 +582,197 @@ class _DashBar extends CustomPainter {
   bool shouldRepaint(_DashBar old) =>
       old.color != color || old.dash != dash || old.gap != gap;
 }
+
+/// The 🔔 on a build (build 263): on = your phone gets a notification when
+/// that build finishes, even with the app closed.
+class BuildBellButton extends StatelessWidget {
+  const BuildBellButton({
+    super.key,
+    required this.listId,
+    required this.number,
+    this.fg,
+    this.bg,
+  });
+  final int listId;
+  final int number;
+
+  /// The build's stage colors, so the bell matches its pill.
+  final Color? fg;
+  final Color? bg;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final repo = VibeSync.of(store).repoOf(listId);
+    if (repo == null) return const SizedBox.shrink();
+    final on = hasBell(store, repo, number);
+    final scheme = Theme.of(context).colorScheme;
+    final ink = fg ?? scheme.primary;
+    final tint = bg ?? scheme.primaryContainer;
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: Tooltip(
+        message: on
+            ? 'Notifying you when $number finishes · tap to stop'
+            : 'Notify me when $number finishes',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: ValueKey('bell-$listId-$number'),
+            customBorder: const StadiumBorder(),
+            onTap: () async {
+              final name = store.index.list(listId)?.name ?? repo;
+              final now = await toggleBell(store, repo, number, name);
+              if (!context.mounted) return;
+              ScaffoldMessenger.maybeOf(context)
+                ?..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      now
+                          ? "🔔 We'll notify you when $number finishes"
+                          : 'Bell off for $number',
+                    ),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutBack,
+              width: 30,
+              height: 24,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                // Same pill as the stage chip: tinted off, filled on.
+                color: on ? ink : tint.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(99),
+                boxShadow: [
+                  if (on)
+                    BoxShadow(
+                      color: ink.withValues(alpha: 0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                ],
+              ),
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(on),
+                tween: Tween(begin: on ? -0.35 : 0, end: 0),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.elasticOut,
+                builder: (context, t, child) =>
+                    Transform.rotate(angle: t, child: child),
+                child: Icon(
+                  on
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_none_rounded,
+                  size: 15,
+                  color: on
+                      ? (ThemeData.estimateBrightnessForColor(ink) ==
+                                Brightness.dark
+                            ? Colors.white
+                            : Colors.black87)
+                      : ink,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Each app's notification settings (build 263).
+Future<void> showAppNotify(BuildContext context, int listId) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        final store = StoreScope.of(context);
+        final n = AppNotify.of(store, listId);
+        final name = store.index.list(listId)?.name ?? 'This app';
+        Widget row(
+          String key,
+          String title,
+          String sub,
+          bool v,
+          AppNotify Function(bool) set,
+        ) => SwitchListTile(
+          key: ValueKey('notify-$key'),
+          title: Text(title),
+          subtitle: Text(sub),
+          value: v,
+          onChanged: (x) async {
+            if (x) {
+              unawaited(
+                Notifications.request().then<void>((_) {}, onError: (_) {}),
+              );
+            }
+            await set(x).save(store, listId);
+            // Bells follow the new settings right away.
+            unawaited(VibeSync.of(store).noticeQuestions());
+          },
+        );
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  '🔔 Notify me about $name',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              row(
+                'last',
+                'Last planned build is done',
+                'One notification when the newest planned build finishes: '
+                    'everything you asked for is in',
+                n.last,
+                (x) => n.copyWith(last: x),
+              ),
+              row(
+                'each',
+                'Every build is done',
+                'Each build as it finishes',
+                n.each,
+                (x) => n.copyWith(each: x),
+              ),
+              row(
+                'ready',
+                'Ready to test',
+                'A build you haven\'t tested is out',
+                n.ready,
+                (x) => n.copyWith(ready: x),
+              ),
+              row(
+                'question',
+                'Claude has a question',
+                'The app is waiting on you',
+                n.question,
+                (x) => n.copyWith(question: x),
+              ),
+              row(
+                'failed',
+                'A build failed',
+                'So you can tell Claude',
+                n.failed,
+                (x) => n.copyWith(failed: x),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 4, 20, 16),
+                child: Text(
+                  'Tap the 🔔 next to any build number to be told about just '
+                  'that build. Android checks about every 15 minutes, even '
+                  'with the app closed.',
+                  style: TextStyle(fontSize: 12.5),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );

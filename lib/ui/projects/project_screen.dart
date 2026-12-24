@@ -15,6 +15,7 @@ import 'clay_ui.dart';
 import 'gaming_ui.dart';
 import 'hobby_kit_ui.dart';
 import 'panel_home.dart';
+import 'vibe_hobby.dart';
 
 import 'page_theme_ui.dart';
 import 'question_box.dart';
@@ -651,6 +652,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
           ),
           // Build 261: a hobby page (Gaming, Clay, 3D printing, Plants)
           // lives on the topmost list wearing it; its projects link there.
+          if (isVibeHobby(store, project.id))
+            SliverToBoxAdapter(child: VibeHobbyPanel(listId: project.id)),
           if (panelHome(store, project.id) case final home?) ...[
             if (home != project.id)
               SliverToBoxAdapter(child: _PanelLink(home: home))
