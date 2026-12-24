@@ -1,12 +1,22 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T22:11:29Z",
+ "updated": "2026-12-24T22:13:09Z",
  "coming": [
   {
    "build": 300,
+   "stage": "building",
+   "eta": "~3 h",
+   "items": [
+    "Vibe Coding themes: Terminal (default), Neon IDE, Classic; every feature kept",
+    "Glow coding icons colored by status",
+    "Vibe motion like Gaming on the page and Today card"
+   ]
+  },
+  {
+   "build": 302,
    "stage": "planned",
-   "eta": "~2.5 h",
+   "eta": "~6 h",
    "items": [
     "Top 5 deals + scrolling release strip on Gaming",
     "Full Wishlist page",
@@ -16,21 +26,19 @@
    ]
   },
   {
-   "build": 302,
+   "build": 304,
    "stage": "planned",
-   "eta": "~10 h",
+   "eta": "~12 h",
    "items": [
-    "Vibe Coding themes: Terminal (default), Neon IDE, Classic; every feature kept",
-    "Vibe motion like Gaming + new Today card",
     "Bake timer notification",
     "Hint chat screenshots",
     "Jokes & Quotes"
    ]
   },
   {
-   "build": 304,
+   "build": 306,
    "stage": "planned",
-   "eta": "~10 h",
+   "eta": "~16 h",
    "items": [
     "Vault",
     "General fields"
