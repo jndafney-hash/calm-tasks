@@ -1,23 +1,12 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T14:36:02Z",
+ "updated": "2026-12-24T14:36:25Z",
  "coming": [
   {
-   "build": 263,
-   "stage": "building",
-   "eta": "~12 min",
-   "items": [
-    "Vibe Coding card + animated page",
-    "Animated backgrounds on hobby pages",
-    "\ud83d\udd14 per build + per-app notifications",
-    "Plan editor (reorder, 5 per build, up to 12)"
-   ]
-  },
-  {
    "build": 265,
-   "stage": "planned",
-   "eta": "~3 h",
+   "stage": "testing",
+   "eta": "~20 min",
    "items": [
     "Wishlist price comparison (Steam wishlist + store deals)",
     "\u2728 AI hint chat with screenshots",
