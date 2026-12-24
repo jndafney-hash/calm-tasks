@@ -230,6 +230,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     final card = find.byKey(const ValueKey('other-habits'));
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
     expect(card, findsOneWidget);
     expect(
       find.descendant(of: card, matching: find.text('Meditate')),

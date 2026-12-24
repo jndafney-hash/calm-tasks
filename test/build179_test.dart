@@ -258,7 +258,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.pref('home.collapsed.habits'), '1');
     expect(find.byType(WaterCard), findsNothing);
-    expect(find.byType(HabitButton), findsOneWidget);
+    // Build 231: the circles fold away with the cards.
+    expect(find.byType(HabitButton), findsNothing);
     final fold = find.byKey(const ValueKey('fold-productivity'));
     await tester.scrollUntilVisible(
       fold,

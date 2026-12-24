@@ -2,6 +2,48 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-habits-fold-all",
+   "build": 231,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Folding HABITS hides the circles too",
+   "why": "The whole Habits section tucks away together.",
+   "steps": [
+    "On Today, tap HABITS ▾",
+    "Tap it again"
+   ],
+   "expect": "Folded, the circles go away with the water and Hygiene cards; unfolded, they all come back. 'All habits' is gone from the header."
+  },
+  {
+   "id": "c-habits-add-circle",
+   "build": 231,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Loose habits at the bottom with an Add habit circle",
+   "why": "Add a habit right where your habits are.",
+   "steps": [
+    "Open Today",
+    "Scroll to the bottom of HABITS"
+   ],
+   "expect": "Habits without a card of their own sit under the cards, ending with a dashed + Add habit circle that opens New habit."
+  },
+  {
+   "id": "c-habits-everyday-card",
+   "build": 231,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 2,
+   "title": "Lots of loose habits get one card",
+   "why": "Many loose habits stay tidy.",
+   "steps": [
+    "Have 7 or more habits without a category due today",
+    "Open Today"
+   ],
+   "expect": "They gather into one EVERYDAY card with a progress ring, 'N / M done' and a grid of circles ending with + Add habit."
+  },
+  {
    "id": "c-live-mode",
    "build": 229,
    "added": "2026-12-23",

@@ -73,6 +73,8 @@ void main() {
     expect(store.habits.doneOn(walk, DateTime(2026, 12, 23)), isTrue);
     expect(find.textContaining('Done today'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('fitness-back')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('fitness-back')));
     await tester.pumpAndSettle();
     // Back on the summary: just its one random figure.

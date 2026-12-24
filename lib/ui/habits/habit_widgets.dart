@@ -12,6 +12,8 @@ import 'habit_style.dart';
 import '../widgets/bouncy.dart';
 import 'fitness_card.dart';
 import 'routine_card.dart';
+import 'edit_habit_screen.dart';
+import '../widgets/bubble_card.dart';
 
 /// A ring that fills with [value] (0..1).
 class ProgressRing extends StatelessWidget {
@@ -321,8 +323,9 @@ class HabitStrip extends StatelessWidget {
               !glasses.contains(h) && !cards.any((c) => c.id == h.categoryId),
         )
         .toList();
-    // On Today the cards fold away under HABITS; the circles stay.
+    // On Today everything folds away under HABITS, circles too (231).
     final folded = waterCards && store.pref('home.collapsed.habits') == '1';
+    final today = waterCards && !future;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -371,7 +374,8 @@ class HabitStrip extends StatelessWidget {
                     color: scheme.primary,
                   ),
                 ),
-              if (onSeeAll != null)
+              // Today: no "All habits" (build 231); Add habit ends the row.
+              if (onSeeAll != null && !waterCards)
                 Flexible(
                   child: TextButton(
                     onPressed: onSeeAll,
@@ -385,20 +389,7 @@ class HabitStrip extends StatelessWidget {
             ],
           ),
         ),
-        // Today: habits without a card of their own sit right under the
-        // HABITS heading, part of the section (build 213; not a card).
-        if (row.isNotEmpty && waterCards && !future && !folded)
-          SizedBox(
-            key: const ValueKey('other-habits'),
-            height: row.any((h) => h.isAmount) ? 124 : 110,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
-              itemCount: row.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 2),
-              itemBuilder: (_, i) => HabitButton(habit: row[i], day: day),
-            ),
-          ),
+
         AnimatedSize(
           duration: const Duration(milliseconds: 260),
           curve: Curves.easeOutCubic,
@@ -418,6 +409,30 @@ class HabitStrip extends StatelessWidget {
                         )
                       else
                         RoutineCard(category: c, day: day),
+                    // Habits without a card of their own: at the bottom of
+                    // the section, ending with Add habit; lots of them
+                    // gather into one card (build 231).
+                    if (today && row.length > looseCardAfter)
+                      LooseHabitsCard(habits: row, day: day)
+                    else if (today)
+                      SizedBox(
+                        key: const ValueKey('other-habits'),
+                        height: row.any((h) => h.isAmount) ? 124 : 110,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: EdgeInsets.fromLTRB(
+                            14,
+                            glasses.isEmpty && cards.isEmpty ? 0 : 10,
+                            14,
+                            0,
+                          ),
+                          itemCount: row.length + 1,
+                          separatorBuilder: (_, _) => const SizedBox(width: 2),
+                          itemBuilder: (_, i) => i == row.length
+                              ? const AddHabitCircle()
+                              : HabitButton(habit: row[i], day: day),
+                        ),
+                      ),
                   ],
                 ),
         ),
@@ -444,7 +459,7 @@ class HabitStrip extends StatelessWidget {
               ),
             ),
           ),
-        if (row.isNotEmpty && !(waterCards && !future && !folded))
+        if (row.isNotEmpty && !today)
           SizedBox(
             height: row.any((h) => h.isAmount) ? 128 : 114,
             child: ListView.separated(
@@ -527,4 +542,163 @@ String entrySummary(Habit h, HabitEntry e) {
       if (e.values[m.id] != null) formatMeasure(m, e.values[m.id]),
     if (secs != null) pace!.format(secs),
   ].join(' · ');
+}
+
+/// More loose habits than this on Today: they get one card (build 231).
+const looseCardAfter = 6;
+
+/// The dashed "+ Add habit" circle that ends the loose habits.
+class AddHabitCircle extends StatelessWidget {
+  const AddHabitCircle({super.key, this.size = 52});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    const green = Color(0xFF5E8F5F);
+    return Bouncy(
+      child: InkWell(
+        key: const ValueKey('add-habit-circle'),
+        customBorder: const CircleBorder(),
+        onTap: () => Navigator.of(context).push(EditHabitScreen.route()),
+        child: SizedBox(
+          width: 84,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 4),
+              CustomPaint(
+                painter: _DashedCircle(green),
+                child: SizedBox(
+                  width: size,
+                  height: size,
+                  child: const Icon(Icons.add_rounded, color: green, size: 28),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Add habit',
+                maxLines: 1,
+                style: TextStyle(
+                  color: green,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedCircle extends CustomPainter {
+  _DashedCircle(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - 1.5;
+    canvas.drawCircle(c, r, Paint()..color = color.withValues(alpha: 0.08));
+    final p = Paint()
+      ..color = color.withValues(alpha: 0.7)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round;
+    const n = 18;
+    for (var i = 0; i < n; i++) {
+      final a = i * 2 * math.pi / n;
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r),
+        a,
+        math.pi / n,
+        false,
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedCircle old) => old.color != color;
+}
+
+/// Lots of loose habits on Today: one card with a count and a grid of
+/// circles, ending with Add habit (like the Hygiene card).
+class LooseHabitsCard extends StatelessWidget {
+  const LooseHabitsCard({super.key, required this.habits, required this.day});
+  final List<Habit> habits;
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final done = habits.where((h) => store.habits.doneOn(h, day)).length;
+    final text = Theme.of(context).textTheme;
+    const green = Color(0xFF5E8F5F);
+    return Padding(
+      key: const ValueKey('loose-habits-card'),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      child: BubbleCard(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  ProgressRing(
+                    value: habits.isEmpty ? 0 : done / habits.length,
+                    color: green,
+                    size: 52,
+                    stroke: 4,
+                    child: const Icon(Icons.auto_awesome_rounded, color: green),
+                  ),
+                  const SizedBox(width: 14),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'EVERYDAY',
+                        style: text.labelMedium?.copyWith(
+                          color: green,
+                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '$done',
+                              style: text.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            TextSpan(
+                              text: ' / ${habits.length} done',
+                              style: text.titleMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.start,
+                runSpacing: 4,
+                children: [
+                  for (final h in habits) HabitButton(habit: h, day: day),
+                  const AddHabitCircle(),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

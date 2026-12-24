@@ -1430,3 +1430,11 @@ run's branch and the branches pushed last. It turns the project yellow
   release → full `refreshProject`). `rateLeft` from GitHub's header: < 15
   left → busy projects drop to every 5 min. `watchForAnswer` uses
   `liveCheck`.
+
+## Build 231
+
+- Today's HABITS: loose habits (no card) are the last thing inside the
+  folding column (fold hides them too), ending with `AddHabitCircle`
+  (dashed, → `EditHabitScreen.route()`); more than `looseCardAfter` (6)
+  → one `LooseHabitsCard` ("EVERYDAY", ring, grid). No "All habits" on
+  Today.
