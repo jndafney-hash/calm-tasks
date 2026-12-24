@@ -47,7 +47,7 @@ void watchForAnswer(VibeSync sync, int listId) {
   _watching[listId] = Timer.periodic(const Duration(seconds: 20), (t) async {
     left--;
     try {
-      await sync.refreshProject(listId);
+      await sync.liveCheck(listId);
     } catch (_) {}
     if (left <= 0 || sync.stateOf(listId)?.kind != VibeKind.question) {
       t.cancel();

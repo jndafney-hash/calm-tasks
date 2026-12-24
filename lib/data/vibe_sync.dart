@@ -404,6 +404,132 @@ class VibeSync {
     return true;
   }
 
+  Timer? _live;
+  int _ticks = 0;
+
+  /// Live mode (build 229): while the app is on screen, projects with
+  /// something going on (working, building, a question, a build to test,
+  /// a failure) are checked every 30 s; the rest every 5 minutes. Status
+  /// notes and runs are asked with ETags, so unchanged answers are free.
+  void startLive() {
+    if (!enabled || !on || _live != null) return;
+    _live = Timer.periodic(const Duration(seconds: 30), (_) => liveTick());
+  }
+
+  void stopLive() {
+    _live?.cancel();
+    _live = null;
+  }
+
+  bool get live => _live != null;
+
+  /// Something's going on: worth checking every 30 s.
+  bool isBusy(int id) {
+    final st = stateOf(id);
+    if (st == null) return false;
+    if (st.kind != VibeKind.quiet) return true;
+    final u = snapshotOf(id)?.note?.updated;
+    return u != null && store.now.difference(u) < const Duration(hours: 3);
+  }
+
+  Future<void>? _ticking;
+
+  /// One round of live checks.
+  Future<void> liveTick() => _ticking ??= () async {
+    try {
+      _ticks++;
+      for (final id in links.values) {
+        final l = store.index.list(id);
+        if (l == null || l.archived) continue;
+        // Running low on GitHub calls this hour: every 5 minutes only.
+        final low = (rateLeft ?? 60) < 15;
+        if ((isBusy(id) && !low) || _ticks % 10 == 0) await liveCheck(id);
+      }
+      await noticeQuestions();
+    } finally {
+      _ticking = null;
+    }
+  }();
+
+  /// Quick check of one project: its runs and status notes (ETag'd API
+  /// calls), and the release every few rounds. A new release does the
+  /// full refresh (cases, changelog, logo).
+  Future<void> liveCheck(int id) async {
+    final repo = repoOf(id);
+    final old = snapshotOf(id);
+    if (repo == null || old == null) return;
+    final (rc, rb) = await _get(
+      Uri.parse('https://api.github.com/repos/$repo/actions/runs?per_page=30'),
+    );
+    final runs = rc == 200
+        ? parseRuns(utf8.decode(rb, allowMalformed: true))
+        : old.runs;
+    final branches = {
+      ...(store.pref('vibe.branches.$id') ?? '')
+          .split(',')
+          .where((b) => b.isNotEmpty),
+      if (runs.isNotEmpty && runs.first.branch.isNotEmpty) runs.first.branch,
+    };
+    final notes = <VibeNote?>[];
+    for (final b in branches) {
+      final (c, body) = await _get(
+        Uri.parse(
+          'https://api.github.com/repos/$repo/contents/.calm/status.json'
+          '?ref=${Uri.encodeComponent(b)}',
+        ),
+      );
+      if (c != 200) continue;
+      try {
+        final j = jsonDecode(utf8.decode(body, allowMalformed: true));
+        if (j is Map && j['content'] is String) {
+          final raw = utf8.decode(
+            base64.decode((j['content'] as String).replaceAll('\n', '')),
+          );
+          notes.add(VibeNote.parse(raw));
+        }
+      } catch (_) {}
+    }
+    // A build finishing (or every few rounds): has a release come out?
+    final finished = runs.any(
+      (r) =>
+          r.isMain &&
+          r.done &&
+          !old.runs.any((o) => o.number == r.number && o.done),
+    );
+    if (finished || _ticks % 4 == 0) {
+      var release = 0;
+      for (final path in [
+        'releases/download/latest/version.json',
+        'releases/latest/download/version.json',
+      ]) {
+        final (c, body) = await _get(
+          Uri.parse('https://github.com/$repo/$path'),
+        );
+        if (c == 200) {
+          release = releaseBuild(utf8.decode(body, allowMalformed: true));
+          if (release > 0) break;
+        }
+      }
+      if (release > old.release) {
+        await refreshProject(id);
+        return;
+      }
+    }
+    final snap = VibeSnapshot(
+      repo: old.repo,
+      note: newestNote([...notes, old.note]),
+      runs: runs,
+      release: old.release,
+      at: store.now,
+      commitDays: old.commitDays,
+    );
+    final raw = jsonEncode(snap.toJson());
+    if (raw != store.pref('vibe.snap.$id')) {
+      await store.setPref('vibe.snap.$id', raw);
+      await writeWidget();
+    }
+  }
+
   /// Refresh just this project now: its builds, status note, build to
   /// test, Test Run cases and description (the project page's refresh).
   /// False if GitHub couldn't be reached.
@@ -497,6 +623,7 @@ class VibeSync {
       if (runs.isNotEmpty && runs.first.branch.isNotEmpty) runs.first.branch,
       ...pushed.take(2),
     };
+    await store.setQuietPref('vibe.branches.$id', branches.join(','));
     final notes = <VibeNote?>[];
     for (final b in branches) {
       final (c, body) = await _get(
@@ -668,18 +795,45 @@ class VibeSync {
   static bool _isPng(List<int> b) =>
       b.length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E;
 
+  /// Answers GitHub sent with an ETag: asked again with If-None-Match, an
+  /// unchanged answer is a 304, which doesn't count against the 60-an-hour
+  /// limit (build 229, live mode).
+  static final _etags = <String, (String, List<int>)>{};
+
+  /// GitHub's calls left this hour (from its last answer); null = unknown.
+  static int? rateLeft;
+
   static Future<(int, List<int>)> _httpGet(Uri uri) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    final key = uri.toString();
+    final had = uri.host == 'api.github.com' ? _etags[key] : null;
     try {
       final req = await client.getUrl(uri);
       req.headers
         ..set('Accept', 'application/vnd.github+json')
         ..set('User-Agent', 'CalmTasks');
+      if (had != null) req.headers.set('If-None-Match', had.$1);
       final res = await req.close().timeout(const Duration(seconds: 15));
+      if (res.statusCode == 304 && had != null) {
+        await res.drain<void>();
+        return (200, had.$2);
+      }
       final bytes = <int>[];
       await for (final chunk in res.timeout(const Duration(seconds: 20))) {
         bytes.addAll(chunk);
         if (bytes.length > 2 * 1024 * 1024) break;
+      }
+      final left = int.tryParse(
+        res.headers.value('x-ratelimit-remaining') ?? '',
+      );
+      if (left != null && uri.host == 'api.github.com') rateLeft = left;
+      final tag = res.headers.value('etag');
+      if (res.statusCode == 200 &&
+          tag != null &&
+          uri.host == 'api.github.com' &&
+          bytes.length < 512 * 1024) {
+        if (_etags.length > 200) _etags.remove(_etags.keys.first);
+        _etags[key] = (tag, bytes);
       }
       return (res.statusCode, bytes);
     } catch (e) {

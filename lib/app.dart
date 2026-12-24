@@ -9,6 +9,7 @@ import 'ui/widgets/scroll_slosh.dart';
 
 import 'core/dates.dart';
 import 'data/task_store.dart';
+import 'data/vibe_sync.dart';
 import 'platform/app_updater.dart';
 import 'platform/home_widget_bridge.dart';
 import 'ui/home/home_screen.dart';
@@ -89,6 +90,8 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final a = await widget.widgets.takeLaunchAction();
       if (a != null) _handleAction(a);
+      // Vibe projects: live checks while the app is on screen.
+      if (mounted) VibeSync.of(StoreScope.read(context)).startLive();
     });
   }
 
@@ -137,6 +140,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     _store?.rolls.removeListener(_rolled);
+    if (_store case final s?) VibeSync.of(s).stopLive();
     rootTabRequest.removeListener(_tabRequested);
     WidgetsBinding.instance.removeObserver(this);
     _actions?.cancel();
@@ -151,7 +155,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       WeatherService.of(StoreScope.read(context)).refresh();
       ParcelTracker.of(StoreScope.read(context)).refresh();
       widget.updater.check();
+      final vibe = VibeSync.of(StoreScope.read(context));
+      vibe.startLive();
+      vibe.liveTick();
     } else if (state == AppLifecycleState.hidden) {
+      // Off screen: no live checks (battery).
+      VibeSync.of(StoreScope.read(context)).stopLive();
       // Leaving: draw the widgets now, not after the app is asleep.
       widget.widgets.flush();
     }

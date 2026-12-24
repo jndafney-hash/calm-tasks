@@ -1417,3 +1417,16 @@ run's branch and the branches pushed last. It turns the project yellow
   logo spins, snackbar.
 - `answerQuestion` starts `watchForAnswer`: `refreshProject` every 20 s
   for 5 min until the question is gone, so the hand clears quickly.
+
+## Build 229
+
+- Live mode: `VibeSync.startLive/stopLive` (app.dart: started after the
+  first frame and on resume, stopped when hidden/disposed). `liveTick`
+  every 30 s: busy projects (`isBusy`: any non-quiet state, or a note
+  updated < 3 h ago) each tick, others every 10th. `liveCheck`: runs +
+  `contents/.calm/status.json?ref=<branch>` (branches saved as
+  `vibe.branches.<id>` by `_refresh`) via the API with ETags (`_etags`,
+  304 = free), release every 4th tick or when a main run finishes (a new
+  release → full `refreshProject`). `rateLeft` from GitHub's header: < 15
+  left → busy projects drop to every 5 min. `watchForAnswer` uses
+  `liveCheck`.

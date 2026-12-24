@@ -2,6 +2,20 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-live-mode",
+   "build": 229,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Projects update live while the app is open",
+   "why": "Status, questions and builds show up within about 30 seconds, not 15 minutes.",
+   "steps": [
+    "Keep Calm Tasks open on Today in Projects",
+    "Have Claude ask a question, start a build or finish one"
+   ],
+   "expect": "Within about 30 seconds the card changes by itself: the blue hand appears or clears, the build bar moves, Coming up updates. Quiet projects are checked every few minutes. Nothing runs while the app is in the background."
+  },
+  {
    "id": "c-hold-logo-refresh",
    "build": 227,
    "added": "2026-12-23",
