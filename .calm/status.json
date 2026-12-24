@@ -1,48 +1,49 @@
 {
-  "state": "working",
-  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T21:45:42Z",
-  "coming": [
-    {
-      "build": 298,
-      "stage": "building",
-      "eta": "~30 min",
-      "items": [
-        "Game shelf page with every game and ROM",
-        "Games drifting by at the bottom of Gaming",
-        "Now Playing \u21c4 Back on shelf on the game page",
-        "Device page turns Retro/Modern with the Gaming page's wipe"
-      ]
-    },
-    {
-      "build": 300,
-      "stage": "planned",
-      "eta": "~3 h",
-      "items": [
-        "Top 10 deals card + full Wishlist page",
-        "Add by pasting or sharing a store link",
-        "Connect stores: Steam sync, share from GOG/Epic/Xbox/PS/Nintendo",
-        "Release calendar, send dates to Calendar"
-      ]
-    },
-    {
-      "build": 302,
-      "stage": "planned",
-      "eta": "~8 h",
-      "items": [
-        "Bake timer notification",
-        "Hint chat screenshots",
-        "Jokes & Quotes"
-      ]
-    },
-    {
-      "build": 304,
-      "stage": "planned",
-      "eta": "~10 h",
-      "items": [
-        "Vault",
-        "General fields"
-      ]
-    }
-  ]
+ "state": "working",
+ "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
+ "updated": "2026-12-24T22:08:31Z",
+ "coming": [
+  {
+   "build": 298,
+   "stage": "building",
+   "eta": "~30 min",
+   "items": [
+    "Game shelf page with every game and ROM",
+    "Games drifting by at the bottom of Gaming",
+    "Now Playing \u21c4 Back on shelf on the game page",
+    "Device page turns Retro/Modern with the Gaming page's wipe"
+   ]
+  },
+  {
+   "build": 300,
+   "stage": "planned",
+   "eta": "~3 h",
+   "items": [
+    "Top 10 deals card + full Wishlist page",
+    "Add by pasting or sharing a store link",
+    "Connect stores: Steam sync, share from GOG/Epic/Xbox/PS/Nintendo",
+    "Release calendar, send dates to Calendar"
+   ]
+  },
+  {
+   "build": 302,
+   "stage": "planned",
+   "eta": "~10 h",
+   "items": [
+    "Vibe Coding themes: Terminal (default), Neon IDE, Classic",
+    "Bake timer notification",
+    "Hint chat screenshots",
+    "Jokes & Quotes"
+   ]
+  },
+  {
+   "build": 304,
+   "stage": "planned",
+   "eta": "~10 h",
+   "items": [
+    "Vault",
+    "General fields"
+   ]
+  }
+ ]
 }
