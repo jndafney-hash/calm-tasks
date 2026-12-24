@@ -1,17 +1,8 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T11:52:08Z",
+  "updated": "2026-12-24T12:01:33Z",
   "coming": [
-    {
-      "build": 255,
-      "stage": "building",
-      "eta": "~10 min",
-      "items": [
-        "Areas can be any color (all kinds)",
-        "Projects in shades of their area's color"
-      ]
-    },
     {
       "build": 257,
       "stage": "planned",
@@ -22,12 +13,23 @@
       ]
     },
     {
+      "build": 258,
+      "stage": "planned",
+      "eta": "after 257",
+      "items": [
+        "Shortcut dock (apps + websites) at the top of every project",
+        "Small shortcut icons at the bottom of Today project cards"
+      ]
+    },
+    {
       "build": 259,
       "stage": "planned",
       "eta": "after 257",
       "items": [
-        "Video games, 3D printing and Plants pages (Clay style, with modes)",
-        "Plants: Terrarium / Houseplants modes"
+        "Gaming page: Emulation / Modern modes",
+        "3D printing page",
+        "Plants page: Terrarium / Houseplants",
+        "Themed animations on all hobby pages"
       ]
     }
   ]
