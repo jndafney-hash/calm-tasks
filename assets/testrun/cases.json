@@ -2,6 +2,20 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-kind-buttons-match",
+   "build": 249,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Hobby, Venture and Home & Life buttons look like New task",
+   "why": "Every tab's add buttons share one look.",
+   "steps": [
+    "Open Home, Projects tab",
+    "Compare with New task on the Tasks tab"
+   ],
+   "expect": "Three buttons the same height and style as New task (regular text, an icon each: palette, rocket, house), in their shades of green, no outline. Each still opens a new one of its kind."
+  },
+  {
    "id": "c-whole-page-theme",
    "build": 247,
    "added": "2026-12-24",

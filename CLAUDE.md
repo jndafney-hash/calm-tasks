@@ -1528,3 +1528,10 @@ run's branch and the branches pushed last. It turns the project yellow
   `schemeFor(theme)` with see-through surfaces (cards tinted), ink text,
   clear Scaffold/AppBar. `ThemedHeader(onPage: true)`: no box of its
   own, motif + left fade only. Key `themed-page-<id>`; `none` = plain.
+
+## Build 249
+
+- Projects tab add row (`_KindAddRow`) now uses `BigAddButton` (same look
+  as New task / New appointment): kind icon, regular label, flex 10/11/14
+  so "Home & Life" fits. `BigAddButton` gained `foreground`, 12 px side
+  padding and a FittedBox label.

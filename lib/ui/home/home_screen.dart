@@ -936,41 +936,28 @@ class _KindAddRow extends StatelessWidget {
         AreaKind.home,
       ].indexed) ...[
         if (i > 0) const SizedBox(width: 8),
+        // Build 249: the same look as New task / New appointment.
         Expanded(
-          child: Bouncy(
-            child: FilledButton(
-              key: ValueKey('kind-add-${k.name}'),
-              style: FilledButton.styleFrom(
-                backgroundColor: k.color,
-                foregroundColor: k == AreaKind.home
-                    ? const Color(0xFF1F4A2A)
-                    : Colors.white,
-                minimumSize: const Size(0, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                shape: const StadiumBorder(),
-                side: k == shown
-                    ? const BorderSide(color: Color(0xFF1F4A2A), width: 2)
-                    : null,
-              ),
-              onPressed: () async {
-                if (k != shown) await setShownKind(StoreScope.read(context), k);
-                if (context.mounted) await newArea(context, kind: k);
-              },
-              child: FittedBox(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.add_rounded, size: 20),
-                    const SizedBox(width: 4),
-                    Text(switch (k) {
-                      AreaKind.hobby => 'Hobby',
-                      AreaKind.venture => 'Venture',
-                      AreaKind.home => 'Home & Life',
-                    }, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  ],
-                ),
-              ),
-            ),
+          // Wider for the longer label, so all three read the same size.
+          flex: switch (k) {
+            AreaKind.hobby => 10,
+            AreaKind.venture => 11,
+            AreaKind.home => 14,
+          },
+          child: BigAddButton(
+            key: ValueKey('kind-add-${k.name}'),
+            color: k.color,
+            foreground: k == AreaKind.home ? const Color(0xFF1F4A2A) : null,
+            icon: k.icon,
+            label: switch (k) {
+              AreaKind.hobby => 'Hobby',
+              AreaKind.venture => 'Venture',
+              AreaKind.home => 'Home & Life',
+            },
+            onPressed: () async {
+              if (k != shown) await setShownKind(StoreScope.read(context), k);
+              if (context.mounted) await newArea(context, kind: k);
+            },
           ),
         ),
       ],

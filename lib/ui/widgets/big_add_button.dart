@@ -44,12 +44,16 @@ class BigAddButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.color,
+    this.foreground,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
   final Color? color;
+
+  /// Text and icon color (default white on [color]).
+  final Color? foreground;
 
   @override
   Widget build(BuildContext context) {
@@ -59,12 +63,15 @@ class BigAddButton extends StatelessWidget {
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           backgroundColor: color ?? scheme.primary,
-          foregroundColor: color == null ? scheme.onPrimary : Colors.white,
+          foregroundColor:
+              foreground ?? (color == null ? scheme.onPrimary : Colors.white),
           minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           shape: const StadiumBorder(),
         ),
         icon: Icon(icon),
-        label: Text(label),
+        // Fits narrow spaces (three in a row) without wrapping.
+        label: FittedBox(child: Text(label, maxLines: 1)),
       ),
     );
   }
