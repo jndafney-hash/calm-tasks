@@ -1765,3 +1765,20 @@ run's branch and the branches pushed last. It turns the project yellow
   (public profile, SteamID64 in pref `gaming.steamid`). Bought it → backlog.
 - Store sign-ins (GOG/Epic/Xbox/PS) moved to 267 pending the user's answer
   (no public library sign-in; proposal: read via Calm Companion + OpenXBL).
+
+## Build 280: device photos + bouncy device page
+- `core/device_photo.dart` (pure): Wikipedia summary → picture only if it is
+  on Wikimedia Commons (`/wikipedia/commons/`; `/wikipedia/en/` = fair use,
+  skipped), description must read like a device; Commons extmetadata →
+  credit "Artist · License" (NC refused).
+- `platform/device_photo_fetch.dart` `DevicePhotos`: find / saveHit /
+  pickAndSave; only the device name goes to Wikipedia, images only from
+  upload.wikimedia.org. Cutout = ML Kit subject segmentation
+  (`google_mlkit_subject_segmentation`, on-device; model via Play services,
+  manifest `subject_segment`); failure keeps the uncut picture. Files in
+  `<filesDir>/device_photos/<id>_<stamp>.png`. Swappable fns for tests.
+- `Device.photo` ('ph') / `photoCredit` ('pc').
+- `ui/projects/device_hero.dart` `DeviceHero`: dark radial card, pixels,
+  wobbly blob, bob/tilt, elastic pop-ins, storage bar, jiggling updates;
+  loop rests after 30 s, off with reduce motion. Auto lookup once per run
+  per device (`DeviceHero.tried`). Tap picture: find / own / drawing.

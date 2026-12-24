@@ -121,6 +121,8 @@ class Device {
     this.companion,
     this.reportedGames = const [],
     this.romCount = 0,
+    this.photo = '',
+    this.photoCredit = '',
   });
 
   final String id;
@@ -162,6 +164,14 @@ class Device {
   final List<String> reportedGames;
   final int romCount;
 
+  /// Saved picture of the device (file path), cut out of its background
+  /// when the phone could. Empty = the drawing.
+  final String photo;
+
+  /// Who took a looked-up photo and its license ("Jane Doe · CC BY-SA 4.0").
+  /// Empty for your own photo.
+  final String photoCredit;
+
   bool get emulation => uses.contains(useEmulation);
   bool get modern => uses.contains(useModern);
   String get vibeLabel => vibe.isEmpty
@@ -198,6 +208,8 @@ class Device {
     bool clearCompanion = false,
     List<String>? reportedGames,
     int? romCount,
+    String? photo,
+    String? photoCredit,
   }) => Device(
     id: id,
     name: name ?? this.name,
@@ -226,6 +238,8 @@ class Device {
     companion: clearCompanion ? null : companion ?? this.companion,
     reportedGames: reportedGames ?? this.reportedGames,
     romCount: romCount ?? this.romCount,
+    photo: photo ?? this.photo,
+    photoCredit: photoCredit ?? this.photoCredit,
   );
 
   Map<String, Object?> toJson() => {
@@ -256,6 +270,8 @@ class Device {
     if (companion != null) 'cm': companion!.toJson(),
     if (reportedGames.isNotEmpty) 'rg': reportedGames,
     if (romCount != 0) 'rc': romCount,
+    if (photo.isNotEmpty) 'ph': photo,
+    if (photoCredit.isNotEmpty) 'pc': photoCredit,
   };
 
   static Device? fromJson(Object? j) {
@@ -297,6 +313,8 @@ class Device {
       companion: CompanionLink.fromJson(j['cm']),
       reportedGames: l('rg'),
       romCount: i('rc'),
+      photo: s('ph'),
+      photoCredit: s('pc'),
     );
   }
 }

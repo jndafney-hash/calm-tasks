@@ -74,6 +74,51 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-device-photo-lookup",
+   "build": 280,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Device pages find a real photo by themselves",
+   "why": "Your device shows as itself, cut out of its background, with no work from you.",
+   "steps": [
+    "Open Gaming › tap your Legion Go",
+    "Wait a few seconds (Looking for a photo… then Cutting it out…)",
+    "Check the small Photo: credit under it"
+   ],
+   "expect": "A real photo of the device floats in a wobbly color blob. If none is found, the drawing stays and Tap to add a photo shows."
+  },
+  {
+   "id": "c-device-photo-own",
+   "build": 280,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Use your own photo, or go back to the drawing",
+   "why": "Show your exact device, skins and all.",
+   "steps": [
+    "On a device page tap the picture",
+    "Choose my own photo and pick one",
+    "Tap the picture again › Use the drawing"
+   ],
+   "expect": "Your photo shows cut out (first time may take a moment while the phone gets the cutout tool). Use the drawing brings back the cartoon."
+  },
+  {
+   "id": "c-device-bouncy",
+   "build": 280,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Bouncy, colorful device page",
+   "why": "The page should feel as fun as the Gaming project.",
+   "steps": [
+    "Open a device page",
+    "Watch the chips and stats",
+    "Tap Emulation and Modern"
+   ],
+   "expect": "Dark purple card with drifting pixels; chips and stats pop in with a spring; storage bar springs to its level; updates jiggle. Chips light up pink and cyan when on. Motion rests after ~30 s."
+  },
+  {
    "id": "c-companion-hotspot",
    "build": 278,
    "added": "2026-12-24",

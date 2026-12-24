@@ -1,0 +1,600 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/gaming.dart';
+import '../../platform/device_photo_fetch.dart';
+import '../widgets/bouncy.dart';
+import 'gaming_widgets.dart';
+
+/// The top of a device's page (build 280): its real photo (looked up by
+/// name, or your own) floating in a wobbly color blob, or the drawing
+/// until there is one. Chips and stats pop in with a springy overshoot,
+/// pixels drift up like on the Gaming page. Motion runs ~30 s, then rests.
+class DeviceHero extends StatefulWidget {
+  const DeviceHero({
+    super.key,
+    required this.device,
+    required this.games,
+    required this.save,
+    required this.onVibe,
+  });
+
+  final Device device;
+  final int games;
+  final Future<void> Function(Device) save;
+  final VoidCallback onVibe;
+
+  /// Devices already looked up this run (so a miss isn't retried on every
+  /// open).
+  static final tried = <String>{};
+
+  @override
+  State<DeviceHero> createState() => _DeviceHeroState();
+}
+
+const _pink = Color(0xFFFF4FD8);
+const _cyan = Color(0xFF4FD8FF);
+const _lime = Color(0xFF8CFF6A);
+const _gold = Color(0xFFF2B544);
+const _ink = Color(0xFFC9C3EA);
+
+class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
+  late final _loop = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  );
+  late final _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1700),
+  );
+  Timer? _rest;
+  String _busy = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _intro.value = 1;
+      } else {
+        _intro.forward();
+        _wake();
+      }
+      final d = widget.device;
+      if (d.photo.isEmpty && DeviceHero.tried.add(d.id)) _find(auto: true);
+    });
+  }
+
+  void _wake() {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    if (!_loop.isAnimating) _loop.repeat();
+    _rest?.cancel();
+    _rest = Timer(const Duration(seconds: 30), () {
+      if (mounted) _loop.stop();
+    });
+  }
+
+  @override
+  void dispose() {
+    _rest?.cancel();
+    _loop.dispose();
+    _intro.dispose();
+    super.dispose();
+  }
+
+  Future<void> _find({bool auto = false}) async {
+    final d = widget.device;
+    setState(() => _busy = 'Looking for a photo…');
+    String? msg;
+    try {
+      final hit = await DevicePhotos.find(d.name, maker: d.maker);
+      if (hit == null) {
+        msg = "Couldn't find a free photo of it. Try your own.";
+      } else {
+        if (mounted) setState(() => _busy = 'Cutting it out…');
+        final path = await DevicePhotos.saveHit(d.id, hit);
+        if (path == null) {
+          msg = "Couldn't download the photo.";
+        } else {
+          final now = _current();
+          await widget.save(now.copyWith(photo: path, photoCredit: hit.credit));
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _busy = '');
+    }
+    if (msg != null && !auto && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
+  }
+
+  Device _current() => widget.device;
+
+  Future<void> _own() async {
+    final d = widget.device;
+    setState(() => _busy = 'Cutting it out…');
+    try {
+      final path = await DevicePhotos.pickAndSave(d.id);
+      if (path != null) {
+        await widget.save(_current().copyWith(photo: path, photoCredit: ''));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = '');
+    }
+  }
+
+  Future<void> _pictureMenu() async {
+    final d = widget.device;
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const ValueKey('photo-find'),
+              leading: const Icon(Icons.travel_explore_rounded),
+              title: const Text('Find a photo online'),
+              subtitle: const Text('Free photos from Wikimedia Commons'),
+              onTap: () => Navigator.pop(c, 'find'),
+            ),
+            ListTile(
+              key: const ValueKey('photo-own'),
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('Choose my own photo'),
+              onTap: () => Navigator.pop(c, 'own'),
+            ),
+            if (d.photo.isNotEmpty)
+              ListTile(
+                key: const ValueKey('photo-drawing'),
+                leading: const Icon(Icons.draw_rounded),
+                title: const Text('Use the drawing'),
+                onTap: () => Navigator.pop(c, 'drawing'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (v == 'find') await _find();
+    if (v == 'own') await _own();
+    if (v == 'drawing') {
+      await widget.save(d.copyWith(photo: '', photoCredit: ''));
+    }
+    _wake();
+  }
+
+  /// Springy pop for the [i]th item.
+  Widget _pop(int i, Widget child) {
+    final start = (0.12 + i * 0.07).clamp(0.0, 0.7);
+    final a = CurvedAnimation(
+      parent: _intro,
+      curve: Interval(
+        start,
+        math.min(1, start + 0.35),
+        curve: Curves.elasticOut,
+      ),
+    );
+    return ScaleTransition(scale: a, child: child);
+  }
+
+  Widget _pill(String text, Color bg, Color fg) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w800),
+    ),
+  );
+
+  Widget _use(String key, String label, bool on, Color c, VoidCallback tap) =>
+      Bouncy(
+        child: Material(
+          color: on ? c : Colors.white.withValues(alpha: 0.12),
+          shape: const StadiumBorder(),
+          child: InkWell(
+            key: ValueKey(key),
+            customBorder: const StadiumBorder(),
+            onTap: tap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: on ? const Color(0xFF14101F) : Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _stat(String value, String label, Color c, {bool jiggle = false}) {
+    Widget v = Text(
+      value,
+      style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 19),
+    );
+    if (jiggle) {
+      v = AnimatedBuilder(
+        animation: _loop,
+        builder: (_, child) => Transform.rotate(
+          angle: math.sin(_loop.value * math.pi * 12) * 0.1,
+          child: child,
+        ),
+        child: v,
+      );
+    }
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2250),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          v,
+          Text(label, style: const TextStyle(color: _ink, fontSize: 11.5)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.device;
+    final tint = Color(d.vibeColor != 0 ? d.vibeColor : 0xFF6C5CE7);
+    final updates = d.software.where((s) => s.update).length;
+    final hasPhoto = d.photo.isNotEmpty && File(d.photo).existsSync();
+    var pi = 0;
+    final picture = hasPhoto
+        ? Image.file(
+            File(d.photo),
+            key: const ValueKey('device-photo'),
+            height: 170,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => DeviceIcon(d, size: 120),
+          )
+        : DeviceIcon(d, size: 120);
+    final stats = <Widget>[
+      if (d.freeGb >= 0) _stat('${d.freeGb} GB', 'free', _lime),
+      _stat('${widget.games}', widget.games == 1 ? 'game' : 'games', _pink),
+      _stat(
+        updates == 0 ? 'All set' : '↑ $updates',
+        updates == 1 ? 'update' : 'updates',
+        _gold,
+        jiggle: updates > 0,
+      ),
+    ];
+    return Container(
+      key: const ValueKey('device-hero'),
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: const RadialGradient(
+          center: Alignment(0, -0.6),
+          radius: 1.2,
+          colors: [Color(0xFF3A2B6B), Color(0xFF1B1733)],
+        ),
+      ),
+      child: Stack(
+        children: [
+          // Drifting pixels.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _loop,
+                builder: (_, _) => CustomPaint(painter: _Pixels(_loop.value)),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+            child: Column(
+              children: [
+                GestureDetector(
+                  key: const ValueKey('device-picture'),
+                  onTap: _pictureMenu,
+                  child: SizedBox(
+                    height: 200,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        AnimatedBuilder(
+                          animation: _loop,
+                          builder: (_, _) {
+                            final t = _loop.value * 2 * math.pi;
+                            double r(double p) => 110 + 30 * math.sin(t + p);
+                            return Container(
+                              width: 260,
+                              height: 180,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.only(
+                                  topLeft: Radius.elliptical(r(0), r(1)),
+                                  topRight: Radius.elliptical(r(2), r(3)),
+                                  bottomLeft: Radius.elliptical(r(4), r(5)),
+                                  bottomRight: Radius.elliptical(r(1), r(4)),
+                                ),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    tint,
+                                    const Color(0xFFE0559B),
+                                    const Color(0xFFF2A65A),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        AnimatedBuilder(
+                          animation: _loop,
+                          builder: (_, child) {
+                            final t = _loop.value * 2 * math.pi * 2;
+                            return Transform.translate(
+                              offset: Offset(0, -5 + 5 * math.sin(t)),
+                              child: Transform.rotate(
+                                angle: 0.025 * math.sin(t + 1),
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: picture,
+                        ),
+                        if (_busy.isNotEmpty)
+                          Positioned(
+                            bottom: 4,
+                            child: _pill(
+                              _busy,
+                              Colors.black.withValues(alpha: 0.55),
+                              Colors.white,
+                            ),
+                          ),
+                        if (d.companion != null)
+                          Positioned(
+                            top: 2,
+                            right: 0,
+                            child: _pop(
+                              pi++,
+                              _pill(
+                                '● cc paired',
+                                _lime,
+                                const Color(0xFF13210C),
+                              ),
+                            ),
+                          ),
+                        if (d.batteryHealth >= 0)
+                          Positioned(
+                            bottom: 6,
+                            left: 0,
+                            child: _pop(
+                              pi++,
+                              _pill(
+                                'Battery ${d.batteryHealth}%',
+                                Colors.white,
+                                const Color(0xFF3A2B6B),
+                              ),
+                            ),
+                          ),
+                        if (!hasPhoto && _busy.isEmpty)
+                          Positioned(
+                            bottom: 4,
+                            child: _pill(
+                              'Tap to add a photo',
+                              Colors.white.withValues(alpha: 0.14),
+                              Colors.white,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (hasPhoto && d.photoCredit.isNotEmpty)
+                  Text(
+                    'Photo: ${d.photoCredit}',
+                    key: const ValueKey('device-photo-credit'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: _ink, fontSize: 10.5),
+                  ),
+                const SizedBox(height: 6),
+                Text(
+                  d.name,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  [
+                    if (d.maker.isNotEmpty) d.maker,
+                    if (d.year != 0) '${d.year}',
+                    if (d.os.isNotEmpty) d.os,
+                  ].join(' · '),
+                  style: const TextStyle(color: _ink),
+                ),
+                const SizedBox(height: 8),
+                InkWell(
+                  key: const ValueKey('device-vibe'),
+                  borderRadius: BorderRadius.circular(99),
+                  onTap: widget.onVibe,
+                  child: d.vibe.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: Text(
+                            '+ Add a vibe',
+                            style: TextStyle(
+                              color: _cyan,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        )
+                      : _pill(d.vibeLabel, tint, Colors.white),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    _pop(
+                      pi++,
+                      _use(
+                        'device-use-emu',
+                        '🕹️ Emulation',
+                        d.emulation,
+                        _pink,
+                        () => widget.save(
+                          d.copyWith(
+                            uses: d.emulation
+                                ? ({...d.uses}..remove(useEmulation))
+                                : {...d.uses, useEmulation},
+                          ),
+                        ),
+                      ),
+                    ),
+                    _pop(
+                      pi++,
+                      _use(
+                        'device-use-modern',
+                        '🎮 Modern',
+                        d.modern,
+                        _cyan,
+                        () => widget.save(
+                          d.copyWith(
+                            uses: d.modern
+                                ? ({...d.uses}..remove(useModern))
+                                : {...d.uses, useModern},
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    for (final s in stats) Expanded(child: _pop(pi++, s)),
+                  ],
+                ),
+                if (d.storageGb > 0 && d.freeGb >= 0) ...[
+                  const SizedBox(height: 10),
+                  _StorageBar(
+                    intro: _intro,
+                    used: (1 - d.freeGb / d.storageGb).clamp(0.0, 1.0),
+                    label: '${d.freeGb} / ${d.storageGb} GB free',
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StorageBar extends StatelessWidget {
+  const _StorageBar({
+    required this.intro,
+    required this.used,
+    required this.label,
+  });
+  final Animation<double> intro;
+  final double used;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final grow = CurvedAnimation(
+      parent: intro,
+      curve: const Interval(0.3, 1, curve: Curves.elasticOut),
+    );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2250),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Text(
+                'Storage',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+              const Spacer(),
+              Text(label, style: const TextStyle(color: _ink, fontSize: 12)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: Container(
+              height: 11,
+              color: const Color(0xFF1B1733),
+              alignment: Alignment.centerLeft,
+              child: AnimatedBuilder(
+                animation: grow,
+                builder: (_, _) => FractionallySizedBox(
+                  widthFactor: (used * grow.value).clamp(0.0, 1.0),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      borderRadius: BorderRadius.all(Radius.circular(99)),
+                      gradient: LinearGradient(colors: [_cyan, _pink]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pixels extends CustomPainter {
+  _Pixels(this.t);
+  final double t;
+
+  static const _dots = [
+    (0.06, 0.55, 9.0, _lime, 0.0),
+    (0.92, 0.40, 7.0, _pink, 0.3),
+    (0.18, 0.18, 6.0, _cyan, 0.6),
+    (0.82, 0.70, 9.0, _gold, 0.45),
+    (0.50, 0.85, 6.0, _lime, 0.8),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (x, y, s, c, ph) in _dots) {
+      final f = (t * 2 + ph) % 1;
+      canvas.drawRect(
+        Rect.fromLTWH(x * size.width, y * size.height - f * 50, s, s),
+        Paint()..color = c.withValues(alpha: 0.9 * (1 - f)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Pixels old) => old.t != t;
+}

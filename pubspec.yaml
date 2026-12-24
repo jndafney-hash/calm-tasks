@@ -50,6 +50,7 @@ dependencies:
   # the scan screen is open.
   mobile_scanner: ^7.0.0
   plaid_flutter: ^6.0.1
+  google_mlkit_subject_segmentation: ^0.3.2
 
 dev_dependencies:
   flutter_test:

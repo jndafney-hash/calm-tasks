@@ -4,6 +4,7 @@ import '../../core/gaming.dart';
 import '../../data/companion_sync.dart';
 import '../store_scope.dart';
 import '../widgets/scanner.dart';
+import 'device_hero.dart';
 import 'gaming_widgets.dart';
 
 /// One device's page (build 259): picture, vibe, what it's for, specs
@@ -36,7 +37,6 @@ class _DevicePageState extends State<DevicePage> {
       for (final g in data.games)
         if (g.installedOn.contains(d.id)) g,
     ];
-    final tint = Color(d.vibeColor != 0 ? d.vibeColor : 0xFF6C5CE7);
     return Scaffold(
       key: ValueKey('device-page-${d.id}'),
       appBar: AppBar(
@@ -102,7 +102,7 @@ class _DevicePageState extends State<DevicePage> {
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'rename', child: Text('Rename')),
               PopupMenuItem(value: 'lookup', child: Text('Look up specs')),
-              PopupMenuItem(value: 'shape', child: Text('Change picture')),
+              PopupMenuItem(value: 'shape', child: Text('Change drawing')),
               PopupMenuItem(value: 'remove', child: Text('Remove device')),
             ],
           ),
@@ -111,83 +111,11 @@ class _DevicePageState extends State<DevicePage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 32),
         children: [
-          // Picture + vibe.
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
-            margin: const EdgeInsets.only(bottom: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  tint.withValues(alpha: 0.16),
-                  tint.withValues(alpha: 0.04),
-                ],
-              ),
-            ),
-            child: Column(
-              children: [
-                DeviceIcon(d, size: 110),
-                const SizedBox(height: 4),
-                Text(
-                  [
-                    if (d.maker.isNotEmpty) d.maker,
-                    if (d.year != 0) '${d.year}',
-                    if (d.os.isNotEmpty) d.os,
-                  ].join(' · '),
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 6),
-                InkWell(
-                  key: const ValueKey('device-vibe'),
-                  borderRadius: BorderRadius.circular(99),
-                  onTap: () => _pickVibe(context, d, save),
-                  child: d.vibe.isEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.all(4),
-                          child: Text(
-                            '+ Add a vibe',
-                            style: TextStyle(
-                              color: gamingPurple,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        )
-                      : VibePill(d),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  children: [
-                    FilterChip(
-                      key: const ValueKey('device-use-emu'),
-                      label: const Text('🕹️ Emulation'),
-                      selected: d.emulation,
-                      onSelected: (on) => save(
-                        d.copyWith(
-                          uses: on
-                              ? {...d.uses, useEmulation}
-                              : ({...d.uses}..remove(useEmulation)),
-                        ),
-                      ),
-                    ),
-                    FilterChip(
-                      key: const ValueKey('device-use-modern'),
-                      label: const Text('🎮 Modern'),
-                      selected: d.modern,
-                      onSelected: (on) => save(
-                        d.copyWith(
-                          uses: on
-                              ? {...d.uses, useModern}
-                              : ({...d.uses}..remove(useModern)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          DeviceHero(
+            device: d,
+            games: games.length,
+            save: save,
+            onVibe: () => _pickVibe(context, d, save),
           ),
           _companion(context, d, save),
           GamingCard(
