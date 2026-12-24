@@ -1,12 +1,12 @@
 {
-  "state": "question",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T11:50:45Z",
+  "updated": "2026-12-24T11:51:54Z",
   "coming": [
     {
       "build": 255,
       "stage": "building",
-      "eta": "~12 min",
+      "eta": "~10 min",
       "items": [
         "Areas can be any color (all kinds)",
         "Projects in shades of their area's color"
@@ -26,9 +26,8 @@
       "stage": "planned",
       "eta": "after 257",
       "items": [
-        "Hobby fields: Video games, Yarn, Garden, Stargazing (as rendered)"
+        "Video games, 3D printing and Terrarium pages (Clay style, with modes)"
       ]
     }
-  ],
-  "question": "Which hobby fields to build next (Video games, Yarn, Garden, Stargazing)?"
+  ]
 }
