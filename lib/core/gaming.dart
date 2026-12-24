@@ -648,6 +648,7 @@ class Game {
   final DateTime? addedAt;
 
   Game copyWith({
+    bool? emulated,
     String? title,
     String? system,
     GameStatus? status,
@@ -670,7 +671,7 @@ class Game {
   }) => Game(
     id: id,
     title: title ?? this.title,
-    emulated: emulated,
+    emulated: emulated ?? this.emulated,
     system: system ?? this.system,
     status: status ?? this.status,
     emuStage: emuStage ?? this.emuStage,

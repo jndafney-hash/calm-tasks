@@ -1766,6 +1766,25 @@ run's branch and the branches pushed last. It turns the project yellow
 - Store sign-ins (GOG/Epic/Xbox/PS) moved to 267 pending the user's answer
   (no public library sign-in; proposal: read via Calm Companion + OpenXBL).
 
+## Build 296
+
+- Game shelf (was Library; `GameShelf` in ui/projects/game_shelf.dart)
+  replaces `DeviceLibrary` on the device page. Media per game
+  (`core/game_media.dart`): store games = cases (`caseBand` store color),
+  ROMs = `mediaFor` cart / miniCart (handheld systems) / disc (CD systems).
+  `isRetro`: ROM sources are Retro unless switched; switches in pref
+  `shelf_era_<listId>` (long press) or `Game.emulated` (chip on the page).
+  Keys `library-search`, `library-card-<title>`, `shelf-era-*` kept/added.
+- Widgets in ui/projects/game_media.dart: cover art everywhere (Steam
+  library_600x900), the disc prints the cover, `GameLogo` = Steam
+  `logo.png` else styled title. Shelf item ↔ page share a Hero
+  (`MediaInfo.tag`).
+- Game page: device-page look (transparent bar, `GamingLook`, backdrop),
+  `GameCaseHero`: case swings open, disc slides out and spins (25 s, then
+  rests; tap replays); carts lift. Era chip `game-era`.
+- Builds box: with nothing building, `ProjectBuildBar` shows above the
+  planned rows again (plans used to replace it).
+
 ## Build 294
 
 - Device pictures: "Find a photo online" now shows a grid to pick from

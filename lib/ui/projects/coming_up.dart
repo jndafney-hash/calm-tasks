@@ -198,12 +198,35 @@ class _BuildsBoxState extends State<BuildsBox> {
     // Nothing on the way: the green "All builds done" bar (for a day).
     if (rows.isEmpty) return ProjectBuildBar(listId: id);
 
-    final scheme = Theme.of(context).colorScheme;
-    final q = _q.trim().toLowerCase();
     final live = [
       for (final r in rows)
         if (r.live != null) r,
     ];
+    // Build 296: nothing building, only plans: the build bar ("All builds
+    // done") still shows, with the plan under it.
+    if (live.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ProjectBuildBar(listId: id),
+          _planned(context, rows, live, snap),
+        ],
+      );
+    }
+    return _planned(context, rows, live, snap);
+  }
+
+  Widget _planned(
+    BuildContext context,
+    List<BuildRow> rows,
+    List<BuildRow> live,
+    VibeSnapshot? snap,
+  ) {
+    final id = widget.listId;
+    final store = StoreScope.of(context);
+    final newestFirst = buildsNewestFirst(store);
+    final scheme = Theme.of(context).colorScheme;
+    final q = _q.trim().toLowerCase();
     // Folded: the moving builds, or the next planned one.
     final folded = live.isNotEmpty ? live : [rows.first];
     final rest = rows.length - folded.length;

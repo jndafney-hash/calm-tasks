@@ -2,11 +2,16 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/gaming.dart';
+import '../../core/library.dart' show steamArt;
 import '../../platform/links.dart';
 import '../../core/hint_chat.dart';
 import '../store_scope.dart';
 import 'hint_chat_screen.dart';
+import 'game_case_hero.dart';
+import 'game_media.dart';
+import 'gaming_look.dart';
 import 'gaming_widgets.dart';
+import '../../core/game_media.dart';
 
 /// One game's page (build 259): art header, stat tiles, Stuck?, Best way
 /// to play (a grade per device with settings), links, button setups,
@@ -30,121 +35,184 @@ class GamePage extends StatelessWidget {
         if (g.emulated ? d.emulation : d.modern) d,
     ];
     final scheme = Theme.of(context).colorScheme;
+    final look = GamingLook.forList(store, listId, const SizedBox());
+    final info = gameMediaInfo(g);
     return Scaffold(
       key: ValueKey('game-page-${g.id}'),
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: 190,
-            pinned: true,
-            foregroundColor: Colors.white,
-            backgroundColor: Color(artColors(g.title).$1),
-            actions: [
-              PopupMenuButton<String>(
-                key: const ValueKey('game-menu'),
-                onSelected: (v) async {
-                  if (v == 'rename') {
-                    final t = await askGaming(
-                      context,
-                      'Rename',
-                      initial: g.title,
-                    );
-                    if (t != null && t.isNotEmpty) {
-                      await save(g.copyWith(title: t));
-                    }
-                  } else if (v == 'system') {
-                    final s = await askGaming(
-                      context,
-                      g.emulated ? 'System' : 'Where you own it',
-                      initial: g.system,
-                    );
-                    if (s != null) await save(g.copyWith(system: s));
-                  } else if (v == 'demand') {
-                    final i = await chooseGaming(
-                      context,
-                      'How demanding is it?',
-                      demandLabels,
-                    );
-                    if (i != null) await save(g.copyWith(demand: i));
-                  } else if (v == 'hltb') {
-                    final s = await askGaming(
-                      context,
-                      'How long to beat (hours)',
-                      initial: g.hltb == 0 ? '' : '${g.hltb}',
-                      keyboard: TextInputType.number,
-                    );
-                    final h = double.tryParse(s ?? '');
-                    if (h != null) await save(g.copyWith(hltb: h));
-                  } else if (v == 'delete') {
-                    await saveGaming(store, listId, data.withoutGame(g.id));
-                    if (context.mounted) Navigator.pop(context);
-                  }
-                },
-                itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                  PopupMenuItem(
-                    value: 'system',
-                    child: Text(g.emulated ? 'System' : 'Store'),
-                  ),
-                  if (!g.emulated)
-                    const PopupMenuItem(
-                      value: 'demand',
-                      child: Text('How demanding'),
-                    ),
-                  const PopupMenuItem(
-                    value: 'hltb',
-                    child: Text('How long to beat'),
-                  ),
-                  const PopupMenuItem(value: 'delete', child: Text('Remove')),
-                ],
+      extendBodyBehindAppBar: true,
+      backgroundColor: look.bg,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        elevation: 0,
+        foregroundColor: Colors.white,
+        title: const SizedBox.shrink(),
+        actions: [
+          PopupMenuButton<String>(
+            key: const ValueKey('game-menu'),
+            onSelected: (v) async {
+              if (v == 'rename') {
+                final t = await askGaming(context, 'Rename', initial: g.title);
+                if (t != null && t.isNotEmpty) {
+                  await save(g.copyWith(title: t));
+                }
+              } else if (v == 'system') {
+                final s = await askGaming(
+                  context,
+                  g.emulated ? 'System' : 'Where you own it',
+                  initial: g.system,
+                );
+                if (s != null) await save(g.copyWith(system: s));
+              } else if (v == 'demand') {
+                final i = await chooseGaming(
+                  context,
+                  'How demanding is it?',
+                  demandLabels,
+                );
+                if (i != null) await save(g.copyWith(demand: i));
+              } else if (v == 'hltb') {
+                final s = await askGaming(
+                  context,
+                  'How long to beat (hours)',
+                  initial: g.hltb == 0 ? '' : '${g.hltb}',
+                  keyboard: TextInputType.number,
+                );
+                final h = double.tryParse(s ?? '');
+                if (h != null) await save(g.copyWith(hltb: h));
+              } else if (v == 'delete') {
+                await saveGaming(store, listId, data.withoutGame(g.id));
+                if (context.mounted) Navigator.pop(context);
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'rename', child: Text('Rename')),
+              PopupMenuItem(
+                value: 'system',
+                child: Text(g.emulated ? 'System' : 'Store'),
               ),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: GameArt(
-                game: g,
-                radius: 0,
-                height: 190,
-                subtitle: [
-                  if (g.system.isNotEmpty) g.system,
-                  if (!g.emulated) demandLabels[g.demand],
-                ].join(' · '),
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
-            sliver: SliverList.list(
-              children: [
-                _Stats(
-                  game: g,
-                  onHours: (h) => save(g.copyWith(hours: h)),
+              if (!g.emulated)
+                const PopupMenuItem(
+                  value: 'demand',
+                  child: Text('How demanding'),
                 ),
-                const SizedBox(height: 10),
-                _Stuck(listId: listId, game: g, save: save),
-                _BestWay(game: g, devices: devices, save: save),
-                _Links(game: g, save: save),
-                _Buttons(game: g, devices: devices, save: save),
-                _InstalledOn(game: g, devices: devices, save: save),
-                _LeftOff(game: g, save: save),
-                const SizedBox(height: 4),
-                _Actions(game: g, save: save),
-                if (g.status == GameStatus.finished ||
-                    g.status == GameStatus.shelved)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      g.status == GameStatus.finished
-                          ? '🏆 Finished'
-                          : '📚 On the shelf: back in the '
-                                '${g.emulated ? 'list' : 'backlog'} any time',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: scheme.outline),
-                    ),
+              const PopupMenuItem(
+                value: 'hltb',
+                child: Text('How long to beat'),
+              ),
+              const PopupMenuItem(value: 'delete', child: Text('Remove')),
+            ],
+          ),
+        ],
+      ),
+      body: GamingLook(
+        retro: look.retro,
+        hud: look.hud,
+        pattern: look.pattern,
+        child: Theme(
+          data: look.theme(Theme.of(context)),
+          child: GamingBackdrop(
+            part: BackdropPart.screen,
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    14,
+                    MediaQuery.paddingOf(context).top + kToolbarHeight - 8,
+                    14,
+                    0,
                   ),
+                  sliver: SliverList.list(
+                    children: [
+                      GameCaseHero(
+                        info: info,
+                        backdrop: g.steamId.isNotEmpty
+                            ? steamHero(g.steamId)
+                            : '',
+                      ),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: GameLogo(
+                          title: g.title,
+                          logo: info.logo,
+                          size: 26,
+                          retro: g.emulated,
+                          align: TextAlign.left,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          ActionChip(
+                            key: const ValueKey('game-era'),
+                            label: Text(g.emulated ? 'Retro ⇄' : 'Modern ⇄'),
+                            labelStyle: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: g.emulated
+                                  ? const Color(0xFFFF7A59)
+                                  : const Color(0xFF4FD8FF),
+                            ),
+                            side: BorderSide(
+                              color:
+                                  (g.emulated
+                                          ? const Color(0xFFFF7A59)
+                                          : const Color(0xFF4FD8FF))
+                                      .withValues(alpha: 0.6),
+                            ),
+                            shape: const StadiumBorder(),
+                            onPressed: () =>
+                                save(g.copyWith(emulated: !g.emulated)),
+                          ),
+                          for (final t in [
+                            if (g.system.isNotEmpty) g.system,
+                            if (!g.emulated) demandLabels[g.demand],
+                          ])
+                            Chip(label: Text(t), shape: const StadiumBorder()),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
+                  sliver: SliverList.list(
+                    children: [
+                      _Stats(
+                        game: g,
+                        onHours: (h) => save(g.copyWith(hours: h)),
+                      ),
+                      const SizedBox(height: 10),
+                      _Stuck(listId: listId, game: g, save: save),
+                      _BestWay(game: g, devices: devices, save: save),
+                      _Links(game: g, save: save),
+                      _Buttons(game: g, devices: devices, save: save),
+                      _InstalledOn(game: g, devices: devices, save: save),
+                      _LeftOff(game: g, save: save),
+                      const SizedBox(height: 4),
+                      _Actions(game: g, save: save),
+                      if (g.status == GameStatus.finished ||
+                          g.status == GameStatus.shelved)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            g.status == GameStatus.finished
+                                ? '🏆 Finished'
+                                : '📚 On the shelf: back in the '
+                                      '${g.emulated ? 'list' : 'backlog'} any time',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: scheme.outline),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -232,10 +300,12 @@ class _Stuck extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 10),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(22),
+        // Build 296: glass, like the other cards on the page.
         gradient: const LinearGradient(
-          colors: [Color(0xFF6C5CE7), Color(0xFF9B7CF0)],
+          colors: [Color(0x40FF4FD8), Color(0x407C8CFF)],
         ),
+        border: Border.all(color: const Color(0x55FF4FD8)),
       ),
       child: DefaultTextStyle.merge(
         style: const TextStyle(color: Colors.white),
@@ -807,5 +877,26 @@ class _AskChip extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// Build 296: how [g] sits on the shelf, with its cover and logo.
+MediaInfo gameMediaInfo(Game g) {
+  final steam = g.steamId.isNotEmpty ? g.steamId : steamIdFromArt(g.art);
+  final art = g.art.isNotEmpty
+      ? g.art
+      : steam.isNotEmpty
+      ? steamArt(steam)
+      : '';
+  return MediaInfo(
+    title: g.title,
+    source: steam.isNotEmpty
+        ? 'steam'
+        : g.stores.isNotEmpty
+        ? g.stores.first.split(':').first
+        : (g.emulated ? 'rom' : g.system.toLowerCase()),
+    art: art,
+    logo: steam.isEmpty ? '' : steamLogo(steam),
+    media: mediaFor(retro: g.emulated, system: g.system),
   );
 }

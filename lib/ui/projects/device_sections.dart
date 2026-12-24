@@ -34,7 +34,7 @@ String deviceSectionName(String id) => switch (id) {
   'emulators' => '🕹️ Emulators',
   'tools' => '🧰 Gaming tools',
   'platforms' => '🎮 Gaming platforms',
-  'library' => '📚 Library',
+  'library' => '📚 Game shelf',
   'specs' => '⚙️ Specs',
   'status' => '🔄 Update status',
   'accessories' => '🎒 Accessories',
@@ -539,11 +539,20 @@ String _initials(String name) {
 
 /// One card in a device's library.
 class LibraryEntry {
-  const LibraryEntry(this.title, this.source, {this.id = '', this.art = ''});
+  const LibraryEntry(
+    this.title,
+    this.source, {
+    this.id = '',
+    this.art = '',
+    this.system = '',
+  });
   final String title;
   final String source;
   final String id;
   final String art;
+
+  /// Build 296: the console for ROMs ("SNES"), from your game if known.
+  final String system;
 }
 
 /// Everything cc reported for [d] (with Steam art where it can), plus the
@@ -560,7 +569,19 @@ List<LibraryEntry> deviceLibrary(
   }
 
   for (final g in marked) {
-    add(LibraryEntry(g.title, g.emulated ? 'rom' : 'game', art: g.art));
+    add(
+      LibraryEntry(
+        g.title,
+        g.emulated ? 'rom' : (g.steamId.isNotEmpty ? 'steam' : 'game'),
+        id: g.steamId,
+        art: g.art.isNotEmpty
+            ? g.art
+            : g.steamId.isNotEmpty
+            ? steamArt(g.steamId)
+            : '',
+        system: g.emulated ? g.system : '',
+      ),
+    );
   }
   for (final o in owned) {
     if (o.from != d.id) continue;

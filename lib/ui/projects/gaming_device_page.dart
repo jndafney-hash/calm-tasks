@@ -7,6 +7,9 @@ import '../widgets/scanner.dart';
 import 'device_hero.dart';
 import 'device_sections.dart';
 import 'gaming_ui.dart' show openGame;
+import '../../core/game_media.dart';
+import 'game_media.dart';
+import 'game_shelf.dart';
 import 'gaming_look.dart';
 import 'gaming_widgets.dart';
 
@@ -154,12 +157,12 @@ class _DevicePageState extends State<DevicePage> {
                 'platforms' => _apps(context, d, save, AppKind.platform),
                 'library' => GamingCard(
                   id: 'device-games',
-                  title: '📚 Library',
-                  child: DeviceLibrary(
+                  title: 'Game shelf',
+                  child: GameShelf(
                     listId: widget.listId,
                     device: d,
                     marked: games,
-                    onOpen: (e) => _openEntry(context, data, e),
+                    onOpen: (e, i) => _openEntry(context, data, e, i),
                   ),
                 ),
                 'specs' => GamingCard(
@@ -410,6 +413,7 @@ class _DevicePageState extends State<DevicePage> {
     BuildContext context,
     GamingData data,
     LibraryEntry e,
+    MediaInfo info,
   ) async {
     final store = StoreScope.read(context);
     final hit = data.games
@@ -422,7 +426,9 @@ class _DevicePageState extends State<DevicePage> {
     final g = Game(
       id: newGamingId(),
       title: e.title,
-      emulated: e.source == 'emulators' || e.source == 'rom',
+      // Build 296: as it sits on the shelf (your switch included).
+      emulated: info.media != GameMedia.gameCase,
+      system: e.system,
       steamId: e.source == 'steam' ? e.id : '',
       art: e.art,
       installedOn: {widget.deviceId},

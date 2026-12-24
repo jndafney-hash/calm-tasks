@@ -74,6 +74,76 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-game-shelf",
+   "build": 296,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Game shelf: cases, carts and discs",
+   "why": "Your library looks like physical media, with cover art and logos",
+   "steps": [
+    "Open a device page",
+    "Scroll to Game shelf"
+   ],
+   "expect": "Store games stand as cases with a store band and the cover art; ROMs are cartridges (small ones for handhelds) or discs; the logo shows instead of plain text where Steam has one"
+  },
+  {
+   "id": "c-game-case-opens",
+   "build": 296,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Tap a case: it flies in and opens",
+   "why": "A fun way into a game",
+   "steps": [
+    "Tap a game on the Game shelf",
+    "Watch the top of the game page",
+    "Tap the case to play it again"
+   ],
+   "expect": "The case flies up, swings open, and the disc with the cover art slides out and spins; carts lift out instead"
+  },
+  {
+   "id": "c-game-page-look",
+   "build": 296,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Game page in the device page look",
+   "why": "No more white page: it matches the rest of Gaming",
+   "steps": [
+    "Open any game"
+   ],
+   "expect": "Full screen, the game's art blurred behind, glass cards with glow icons, logo instead of plain title"
+  },
+  {
+   "id": "c-retro-auto",
+   "build": 296,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "ROMs are Retro, store games Modern, switchable",
+   "why": "Sorts itself, but you have the last word",
+   "steps": [
+    "On the Game shelf tap RETRO, then Modern",
+    "Long press a game",
+    "On a game page tap Modern/Retro"
+   ],
+   "expect": "ROMs show under Retro and store games under Modern; a long press or the chip switches a game"
+  },
+  {
+   "id": "c-build-bar-back",
+   "build": 296,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 1,
+   "title": "Build bar is back",
+   "why": "Planned builds were hiding the build bar",
+   "steps": [
+    "Open a Vibe app (or Test Run) when nothing is building"
+   ],
+   "expect": "The build bar (All builds done) shows again, with the planned builds under it"
+  },
+  {
    "id": "c-photo-pick-many",
    "build": 294,
    "added": "2026-12-24",
