@@ -1,15 +1,23 @@
 {
- "state": "idle",
+ "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T13:47:53Z",
+ "updated": "2026-12-24T14:01:48Z",
  "coming": [
   {
    "build": 263,
    "stage": "planned",
+   "eta": "~2 h",
+   "items": [
+    "Vibe Coding card on Today: tap an app for its info, tap again for its page",
+    "Animated Vibe Coding page with Building / Testing",
+    "Livelier code background"
+   ]
+  },
+  {
+   "build": 265,
+   "stage": "planned",
    "eta": "later",
    "items": [
-    "Vibe Coding hobby card: tap an app to see its info, tap again to open its page",
-    "Vibe Coding page (Building / Testing): tap an app to open its page",
     "Store sign-ins",
     "Wishlist prices",
     "AI hint chat"
