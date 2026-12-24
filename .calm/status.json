@@ -1,16 +1,17 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T21:06:21Z",
+  "updated": "2026-12-24T21:18:58Z",
   "coming": [
     {
       "build": 298,
-      "stage": "testing",
-      "eta": "~45 min",
+      "stage": "building",
+      "eta": "~30 min",
       "items": [
         "Game shelf page with every game and ROM",
         "Games drifting by at the bottom of Gaming",
-        "Now Playing \u21c4 Back on shelf on the game page"
+        "Now Playing \u21c4 Back on shelf on the game page",
+        "Device page turns Retro/Modern with the Gaming page's wipe"
       ]
     },
     {
