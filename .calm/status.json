@@ -1,28 +1,17 @@
 {
-  "state": "working",
+  "state": "question",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T20:17:04Z",
+  "updated": "2026-12-24T20:43:27Z",
   "coming": [
-    {
-      "build": 294,
-      "stage": "building",
-      "eta": "~30 min",
-      "items": [
-        "Device photo: pick from several free photos",
-        "Store photos via Google Images (fallback)",
-        "Paste a picture",
-        "Edit in place: crop, turn, flip",
-        "Make the picture bigger"
-      ]
-    },
     {
       "build": 296,
       "stage": "planned",
       "eta": "~4 h",
       "items": [
-        "Game shelf (renamed Library) redesign: art first",
-        "ROMs auto Retro, store games auto Modern, switchable",
-        "Game page in the Gaming look"
+        "Game shelf: cases, carts, discs with logos",
+        "Tap a case: it flies up, opens, disc comes out",
+        "Game page in the device page look",
+        "ROMs auto Retro, store games Modern, switchable"
       ]
     },
     {
@@ -44,5 +33,6 @@
         "General fields"
       ]
     }
-  ]
+  ],
+  "question": "Game shelf animation: build it like the video?"
 }
