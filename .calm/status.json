@@ -1,8 +1,16 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T15:01:01Z",
+ "updated": "2026-12-24T15:06:13Z",
  "coming": [
+  {
+   "build": 269,
+   "stage": "planned",
+   "eta": "~45 min",
+   "items": [
+    "Fix: app won't open after the update"
+   ]
+  },
   {
    "build": 267,
    "stage": "building",
@@ -11,17 +19,6 @@
     "Stores: Steam, Xbox (OpenXBL), GOG and Epic via Calm Companion",
     "Real box art (Steam, SteamGridDB)",
     "Companion: auto refresh, update dots, transfers tick themselves"
-   ]
-  },
-  {
-   "build": 269,
-   "stage": "planned",
-   "eta": "~3 h",
-   "items": [
-    "Bake timer notification",
-    "Share a screenshot into the hint chat",
-    "General fields",
-    "Jokes & Quotes"
    ]
   },
   {
