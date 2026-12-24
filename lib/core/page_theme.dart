@@ -127,6 +127,30 @@ const pageThemes = <PageTheme>[
     ink: 0xFFFFE082,
     blurb: 'Pixels and a little high score',
   ),
+  // Build 288: the Gaming header follows the page's mode, in the same
+  // subtle tints as the panel (warm plum Retro, cool indigo Modern).
+  PageTheme(
+    'pixels-warm',
+    'Arcade (Retro)',
+    PageMotif.pixels,
+    top: 0xFF3A1D4A,
+    bottom: 0xFF2A1838,
+    ink: 0xFFFFE3D2,
+    blurb: 'Warm plum for emulation',
+    accent: 0xFFFF7A59,
+    accent2: 0xFFFFB84F,
+  ),
+  PageTheme(
+    'pixels-cool',
+    'Arcade (Modern)',
+    PageMotif.pixels,
+    top: 0xFF1D2455,
+    bottom: 0xFF181A3A,
+    ink: 0xFFE4E9FF,
+    blurb: 'Cool indigo for modern',
+    accent: 0xFF4FD8FF,
+    accent2: 0xFF7C8CFF,
+  ),
   PageTheme(
     'leaves',
     'Garden',

@@ -50,88 +50,36 @@ const retroPalettes = [
     Color(0xFFDCC6E4),
   ),
   HudPalette(
-    'classic',
-    'Classic 16-bit',
-    Retro.red,
-    Retro.green,
-    Retro.gold,
-    Retro.blue,
-    Retro.bg,
-    Retro.panel,
-    Color(0xFF242424),
-    Retro.sub,
-    Retro.white,
+    'clay',
+    'Rosy Clay',
+    Color(0xFFFF8A6B),
+    Color(0xFFFFC46B),
+    Color(0xFFFF6FA8),
+    Color(0xFFD07A9C),
+    Color(0xFF3A2027),
+    Color(0xFF4A2C33),
+    Color(0xFF583840),
+    Color(0xFFE6CCC8),
   ),
   HudPalette(
-    'pocket',
-    'Pocket Green',
-    Color(0xFF9BBC0F),
-    Color(0xFF8BAC0F),
-    Color(0xFFC4E05A),
-    Color(0xFF306230),
-    Color(0xFF0F380F),
-    Color(0xFF1C4A1C),
-    Color(0xFF306230),
-    Color(0xFF8BAC0F),
-    Color(0xFF9BBC0F),
-  ),
-  HudPalette(
-    'arcade',
-    'Arcade CRT',
-    Color(0xFFFF3EA5),
-    Color(0xFF3EF0FF),
-    Color(0xFFFFE53E),
-    Color(0xFF6A3EFF),
-    Color(0xFF05010F),
-    Color(0xFF120A24),
-    Color(0xFF1E1436),
-    Color(0xFFB0A8D0),
-    Colors.white,
-  ),
-  HudPalette(
-    'amber',
-    'Amber Terminal',
-    Color(0xFFFFB000),
-    Color(0xFFFF8C00),
-    Color(0xFFFFD27F),
-    Color(0xFF8A5A00),
-    Color(0xFF120A00),
-    Color(0xFF1E1404),
-    Color(0xFF2E2008),
-    Color(0xFFC89A50),
-    Color(0xFFFFD27F),
-  ),
-  HudPalette(
-    'cart',
-    'Cartridge Red',
-    Color(0xFFC8102E),
-    Color(0xFFF2E8CF),
-    Color(0xFF8B8B8B),
-    Color(0xFF7A0A1C),
-    Color(0xFF1A1414),
-    Color(0xFF241C1C),
-    Color(0xFF332828),
-    Color(0xFFB8AFA0),
-    Color(0xFFF2E8CF),
+    'berry',
+    'Berry',
+    Color(0xFFFF6F91),
+    Color(0xFFFFB36B),
+    Color(0xFFD46BFF),
+    Color(0xFFA15DE0),
+    Color(0xFF2E1636),
+    Color(0xFF3D2148),
+    Color(0xFF4A2B57),
+    Color(0xFFDAC2E2),
   ),
 ];
 
 /// Background patterns, per mode.
 enum LookPattern { scanlines, pixelRain, dither, grid, hex, circuit, off, dots }
 
-const retroPatterns = [
-  LookPattern.dots,
-  LookPattern.scanlines,
-  LookPattern.pixelRain,
-  LookPattern.dither,
-  LookPattern.off,
-];
-const hudPatterns = [
-  LookPattern.grid,
-  LookPattern.hex,
-  LookPattern.circuit,
-  LookPattern.off,
-];
+const retroPatterns = [LookPattern.dots, LookPattern.off];
+const hudPatterns = [LookPattern.grid, LookPattern.off];
 
 String patternName(LookPattern p) => switch (p) {
   LookPattern.scanlines => 'Scanlines',
@@ -158,64 +106,28 @@ const hudPalettes = [
     Color(0xFFBEC6EE),
   ),
   HudPalette(
-    'rgb',
-    'RGB Arena',
-    Color(0xFFFF2E6E),
-    Color(0xFF22E4FF),
-    Color(0xFFB6FF3B),
-    Color(0xFF7A2BFF),
-    Color(0xFF0B0F14),
-    Color(0xFF141A24),
-    Color(0xFF1E2633),
-    Color(0xFF8FA3B8),
+    'teal',
+    'Deep Teal',
+    Color(0xFF4FFFD8),
+    Color(0xFF5AB8FF),
+    Color(0xFFB6FF6B),
+    Color(0xFF7C8CFF),
+    Color(0xFF14303A),
+    Color(0xFF1E3F4A),
+    Color(0xFF284C58),
+    Color(0xFFBEE0E4),
   ),
   HudPalette(
-    'violet',
-    'Synth Violet',
-    Color(0xFFC084FC),
-    Color(0xFFF472B6),
-    Color(0xFFFBBF24),
-    Color(0xFFF472B6),
-    Color(0xFF0E0A1A),
-    Color(0xFF1A1430),
-    Color(0xFF2A2145),
-    Color(0xFFB4A8D6),
-  ),
-  HudPalette(
-    'ice',
-    'Ice Blue',
-    Color(0xFF3B82F6),
-    Color(0xFF7DD3FC),
-    Color(0xFFE0F2FE),
-    Color(0xFF06B6D4),
-    Color(0xFF070B14),
-    Color(0xFF0F172A),
-    Color(0xFF1E293B),
-    Color(0xFF94A3B8),
-  ),
-  HudPalette(
-    'emerald',
-    'Emerald Ops',
-    Color(0xFF22C55E),
-    Color(0xFF5EEAD4),
-    Color(0xFFD9F99D),
-    Color(0xFF0EA5A0),
-    Color(0xFF0A0F0C),
-    Color(0xFF121A16),
-    Color(0xFF1F2A24),
-    Color(0xFF9DB0A6),
-  ),
-  HudPalette(
-    'ember',
-    'Ember',
-    Color(0xFFFF7A1A),
-    Color(0xFFFFB020),
-    Color(0xFFFF4D6D),
-    Color(0xFFFF4D6D),
-    Color(0xFF110B08),
-    Color(0xFF1C1410),
-    Color(0xFF2A1E17),
-    Color(0xFFBFA796),
+    'midnight',
+    'Midnight',
+    Color(0xFF6BB8FF),
+    Color(0xFF9C8CFF),
+    Color(0xFF6BFFC8),
+    Color(0xFFC07CFF),
+    Color(0xFF151B33),
+    Color(0xFF212944),
+    Color(0xFF2C3554),
+    Color(0xFFC2C8E6),
   ),
 ];
 
@@ -480,7 +392,8 @@ class _GamingBackdropState extends State<GamingBackdrop>
     };
     return AnimatedContainer(
       key: ValueKey('gaming-backdrop-${widget.part.name}'),
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeInOut,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: look.bg, borderRadius: radius),
       child: Stack(
@@ -510,20 +423,33 @@ class _GamingBackdropState extends State<GamingBackdrop>
                 animation: _wipe,
                 builder: (_, _) {
                   if (_wipe.value >= 1) return const SizedBox.shrink();
-                  final t = Curves.easeIn.transform(_wipe.value);
+                  // Build 288: a soft pass, not a full color cover.
+                  // Retro: a band of pixel stripes stepping down;
+                  // Modern: a light sweep gliding across.
+                  if (look.retro) {
+                    final t = const StepCurve(8).transform(_wipe.value);
+                    return FractionalTranslation(
+                      translation: Offset(0, -1 + 2 * t),
+                      child: CustomPaint(
+                        key: const ValueKey('gaming-wipe'),
+                        painter: _Stripes(look.hud.b.withValues(alpha: 0.22)),
+                        child: const SizedBox.expand(),
+                      ),
+                    );
+                  }
+                  final t = Curves.easeInOut.transform(_wipe.value);
                   return FractionalTranslation(
-                    translation: Offset(0, -1 + 2 * t),
+                    translation: Offset(-1.2 + 2.4 * t, 0),
                     child: DecoratedBox(
                       key: const ValueKey('gaming-wipe'),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
                           colors: [
-                            look.hud.end,
-                            look.hud.a,
-                            look.hud.c,
-                            look.hud.b,
+                            Colors.transparent,
+                            Colors.white.withValues(alpha: 0.14),
+                            Colors.transparent,
                           ],
                         ),
                       ),
@@ -537,6 +463,22 @@ class _GamingBackdropState extends State<GamingBackdrop>
       ),
     );
   }
+}
+
+class _Stripes extends CustomPainter {
+  _Stripes(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = color;
+    for (var y = 0.0; y < size.height; y += 8) {
+      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 4), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Stripes old) => old.color != color;
 }
 
 class _Decor extends CustomPainter {

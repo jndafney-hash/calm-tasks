@@ -15,12 +15,23 @@ PageTheme? pageThemeOf(TaskStore store, int listId) {
     final own = store.pref('theme.${l.id}');
     if (own == 'none') return null;
     final picked = pageThemeById(own);
-    if (picked != null) return _clayMode(store, l.id, picked);
+    if (picked != null) {
+      return _gameMode(store, l.id, _clayMode(store, l.id, picked));
+    }
     final named = themeForName(l.name, pottery: potteryMode(store, l.id));
-    if (named != null) return named;
+    if (named != null) return _gameMode(store, l.id, named);
   }
   return null;
 }
+
+PageTheme _gameMode(TaskStore store, int id, PageTheme t) =>
+    t.id == 'pixels' || t.id.startsWith('pixels-')
+    ? pageThemeById(
+        store.pref('gaming.mode.$id') == 'modern'
+            ? 'pixels-cool'
+            : 'pixels-warm',
+      )!
+    : t;
 
 PageTheme _clayMode(TaskStore store, int id, PageTheme t) =>
     t.motif == PageMotif.clay && potteryMode(store, id)

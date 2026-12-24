@@ -1766,6 +1766,19 @@ run's branch and the branches pushed last. It turns the project yellow
 - Store sign-ins (GOG/Epic/Xbox/PS) moved to 267 pending the user's answer
   (no public library sign-in; proposal: read via Calm Companion + OpenXBL).
 
+## Build 288: subtle Gaming, no pinned top, mode motion
+
+- `gamingSlivers` is one `SliverToBoxAdapter` (key `gaming-<id>`, rest in
+  `gaming-rest-<id>`): the 282 pinned top made scrolling feel odd. Don't pin.
+- Palettes: subtle tints only (Retro plum/clay/berry, Modern
+  indigo/teal/midnight); patterns dots|off and grid|off. The user disliked
+  the loud 282 schemes: keep it subtle.
+- Page header: `_gameMode` in page_theme_ui maps the pixels theme to
+  `pixels-warm` / `pixels-cool` by `gaming.mode.<id>`.
+- Motion: mode-switch wipe is a soft stripe pass (Retro, `StepCurve`) or a
+  light sweep (Modern); `_Landing` steps + 🪙 (Retro) or spring + shimmer
+  (Modern); `_StartBadge` PRESS START / ● LIVE, 30 s then rests.
+
 ## Build 286: warm/cool Gaming look, device page sections
 
 - Gaming look (`gaming_look.dart`): new default schemes `plum` (Retro, warm)

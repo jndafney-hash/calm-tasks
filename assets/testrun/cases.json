@@ -74,6 +74,64 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-gaming-scrolls-free",
+   "build": 288,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Gaming page scrolls as one",
+   "why": "Nothing stays stuck at the top while you scroll",
+   "steps": [
+    "Open your Gaming project",
+    "Scroll down and back up"
+   ],
+   "expect": "Devices, Now Playing and the mode tabs scroll away with the rest of the page"
+  },
+  {
+   "id": "c-gaming-header-tint",
+   "build": 288,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Header matches the mode",
+   "why": "The page's colors work together instead of clashing",
+   "steps": [
+    "Open your Gaming project",
+    "Switch between Emulation and Modern"
+   ],
+   "expect": "The header up top is warm plum in Emulation and cool indigo in Modern, the same tint as the cards below"
+  },
+  {
+   "id": "c-gaming-subtle-tints",
+   "build": 288,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Only subtle color schemes",
+   "why": "The loud 282 schemes are gone",
+   "steps": [
+    "Open your Gaming project",
+    "Tap the palette button",
+    "Look at both modes' choices"
+   ],
+   "expect": "Retro: Warm Plum, Rosy Clay, Berry. Modern: Cool Indigo, Deep Teal, Midnight. Patterns: pixel dots or grid, or off. An old pick falls back to the default"
+  },
+  {
+   "id": "c-gaming-mode-motion",
+   "build": 288,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Motion for each mode",
+   "why": "Retro feels 8-bit, Modern feels smooth",
+   "steps": [
+    "In Emulation, add a game to Now Playing",
+    "Switch to Modern and add one there",
+    "Switch modes back and forth"
+   ],
+   "expect": "Retro: the card drops in steps with a coin popping up, PRESS START blinks, a soft pixel-stripe pass on switching. Modern: springy landing with a light shimmer, a pulsing LIVE badge, a soft light sweep on switching. Loops rest after about 30 seconds"
+  },
+  {
    "id": "c-hobby-header-fold",
    "build": 286,
    "added": "2026-12-24",

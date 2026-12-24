@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/gaming.dart';
@@ -54,37 +57,27 @@ List<Widget> gamingSlivers(BuildContext context, int listId) {
     listId,
     Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: w),
   );
+  // Build 288: one panel that scrolls with the page (the pinned top
+  // from 282 made scrolling feel odd).
   return [
-    SliverLayoutBuilder(
-      key: ValueKey('gaming-$listId'),
-      builder: (_, c) => PinnedHeaderSliver(
-        child: wrap(
-          GamingBackdrop(
-            part: BackdropPart.top,
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              alignment: Alignment.topCenter,
-              child: GamingTop(listId: listId, compact: c.scrollOffset > 8),
-            ),
-          ),
-        ),
-      ),
-    ),
     SliverToBoxAdapter(
-      child: Padding(
-        key: ValueKey('gaming-rest-$listId'),
-        padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
-        child: GamingLook.forList(
-          store,
-          listId,
-          GamingBackdrop(
-            part: BackdropPart.bottom,
-            child: GamingRest(listId: listId),
+      key: ValueKey('gaming-$listId'),
+      child: wrap(
+        GamingBackdrop(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GamingTop(listId: listId),
+              KeyedSubtree(
+                key: ValueKey('gaming-rest-$listId'),
+                child: GamingRest(listId: listId),
+              ),
+            ],
           ),
         ),
       ),
     ),
+    const SliverToBoxAdapter(child: SizedBox(height: 6)),
   ];
 }
 
@@ -563,10 +556,16 @@ class _PlayingNow extends StatelessWidget {
       id: 'playing',
       title: '▶ Now Playing',
       highlight: true,
-      trailing: gamingAdd(
-        'playing',
-        'From ${modern ? 'backlog' : 'list'}',
-        () => _pick(context, candidates),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (playing.isNotEmpty) _StartBadge(retro: !modern),
+          gamingAdd(
+            'playing',
+            'From ${modern ? 'backlog' : 'list'}',
+            () => _pick(context, candidates),
+          ),
+        ],
       ),
       child: SizedBox(
         height: 172,
@@ -689,19 +688,160 @@ class _LandingState extends State<_Landing>
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    final retro = GamingLook.of(context)?.retro ?? false;
+    final look = GamingLook.of(context);
     return AnimatedBuilder(
       animation: _c,
       builder: (_, child) {
-        final t = Curves.elasticOut.transform(_c.value);
+        final v = _c.value;
+        if (v >= 1) return child!;
+        // Build 288: Retro drops in frame by frame with a coin popping
+        // up; Modern lands with a spring and a light shimmer.
+        if (retro) {
+          final t = const StepCurve(5).transform(v);
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Transform.translate(
+                offset: Offset(0, (1 - t) * -60),
+                child: Opacity(opacity: t.clamp(0.2, 1), child: child),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 30 - 50 * const StepCurve(6).transform(v),
+                child: Opacity(
+                  opacity: v < 0.75 ? 1 : 0,
+                  child: const Center(
+                    key: ValueKey('coin-pop'),
+                    child: Text('🪙', style: TextStyle(fontSize: 26)),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+        final t = Curves.elasticOut.transform(v);
         return Transform.translate(
           offset: Offset(0, (1 - t) * -60),
           child: Transform.rotate(
             angle: (1 - t) * -0.12,
-            child: Opacity(opacity: _c.value.clamp(0, 1), child: child),
+            child: Opacity(
+              opacity: v.clamp(0, 1),
+              child: Stack(
+                children: [
+                  child!,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: FractionalTranslation(
+                          translation: Offset(-1 + 2 * v, 0),
+                          child: DecoratedBox(
+                            key: const ValueKey('card-shimmer'),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.transparent,
+                                  (look?.a ?? Colors.white).withValues(
+                                    alpha: 0.28,
+                                  ),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         );
       },
       child: widget.child,
+    );
+  }
+}
+
+/// "PRESS START" blinking in steps (Retro) or a softly pulsing "● LIVE"
+/// (Modern) by Now Playing; ~30 s, then it rests lit.
+class _StartBadge extends StatefulWidget {
+  const _StartBadge({required this.retro});
+  final bool retro;
+
+  @override
+  State<_StartBadge> createState() => _StartBadgeState();
+}
+
+class _StartBadgeState extends State<_StartBadge>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+  Timer? _rest;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 0;
+      return;
+    }
+    if (_rest == null) {
+      _c.repeat();
+      _rest = Timer(const Duration(seconds: 30), () {
+        if (mounted) {
+          _c.stop();
+          _c.value = 0;
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _rest?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final look = GamingLook.of(context);
+    final c = look?.c ?? Theme.of(context).colorScheme.tertiary;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) {
+        final v = _c.value;
+        final o = widget.retro
+            ? (v < 0.6 ? 1.0 : 0.15)
+            : 0.55 + 0.45 * (0.5 + 0.5 * math.cos(v * 2 * math.pi));
+        return Opacity(
+          opacity: o,
+          child: Container(
+            key: const ValueKey('start-badge'),
+            margin: const EdgeInsets.only(right: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(widget.retro ? 3 : 99),
+            ),
+            child: Text(
+              widget.retro ? 'PRESS START' : '● LIVE',
+              style: TextStyle(
+                color: c,
+                fontSize: widget.retro ? 7 : 10,
+                fontFamily: widget.retro ? 'PressStart2P' : null,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
