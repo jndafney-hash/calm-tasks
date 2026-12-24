@@ -6,10 +6,9 @@ import '../store_scope.dart';
 import '../widgets/scanner.dart';
 import 'device_hero.dart';
 import 'device_sections.dart';
-import 'gaming_ui.dart' show openGame;
-import '../../core/game_media.dart';
 import 'game_media.dart';
 import 'game_shelf.dart';
+import 'shelf_page.dart';
 import 'gaming_look.dart';
 import 'gaming_widgets.dart';
 
@@ -38,7 +37,9 @@ class _DevicePageState extends State<DevicePage> {
     }
     Future<void> save(Device n) =>
         saveGaming(store, widget.listId, data.withDevice(n));
-    final look = GamingLook.forList(store, widget.listId, const SizedBox());
+    // Build 298: the device's own Retro/Modern sets the look; switching it
+    // wipes the page over like the Gaming page's mode switch.
+    final look = GamingLook.forEra(store, const SizedBox(), retro: d.retro);
     final games = [
       for (final g in data.games)
         if (g.installedOn.contains(d.id)) g,
@@ -414,29 +415,13 @@ class _DevicePageState extends State<DevicePage> {
     GamingData data,
     LibraryEntry e,
     MediaInfo info,
-  ) async {
-    final store = StoreScope.read(context);
-    final hit = data.games
-        .where((g) => g.title.toLowerCase() == e.title.toLowerCase())
-        .firstOrNull;
-    if (hit != null) {
-      openGame(context, widget.listId, hit.id);
-      return;
-    }
-    final g = Game(
-      id: newGamingId(),
-      title: e.title,
-      // Build 296: as it sits on the shelf (your switch included).
-      emulated: info.media != GameMedia.gameCase,
-      system: e.system,
-      steamId: e.source == 'steam' ? e.id : '',
-      art: e.art,
-      installedOn: {widget.deviceId},
-      addedAt: DateTime.now(),
-    );
-    await saveGaming(store, widget.listId, data.withGame(g));
-    if (context.mounted) openGame(context, widget.listId, g.id);
-  }
+  ) => openShelfEntry(
+    context,
+    widget.listId,
+    e,
+    info,
+    deviceId: widget.deviceId,
+  );
 
   Widget _companion(
     BuildContext context,

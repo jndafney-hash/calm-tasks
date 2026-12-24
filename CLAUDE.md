@@ -1766,6 +1766,19 @@ run's branch and the branches pushed last. It turns the project yellow
 - Store sign-ins (GOG/Epic/Xbox/PS) moved to 267 pending the user's answer
   (no public library sign-in; proposal: read via Calm Companion + OpenXBL).
 
+## Build 298
+
+- Game shelf page (`ui/projects/shelf_page.dart`, `GameShelfPage`): every
+  game from every device and store plus added Games/ROMs
+  (`shelfLibrary`), same tiered `GameShelf` (device: null). Opening goes
+  through `openShelfEntry` (also used by the device page).
+- `ShelfStrip` at the bottom of `GamingRest`: covers drift by (~30 px/s,
+  one controller, off under FLUTTER_TEST / reduce motion); tap opens the
+  shelf page (key `shelf-strip`).
+- Game page `game-play`: Now Playing ⇄ Back on shelf (status backlog).
+- Device page look = the device's own era (`GamingLook.forEra`, `d.retro`),
+  not the list's mode; `device-era` switches it with the backdrop wipe.
+
 ## Build 296
 
 - Game shelf (was Library; `GameShelf` in ui/projects/game_shelf.dart)

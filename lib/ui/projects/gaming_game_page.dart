@@ -795,13 +795,17 @@ class _Actions extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFF2FAE64),
             ),
-            icon: Icon(
-              playing ? Icons.check_rounded : Icons.play_arrow_rounded,
+            icon: Icon(playing ? Icons.shelves : Icons.play_arrow_rounded),
+            // Build 298: Now Playing goes back on the shelf from here.
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(playing ? 'Back on shelf' : 'Now Playing'),
             ),
-            label: Text(playing ? 'Now Playing' : 'Play'),
-            onPressed: playing
-                ? null
-                : () => save(game.copyWith(status: GameStatus.playing)),
+            onPressed: () => save(
+              game.copyWith(
+                status: playing ? GameStatus.backlog : GameStatus.playing,
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 6),

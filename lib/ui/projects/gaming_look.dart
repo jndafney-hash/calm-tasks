@@ -182,8 +182,15 @@ class GamingLook extends InheritedWidget {
     required super.child,
   });
 
-  factory GamingLook.forList(TaskStore store, int listId, Widget child) {
-    final retro = !modernMode(store, listId);
+  factory GamingLook.forList(TaskStore store, int listId, Widget child) =>
+      GamingLook.forEra(store, retro: !modernMode(store, listId), child);
+
+  /// Build 298: a device page follows the device's own Retro/Modern.
+  factory GamingLook.forEra(
+    TaskStore store,
+    Widget child, {
+    required bool retro,
+  }) {
     return GamingLook(
       retro: retro,
       hud: paletteOf(store, retro: retro),

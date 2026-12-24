@@ -7,6 +7,7 @@ import '../../data/task_store.dart';
 import '../store_scope.dart';
 import 'device_sections.dart';
 import 'game_media.dart';
+import 'gaming_widgets.dart';
 
 /// Build 296: the Game shelf. Every game on the device as physical media
 /// on lit shelves: store games are cases, ROMs are carts, small carts or
@@ -21,11 +22,35 @@ class GameShelf extends StatefulWidget {
     required this.onOpen,
   });
   final int listId;
-  final Device device;
+
+  /// Null: the whole shelf (every device and store).
+  final Device? device;
   final List<Game> marked;
   final void Function(LibraryEntry, MediaInfo) onOpen;
 
   static String eraKey(int listId) => 'shelf_era_$listId';
+
+  /// How [e] sits on the shelf (case, cart or disc, art and logo).
+  static MediaInfo infoFor(LibraryEntry e, Map<String, bool> over, Game? g) =>
+      _GameShelfState.infoFor(e, over, g);
+
+  /// Every game on the shelf with its look (build 298), for the strip.
+  static List<(LibraryEntry, MediaInfo)> everything(
+    TaskStore store,
+    int listId,
+  ) {
+    final data = gamingOf(store, listId);
+    final over = overrides(store, listId);
+    final games = {for (final g in data.games) g.title.toLowerCase(): g};
+    return [
+      for (final e in shelfLibrary(
+        LibraryStore.owned(store, listId),
+        data.devices,
+        data.games,
+      ))
+        (e, infoFor(e, over, games[e.title.toLowerCase()])),
+    ];
+  }
 
   /// Your Retro/Modern switches for [listId].
   static Map<String, bool> overrides(TaskStore store, int listId) =>
@@ -221,11 +246,15 @@ class _GameShelfState extends State<GameShelf> {
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final all = deviceLibrary(
-      LibraryStore.owned(store, widget.listId),
-      widget.device,
-      widget.marked,
-    );
+    final owned = LibraryStore.owned(store, widget.listId);
+    final dev = widget.device;
+    final all = dev == null
+        ? shelfLibrary(
+            owned,
+            gamingOf(store, widget.listId).devices,
+            widget.marked,
+          )
+        : deviceLibrary(owned, dev, widget.marked);
     final over = GameShelf.overrides(store, widget.listId);
     final games = {for (final g in widget.marked) g.title.toLowerCase(): g};
     final q = _q.trim().toLowerCase();
@@ -259,7 +288,7 @@ class _GameShelfState extends State<GameShelf> {
         Text(
           [
             '${all.length} ${all.length == 1 ? 'game' : 'games'}',
-            if (widget.device.romCount > 0) '${widget.device.romCount} ROMs',
+            if ((dev?.romCount ?? 0) > 0) '${dev!.romCount} ROMs',
             'long press to switch Retro/Modern',
           ].join(' · '),
           style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),

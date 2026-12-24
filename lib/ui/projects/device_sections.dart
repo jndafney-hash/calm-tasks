@@ -561,7 +561,16 @@ List<LibraryEntry> deviceLibrary(
   List<OwnedGame> owned,
   Device d,
   List<Game> marked,
-) {
+) => shelfLibrary(owned, [d], marked, only: d);
+
+/// Build 298: everything you have, from every device and store, plus every
+/// game you added ([only] = just that device's).
+List<LibraryEntry> shelfLibrary(
+  List<OwnedGame> owned,
+  List<Device> devices,
+  List<Game> marked, {
+  Device? only,
+}) {
   final seen = <String>{};
   final out = <LibraryEntry>[];
   void add(LibraryEntry e) {
@@ -584,7 +593,7 @@ List<LibraryEntry> deviceLibrary(
     );
   }
   for (final o in owned) {
-    if (o.from != d.id) continue;
+    if (only != null && o.from != only.id) continue;
     add(
       LibraryEntry(
         o.title,
@@ -598,8 +607,10 @@ List<LibraryEntry> deviceLibrary(
       ),
     );
   }
-  for (final t in d.reportedGames) {
-    add(LibraryEntry(t, 'steam'));
+  for (final d in devices) {
+    for (final t in d.reportedGames) {
+      add(LibraryEntry(t, 'steam'));
+    }
   }
   out.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
   return out;

@@ -74,6 +74,76 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-device-era-look",
+   "build": 298,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Device page turns Retro or Modern",
+   "why": "Each device's page matches what kind of device it is",
+   "steps": [
+    "Open a device page",
+    "Tap Retro device / Modern device"
+   ],
+   "expect": "The whole page sweeps over to the warm Retro look or the cool Modern look, like switching modes on the Gaming page"
+  },
+  {
+   "id": "c-shelf-strip",
+   "build": 298,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Your games drift by at the bottom of Gaming",
+   "why": "See your whole library at a glance",
+   "steps": [
+    "Open the Gaming page (Retro or Modern)",
+    "Scroll to the bottom"
+   ],
+   "expect": "A Game shelf card shows your cases, carts and discs slowly drifting by, with the count of games"
+  },
+  {
+   "id": "c-shelf-page-all",
+   "build": 298,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Game shelf page has everything",
+   "why": "One place for every game and ROM",
+   "steps": [
+    "Tap the drifting Game shelf strip"
+   ],
+   "expect": "The Game shelf page opens with lit tiered shelves holding the games from every device and store plus the games and ROMs you added"
+  },
+  {
+   "id": "c-shelf-open-game",
+   "build": 298,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Open a game from the shelf",
+   "why": "The case opens into the game with all its features",
+   "steps": [
+    "On the Game shelf page tap a case",
+    "Look over the page"
+   ],
+   "expect": "The case flies in and opens; Modern/Retro chip, game info, Manual and Controls links and the rest of the game page are there"
+  },
+  {
+   "id": "c-back-on-shelf",
+   "build": 298,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Now Playing and back on the shelf",
+   "why": "Move games in and out of Now Playing",
+   "steps": [
+    "On a game page tap Now Playing",
+    "Open it from Now Playing",
+    "Tap Back on shelf"
+   ],
+   "expect": "It shows under Now Playing, then leaves Now Playing after Back on shelf"
+  },
+  {
    "id": "c-game-shelf",
    "build": 296,
    "added": "2026-12-24",

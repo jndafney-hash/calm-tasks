@@ -8,6 +8,7 @@ import '../store_scope.dart';
 import 'gaming_device_page.dart';
 import 'gaming_game_page.dart';
 import 'gaming_look.dart';
+import 'shelf_page.dart';
 import 'glow_icons.dart';
 import 'gaming_widgets.dart';
 import '../../data/companion_sync.dart';
@@ -248,6 +249,8 @@ class GamingRest extends StatelessWidget {
             WishlistCard(listId: listId),
             _Updates(listId: listId, data: d, modern: true),
           ],
+          // Build 298: every game drifting by; tap for the Game shelf.
+          ShelfStrip(listId: listId),
         ],
       ),
     );
