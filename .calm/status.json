@@ -1,51 +1,42 @@
 {
- "state": "working",
- "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T06:40:09Z",
- "coming": [
-  {
-   "build": 243,
-   "stage": "queued",
-   "eta": "~15 min",
-   "items": [
-    "Overdue folded with a big red dot",
-    "Big Today heading",
-    "Smaller two-line tool pills",
-    "Build status no longer gets stuck"
-   ]
-  },
-  {
-   "build": 245,
-   "stage": "planned",
-   "eta": "~1.5 h",
-   "items": [
-    "Themes fill the whole page (all 7 themes)"
-   ]
-  },
-  {
-   "build": 247,
-   "stage": "planned",
-   "eta": "~2.5 h",
-   "items": [
-    "Clay page: Molding / Pottery switch, polymer tools, wheel skills"
-   ]
-  },
-  {
-   "build": 249,
-   "stage": "planned",
-   "eta": "~3.5 h",
-   "items": [
-    "How did it go: checklist summary, Delete to trash",
-    "Ready box title / Start test open How did it go"
-   ]
-  },
-  {
-   "build": 251,
-   "stage": "planned",
-   "eta": "~4.5 h",
-   "items": [
-    "Tools page redesign"
-   ]
-  }
- ]
+  "state": "working",
+  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
+  "updated": "2026-12-24T06:50:45Z",
+  "coming": [
+    {
+      "build": 245,
+      "stage": "queued",
+      "eta": "~15 min",
+      "items": [
+        "Start test / title open How did it go",
+        "+N more expands and folds",
+        "Checklist summary, Delete with Undo and Restore"
+      ]
+    },
+    {
+      "build": 247,
+      "stage": "planned",
+      "eta": "~2 h",
+      "items": [
+        "Whole-page themes for all 7 contextual themes"
+      ]
+    },
+    {
+      "build": 249,
+      "stage": "planned",
+      "eta": "~4 h",
+      "items": [
+        "Clay page: Molding / Pottery"
+      ]
+    },
+    {
+      "build": 251,
+      "stage": "planned",
+      "eta": "~6 h",
+      "items": [
+        "Tools page redesign",
+        "Today + menu: quick add, tool pills, add list"
+      ]
+    }
+  ]
 }
