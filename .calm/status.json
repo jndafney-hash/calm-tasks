@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T12:30:54Z",
+  "updated": "2026-12-24T12:36:02Z",
   "coming": [
     {
       "build": 257,
@@ -17,7 +17,7 @@
       "eta": "~3 h",
       "items": [
         "Gaming page: devices on top with vibe tags, Emulation / Modern with Playing now",
-        "Game page: art, controls/manual, button setup per device, Shelve, device tiers",
+        "Game page: art, controls/manual, button setup, Shelve, Best way to play (grade + settings per device)",
         "Device pages: picture, specs lookup, software, games",
         "Today Gaming card"
       ]
@@ -44,7 +44,8 @@
       "stage": "planned",
       "eta": "later",
       "items": [
-        "Device helpers that report over Wi-Fi"
+        "Calm Companion: one helper app for Windows, SteamOS/Linux and Android, paired by QR, reports over Wi-Fi",
+        "Small script version for Trimui / Anbernic custom firmware"
       ]
     }
   ]
