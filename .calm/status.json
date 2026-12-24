@@ -1,7 +1,7 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T15:06:13Z",
+ "updated": "2026-12-24T15:07:38Z",
  "coming": [
   {
    "build": 269,
@@ -9,16 +9,6 @@
    "eta": "~45 min",
    "items": [
     "Fix: app won't open after the update"
-   ]
-  },
-  {
-   "build": 267,
-   "stage": "building",
-   "eta": "~15 min",
-   "items": [
-    "Stores: Steam, Xbox (OpenXBL), GOG and Epic via Calm Companion",
-    "Real box art (Steam, SteamGridDB)",
-    "Companion: auto refresh, update dots, transfers tick themselves"
    ]
   },
   {
