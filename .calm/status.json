@@ -1,7 +1,7 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T22:08:40Z",
+ "updated": "2026-12-24T22:10:24Z",
  "coming": [
   {
    "build": 300,
@@ -21,6 +21,7 @@
    "eta": "~10 h",
    "items": [
     "Vibe Coding themes: Terminal (default), Neon IDE, Classic",
+    "Vibe motion like Gaming + new Today card",
     "Bake timer notification",
     "Hint chat screenshots",
     "Jokes & Quotes"
