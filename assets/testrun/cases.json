@@ -2,6 +2,37 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-hobby-themes",
+   "build": 237,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Hobby pages wear a themed, animated header",
+   "why": "Each hobby gets its own look: techy for Vibe Coding, clay for Clay, yarn for Crocheting.",
+   "steps": [
+    "Open the Vibe Coding hobby page",
+    "Watch the header for a bit",
+    "Open a project inside Vibe Coding",
+    "Open Clay, then Crocheting (make them if needed)"
+   ],
+   "expect": "Vibe Coding has a dark header with code drifting and a blinking cursor; its projects wear the same theme. Clay shows clay balls rolling in, a clay snake and a cutter stamp. Crocheting shows a ball of yarn unwinding. The motion stops after about 30 seconds."
+  },
+  {
+   "id": "c-theme-ideas",
+   "build": 237,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "✨ Theme ideas in the page menu",
+   "why": "Pick or change a page's theme yourself.",
+   "steps": [
+    "On a hobby or project page, tap ⋯ › ✨ Theme ideas",
+    "Pick a different theme",
+    "Open it again and tap No theme, then Pick from the name"
+   ],
+   "expect": "The header changes right away; No theme makes it plain; Pick from the name goes back to the automatic one. Seven themes: Techy, Polymer clay, Pottery wheel, Yarn, Arcade, Garden, Night sky."
+  },
+  {
    "id": "c-builds-box",
    "build": 235,
    "added": "2026-12-23",

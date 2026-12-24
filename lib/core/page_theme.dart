@@ -1,0 +1,128 @@
+/// Hobby page themes (build 237): a project or hobby page can wear a
+/// themed, gently animated header picked from its name ("Vibe Coding" →
+/// code, "Clay" → clay, "Crocheting" → yarn). Projects in a hobby wear
+/// the hobby's theme so they all look the same. Pref `theme.<listId>`
+/// overrides (a theme id, or `none`).
+library;
+
+enum PageMotif { code, clay, wheel, yarn, pixels, leaves, stars }
+
+class PageTheme {
+  const PageTheme(
+    this.id,
+    this.label,
+    this.motif, {
+    required this.top,
+    required this.bottom,
+    required this.ink,
+    required this.blurb,
+  });
+  final String id;
+  final String label;
+  final PageMotif motif;
+
+  /// Header gradient, top-left to bottom-right.
+  final int top;
+  final int bottom;
+
+  /// Text and motif color on top of it.
+  final int ink;
+  final String blurb;
+}
+
+const pageThemes = <PageTheme>[
+  PageTheme(
+    'code',
+    'Techy',
+    PageMotif.code,
+    top: 0xFF1E2433,
+    bottom: 0xFF2E3A55,
+    ink: 0xFFB9F6CA,
+    blurb: 'Code drifting by, a blinking cursor',
+  ),
+  PageTheme(
+    'clay',
+    'Polymer clay',
+    PageMotif.clay,
+    top: 0xFFFBE7EF,
+    bottom: 0xFFE7B3C4,
+    ink: 0xFF7A3550,
+    blurb: 'Clay balls roll in, a cutter stamps',
+  ),
+  PageTheme(
+    'pottery',
+    'Pottery wheel',
+    PageMotif.wheel,
+    top: 0xFFF3D9C2,
+    bottom: 0xFFC98D6B,
+    ink: 0xFF3B2219,
+    blurb: 'A pot turning on the wheel',
+  ),
+  PageTheme(
+    'yarn',
+    'Yarn',
+    PageMotif.yarn,
+    top: 0xFFFFF3E0,
+    bottom: 0xFFF6C9A8,
+    ink: 0xFF7A4A2A,
+    blurb: 'A ball of yarn unwinds',
+  ),
+  PageTheme(
+    'pixels',
+    'Arcade',
+    PageMotif.pixels,
+    top: 0xFF2A1B4A,
+    bottom: 0xFF4B2C7A,
+    ink: 0xFFFFE082,
+    blurb: 'Pixels and a little high score',
+  ),
+  PageTheme(
+    'leaves',
+    'Garden',
+    PageMotif.leaves,
+    top: 0xFFE8F3E3,
+    bottom: 0xFFB9D8A8,
+    ink: 0xFF2F5E3A,
+    blurb: 'Leaves drifting down',
+  ),
+  PageTheme(
+    'stars',
+    'Night sky',
+    PageMotif.stars,
+    top: 0xFF14213D,
+    bottom: 0xFF33415C,
+    ink: 0xFFFFF3C4,
+    blurb: 'Stars twinkling',
+  ),
+];
+
+PageTheme? pageThemeById(String? id) =>
+    pageThemes.where((t) => t.id == id).firstOrNull;
+
+/// The theme a name suggests, if any.
+PageTheme? themeForName(String name, {bool pottery = false}) {
+  final n = name.toLowerCase();
+  bool has(List<String> words) => words.any(n.contains);
+  if (has(['vibe', 'coding', 'code', 'program', 'develop'])) {
+    return pageThemeById('code');
+  }
+  if (has(['pottery', 'ceramic', 'wheel', 'kiln'])) {
+    return pageThemeById('pottery');
+  }
+  if (has(['clay', 'polymer', 'sculpt'])) {
+    return pageThemeById(pottery ? 'pottery' : 'clay');
+  }
+  if (has(['crochet', 'knit', 'yarn', 'sew', 'embroider', 'quilt'])) {
+    return pageThemeById('yarn');
+  }
+  if (has(['game', 'gaming', 'arcade', 'steam', 'xbox', 'nintendo'])) {
+    return pageThemeById('pixels');
+  }
+  if (has(['garden', 'plant', 'grow', 'hike', 'outdoor'])) {
+    return pageThemeById('leaves');
+  }
+  if (has(['astro', 'stars', 'night sky', 'telescope'])) {
+    return pageThemeById('stars');
+  }
+  return null;
+}

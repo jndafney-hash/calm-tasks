@@ -1458,3 +1458,17 @@ run's branch and the branches pushed last. It turns the project yellow
   open = all rows, search, `BuildOrderToggle`. `RefreshButton` is in its
   header. Keys: `coming-$id`, `coming-toggle-$id`, `coming-search-$id`,
   `coming-build-N`, `coming-bar-N`, `coming-more-$id`.
+
+## Build 237
+
+- Hobby page themes: `core/page_theme.dart` (`pageThemes`, `themeForName`
+  keyword match) + `ui/projects/page_theme_ui.dart`: `pageThemeOf` = own
+  pref `theme.<id>` (`none` = plain) → name → each parent hobby's, so a
+  hobby's projects match. `ThemedHeader` wraps the project page header:
+  gradient, left-side fade so text stays readable, `_MotifPainter` (code,
+  clay, wheel, yarn, pixels, leaves, stars; drawn, no images) driven by a
+  30 s controller that then stops (reduced motion: no animation). Header
+  text uses the theme's ink (`ht`/`hs` in project_screen). ⋯ › ✨ Theme
+  ideas = `showThemeIdeas`. AI-made themes need a Claude API key setting
+  the app doesn't have yet (later). `clay.mode.<id>` = pottery switches
+  clay to the wheel theme (239).

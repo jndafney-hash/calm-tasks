@@ -9,8 +9,10 @@ import 'project_board.dart';
 import 'vibe_panel.dart';
 import 'project_test_run.dart';
 import 'hold_refresh.dart';
+import 'page_theme_ui.dart';
 import 'question_box.dart';
 import '../../core/vibe.dart';
+import '../../core/page_theme.dart';
 
 import '../../core/dates.dart';
 import '../../core/models.dart';
@@ -341,6 +343,19 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final path = index.listPath(project.id);
     final extras = ProjectExtras(store, project.id);
     final blocks = _blocks(store);
+    final pageTheme = pageThemeOf(store, project.id);
+    // Header text in the theme's ink (build 237).
+    final ink = pageTheme == null ? null : Color(pageTheme.ink);
+    final ht = ink == null
+        ? text
+        : text.apply(bodyColor: ink, displayColor: ink);
+    final hs = ink == null
+        ? scheme
+        : scheme.copyWith(
+            onSurface: ink,
+            onSurfaceVariant: ink.withValues(alpha: 0.75),
+            primary: ink,
+          );
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
@@ -396,6 +411,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
                       if (mounted) setState(() {});
                     case 'files':
                       await _attach();
+                    case 'theme':
+                      await showThemeIdeas(context, project.id);
                     case 'vibe':
                       await showVibeLink(context, project.id);
                     case 'area':
@@ -417,6 +434,10 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     child: Text('Change icon or picture'),
                   ),
                   const PopupMenuItem(value: 'files', child: Text('Add files')),
+                  const PopupMenuItem(
+                    value: 'theme',
+                    child: Text('✨ Theme ideas'),
+                  ),
                   const PopupMenuItem(
                     value: 'vibe',
                     child: Text('GitHub and Claude'),
@@ -442,86 +463,95 @@ class _ProjectScreenState extends State<ProjectScreen> {
             ],
           ),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Row(
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      HoldToRefresh(
-                        listId: project.id,
-                        child: _ProgressRing(
-                          done: done,
-                          total: total,
-                          color: color,
-                          logo: logoPathOf(store, project.id),
-                          icon: projectIconOf(store, project.id),
-                        ),
-                      ),
-                      if (asksYou(context, project.id))
-                        Positioned(
-                          right: -6,
-                          top: -6,
-                          child: GestureDetector(
-                            onTap: () => answerQuestion(context, project.id),
-                            child: const HandBadge(size: 30),
+            child: _themed(
+              pageTheme,
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  pageTheme == null ? 24 : 16,
+                  0,
+                  pageTheme == null ? 24 : 16,
+                  pageTheme == null ? 8 : 0,
+                ),
+                child: Row(
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        HoldToRefresh(
+                          listId: project.id,
+                          child: _ProgressRing(
+                            done: done,
+                            total: total,
+                            color: color,
+                            logo: logoPathOf(store, project.id),
+                            icon: projectIconOf(store, project.id),
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (path.length > 1)
-                          Text(
-                            path
-                                .take(path.length - 1)
-                                .map((l) => l.name)
-                                .join('  ›  '),
-                            style: text.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
+                        if (asksYou(context, project.id))
+                          Positioned(
+                            right: -6,
+                            top: -6,
+                            child: GestureDetector(
+                              onTap: () => answerQuestion(context, project.id),
+                              child: const HandBadge(size: 30),
                             ),
                           ),
-                        Text(project.name, style: text.headlineMedium),
-                        // Short summary: tap to write or change it.
-                        InkWell(
-                          key: const ValueKey('project-summary'),
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () => editProjectSummary(context, project.id),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
-                            child: Text(
-                              extras.summary.isEmpty
-                                  ? '+ Add a short summary'
-                                  : extras.summary,
-                              style: text.bodyMedium?.copyWith(
-                                color: extras.summary.isEmpty
-                                    ? scheme.primary
-                                    : scheme.onSurface,
+                      ],
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (path.length > 1)
+                            Text(
+                              path
+                                  .take(path.length - 1)
+                                  .map((l) => l.name)
+                                  .join('  ›  '),
+                              style: ht.bodySmall?.copyWith(
+                                color: hs.onSurfaceVariant,
+                              ),
+                            ),
+                          Text(project.name, style: ht.headlineMedium),
+                          // Short summary: tap to write or change it.
+                          InkWell(
+                            key: const ValueKey('project-summary'),
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () =>
+                                editProjectSummary(context, project.id),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Text(
+                                extras.summary.isEmpty
+                                    ? '+ Add a short summary'
+                                    : extras.summary,
+                                style: ht.bodyMedium?.copyWith(
+                                  color: extras.summary.isEmpty
+                                      ? hs.primary
+                                      : hs.onSurface,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        Text(
-                          [
-                            total == 0
-                                ? 'Project'
-                                : '${total - done} open · $done done',
-                            if (store.focusOnList(project.id) case final m
-                                when m > 0)
-                              '${formatFocusMinutes(m)} focused',
-                          ].join(' · '),
-                          style: text.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                          Text(
+                            [
+                              total == 0
+                                  ? 'Project'
+                                  : '${total - done} open · $done done',
+                              if (store.focusOnList(project.id) case final m
+                                  when m > 0)
+                                '${formatFocusMinutes(m)} focused',
+                            ].join(' · '),
+                            style: ht.bodySmall?.copyWith(
+                              color: hs.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -782,6 +812,10 @@ int blockCount(TaskStore store, int projectId, ProjectBlock block) {
 }
 
 /// The sections [projectId] shows, in order.
+/// The header, in the page's theme if it has one (build 237).
+Widget _themed(PageTheme? theme, Widget child) =>
+    theme == null ? child : ThemedHeader(theme: theme, child: child);
+
 List<ProjectBlock> blocksOf(TaskStore store, int projectId) => resolveBlocks(
   parseBlocks(store.pref('blocks.$projectId')),
   sectionIds: [for (final s in store.index.sectionsOf(projectId)) s.id],
