@@ -1,34 +1,27 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T12:36:02Z",
+  "updated": "2026-12-24T13:04:34Z",
   "coming": [
     {
-      "build": 257,
-      "stage": "building",
-      "eta": "~12 min",
-      "items": [
-        "+ menu: add list on top, pinned & most used tool pills, \u283f drag bar"
-      ]
-    },
-    {
       "build": 259,
-      "stage": "planned",
-      "eta": "~3 h",
+      "stage": "building",
+      "eta": "~15 min",
       "items": [
-        "Gaming page: devices on top with vibe tags, Emulation / Modern with Playing now",
-        "Game page: art, controls/manual, button setup, Shelve, Best way to play (grade + settings per device)",
-        "Device pages: picture, specs lookup, software, games",
-        "Today Gaming card"
+        "Gaming page: devices with vibe tags, Emulation | Modern, Playing now",
+        "Game page with Best way to play; device pages",
+        "Calm Companion pairing by QR",
+        "Fold hobbies on Today; project icons peek over cards"
       ]
     },
     {
       "build": 261,
       "stage": "planned",
-      "eta": "after 259",
+      "eta": "next",
       "items": [
-        "Shortcut dock on every project",
-        "3D printing and Plants pages, themed animations"
+        "Shortcut dock on every project (bottom of Today card)",
+        "3D printing page, Plants (Terrarium / Houseplants)",
+        "More themed animations on hobby pages"
       ]
     },
     {
@@ -36,16 +29,9 @@
       "stage": "planned",
       "eta": "later",
       "items": [
-        "Store sign-ins, wishlist prices, AI hint chat with screenshots"
-      ]
-    },
-    {
-      "build": 265,
-      "stage": "planned",
-      "eta": "later",
-      "items": [
-        "Calm Companion: one helper app for Windows, SteamOS/Linux and Android, paired by QR, reports over Wi-Fi",
-        "Small script version for Trimui / Anbernic custom firmware"
+        "Store sign-ins (GOG/Epic/Xbox/PS)",
+        "Wishlist prices across stores and key sites",
+        "AI hint chat with screenshots (your API key)"
       ]
     }
   ]
