@@ -1,1 +1,49 @@
-{"state": "working", "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz", "updated": "2026-12-24T06:00:00Z", "coming": [{"build": 235, "stage": "building", "eta": "~10 min", "items": ["Coming up and the build bar merged into one Builds box"]}, {"build": 237, "stage": "queued", "eta": "~25 min", "items": ["Hobby page themes: Vibe Coding code, Clay, Crocheting yarn, and more", "Theme ideas in the page menu"]}, {"build": 239, "stage": "planned", "eta": "~1.5 h", "items": ["Ready box: bold title with Start test", "Build numbers link to the changelog", "Checkboxes instead of dots", "Dismiss (with Undo and the trash) instead of Tested it"]}, {"build": 241, "stage": "planned", "eta": "~3.5 h", "items": ["Clay page: Molding / Pottery switch, polymer tools, wheel skills"]}, {"build": 243, "stage": "planned", "eta": "~5 h", "items": ["How did it go: checklist summary, Delete in What next, Deleted in the changelog"]}, {"build": 245, "stage": "planned", "eta": "~6 h", "items": ["Tools page: compact live cards grouped Plan / Home / You"]}]}
+{
+ "state": "working",
+ "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
+ "updated": "2026-12-24T06:07:52Z",
+ "coming": [
+  {
+   "build": 237,
+   "stage": "building",
+   "eta": "~10 min",
+   "items": [
+    "Hobby page themes: Vibe Coding code, Clay, Crocheting yarn, and more",
+    "Theme ideas in the page menu"
+   ]
+  },
+  {
+   "build": 239,
+   "stage": "queued",
+   "eta": "~25 min",
+   "items": [
+    "Ready box: Start test, build links, checkboxes, Dismiss",
+    "Speed: less redrawing"
+   ]
+  },
+  {
+   "build": 241,
+   "stage": "planned",
+   "eta": "~3.5 h",
+   "items": [
+    "Clay page: Molding / Pottery switch, polymer tools, wheel skills"
+   ]
+  },
+  {
+   "build": 243,
+   "stage": "planned",
+   "eta": "~5 h",
+   "items": [
+    "How did it go: checklist summary, Delete in What next, Deleted in the changelog"
+   ]
+  },
+  {
+   "build": 245,
+   "stage": "planned",
+   "eta": "~6 h",
+   "items": [
+    "Tools page: compact live cards grouped Plan / Home / You"
+   ]
+  }
+ ]
+}
