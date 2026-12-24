@@ -76,14 +76,9 @@ class FitnessCard extends StatefulWidget {
 class _FitnessCardState extends State<FitnessCard> {
   int? _open;
 
-  /// 0 = today's summary, 1 = a circle per activity (swipe left).
-  int _page = 0;
-
-  void _toPage(int p) {
-    if (p == _page) return;
-    HapticFeedback.selectionClick();
-    setState(() => _page = p);
-  }
+  /// The figure on the card: a different move each time it shows
+  /// (walking, stretching, strength…), picked at random.
+  final Move _move = Move.values[math.Random().nextInt(Move.values.length)];
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +116,7 @@ class _FitnessCardState extends State<FitnessCard> {
               child: SlideTransition(
                 position: Tween(
                   begin: Offset(
-                    child.key == const ValueKey('summary') ? -0.08 : 0.08,
+                    child.key == const ValueKey('all') ? -0.08 : 0.08,
                     0,
                   ),
                   end: Offset.zero,
@@ -130,36 +125,13 @@ class _FitnessCardState extends State<FitnessCard> {
               ),
             ),
             child: open == null
-                ? GestureDetector(
-                    key: ValueKey(_page == 0 ? 'summary' : 'all'),
-                    behavior: HitTestBehavior.translucent,
-                    onHorizontalDragEnd: (d) {
-                      final v = d.primaryVelocity ?? 0;
-                      if (v < -150) _toPage(1);
-                      if (v > 150) _toPage(0);
-                    },
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (_page == 0)
-                          _Summary(
-                            category: widget.category,
-                            steps: steps,
-                            day: widget.day,
-                            onMore: () => _toPage(1),
-                            onOpen: (h) => setState(() => _open = h.id),
-                          )
-                        else
-                          _All(
-                            category: widget.category,
-                            steps: steps,
-                            day: widget.day,
-                            onOpen: (h) => setState(() => _open = h.id),
-                          ),
-                        _PageDots(page: _page, color: color, onTap: _toPage),
-                      ],
-                    ),
+                ? _All(
+                    key: const ValueKey('all'),
+                    category: widget.category,
+                    steps: steps,
+                    day: widget.day,
+                    move: _move,
+                    onOpen: (h) => setState(() => _open = h.id),
                   )
                 : _One(
                     key: ValueKey('one-${open.id}'),
@@ -173,44 +145,6 @@ class _FitnessCardState extends State<FitnessCard> {
       ),
     );
   }
-}
-
-/// Two little dots under the card: which page you're on (tap to switch).
-class _PageDots extends StatelessWidget {
-  const _PageDots({
-    required this.page,
-    required this.color,
-    required this.onTap,
-  });
-  final int page;
-  final Color color;
-  final ValueChanged<int> onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (final i in [0, 1])
-          GestureDetector(
-            key: ValueKey('fit-page-$i'),
-            onTap: () => onTap(i),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutBack,
-              margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
-              width: page == i ? 18 : 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: page == i ? color : color.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
 }
 
 /// Days in a row (ending today, or yesterday if today isn't done yet)
@@ -227,236 +161,17 @@ int fitnessStreak(TaskStore store, List<Habit> steps, DateTime day) {
   return n;
 }
 
-/// Today's summary: a ring for the day, what's next with a little figure
-/// doing it, a big Log button, and the week as dots. Swipe left for a
-/// circle per activity.
-class _Summary extends StatelessWidget {
-  const _Summary({
-    required this.category,
-    required this.steps,
-    required this.day,
-    required this.onMore,
-    required this.onOpen,
-  });
-  final HabitCategory category;
-  final List<Habit> steps;
-  final DateTime day;
-  final VoidCallback onMore;
-  final ValueChanged<Habit> onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    final color = Color(category.color);
-    var progress = 0.0;
-    var done = 0;
-    for (final h in steps) {
-      final v = store.habits.valueOn(h.id, day);
-      progress += (v / h.goal).clamp(0.0, 1.0);
-      if (v >= h.goal) done++;
-    }
-    final all = done == steps.length;
-    final next = steps.where((h) => !store.habits.doneOn(h, day)).firstOrNull;
-    final streak = fitnessStreak(store, steps, day);
-    final today = DateTime(day.year, day.month, day.day);
-    // Monday..Sunday of this week.
-    final monday = today.subtract(Duration(days: today.weekday - 1));
-    final week = [for (var i = 0; i < 7; i++) monday.add(Duration(days: i))];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 14, 8, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Text(
-                category.name.toUpperCase(),
-                style: text.labelMedium?.copyWith(
-                  color: color,
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Spacer(),
-              if (streak > 0)
-                Text(
-                  '🔥 $streak-day streak',
-                  key: const ValueKey('fit-streak'),
-                  style: text.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              IconButton(
-                key: const ValueKey('fit-more'),
-                tooltip: 'All activities',
-                onPressed: onMore,
-                icon: const Icon(Icons.chevron_right_rounded),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              _Ring(
-                fraction: progress / steps.length,
-                color: color,
-                size: 96,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$done',
-                      style: const TextStyle(
-                        fontFamily: 'Manrope',
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                      ),
-                    ),
-                    Text(
-                      'of ${steps.length}',
-                      style: text.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      all ? 'All moved today 💪' : next!.name,
-                      key: const ValueKey('fit-next'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      all
-                          ? 'Nice work. Swipe for each activity'
-                          : done == 0
-                          ? 'Up next · ${steps.length} today'
-                          : 'Up next · ${steps.length - done} to go',
-                      style: text.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (!all)
-                      FilledButton.icon(
-                        key: const ValueKey('fit-log-next'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: color,
-                          foregroundColor: Colors.white,
-                          shape: const StadiumBorder(),
-                        ),
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          store.tapHabit(next!, day);
-                        },
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('Log'),
-                      ),
-                  ],
-                ),
-              ),
-              if (next != null)
-                GestureDetector(
-                  onTap: () => onOpen(next),
-                  child: SizedBox(
-                    width: 84,
-                    child: MoveFigure(
-                      key: ValueKey('fit-figure-${next.id}'),
-                      move: moveFor(next.name),
-                      color: color,
-                      height: 96,
-                    ),
-                  ),
-                ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              for (final d in week)
-                Expanded(
-                  child: Column(
-                    children: [
-                      _WeekDot(
-                        done: steps.any((h) => store.habits.doneOn(h, d)),
-                        today: d == today,
-                        future: d.isAfter(today),
-                        color: color,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'MTWTFSS'[d.weekday - 1],
-                        style: text.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: d == today ? FontWeight.w800 : null,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(width: 8),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WeekDot extends StatelessWidget {
-  const _WeekDot({
-    required this.done,
-    required this.today,
-    required this.future,
-    required this.color,
-  });
-  final bool done;
-  final bool today;
-  final bool future;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: const Duration(milliseconds: 300),
-    curve: Curves.easeOutBack,
-    width: 22,
-    height: 22,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: done
-          ? color
-          : future
-          ? color.withValues(alpha: 0.08)
-          : color.withValues(alpha: 0.16),
-      border: today && !done ? Border.all(color: color, width: 2) : null,
-    ),
-    child: done
-        ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
-        : null,
-  );
-}
-
 /// All activities: a header and a ring per activity.
 class _All extends StatelessWidget {
   const _All({
+    super.key,
     required this.category,
     required this.steps,
     required this.day,
+    required this.move,
     required this.onOpen,
   });
+  final Move move;
   final HabitCategory category;
   final List<Habit> steps;
   final DateTime day;
@@ -541,10 +256,25 @@ class _All extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: 'Edit activities',
-                onPressed: () => _menu(context),
-                icon: const Icon(Icons.more_horiz_rounded),
+              // A random move each time (no name: it's just for fun).
+              SizedBox(
+                key: ValueKey('fit-figure-${move.name}'),
+                width: 64,
+                height: 84,
+                child: MoveFigure(
+                  move: move,
+                  color: color,
+                  done: all,
+                  height: 84,
+                ),
+              ),
+              Align(
+                alignment: Alignment.topCenter,
+                child: IconButton(
+                  tooltip: 'Edit activities',
+                  onPressed: () => _menu(context),
+                  icon: const Icon(Icons.more_horiz_rounded),
+                ),
               ),
             ],
           ),

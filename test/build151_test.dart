@@ -56,14 +56,6 @@ void main() {
     await tester.pumpAndSettle();
 
     final walk = store.habits.habits.firstWhere((h) => h.name == 'Walk');
-    // Build 185: the card opens on today's summary; swipe left for the
-    // circles.
-    final next = find.byKey(const ValueKey('fit-next'));
-    await tester.ensureVisible(next);
-    await tester.pumpAndSettle();
-    expect(tester.widget<Text>(next).data, 'Walk');
-    await tester.fling(next, const Offset(-300, 0), 1000);
-    await tester.pumpAndSettle();
     final circle = find.byKey(ValueKey('fit-${walk.id}'));
     await tester.ensureVisible(circle);
     await tester.pumpAndSettle();
@@ -71,7 +63,7 @@ void main() {
     await tester.tap(circle);
     // The walker plays, then stops by itself (settles = no endless loop).
     await tester.pumpAndSettle();
-    expect(find.byType(MoveFigure), findsOneWidget);
+    expect(find.byKey(ValueKey('move-${walk.id}')), findsOneWidget);
     expect(find.text('Strength training'), findsNothing);
 
     await tester.ensureVisible(find.byKey(const ValueKey('fitness-log')));
@@ -83,7 +75,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('fitness-back')));
     await tester.pumpAndSettle();
-    expect(find.byType(MoveFigure), findsNothing);
+    // Back on the summary: just its one random figure.
+    expect(find.byType(MoveFigure), findsOneWidget);
     expect(find.text('Strength training'), findsOneWidget);
     expect(find.text('All moved today 💪'), findsNothing);
   });

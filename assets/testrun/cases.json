@@ -2,6 +2,37 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-fitness-one-summary",
+   "build": 201,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Fitness card: the circles are the summary",
+   "why": "One simple card, no 'next up' word, and a fun figure that changes.",
+   "steps": [
+    "Open Today and look at the Fitness card",
+    "Tap a circle, then Back",
+    "Close and reopen the app a few times"
+   ],
+   "expect": "The card shows the ring, 'N / M today' and a circle per activity (no swiping, no page dots, no activity name in the header). A small figure next to the count plays one move (walking, stretching, strength, running, biking, swimming, hiking or dancing), picked at random each time, then rests. Tapping a circle opens that activity as before."
+  },
+  {
+   "id": "c-home-life-ventures",
+   "build": 201,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "New project categories: Home & Life and Ventures",
+   "why": "A place for things that aren't hobbies, like your room, and for serious stuff.",
+   "steps": [
+    "Today > Projects",
+    "Scroll past Hobbies: tap '+ Area' next to Home & Life and name it 'My room'",
+    "Tap '+ Venture' next to Ventures and add one",
+    "On any area's ⋯ menu, tap 'Move to Hobbies' / 'Move to Home & Life' / 'Move to Ventures'"
+   ],
+   "expect": "Hobbies (green), Home & Life (warm clay, house icon) and Ventures (blue, rocket) each have their own heading, count and add button. New areas land in the right section; Move to… switches them. Existing hobbies stay in Hobbies."
+  },
+  {
    "id": "c-api-running-low",
    "build": 199,
    "added": "2026-12-23",

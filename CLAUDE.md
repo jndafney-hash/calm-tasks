@@ -1241,3 +1241,14 @@ run's branch and the branches pushed last. It turns the project yellow
   `Notifications.post` (native "post" on `calm_tasks/notifications`).
   Today: `ApiLowBanner` (`api-low-<id>`, × `api-low-x-<id>` →
   `api.dismissed.<id>`).
+
+## Build 201
+
+- Fitness card (`fitness_card.dart`): one page only, the circles (`_All`,
+  key `all`). The summary page, page dots and "next up" were removed. The
+  header has a `MoveFigure` with a random `Move` per card state
+  (`fit-figure-<move>`; plays 4 cycles, then still).
+- Project areas: `AreaKind` {hobby, home ("Home & Life"), venture
+  ("Ventures")} in `home_screen.dart`, pref `area.kind.<id>` (empty =
+  hobby). Headings `kind-home` / `kind-venture`; `newArea(kind:)`; area ⋯
+  "Move to …".

@@ -43,22 +43,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(fitnessStreak(store, [walk], today), 2);
 
-    final next = find.byKey(const ValueKey('fit-next'));
-    await tester.ensureVisible(next);
-    await tester.pumpAndSettle();
-    expect(find.text('🔥 2-day streak'), findsOneWidget);
-    expect(tester.widget<Text>(next).data, 'Walk');
-    expect(find.byKey(ValueKey('fit-figure-${walk.id}')), findsOneWidget);
-
-    // Log the next one: Walk is done, the next activity takes its place.
-    await tester.tap(find.byKey(const ValueKey('fit-log-next')));
-    await tester.pumpAndSettle();
-    expect(store.habits.doneOn(walk, today), isTrue);
-    expect(tester.widget<Text>(next).data, isNot('Walk'));
-    expect(find.text('🔥 3-day streak'), findsOneWidget);
-
-    // Swipe left: circles. Open Walk: figure + its day's stats.
-    await tester.fling(next, const Offset(-300, 0), 1000);
+    // Build 201: the circles are the summary; a random figure, no name.
+    expect(find.byKey(const ValueKey('all')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('fit-figure-'),
+      ),
+      findsOneWidget,
+    );
+    await store.tapHabit(walk, today);
     await tester.pumpAndSettle();
     final circle = find.byKey(ValueKey('fit-${walk.id}'));
     expect(circle, findsOneWidget);
@@ -77,12 +72,9 @@ void main() {
     expect(find.byKey(const ValueKey('fit-stat-month')), findsOneWidget);
     expect(find.text('3×'), findsOneWidget);
 
-    // Back, then the dots return to the summary.
     await tester.tap(find.byKey(const ValueKey('fitness-back')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('fit-page-0')));
-    await tester.pumpAndSettle();
-    expect(next, findsOneWidget);
+    expect(circle, findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
   });
 }

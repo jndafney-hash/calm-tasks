@@ -667,8 +667,13 @@ class _HomeScreenState extends State<HomeScreen> {
       for (final l in index.subLists(null))
         if (l.isFolder && !l.archived) l,
     ];
-    // Goals live in Habits now; every area here is a hobby.
-    final areas = folders;
+    // Goals live in Habits now; areas are hobbies, Home & Life or
+    // Ventures (pref `area.kind.<id>`).
+    List<TaskList> of(AreaKind k) => [
+      for (final f in folders)
+        if (areaKindOf(store, f.id) == k) f,
+    ];
+    final areas = of(AreaKind.hobby);
     final loose = [
       for (final l in index.subLists(null))
         if (l.isProject && !l.archived) l,
@@ -719,6 +724,30 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         if (loose.isNotEmpty)
           const SliverToBoxAdapter(child: _AreaSection(area: null)),
+        for (final k in [AreaKind.home, AreaKind.venture]) ...[
+          SliverToBoxAdapter(
+            child: _KindHeading(
+              k.label,
+              k.icon,
+              key: ValueKey('kind-${k.name}'),
+              color: k.color,
+              count: of(k).length,
+              blurb: k.blurb,
+              addLabel: k.addLabel,
+              onAdd: () => newArea(context, kind: k),
+            ),
+          ),
+          if (of(k).isEmpty) SliverToBoxAdapter(child: _EmptyKind(k.empty)),
+          for (final a in of(k))
+            SliverToBoxAdapter(
+              child: _AreaSection(
+                area: a,
+                first: a == of(k).first,
+                last: a == of(k).last,
+                all: of(k),
+              ),
+            ),
+        ],
       ],
       TestRunLink.sliver('Today'),
       const SliverToBoxAdapter(child: SizedBox(height: 72)),
@@ -731,11 +760,14 @@ class _KindHeading extends StatelessWidget {
   const _KindHeading(
     this.label,
     this.icon, {
+    super.key,
     required this.color,
     required this.count,
     required this.blurb,
     required this.onAdd,
+    this.addLabel = 'Hobby',
   });
+  final String addLabel;
   final String label;
   final IconData icon;
   final Color color;
@@ -780,7 +812,7 @@ class _KindHeading extends StatelessWidget {
             onPressed: onAdd,
             style: TextButton.styleFrom(foregroundColor: color),
             icon: const Icon(Icons.add_rounded, size: 18),
-            label: Text(label == 'Goals' ? 'Goal' : 'Hobby'),
+            label: Text(addLabel),
           ),
         ],
       ),
@@ -801,6 +833,60 @@ class _EmptyKind extends StatelessWidget {
     ),
   );
 }
+
+/// What an area is for: the fun stuff, home and everyday life, or
+/// ventures (career, business, money). Pref `area.kind.<id>`.
+enum AreaKind {
+  hobby(
+    'Hobbies',
+    Icons.palette_outlined,
+    Color(0xFF7BAE5F),
+    'The fun stuff',
+    'Hobby',
+    'No hobbies yet: clay, video games, hikes…',
+  ),
+  home(
+    'Home & Life',
+    Icons.home_rounded,
+    Color(0xFFC9825B),
+    'Your space and everyday life',
+    'Area',
+    'Nothing here yet: your room, the garden, a move, the car…',
+  ),
+  venture(
+    'Ventures',
+    Icons.rocket_launch_rounded,
+    Color(0xFF3E6FA8),
+    'Career, side business, money',
+    'Venture',
+    'No ventures yet: a side business, a new job, savings…',
+  );
+
+  const AreaKind(
+    this.label,
+    this.icon,
+    this.color,
+    this.blurb,
+    this.addLabel,
+    this.empty,
+  );
+  final String label;
+  final IconData icon;
+  final Color color;
+  final String blurb;
+  final String addLabel;
+  final String empty;
+}
+
+AreaKind areaKindOf(TaskStore store, int id) =>
+    switch (store.pref('area.kind.$id')) {
+      'home' => AreaKind.home,
+      'venture' => AreaKind.venture,
+      _ => AreaKind.hobby,
+    };
+
+Future<void> setAreaKind(TaskStore store, int id, AreaKind k) =>
+    store.setPref('area.kind.$id', k == AreaKind.hobby ? '' : k.name);
 
 /// Goals are folders like hobbies, marked with pref `goal.<id>`.
 bool isGoal(TaskStore store, int id) => store.pref('goal.$id') == '1';
@@ -1006,6 +1092,14 @@ class _AreaSection extends StatelessWidget {
                         _move(context, 1);
                       case 'delete':
                         _delete(context);
+                      case 'kind-hobby':
+                      case 'kind-home':
+                      case 'kind-venture':
+                        setAreaKind(
+                          store,
+                          a.id,
+                          AreaKind.values.byName(v.substring(5)),
+                        );
                     }
                   },
                   itemBuilder: (_) => [
@@ -1020,10 +1114,13 @@ class _AreaSection extends StatelessWidget {
                         value: 'down',
                         child: Text('Move down'),
                       ),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Text('Delete hobby'),
-                    ),
+                    for (final k in AreaKind.values)
+                      if (k != areaKindOf(store, a.id))
+                        PopupMenuItem(
+                          value: 'kind-${k.name}',
+                          child: Text('Move to ${k.label}'),
+                        ),
+                    const PopupMenuItem(value: 'delete', child: Text('Delete')),
                   ],
                 ),
             ],
@@ -1056,7 +1153,11 @@ class _AreaSection extends StatelessWidget {
 
 /// A new area: name and color.
 /// A new hobby; with [goal], a new Habits goal instead.
-Future<void> newArea(BuildContext context, {bool goal = false}) async {
+Future<void> newArea(
+  BuildContext context, {
+  bool goal = false,
+  AreaKind kind = AreaKind.hobby,
+}) async {
   if (goal) {
     await Navigator.of(context).push(GoalEditor.route());
     return;
@@ -1064,13 +1165,24 @@ Future<void> newArea(BuildContext context, {bool goal = false}) async {
   final store = StoreScope.read(context);
   final r = await _askNameAndColor(
     context,
-    title: 'New hobby',
-    hint: 'e.g. Video games',
-    color: hobbyColor.toARGB32(),
-    colors: greenShades,
+    title: switch (kind) {
+      AreaKind.hobby => 'New hobby',
+      AreaKind.home => 'New Home & Life area',
+      AreaKind.venture => 'New venture',
+    },
+    hint: switch (kind) {
+      AreaKind.hobby => 'e.g. Video games',
+      AreaKind.home => 'e.g. My room',
+      AreaKind.venture => 'e.g. Etsy shop',
+    },
+    color: kind == AreaKind.hobby
+        ? hobbyColor.toARGB32()
+        : kind.color.toARGB32(),
+    colors: kind == AreaKind.hobby ? greenShades : listColors,
   );
   if (r == null) return;
-  await store.addList(r.$1, color: r.$2, kind: ListKind.folder);
+  final l = await store.addList(r.$1, color: r.$2, kind: ListKind.folder);
+  await setAreaKind(store, l.id, kind);
 }
 
 /// A new project in [area] (its color), then open it.
