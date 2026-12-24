@@ -1,14 +1,14 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T15:07:38Z",
+ "updated": "2026-12-24T15:31:29Z",
  "coming": [
   {
    "build": 269,
-   "stage": "planned",
-   "eta": "~45 min",
+   "stage": "building",
+   "eta": "~15 min",
    "items": [
-    "Fix: app won't open after the update"
+    "Fix: app closes right after opening"
    ]
   },
   {
