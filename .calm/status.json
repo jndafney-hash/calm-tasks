@@ -1,20 +1,22 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T20:00:09Z",
+  "updated": "2026-12-24T20:08:39Z",
   "coming": [
     {
-      "build": 292,
+      "build": 294,
       "stage": "testing",
-      "eta": "~45 min",
+      "eta": "~1 h",
       "items": [
-        "Hobby cards without the header row (long press for options)",
-        "New hobby: no color to pick",
-        "Everything from 290 (it failed one test): Gaming card, Retro/Modern devices, full-screen device page, cc health, Glow icons"
+        "Device photo: pick from several free photos",
+        "Store photos via Google Images (fallback)",
+        "Paste a picture",
+        "Edit in place: crop, turn, flip",
+        "Make the picture bigger"
       ]
     },
     {
-      "build": 294,
+      "build": 296,
       "stage": "planned",
       "eta": "~6 h",
       "items": [
@@ -24,7 +26,7 @@
       ]
     },
     {
-      "build": 296,
+      "build": 298,
       "stage": "planned",
       "eta": "~8 h",
       "items": [
