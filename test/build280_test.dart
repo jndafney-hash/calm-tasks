@@ -173,6 +173,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('device-picture')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
+    await tester.ensureVisible(find.byKey(const ValueKey('photo-drawing')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('photo-drawing')));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),

@@ -74,6 +74,69 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-photo-pick-many",
+   "build": 294,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Better photo lookup: pick from several",
+   "why": "The single automatic lookup often missed or picked the wrong thing",
+   "steps": [
+    "Open a device page",
+    "Tap the picture",
+    "Tap Find a photo online"
+   ],
+   "expect": "A grid of free photos shows; tap one and it's cut out and used"
+  },
+  {
+   "id": "c-photo-retail",
+   "build": 294,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Store photos from Google as a fallback",
+   "why": "Retail product photos are clean and easy to cut out",
+   "steps": [
+    "Tap the device picture",
+    "Tap Search store photos",
+    "Long press a photo in Google, Copy image",
+    "Come back, tap the picture, Paste a picture"
+   ],
+   "expect": "Google Images opens on Best Buy/Amazon/Walmart/Target/GameStop results; the pasted photo becomes the device picture"
+  },
+  {
+   "id": "c-photo-paste",
+   "build": 294,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Paste a picture",
+   "why": "Use any image you copied",
+   "steps": [
+    "Copy an image anywhere",
+    "Tap the device picture",
+    "Tap Paste a picture"
+   ],
+   "expect": "The image is cut out and used; with nothing copied you get a short note"
+  },
+  {
+   "id": "c-photo-edit",
+   "build": 294,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Edit and resize the picture in place",
+   "why": "Crop, turn or flip it, and make it bigger on the page",
+   "steps": [
+    "Tap the device picture",
+    "Tap Edit and resize",
+    "Pinch to crop, tap Turn and Flip",
+    "Drag the size slider up",
+    "Tap Done"
+   ],
+   "expect": "The device page shows the edited picture at the new size, and it stays that way"
+  },
+  {
    "id": "c-hobby-no-header",
    "build": 292,
    "added": "2026-12-24",

@@ -66,6 +66,53 @@ class DevicePhotos {
     );
   }
 
+  /// Build 294: several free photos to choose from: the Wikipedia
+  /// article's (if any) first, then a Commons photo search.
+  static Future<List<DevicePhotoHit>> findMany(
+    String name, {
+    String maker = '',
+  }) async {
+    final out = <DevicePhotoHit>[];
+    try {
+      final first = await find(name, maker: maker);
+      if (first != null) out.add(first);
+    } on Object {
+      // Search below still runs.
+    }
+    for (final q in wikiTitlesFor(name, maker: maker).reversed.take(2)) {
+      final hits = hitsFromCommonsSearch(await getJson(commonsSearchUri(q)), q);
+      for (final h in hits) {
+        if (!out.any((x) => x.file == h.file)) out.add(h);
+      }
+      if (out.length >= 8) break;
+    }
+    return out.take(12).toList();
+  }
+
+  /// Build 294: the picture on the clipboard (Android: Copy image), saved
+  /// for [deviceId]. Null if there isn't one.
+  static Future<String?> pasteAndSave(
+    String deviceId, {
+    bool cut = true,
+  }) async {
+    String? p;
+    try {
+      p = await _channel.invokeMethod<String>('pasteImage');
+    } on MissingPluginException {
+      p = null;
+    }
+    if (p == null) return null;
+    return _store(deviceId, await File(p).readAsBytes(), cut: cut);
+  }
+
+  /// Saves edited picture bytes for [deviceId] (no new cut-out unless
+  /// [cut]).
+  static Future<String?> saveEdited(
+    String deviceId,
+    List<int> png, {
+    bool cut = false,
+  }) => _store(deviceId, png, cut: cut);
+
   static Uri _summary(String title) => Uri.https(
     'en.wikipedia.org',
     '/api/rest_v1/page/summary/${title.replaceAll(' ', '_')}',
@@ -89,7 +136,11 @@ class DevicePhotos {
     return _store(deviceId, await File(p).readAsBytes());
   }
 
-  static Future<String> _store(String deviceId, List<int> bytes) async {
+  static Future<String> _store(
+    String deviceId,
+    List<int> bytes, {
+    bool cut = true,
+  }) async {
     final dir = Directory(await photoDir());
     await dir.create(recursive: true);
     final safe = deviceId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
@@ -105,15 +156,16 @@ class DevicePhotos {
     }
     final raw = File('${dir.path}/${safe}_$stamp.img');
     await raw.writeAsBytes(bytes, flush: true);
-    List<int>? cut;
+    if (!cut) return raw.path;
+    List<int>? out;
     try {
-      cut = await cutOut(raw.path);
+      out = await cutOut(raw.path);
     } on Object {
-      cut = null; // Model still downloading, or no Play services.
+      out = null; // Model still downloading, or no Play services.
     }
-    if (cut == null || cut.isEmpty) return raw.path;
+    if (out == null || out.isEmpty) return raw.path;
     final png = File('${dir.path}/${safe}_$stamp.png');
-    await png.writeAsBytes(cut, flush: true);
+    await png.writeAsBytes(out, flush: true);
     await raw.delete().catchError((_) => raw);
     return png.path;
   }

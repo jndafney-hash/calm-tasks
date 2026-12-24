@@ -5,8 +5,11 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/gaming.dart';
+import '../../core/device_photo.dart';
 import '../../platform/device_photo_fetch.dart';
+import '../../platform/links.dart';
 import '../widgets/bouncy.dart';
+import 'device_photo_editor.dart';
 import 'gaming_look.dart';
 import 'glow_icons.dart';
 import 'gaming_widgets.dart';
@@ -119,25 +122,85 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
     final d = widget.device;
     setState(() => _busy = 'Looking for a photo…');
     String? msg;
+    var none = false;
     try {
-      final hit = await DevicePhotos.find(d.name, maker: d.maker);
+      DevicePhotoHit? hit;
+      if (auto) {
+        hit = await DevicePhotos.find(d.name, maker: d.maker);
+      } else {
+        final hits = await DevicePhotos.findMany(d.name, maker: d.maker);
+        if (mounted) setState(() => _busy = '');
+        if (hits.isEmpty) {
+          none = true;
+        } else if (mounted) {
+          hit = await pickDevicePhoto(context, hits);
+          if (hit == null) return;
+        }
+      }
       if (hit == null) {
-        msg = "Couldn't find a free photo of it. Try your own.";
+        msg = "Couldn't find a free photo of it.";
+        none = true;
       } else {
         if (mounted) setState(() => _busy = 'Cutting it out…');
         final path = await DevicePhotos.saveHit(d.id, hit);
         if (path == null) {
           msg = "Couldn't download the photo.";
         } else {
-          final now = _current();
-          await widget.save(now.copyWith(photo: path, photoCredit: hit.credit));
+          await widget.save(
+            _current().copyWith(photo: path, photoCredit: hit.credit),
+          );
         }
       }
     } finally {
       if (mounted) setState(() => _busy = '');
     }
-    if (msg != null && !auto && mounted) {
+    if (auto || !mounted) return;
+    if (none) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text("No free photo found. Try store photos."),
+          action: SnackBarAction(label: 'Search stores', onPressed: _retail),
+        ),
+      );
+    } else if (msg != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
+  }
+
+  /// Google Images on big retailers' sites, in the browser; copy one and
+  /// paste it back here.
+  Future<void> _retail() async {
+    final d = widget.device;
+    await Links.open(retailImageSearch(d.name, maker: d.maker));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Long press a photo, Copy image, then come back and Paste a picture',
+        ),
+        duration: Duration(seconds: 6),
+      ),
+    );
+  }
+
+  Future<void> _paste() async {
+    final d = widget.device;
+    setState(() => _busy = 'Cutting it out…');
+    String? path;
+    try {
+      path = await DevicePhotos.pasteAndSave(d.id);
+      if (path != null) {
+        await widget.save(_current().copyWith(photo: path, photoCredit: ''));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = '');
+    }
+    if (path == null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No picture on the clipboard. Copy one first.'),
+        ),
+      );
     }
   }
 
@@ -161,37 +224,70 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
     final v = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (c) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              key: const ValueKey('photo-find'),
-              leading: const Icon(Icons.travel_explore_rounded),
-              title: const Text('Find a photo online'),
-              subtitle: const Text('Free photos from Wikimedia Commons'),
-              onTap: () => Navigator.pop(c, 'find'),
-            ),
-            ListTile(
-              key: const ValueKey('photo-own'),
-              leading: const Icon(Icons.photo_library_rounded),
-              title: const Text('Choose my own photo'),
-              onTap: () => Navigator.pop(c, 'own'),
-            ),
-            if (d.photo.isNotEmpty)
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                key: const ValueKey('photo-drawing'),
-                leading: const Icon(Icons.draw_rounded),
-                title: const Text('Use the drawing'),
-                onTap: () => Navigator.pop(c, 'drawing'),
+                key: const ValueKey('photo-find'),
+                leading: const Icon(Icons.travel_explore_rounded),
+                title: const Text('Find a photo online'),
+                subtitle: const Text(
+                  'Pick from free photos (Wikimedia Commons)',
+                ),
+                onTap: () => Navigator.pop(c, 'find'),
               ),
-          ],
+              ListTile(
+                key: const ValueKey('photo-retail'),
+                leading: const Icon(Icons.storefront_rounded),
+                title: const Text('Search store photos'),
+                subtitle: const Text(
+                  'Google Images: Best Buy, Amazon, Walmart…',
+                ),
+                onTap: () => Navigator.pop(c, 'retail'),
+              ),
+              ListTile(
+                key: const ValueKey('photo-paste'),
+                leading: const Icon(Icons.content_paste_rounded),
+                title: const Text('Paste a picture'),
+                onTap: () => Navigator.pop(c, 'paste'),
+              ),
+              ListTile(
+                key: const ValueKey('photo-own'),
+                leading: const Icon(Icons.photo_library_rounded),
+                title: const Text('Choose my own photo'),
+                onTap: () => Navigator.pop(c, 'own'),
+              ),
+              if (d.photo.isNotEmpty)
+                ListTile(
+                  key: const ValueKey('photo-edit'),
+                  leading: const Icon(Icons.crop_rotate_rounded),
+                  title: const Text('Edit and resize'),
+                  subtitle: const Text('Crop, turn, flip, make it bigger'),
+                  onTap: () => Navigator.pop(c, 'edit'),
+                ),
+              if (d.photo.isNotEmpty)
+                ListTile(
+                  key: const ValueKey('photo-drawing'),
+                  leading: const Icon(Icons.draw_rounded),
+                  title: const Text('Use the drawing'),
+                  onTap: () => Navigator.pop(c, 'drawing'),
+                ),
+            ],
+          ),
         ),
       ),
     );
     if (!mounted) return;
     if (v == 'find') await _find();
     if (v == 'own') await _own();
+    if (v == 'retail') await _retail();
+    if (v == 'paste') await _paste();
+    if (v == 'edit' && mounted) {
+      await DevicePhotoEditor.open(context, widget.device, widget.save);
+    }
     if (v == 'drawing') {
       await widget.save(d.copyWith(photo: '', photoCredit: ''));
     }
@@ -312,7 +408,7 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
         ? Image.file(
             File(d.photo),
             key: const ValueKey('device-photo'),
-            height: 170,
+            height: 170 * d.photoScale,
             fit: BoxFit.contain,
             errorBuilder: (_, _, _) => DeviceIcon(d, size: 120),
           )
@@ -350,7 +446,7 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                   key: const ValueKey('device-picture'),
                   onTap: _pictureMenu,
                   child: SizedBox(
-                    height: 200,
+                    height: 200 * d.photoScale,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
@@ -360,8 +456,8 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                             final t = _loop.value * 2 * math.pi;
                             double r(double p) => 110 + 30 * math.sin(t + p);
                             return Container(
-                              width: 260,
-                              height: 180,
+                              width: 260 * d.photoScale.clamp(0.8, 1.35),
+                              height: 180 * d.photoScale.clamp(0.8, 1.35),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.only(
                                   topLeft: Radius.elliptical(r(0), r(1)),

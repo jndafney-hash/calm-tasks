@@ -254,7 +254,11 @@ class Device {
     this.sectionOrder = const [],
     this.era = '',
     this.health = const {},
+    this.photoScale = 1.0,
   });
+
+  /// Build 294: how big the picture shows on the device page (0.7–1.8).
+  final double photoScale;
 
   /// Build 290: the last health report from Calm Companion, as sent
   /// (cpuTempC, gpuTempC, batteryTempC, cpuLoadPercent, ramFreeMb,
@@ -361,6 +365,7 @@ class Device {
     List<String>? sectionOrder,
     String? era,
     Map<String, Object?>? health,
+    double? photoScale,
     String? photo,
     String? photoCredit,
   }) => Device(
@@ -395,6 +400,7 @@ class Device {
     sectionOrder: sectionOrder ?? this.sectionOrder,
     era: era ?? this.era,
     health: health ?? this.health,
+    photoScale: photoScale ?? this.photoScale,
     photo: photo ?? this.photo,
     photoCredit: photoCredit ?? this.photoCredit,
   );
@@ -433,6 +439,7 @@ class Device {
     if (sectionOrder.isNotEmpty) 'so': sectionOrder,
     if (era.isNotEmpty) 'er': era,
     if (health.isNotEmpty) 'hl': health,
+    if (photoScale != 1.0) 'pz': photoScale,
   };
 
   static Device? fromJson(Object? j) {
@@ -481,6 +488,9 @@ class Device {
       ],
       sectionOrder: l('so'),
       era: s('er'),
+      photoScale: j['pz'] is num
+          ? (j['pz'] as num).toDouble().clamp(0.7, 1.8)
+          : 1.0,
       health: j['hl'] is Map
           ? (j['hl'] as Map).map((k, v) => MapEntry('$k', v))
           : const {},

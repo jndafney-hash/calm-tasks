@@ -1766,6 +1766,21 @@ run's branch and the branches pushed last. It turns the project yellow
 - Store sign-ins (GOG/Epic/Xbox/PS) moved to 267 pending the user's answer
   (no public library sign-in; proposal: read via Calm Companion + OpenXBL).
 
+## Build 294
+
+- Device pictures: "Find a photo online" now shows a grid to pick from
+  (`DevicePhotos.findMany`: the Wikipedia article photo, then a Commons file
+  search `commonsSearchUri` / `hitsFromCommonsSearch`: free licenses only, no
+  logos/box art/SVG, best name match first; images only from
+  upload.wikimedia.org). The automatic first lookup still uses `find`.
+- Fallback "Search store photos" (`retailImageSearch`): opens Google Images
+  in the browser, limited to Best Buy/Amazon/Walmart/Target/GameStop. The app
+  fetches nothing from Google; you copy an image and "Paste a picture"
+  (`pasteAndSave`, the `pasteImage` channel method).
+- `DevicePhotoEditor` (ui/projects/device_photo_editor.dart): pinch/drag
+  crop, turn, flip, reset; saved as a new PNG (`saveEdited`, no re-cut).
+  Size slider = `Device.photoScale` ('pz', 0.7–1.8) scales the hero picture.
+
 ## Build 292
 
 - Hobbies with their own Today card (hobby card or Vibe card) have no header
