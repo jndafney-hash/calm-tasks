@@ -37,9 +37,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     // The Today pill counts ideas and cases to test.
-    expect(find.text('Test Run · 0 ideas · 2 to test'), findsOneWidget);
+    expect(find.text('0 ideas · 2 to test'), findsOneWidget);
 
-    await tester.tap(find.text('Test Run · 0 ideas · 2 to test'));
+    await tester.tap(find.text('0 ideas · 2 to test'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Testing'));
     await tester.pumpAndSettle();

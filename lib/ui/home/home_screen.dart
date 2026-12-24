@@ -137,6 +137,28 @@ class _HomeScreenState extends State<HomeScreen> {
   /// open); Today and what's due soon stay open.
   final _collapsed = <Bucket>{Bucket.upcoming, Bucket.someday};
 
+  /// Overdue starts folded (build 243); opening it lasts for the day
+  /// (pref `overdue.open` = that day).
+  String get _day {
+    final n = StoreScope.read(context).now;
+    return '${n.year}-${n.month}-${n.day}';
+  }
+
+  bool _isFolded(Bucket b) => b == Bucket.overdue
+      ? StoreScope.read(context).pref('overdue.open') != _day
+      : _collapsed.contains(b);
+
+  void _toggle(Bucket b) {
+    if (b == Bucket.overdue) {
+      StoreScope.read(context)
+          .setPref('overdue.open', _isFolded(b) ? _day : '');
+      return;
+    }
+    setState(
+      () => _collapsed.contains(b) ? _collapsed.remove(b) : _collapsed.add(b),
+    );
+  }
+
   /// Projects mode: the same tasks, grouped by project / list, on a
   /// deeper shade of the theme. Remembered.
   bool _projects(BuildContext context) =>
@@ -603,19 +625,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: _SectionHeader(
                           bucket: bucket,
                           count: tasks.where((t) => !t.isDone).length,
-                          collapsed: _collapsed.contains(bucket),
-                          onTap: () => setState(
-                            () => _collapsed.contains(bucket)
-                                ? _collapsed.remove(bucket)
-                                : _collapsed.add(bucket),
-                          ),
+                          collapsed: _isFolded(bucket),
+                          onTap: () => _toggle(bucket),
                         ),
                       ),
-                      if (!_collapsed.contains(bucket) &&
-                          bucket == Bucket.someday)
+                      if (!_isFolded(bucket) && bucket == Bucket.someday)
                         ..._byHome(context, tasks)
-                      else if (!_collapsed.contains(bucket) &&
-                          bucket == Bucket.today)
+                      else if (!_isFolded(bucket) && bucket == Bucket.today)
                         // Today sits on a soft tinted panel, so it stands
                         // out without shouting.
                         SliverPadding(
@@ -642,7 +658,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                         )
-                      else if (!_collapsed.contains(bucket))
+                      else if (!_isFolded(bucket))
                         SliverPadding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           sliver: SliverList.separated(
@@ -2047,6 +2063,8 @@ class _SectionHeader extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final today = bucket == Bucket.today;
+    if (bucket == Bucket.overdue && count > 0) return _overdue(context);
+    if (today) return _today(context);
     return InkWell(
       key: ValueKey('section-${bucket.name}'),
       onTap: onTap,
@@ -2091,6 +2109,142 @@ class _SectionHeader extends StatelessWidget {
                 ),
               ),
             const Spacer(),
+            AnimatedRotation(
+              turns: collapsed ? -0.25 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: Icon(
+                Icons.expand_more_rounded,
+                color: scheme.onSurfaceVariant,
+                semanticLabel: collapsed ? 'Expand' : 'Collapse',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+extension on _SectionHeader {
+  /// Build 243: a soft red row with a big red dot, like a project's
+  /// status: something overdue is holding you up.
+  Widget _overdue(BuildContext context) {
+    const red = Color(0xFFE0453A);
+    const ink = Color(0xFFB23A2E);
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+      child: Material(
+        color: const Color(0xFFFBE9E7),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFFF2C1BA), width: 1.5),
+        ),
+        child: InkWell(
+          key: ValueKey('section-${bucket.name}'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+            child: Row(
+              children: [
+                Text(
+                  'OVERDUE',
+                  style: text.titleSmall?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '$count',
+                  style: text.titleSmall?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  key: const ValueKey('overdue-dot'),
+                  width: 20,
+                  height: 20,
+                  decoration: const BoxDecoration(
+                    color: red,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(color: Color(0x44E0453A), spreadRadius: 4),
+                    ],
+                  ),
+                ),
+                if (collapsed) ...[
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      'Holding you up',
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelMedium?.copyWith(
+                        color: ink.withValues(alpha: 0.85),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+                const Spacer(),
+                AnimatedRotation(
+                  turns: collapsed ? -0.25 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(
+                    Icons.expand_more_rounded,
+                    color: ink,
+                    semanticLabel: collapsed ? 'Expand' : 'Collapse',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Build 243: a big, bold "Today" with the date and what's left.
+  Widget _today(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final now = StoreScope.read(context).now;
+    final ink = Color.lerp(scheme.primary, scheme.onSurface, 0.45)!;
+    return InkWell(
+      key: ValueKey('section-${bucket.name}'),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 16, 20, 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              'Today',
+              style: text.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w900,
+                color: ink,
+                height: 1,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  '${weekdayShort(now)}, ${monthShort(now)} ${now.day}'
+                  '${count > 0 ? ' · $count task${count == 1 ? '' : 's'}' : ''}',
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleSmall?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
             AnimatedRotation(
               turns: collapsed ? -0.25 : 0,
               duration: const Duration(milliseconds: 200),

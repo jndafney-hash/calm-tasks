@@ -210,7 +210,7 @@ void main() {
     await setHomeShow(store, 'notes', HomeShow.pill);
     await tester.tap(find.text('Home').last);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ActionChip, 'Notes'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tool-notes')), findsOneWidget);
     final card = find.byKey(const ValueKey('home-card-tasks'));
     await tester.scrollUntilVisible(
       card,

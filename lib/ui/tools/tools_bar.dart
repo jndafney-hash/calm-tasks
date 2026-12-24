@@ -37,7 +37,17 @@ const _classic = {
 
 /// One productivity tool on the Today bar.
 class ToolPill {
-  const ToolPill(this.icon, this.label, this.color, this.open, {this.id = ''});
+  const ToolPill(
+    this.icon,
+    this.label,
+    this.color,
+    this.open, {
+    this.id = '',
+    this.status,
+  });
+
+  /// The small line under the name (build 243): "4 items", "Ready"…
+  final String? status;
 
   /// Stable name for the saved order (pref `tools_order`).
   final String id;
@@ -92,78 +102,84 @@ class ToolsBar extends StatelessWidget {
               if (focus != null && focus.run == null)
                 ToolPill(
                   Icons.timer_outlined,
-                  minutes == 0
-                      ? 'Focus timer'
-                      : 'Focus · ${formatFocusMinutes(minutes)}',
+                  'Focus timer',
                   scheme.primary,
                   (c) => Navigator.of(c).push(FocusScreen.route()),
                   id: 'focus',
+                  status: minutes == 0
+                      ? null
+                      : '${formatFocusMinutes(minutes)} today',
                 ),
               ToolPill(
                 Icons.shopping_basket_outlined,
-                shop.left == 0 ? 'Shopping' : 'Shopping · ${shop.left}',
+                'Shopping',
                 walmartBlue,
                 (c) => Navigator.of(c).push(ShoppingScreen.route()),
                 id: 'shopping',
+                status: shop.left == 0
+                    ? null
+                    : '${shop.left} item${shop.left == 1 ? '' : 's'}',
               ),
               ToolPill(
                 Icons.account_balance_wallet_outlined,
-                () {
-                  if (money.locked) return 'Money';
-                  final n = store.now;
-                  final s = monthSums(money.ledger, n.year, n.month);
-                  return s.spent == 0
-                      ? 'Money'
-                      : 'Money · ${cash(s.spent)} spent';
-                }(),
+                'Money',
                 moneyGreen,
                 MoneyScreen.open,
                 id: 'money',
+                status: () {
+                  if (money.locked) return null;
+                  final n = store.now;
+                  final s = monthSums(money.ledger, n.year, n.month);
+                  return s.spent == 0 ? null : '${cash(s.spent)} spent';
+                }(),
               ),
               ToolPill(
                 Icons.local_shipping_outlined,
-                soon > 0
-                    ? '$soon out for delivery'
-                    : active.isEmpty
-                    ? 'Packages'
-                    : 'Packages · ${active.length}',
+                'Packages',
                 soon > 0 ? const Color(0xFFE08A1E) : const Color(0xFF8A6BBE),
                 (c) => Navigator.of(c).push(PackagesScreen.route()),
                 id: 'packages',
+                status: soon > 0
+                    ? '$soon out for delivery'
+                    : active.isEmpty
+                    ? null
+                    : '${active.length} on the way',
               ),
               ToolPill(
                 Icons.restaurant_rounded,
-                () {
-                  final k = food.loaded
-                      ? food.totalsOn(store.now)['kcal'] ?? 0
-                      : 0.0;
-                  return k == 0
-                      ? 'Food journal'
-                      : 'Food · ${formatNutrient(k)} kcal';
-                }(),
+                'Food journal',
                 foodColor,
                 (c) => Navigator.of(c).push(FoodJournalScreen.route()),
                 id: 'food',
+                status: () {
+                  final k = food.loaded
+                      ? food.totalsOn(store.now)['kcal'] ?? 0
+                      : 0.0;
+                  return k == 0 ? null : '${formatNutrient(k)} kcal';
+                }(),
               ),
               ToolPill(
                 Icons.local_florist_outlined,
-                plants.plants.isEmpty
-                    ? 'Plants'
-                    : plants.thirsty == 0
-                    ? 'Plants · ${plants.plants.length}'
-                    : '${plants.thirsty} thirsty',
+                'Plants',
                 plants.thirsty > 0 ? waterBlue : plantGreen,
                 (c) => Navigator.of(c).push(PlantsScreen.route()),
                 id: 'plants',
+                status: plants.plants.isEmpty
+                    ? null
+                    : plants.thirsty == 0
+                    ? '${plants.plants.length} happy'
+                    : '${plants.thirsty} thirsty',
               ),
               ToolPill(
                 Icons.fact_check_outlined,
-                // Ideas waiting to send · cases waiting to be tested.
-                'Test Run · ${run.unsent} idea${run.unsent == 1 ? '' : 's'} · '
-                '${run.toTest.length} to test',
+                'Test Run',
                 const Color(0xFFCC8A2E),
                 (c) => Navigator.of(c).push(TestRunScreen.route()),
                 id: 'testrun',
+                // Ideas waiting to send · cases waiting to be tested.
+                status:
+                    '${run.unsent} idea${run.unsent == 1 ? '' : 's'} · '
+                    '${run.toTest.length} to test',
               ),
               for (final e in extra) e(context),
               // Tools that weren't pills before: on the row if you chose Pill.
@@ -172,10 +188,11 @@ class ToolsBar extends StatelessWidget {
                     homeShowOf(store, t.id) == HomeShow.pill)
                   ToolPill(
                     t.icon,
-                    [t.label, ?toolBadge(store, t.id)].join(' · '),
+                    t.label,
                     t.color,
                     t.open,
                     id: t.id,
+                    status: toolBadge(store, t.id),
                   ),
             ]..removeWhere(
               (p) =>
@@ -198,7 +215,7 @@ class ToolsBar extends StatelessWidget {
           children: [
             const FocusBar(chip: false),
             SizedBox(
-              height: 52,
+              height: 56,
               child: ReorderableListView.builder(
                 scrollDirection: Axis.horizontal,
                 buildDefaultDragHandles: false,
@@ -224,20 +241,8 @@ class ToolsBar extends StatelessWidget {
                     index: i,
                     child: Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: Bouncy(
-                        child: ActionChip(
-                          avatar: Icon(p.icon, size: 18, color: p.color),
-                          label: Text(p.label),
-                          side: BorderSide(
-                            color: p.color.withValues(alpha: 0.3),
-                          ),
-                          backgroundColor: Color.alphaBlend(
-                            p.color.withValues(alpha: 0.07),
-                            scheme.surface,
-                          ),
-                          onPressed: () => p.open(context),
-                        ),
-                      ),
+                      // Its own height, not the row's (smaller pills).
+                      child: Center(child: Bouncy(child: _Pill(p, scheme))),
                     ),
                   );
                 },
@@ -246,6 +251,67 @@ class ToolsBar extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Build 243: a smaller pill, the name on top and its status under it
+/// (just the name, centered, when there's nothing to report). Same font
+/// as the rest of the app, only smaller sizes.
+class _Pill extends StatelessWidget {
+  const _Pill(this.p, this.scheme);
+  final ToolPill p;
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = Color.lerp(p.color, scheme.onSurface, 0.45)!;
+    return Material(
+      color: Color.alphaBlend(p.color.withValues(alpha: 0.08), scheme.surface),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: p.color.withValues(alpha: 0.35)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => p.open(context),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(p.icon, size: 17, color: p.color),
+              const SizedBox(width: 7),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    p.label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.15,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  if (p.status case final s? when s.isNotEmpty)
+                    Text(
+                      s,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                        color: ink,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

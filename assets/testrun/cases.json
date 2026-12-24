@@ -2,6 +2,61 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-overdue-dot",
+   "build": 243,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Overdue starts folded, with a big red dot",
+   "why": "See at a glance that something's holding you up, without the list taking over.",
+   "steps": [
+    "Have a task due yesterday",
+    "Open Today (Tasks)",
+    "Tap the Overdue row, then leave and come back"
+   ],
+   "expect": "A soft red Overdue row with the count, a big red dot and 'Holding you up'. Tapping opens it; it stays open for the rest of the day and starts folded again tomorrow. Nothing overdue = no row."
+  },
+  {
+   "id": "c-today-heading",
+   "build": 243,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Big, bold Today heading",
+   "why": "Today stands out from the other sections.",
+   "steps": [
+    "Open Today (Tasks)"
+   ],
+   "expect": "A large 'Today' with the date and how many tasks are left next to it."
+  },
+  {
+   "id": "c-small-pills",
+   "build": 243,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Smaller tool pills: name on top, status under it",
+   "why": "More tools fit on screen.",
+   "steps": [
+    "Look at the pills under '0 of N done'",
+    "Add something to Shopping"
+   ],
+   "expect": "Pills are smaller, same font. Test Run shows its ideas and to-test count on a second line; Shopping shows 'N items'. A pill with nothing to report shows just its name."
+  },
+  {
+   "id": "c-status-unstuck",
+   "build": 243,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Build status no longer gets stuck",
+   "why": "A project card showed an old planned build for an hour.",
+   "steps": [
+    "Leave the app open on a project while a build runs for a while"
+   ],
+   "expect": "The Builds box keeps up: builds move from Planned to Building to done and new releases show up."
+  },
+  {
    "id": "c-self-download",
    "build": 241,
    "added": "2026-12-23",

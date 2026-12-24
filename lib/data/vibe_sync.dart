@@ -526,7 +526,23 @@ class VibeSync {
       if (runs.isNotEmpty && runs.first.branch.isNotEmpty) runs.first.branch,
     };
     final notes = <VibeNote?>[];
+    // Build 243: out of (or low on) GitHub API calls, or the API said
+    // no: read the files straight off GitHub's file host, which has no
+    // hourly limit, so the status never gets stuck.
+    final viaApi = rc == 200 && (rateLeft ?? 60) >= 10;
     for (final b in branches) {
+      if (!viaApi) {
+        final (c, body) = await _get(
+          Uri.parse(
+            'https://raw.githubusercontent.com/$repo/$b/.calm/status.json'
+            '?v=${store.now.millisecondsSinceEpoch ~/ 60000}',
+          ),
+        );
+        if (c == 200) {
+          notes.add(VibeNote.parse(utf8.decode(body, allowMalformed: true)));
+        }
+        continue;
+      }
       final (c, body) = await _get(
         Uri.parse(
           'https://api.github.com/repos/$repo/contents/.calm/status.json'
@@ -551,6 +567,7 @@ class VibeSync {
           r.done &&
           !old.runs.any((o) => o.number == r.number && o.done),
     );
+    var newRelease = old.release;
     if (finished || _ticks % 4 == 0) {
       var release = 0;
       for (final path in [
@@ -566,15 +583,18 @@ class VibeSync {
         }
       }
       if (release > old.release) {
-        await refreshProject(id);
-        return;
+        // The full refresh needs the API; if that's out, still keep the
+        // new build number (build 243: it used to be dropped, so the
+        // card stayed on an old build).
+        if (await refreshProject(id)) return;
+        newRelease = release;
       }
     }
     final snap = VibeSnapshot(
       repo: old.repo,
       note: newestNote([...notes, old.note]),
       runs: runs,
-      release: old.release,
+      release: newRelease,
       at: store.now,
       commitDays: old.commitDays,
     );

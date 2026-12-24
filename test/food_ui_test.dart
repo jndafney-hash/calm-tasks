@@ -77,7 +77,7 @@ void main() {
     // Back on Today the card shows.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Food · 300 kcal'), findsOneWidget);
+    expect(find.text('300 kcal'), findsOneWidget);
     expect(find.text('1,700'), findsOneWidget);
   });
 

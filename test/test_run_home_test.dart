@@ -116,7 +116,7 @@ void main() {
     await t.addIdea('Dark widgets');
     await t.mark('x1', Verdict.problem);
     await t.addToBatch(['x1']);
-    await tester.tap(find.textContaining('Test Run ·'));
+    await tester.tap(find.text('Test Run'));
     await tester.pumpAndSettle();
     // Home first: next build, the problem is already in the batch.
     expect(find.byKey(const ValueKey('next-build')), findsOneWidget);

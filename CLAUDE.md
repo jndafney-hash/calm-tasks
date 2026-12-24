@@ -1496,3 +1496,14 @@ run's branch and the branches pushed last. It turns the project yellow
   the release is newer than `appBuild` and the ready box isn't showing.
 - Projects tab: `_KindAddRow`, three buttons `kind-add-hobby|venture|home`
   in their greens (outline on the shown kind); tap = switch + `newArea`.
+
+## Build 243
+
+- Today: Overdue header = red row + `overdue-dot`, folded by default;
+  pref `overdue.open` = the day it was opened. Today header: big "Today"
+  + "Thu, Dec 24 · N tasks".
+- Tool pills (`_Pill` in tools_bar.dart): name + `ToolPill.status` line,
+  centered in the row so they keep their own height.
+- Live check: status notes come from raw.githubusercontent when the API
+  is low (< 10 left) or failing; a newer release is kept even if the full
+  refresh can't run (it used to be dropped, leaving the card stuck).
