@@ -728,7 +728,13 @@ class _VibeTodayCardState extends State<VibeTodayCard> {
                     stat('$failed', 'failed', warn: failed > 0),
                   ],
                 ),
-                MiniDock(store: store, listId: widget.area.id),
+                // Build 290: the apps row, like every hobby card.
+                const SizedBox(height: 12),
+                ShortcutDock(
+                  store: store,
+                  listId: widget.area.id,
+                  onCard: true,
+                ),
               ],
             ),
           ),

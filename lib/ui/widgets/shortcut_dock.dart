@@ -361,10 +361,14 @@ class ShortcutDock extends StatelessWidget {
     required this.store,
     required this.listId,
     this.suggest = const [],
+    this.onCard = false,
   });
   final TaskStore store;
   final int listId;
   final List<String> suggest;
+
+  /// Build 290: on a Today card (a see-through row on the card's color).
+  final bool onCard;
 
   Future<void> _menu(BuildContext context, List<DockItem> items, int i) async {
     final it = items[i];
@@ -485,9 +489,11 @@ class ShortcutDock extends StatelessWidget {
       ),
     );
     return Container(
-      key: ValueKey('dock-$listId'),
+      key: ValueKey(onCard ? 'card-dock-$listId' : 'dock-$listId'),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
+        color: onCard
+            ? Colors.white.withValues(alpha: 0.08)
+            : scheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -505,15 +511,26 @@ class ShortcutDock extends StatelessWidget {
                 onLongPress: () => _menu(context, items, i),
               ),
             tile(
-              key: ValueKey('dock-add-$listId'),
+              key: ValueKey('${onCard ? 'card-' : ''}dock-add-$listId'),
               icon: Container(
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: scheme.outlineVariant, width: 1.5),
+                  border: Border.all(
+                    color: onCard
+                        ? DefaultTextStyle.of(context).style.color!
+                              .withValues(alpha: 0.4)
+                        : scheme.outlineVariant,
+                    width: 1.5,
+                  ),
                 ),
-                child: Icon(Icons.add_rounded, color: scheme.outline),
+                child: Icon(
+                  Icons.add_rounded,
+                  color: onCard
+                      ? DefaultTextStyle.of(context).style.color
+                      : scheme.outline,
+                ),
               ),
               label: items.isEmpty ? 'Add app or site' : 'Add',
               onTap: () async {

@@ -8,6 +8,7 @@ import '../../core/gaming.dart';
 import '../../platform/device_photo_fetch.dart';
 import '../widgets/bouncy.dart';
 import 'gaming_look.dart';
+import 'glow_icons.dart';
 import 'gaming_widgets.dart';
 
 /// The top of a device's page (build 280): its real photo (looked up by
@@ -223,28 +224,48 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
     ),
   );
 
-  Widget _use(String key, String label, bool on, Color c, VoidCallback tap) =>
-      Bouncy(
-        child: Material(
-          color: on ? c : Colors.white.withValues(alpha: 0.12),
-          shape: const StadiumBorder(),
-          child: InkWell(
-            key: ValueKey(key),
-            customBorder: const StadiumBorder(),
-            onTap: tap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Text(
+  Widget _use(
+    String key,
+    String label,
+    bool on,
+    Color c,
+    VoidCallback tap, {
+    GlowGlyph? icon,
+  }) => Bouncy(
+    child: Material(
+      color: on ? c : Colors.white.withValues(alpha: 0.12),
+      shape: const StadiumBorder(),
+      child: InkWell(
+        key: ValueKey(key),
+        customBorder: const StadiumBorder(),
+        onTap: tap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                GlowIcon(
+                  icon,
+                  size: 18,
+                  color: on ? const Color(0xFF14101F) : Colors.white,
+                  accent: on ? const Color(0xFF14101F) : c,
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
                 label,
                 style: TextStyle(
                   color: on ? const Color(0xFF14101F) : Colors.white,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-            ),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _stat(String value, String label, Color c, {bool jiggle = false}) {
     Widget v = Text(
@@ -309,15 +330,7 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
     return Container(
       key: const ValueKey('device-hero'),
       margin: const EdgeInsets.only(bottom: 10),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: RadialGradient(
-          center: Alignment(0, -0.6),
-          radius: 1.2,
-          colors: [_Hue.top, _Hue.bottom],
-        ),
-      ),
+      // Build 290: no box of its own, so it blends into the page.
       child: Stack(
         children: [
           // Drifting pixels.
@@ -490,7 +503,8 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                       pi++,
                       _use(
                         'device-use-emu',
-                        '🕹️ Emulation',
+                        icon: GlowGlyph.joystick,
+                        'Retro',
                         d.emulation,
                         _pink,
                         () => widget.save(
@@ -506,7 +520,8 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                       pi++,
                       _use(
                         'device-use-modern',
-                        '🎮 Modern',
+                        icon: GlowGlyph.controller,
+                        'Modern',
                         d.modern,
                         _cyan,
                         () => widget.save(
@@ -519,6 +534,22 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                       ),
                     ),
                   ],
+                ),
+                // Build 290: what kind of device this is (its look on the
+                // Today card); what it plays stays in the chips above.
+                const SizedBox(height: 8),
+                _pop(
+                  pi++,
+                  _use(
+                    'device-era',
+                    icon: GlowGlyph.handheld,
+                    d.retro ? 'Retro device ⇄' : 'Modern device ⇄',
+                    true,
+                    d.retro ? const Color(0xFFFF7A59) : const Color(0xFF4FD8FF),
+                    () => widget.save(
+                      d.copyWith(era: d.retro ? 'modern' : 'retro'),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Row(

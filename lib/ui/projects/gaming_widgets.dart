@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'glow_icons.dart';
+
 import 'gaming_look.dart';
 
 import '../../core/gaming.dart';
@@ -67,18 +69,17 @@ class GamingCard extends StatelessWidget {
     // Build 286: one bubbly card for both looks; the look sets the tint,
     // the heading font and how round the corners are.
     final accent = highlight ? look.c : look.accent(id.hashCode.abs());
+    // Build 290: a Glow line icon per card (no emoji).
     final head = Row(
       children: [
-        Container(
-          width: 4,
-          height: look.retro ? 14 : 18,
-          decoration: BoxDecoration(
-            color: accent,
-            borderRadius: BorderRadius.circular(2),
-          ),
+        GlowIcon(
+          glyphForCard(id),
+          size: look.retro ? 18 : 20,
+          color: accent,
+          accent: look.c,
         ),
         const SizedBox(width: 8),
-        Expanded(child: Text(title, style: look.title())),
+        Expanded(child: Text(plainTitle(title), style: look.title())),
         ?trailing,
       ],
     );

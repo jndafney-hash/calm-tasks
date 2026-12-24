@@ -256,7 +256,7 @@ void main() {
     await tester.scrollUntilVisible(card, 200, scrollable: main);
     expect(find.byKey(ValueKey('project-open-${emu.id}')), findsNothing);
     expect(find.byKey(ValueKey('folded-project-${emu.id}')), findsOneWidget);
-    expect(find.byKey(const ValueKey('hobby-game-g')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gaming-today-game-g')), findsOneWidget);
     // Tapping the hobby's name opens its page: devices and the modes.
     await tester.tap(find.byKey(ValueKey('hobby-open-${hobby.id}')));
     await tester.pumpAndSettle();

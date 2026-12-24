@@ -1645,7 +1645,7 @@ class _PanelLink extends StatelessWidget {
     final l = store.index.list(home);
     if (l == null) return const SizedBox.shrink();
     final what = switch (pageThemeOf(store, home)?.motif) {
-      PageMotif.pixels => '🎮 devices, Emulation and Modern',
+      PageMotif.pixels => '🎮 devices, Retro and Modern',
       PageMotif.clay || PageMotif.wheel => '🧸 Molding and Pottery',
       PageMotif.printer => '🖨️ prints, filament and printer',
       PageMotif.terrarium => '🌿 terrariums and houseplants',

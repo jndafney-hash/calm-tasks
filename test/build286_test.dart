@@ -67,7 +67,7 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 6; i++) {
       await tester.tap(find.byKey(const ValueKey('reorder-up-library')));
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump();

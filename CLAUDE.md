@@ -1766,6 +1766,26 @@ run's branch and the branches pushed last. It turns the project yellow
 - Store sign-ins (GOG/Epic/Xbox/PS) moved to 267 pending the user's answer
   (no public library sign-in; proposal: read via Calm Companion + OpenXBL).
 
+## Build 290
+
+- Gaming Today card (`ui/home/gaming_today.dart`, `GamingTodayCard`): plum→indigo
+  gradient, Glow line icons, `_Chomper` strip (an original critter eats console
+  silhouettes, 8 s loop; once under FLUTTER_TEST), Now Playing (Retro games
+  first) and Devices sideways, PROJECTS, then the apps row
+  (`ShortcutDock(onCard: true)`, phone apps via +). Every hobby Today card ends
+  with that apps row.
+- `ui/projects/glow_icons.dart`: `GlowIcon` / `GlowGlyph` (CustomPainter, no
+  emoji). `GamingCard` shows `glyphForCard(id)` and `plainTitle(title)`.
+- `Device.era` ('retro'|'modern'|'' = `guessRetro(name)`), `Device.retro`;
+  switched on the device hero (`device-era`). Retro tiles: PressStart2P + warm
+  edge; Modern: Manrope + cool glow.
+- `Device.health` ('hl'): cc build 7's `health` report (temps, load, RAM free,
+  uptime, battery cycles/percent, disks), shown by `DeviceHealthView`
+  (section id `health`).
+- Device page is full screen: transparent AppBar with no title,
+  `BackdropPart.screen`, the hero has no box of its own.
+- "Emulation" is "Retro" in visible text (the `useEmulation` key is unchanged).
+
 ## Build 288: subtle Gaming, no pinned top, mode motion
 
 - `gamingSlivers` is one `SliverToBoxAdapter` (key `gaming-<id>`, rest in

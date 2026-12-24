@@ -312,7 +312,8 @@ class GamingLook extends InheritedWidget {
 /// and stepping pixels, or a scrolling neon grid with a glow), and a quick
 /// wipe in the new look's colors when you switch modes. Motion runs ~30 s
 /// after opening or switching, then rests; off with reduce motion.
-enum BackdropPart { whole, top, bottom }
+/// [screen] (build 290): fills the whole screen, no rounded edge.
+enum BackdropPart { whole, top, bottom, screen }
 
 class GamingBackdrop extends StatefulWidget {
   const GamingBackdrop({
@@ -389,6 +390,7 @@ class _GamingBackdropState extends State<GamingBackdrop>
       BackdropPart.whole => BorderRadius.all(r),
       BackdropPart.top => BorderRadius.vertical(top: r),
       BackdropPart.bottom => BorderRadius.vertical(bottom: r),
+      BackdropPart.screen => BorderRadius.zero,
     };
     return AnimatedContainer(
       key: ValueKey('gaming-backdrop-${widget.part.name}'),
@@ -667,7 +669,7 @@ class _GamingLooksScreenState extends State<GamingLooksScreen> {
             const SizedBox(height: 6),
             Text(
               'Live preview: how your Gaming page looks on the '
-              '${_retro ? 'Emulation' : 'Modern'} tab',
+              '${_retro ? 'Retro' : 'Modern'} tab',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,

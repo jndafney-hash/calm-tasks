@@ -74,6 +74,108 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-gaming-today-chomper",
+   "build": 290,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "New Gaming card on Today",
+   "why": "One card shows Now Playing, Devices and your apps, with a little chomper eating consoles",
+   "steps": [
+    "Switch Today to Projects",
+    "Find the Gaming card",
+    "Scroll Now Playing and Devices sideways",
+    "Watch the strip under the name"
+   ],
+   "expect": "Plum-to-indigo card with Glow icons; the chomper runs the strip eating consoles; Retro games have pixel titles, Modern ones round"
+  },
+  {
+   "id": "c-device-era",
+   "build": 290,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Retro or Modern device",
+   "why": "Your modern devices play retro too, so the look follows the device itself",
+   "steps": [
+    "Open a device",
+    "Tap Retro device / Modern device under the chips",
+    "Go back to Today"
+   ],
+   "expect": "The device's tile on the Gaming card switches between the pixel font with a warm edge and the round font with a cool glow"
+  },
+  {
+   "id": "c-device-fullscreen",
+   "build": 290,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Device page fills the screen",
+   "why": "No white bar or box edges: the page is one smooth look",
+   "steps": [
+    "Open a device from Gaming"
+   ],
+   "expect": "No white bar at the top and no device name there; the picture and name sit right on the page with no box behind them"
+  },
+  {
+   "id": "c-device-health",
+   "build": 290,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Device health from cc",
+   "why": "See temperatures, battery, free memory, uptime and disk health from the device itself",
+   "steps": [
+    "Update cc to build 7 on the device",
+    "Open the device in Gaming and tap Check now",
+    "Find the Health section"
+   ],
+   "expect": "Glowing tiles for CPU temperature, battery, RAM free and uptime, plus each disk's health; before cc reports it, a hint says to check now"
+  },
+  {
+   "id": "c-gaming-glow-icons",
+   "build": 290,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Glow line icons everywhere in Gaming",
+   "why": "One clean neon icon style instead of mixed emoji",
+   "steps": [
+    "Open Gaming",
+    "Look at the Retro / Modern tabs and each section heading",
+    "Open a device and its reorder sheet"
+   ],
+   "expect": "Every heading has a glowing outline icon in the card's color, no emoji; the tabs show a joystick and a controller"
+  },
+  {
+   "id": "c-retro-name",
+   "build": 290,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Emulation is now Retro",
+   "why": "Matches what you call it",
+   "steps": [
+    "Open Gaming"
+   ],
+   "expect": "The tab, device chips and labels say Retro instead of Emulation"
+  },
+  {
+   "id": "c-hobby-apps-row",
+   "build": 290,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Apps row on every hobby card",
+   "why": "Open the phone apps you use for a hobby right from Today",
+   "steps": [
+    "On Today (Projects), scroll to the end of a hobby card",
+    "Tap + and pick an app on your phone",
+    "Tap the app"
+   ],
+   "expect": "The app opens; the row scrolls sideways and matches the project page's shortcuts"
+  },
+  {
    "id": "c-gaming-scrolls-free",
    "build": 288,
    "added": "2026-12-24",

@@ -82,7 +82,7 @@ void main() {
     );
     await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
     await tester.pump();
-    await tester.tap(find.text('🎮 Modern'));
+    await tester.tap(find.text('Modern'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('look-pal-teal')),

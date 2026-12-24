@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'glow_icons.dart';
+
 import '../../core/gaming.dart';
 import '../../core/library.dart';
 import '../../data/library_store.dart';
@@ -13,6 +15,7 @@ import 'gaming_widgets.dart';
 /// Build 286: the device page's sections, in the order you choose.
 const deviceSectionIds = [
   'companion',
+  'health',
   'storage',
   'emulators',
   'tools',
@@ -26,6 +29,7 @@ const deviceSectionIds = [
 
 String deviceSectionName(String id) => switch (id) {
   'companion' => '📡 Calm Companion',
+  'health' => '🩺 Health',
   'storage' => '💾 Storage',
   'emulators' => '🕹️ Emulators',
   'tools' => '🧰 Gaming tools',
@@ -102,7 +106,19 @@ Future<void> reorderDeviceSections(
                           index: i,
                           child: const Icon(Icons.drag_indicator_rounded),
                         ),
-                        title: Text(deviceSectionName(id)),
+                        title: Row(
+                          children: [
+                            GlowIcon(
+                              glyphForCard(id),
+                              size: 20,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(plainTitle(deviceSectionName(id))),
+                            ),
+                          ],
+                        ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -803,6 +819,152 @@ class _LibraryCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Build 290: what Calm Companion reads on the device itself (temps,
+/// battery, memory, uptime, disk health) as glowing tiles.
+class DeviceHealthView extends StatelessWidget {
+  const DeviceHealthView({super.key, required this.device});
+  final Device device;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = device.health;
+    int? n(String k) => h[k] is num ? (h[k] as num).round() : null;
+    final look = GamingLook.of(context);
+    final warm = const Color(0xFFFF7A59), cool = const Color(0xFF4FD8FF);
+    Color temp(int c) => c >= 85
+        ? const Color(0xFFFF4F6A)
+        : c >= 70
+        ? const Color(0xFFFFB84F)
+        : cool;
+    final tiles = <(String, String, Color)>[
+      if (n('cpuTempC') case final c?) ('$c°C', 'CPU', temp(c)),
+      if (n('gpuTempC') case final c?) ('$c°C', 'GPU', temp(c)),
+      if (n('batteryPercent') case final p?)
+        ('$p%', h['charging'] == true ? 'battery ⚡' : 'battery', cool),
+      if (device.batteryHealth >= 0)
+        (
+          '${device.batteryHealth}%',
+          'battery health',
+          device.batteryHealth < 80 ? warm : cool,
+        ),
+      if (n('batteryCycles') case final c?) ('$c', 'charge cycles', cool),
+      if (n('batteryTempC') case final c?) ('$c°C', 'battery', temp(c + 25)),
+      if (n('cpuLoadPercent') case final l?)
+        ('$l%', 'CPU busy', l > 85 ? warm : cool),
+      if (n('ramFreeMb') case final f?)
+        (
+          '${(f / 1024).toStringAsFixed(1)} GB',
+          device.ramGb > 0 ? 'free of ${device.ramGb} GB RAM' : 'RAM free',
+          cool,
+        ),
+      if (n('uptimeMin') case final m?)
+        (
+          m >= 1440
+              ? '${m ~/ 1440} d'
+              : m >= 60
+              ? '${m ~/ 60} h'
+              : '$m min',
+          'on since restart',
+          cool,
+        ),
+    ];
+    final disks = [
+      for (final x in (h['disks'] as List?) ?? const [])
+        if (x is Map && x['name'] is String) x,
+    ];
+    if (tiles.isEmpty && disks.isEmpty) {
+      return Text(
+        device.companion == null
+            ? 'Pair Calm Companion on this device to see its temperatures, '
+                  'battery and disk health.'
+            : 'Press Check now: the next report brings its health.',
+        key: const ValueKey('health-empty'),
+        style: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
+      );
+    }
+    return Column(
+      key: const ValueKey('device-health'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (i, (big, small, c)) in tiles.indexed)
+              Container(
+                key: ValueKey('health-$i'),
+                width: 104,
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                decoration: BoxDecoration(
+                  color: c.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(look?.radius ?? 16),
+                  border: Border.all(color: c.withValues(alpha: 0.35)),
+                  boxShadow: [
+                    BoxShadow(color: c.withValues(alpha: 0.12), blurRadius: 8),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      big,
+                      style: (look?.title() ?? const TextStyle()).copyWith(
+                        color: c,
+                        fontSize: look?.retro == true ? 11 : 17,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      small,
+                      maxLines: 2,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.white.withValues(alpha: 0.72),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        for (final x in disks) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              GlowIcon(
+                GlowGlyph.disk,
+                size: 18,
+                color: x['status'] == 'Healthy' || x['status'] == null
+                    ? cool
+                    : warm,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${x['name']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Text(
+                [
+                  if (x['status'] is String) '${x['status']}',
+                  if (x['wearPercent'] is num) '${x['wearPercent']}% worn',
+                  if (x['tempC'] is num) '${x['tempC']}°C',
+                ].join(' · '),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.white.withValues(alpha: 0.75),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }

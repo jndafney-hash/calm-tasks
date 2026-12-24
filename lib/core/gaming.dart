@@ -252,7 +252,21 @@ class Device {
     this.photoCredit = '',
     this.drives = const [],
     this.sectionOrder = const [],
+    this.era = '',
+    this.health = const {},
   });
+
+  /// Build 290: the last health report from Calm Companion, as sent
+  /// (cpuTempC, gpuTempC, batteryTempC, cpuLoadPercent, ramFreeMb,
+  /// uptimeMin, batteryCycles, batteryPercent, charging, disks).
+  final Map<String, Object?> health;
+
+  /// Build 290: 'retro' or 'modern' as the user set it; '' = guess from
+  /// the name ([retro]).
+  final String era;
+
+  /// A Retro device (pixel font, warm edge) or a Modern one.
+  bool get retro => era.isEmpty ? guessRetro(name, shape) : era == 'retro';
 
   final String id;
   final String name;
@@ -345,6 +359,8 @@ class Device {
     int? romCount,
     List<DriveInfo>? drives,
     List<String>? sectionOrder,
+    String? era,
+    Map<String, Object?>? health,
     String? photo,
     String? photoCredit,
   }) => Device(
@@ -377,6 +393,8 @@ class Device {
     romCount: romCount ?? this.romCount,
     drives: drives ?? this.drives,
     sectionOrder: sectionOrder ?? this.sectionOrder,
+    era: era ?? this.era,
+    health: health ?? this.health,
     photo: photo ?? this.photo,
     photoCredit: photoCredit ?? this.photoCredit,
   );
@@ -413,6 +431,8 @@ class Device {
     if (photoCredit.isNotEmpty) 'pc': photoCredit,
     if (drives.isNotEmpty) 'dr': [for (final x in drives) x.toJson()],
     if (sectionOrder.isNotEmpty) 'so': sectionOrder,
+    if (era.isNotEmpty) 'er': era,
+    if (health.isNotEmpty) 'hl': health,
   };
 
   static Device? fromJson(Object? j) {
@@ -460,8 +480,71 @@ class Device {
         for (final x in (j['dr'] as List?) ?? const []) ?DriveInfo.fromJson(x),
       ],
       sectionOrder: l('so'),
+      era: s('er'),
+      health: j['hl'] is Map
+          ? (j['hl'] as Map).map((k, v) => MapEntry('$k', v))
+          : const {},
     );
   }
+}
+
+/// Build 290: retro handhelds by name (Miyoo, Anbernic, Trimui, Powkiddy,
+/// RG35XX…). PCs, Steam Deck, Legion Go, ROG Ally, Switch… are Modern.
+bool guessRetro(String name, DeviceShape shape) {
+  final n = name.toLowerCase();
+  const modern = [
+    'steam deck',
+    'legion',
+    'rog ally',
+    'ally',
+    'msi claw',
+    'switch',
+    'odin',
+    'retroid pocket 5',
+    'ayaneo',
+    'gpd',
+    'onexplayer',
+    'pc',
+    'xbox',
+    'playstation',
+    'ps5',
+    'laptop',
+    'desktop',
+    'iphone',
+    'pixel',
+    'galaxy',
+  ];
+  if (modern.any(n.contains)) return false;
+  const retro = [
+    'miyoo',
+    'anbernic',
+    'trimui',
+    'powkiddy',
+    'rg35',
+    'rg28',
+    'rg34',
+    'rg40',
+    'rg353',
+    'rg405',
+    'rg505',
+    'rg556',
+    'rgb30',
+    'rgb10',
+    'retroid',
+    'game boy',
+    'gameboy',
+    'analogue',
+    'evercade',
+    'bittboy',
+    'brick',
+    'snes',
+    'nes',
+    'genesis',
+    'mega drive',
+    'raspberry',
+    'mister',
+  ];
+  return retro.any(n.contains);
 }
 
 /// Where a game is in your life.
@@ -1469,6 +1552,13 @@ Device applyCompanionReport(Device d, Map<String, Object?> r, DateTime at) {
             ((x['freeMb'] as num?) ?? 0).toInt(),
           ),
     ],
+    health: {
+      if (r['health'] case final Map h)
+        for (final e in h.entries)
+          if (e.value is num || e.value is List) '${e.key}': e.value,
+      if (bat?['percent'] case final num p) 'batteryPercent': p,
+      if (bat?['charging'] case final bool c) 'charging': c,
+    },
     companion: d.companion?.seen(at),
   );
 }

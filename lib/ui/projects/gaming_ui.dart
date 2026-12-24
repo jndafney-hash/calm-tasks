@@ -8,6 +8,7 @@ import '../store_scope.dart';
 import 'gaming_device_page.dart';
 import 'gaming_game_page.dart';
 import 'gaming_look.dart';
+import 'glow_icons.dart';
 import 'gaming_widgets.dart';
 import '../../data/companion_sync.dart';
 import 'stores_screen.dart';
@@ -97,8 +98,20 @@ class GamingTop extends StatelessWidget {
       key: const ValueKey('gaming-mode'),
       showSelectedIcon: false,
       segments: const [
-        ButtonSegment(value: false, label: Text('🕹️ Emulation')),
-        ButtonSegment(value: true, label: Text('🎮 Modern')),
+        ButtonSegment(
+          value: false,
+          icon: GlowIcon(
+            GlowGlyph.joystick,
+            size: 18,
+            color: Color(0xFFFF7A59),
+          ),
+          label: Text('Retro'),
+        ),
+        ButtonSegment(
+          value: true,
+          icon: GlowIcon(GlowGlyph.controller, size: 18),
+          label: Text('Modern'),
+        ),
       ],
       selected: {modern},
       onSelectionChanged: (s) => setModernMode(store, listId, s.first),
@@ -427,13 +440,16 @@ class _DeviceTile extends StatelessWidget {
                       ),
                       VibePill(device, small: true),
                       const Spacer(),
-                      Text(
-                        [
-                          if (device.emulation) '🕹️',
-                          if (device.modern) '🎮',
-                        ].join(' '),
-                        style: const TextStyle(fontSize: 11),
-                      ),
+                      if (device.emulation)
+                        const GlowIcon(
+                          GlowGlyph.joystick,
+                          size: 14,
+                          color: Color(0xFFFF7A59),
+                        ),
+                      if (device.emulation && device.modern)
+                        const SizedBox(width: 4),
+                      if (device.modern)
+                        const GlowIcon(GlowGlyph.controller, size: 14),
                     ],
                   ),
                 ),
@@ -515,8 +531,8 @@ Future<Device?> addDeviceFlow(BuildContext context) async {
   final id = newGamingId();
   var d = spec?.toDevice(id, name: name) ?? Device(id: id, name: name);
   final uses = await chooseGaming(context, 'What is it for?', const [
-    '🕹️ Emulation and 🎮 Modern',
-    '🕹️ Emulation',
+    '🕹️ Retro and 🎮 Modern',
+    '🕹️ Retro',
     '🎮 Modern',
   ]);
   if (uses != null) {

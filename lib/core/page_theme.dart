@@ -136,7 +136,7 @@ const pageThemes = <PageTheme>[
     top: 0xFF3A1D4A,
     bottom: 0xFF2A1838,
     ink: 0xFFFFE3D2,
-    blurb: 'Warm plum for emulation',
+    blurb: 'Warm plum for retro',
     accent: 0xFFFF7A59,
     accent2: 0xFFFFB84F,
   ),

@@ -6,6 +6,7 @@ import '../../core/models.dart';
 import '../../core/page_theme.dart';
 import '../../data/task_store.dart';
 import '../projects/clay_ui.dart' show clayOf;
+import 'gaming_today.dart';
 import '../projects/gaming_ui.dart' show openGame, openDevice;
 import '../projects/gaming_widgets.dart'
     show GameArt, gamingOf, modernMode, stateColor;
@@ -28,6 +29,13 @@ class HobbyTodayCard extends StatelessWidget {
     final store = StoreScope.of(context);
     final theme = pageThemeOf(store, area.id);
     if (theme == null) return const SizedBox.shrink();
+    // Build 290: Gaming gets its split-screen card.
+    if (theme.motif == PageMotif.pixels) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: GamingTodayCard(area: area, projects: projects),
+      );
+    }
     final ink = Color(theme.ink);
     final dark =
         ThemeData.estimateBrightnessForColor(Color(theme.bottom)) ==
@@ -138,7 +146,10 @@ class HobbyTodayCard extends StatelessWidget {
                     _Label('PROJECTS', cardText),
                     projects!,
                   ],
-                  MiniDock(store: store, listId: area.id),
+                  // Build 290: every hobby card ends with its apps row
+                  // (same shortcuts as the page's), sideways with a +.
+                  _Label('📱 APPS', cardText),
+                  ShortcutDock(store: store, listId: area.id, onCard: true),
                 ],
               ),
             ),
@@ -204,9 +215,7 @@ class HobbyTodayCard extends StatelessWidget {
     ];
     final modern = modernMode(store, area.id);
     return _Info(
-      subtitle: modern
-          ? '🎮 Modern · 🕹️ Emulation'
-          : '🕹️ Emulation · 🎮 Modern',
+      subtitle: modern ? '🎮 Modern · 🕹️ Retro' : '🕹️ Retro · 🎮 Modern',
       stats: [
         ('${playing.length}', 'playing now', false),
         ('${d.devices.length}', 'devices', false),

@@ -180,7 +180,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('playing-${g.id}')), findsOneWidget);
-    await tester.tap(find.text('🎮 Modern'));
+    await tester.tap(find.text('Modern'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('gaming-card-backlog')), findsOneWidget);
     expect(find.byKey(ValueKey('device-${dev.id}')), findsOneWidget);

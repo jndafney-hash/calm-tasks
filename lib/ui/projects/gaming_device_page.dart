@@ -40,10 +40,19 @@ class _DevicePageState extends State<DevicePage> {
       for (final g in data.games)
         if (g.installedOn.contains(d.id)) g,
     ];
+    // Build 290: full screen. The bar is see-through over the page's own
+    // color and shows no name (the hero already does).
     return Scaffold(
       key: ValueKey('device-page-${d.id}'),
+      extendBodyBehindAppBar: true,
+      backgroundColor: look.bg,
       appBar: AppBar(
-        title: Text(d.name),
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        elevation: 0,
+        foregroundColor: Colors.white,
+        title: const SizedBox.shrink(),
         actions: [
           IconButton(
             key: const ValueKey('device-reorder-open'),
@@ -128,6 +137,11 @@ class _DevicePageState extends State<DevicePage> {
               final scheme = Theme.of(context).colorScheme;
               Widget section(String id) => switch (id) {
                 'companion' => _companion(context, d, save),
+                'health' => GamingCard(
+                  id: 'health',
+                  title: 'Health',
+                  child: DeviceHealthView(device: d),
+                ),
                 'storage' => GamingCard(
                   id: 'storage',
                   title: '💾 Storage',
@@ -310,9 +324,14 @@ class _DevicePageState extends State<DevicePage> {
                 ),
               };
               return GamingBackdrop(
-                part: BackdropPart.whole,
+                part: BackdropPart.screen,
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 32),
+                  padding: EdgeInsets.fromLTRB(
+                    14,
+                    MediaQuery.paddingOf(context).top + kToolbarHeight - 8,
+                    14,
+                    32,
+                  ),
                   children: [
                     DeviceHero(
                       device: d,
