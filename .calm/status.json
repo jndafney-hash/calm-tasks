@@ -1,37 +1,28 @@
 {
-  "state": "question",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T11:26:59Z",
+  "updated": "2026-12-24T11:30:34Z",
   "coming": [
     {
-      "build": 251,
-      "stage": "building",
-      "eta": "live soon",
-      "items": [
-        "Clay page",
-        "One tab style + bigger + buttons",
-        "Change checklists"
-      ]
-    },
-    {
       "build": 253,
-      "stage": "planned",
-      "eta": "~2 h",
+      "stage": "building",
+      "eta": "~1.5 h",
       "items": [
-        "Test Run follows the project: its builds, its chat, its message",
-        "Source N/A for other projects",
-        "Test Run shortcuts on Today project cards"
+        "Test Run follows the project: Add to build and Send now go to that project's build and chat",
+        "Send now asks once for a project's chat link if it isn't known",
+        "Messages name the project and its repo",
+        "Source is N/A for other projects",
+        "Idea / Bug / Ideas / next-build chips in each project card's header"
       ]
     },
     {
       "build": 255,
       "stage": "planned",
-      "eta": "after 253",
+      "eta": "~3 h",
       "items": [
         "Tools page redesign",
         "New + menu with pinned tools by your thumb"
       ]
     }
-  ],
-  "question": "Test Run on project cards: A (strip) or B (chips)?"
+  ]
 }
