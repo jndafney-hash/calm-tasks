@@ -1,7 +1,7 @@
 {
- "state": "working",
+ "state": "question",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T14:23:48Z",
+ "updated": "2026-12-24T14:24:55Z",
  "coming": [
   {
    "build": 263,
@@ -19,10 +19,20 @@
    "stage": "planned",
    "eta": "~3 h",
    "items": [
-    "Store sign-ins (GOG, Epic, Xbox, PlayStation)",
-    "Wishlist price comparison",
-    "AI hint chat with screenshots"
+    "Wishlist price comparison (Steam wishlist + store deals)",
+    "\u2728 AI hint chat with screenshots",
+    "Your Anthropic key, encrypted on the phone"
+   ]
+  },
+  {
+   "build": 267,
+   "stage": "planned",
+   "eta": "later",
+   "items": [
+    "Store libraries via Calm Companion (waiting on your answer)",
+    "Companion: auto refresh, update dots, transfers"
    ]
   }
- ]
+ ],
+ "question": "Store sign-ins: GOG, Epic and PlayStation have no public library sign-in for apps. OK to read your libraries through Calm Companion on your PC (GOG Galaxy, Epic, Xbox app) plus a free OpenXBL key for Xbox, in build 267?"
 }
