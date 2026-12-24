@@ -1,17 +1,18 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T20:44:21Z",
+  "updated": "2026-12-24T20:51:18Z",
   "coming": [
     {
       "build": 296,
-      "stage": "planned",
-      "eta": "~4 h",
+      "stage": "testing",
+      "eta": "~45 min",
       "items": [
         "Game shelf: cases, carts, discs with cover art and logos",
-        "Tap a case: it flies up, opens, disc comes out",
+        "Tap a case: it flies in, opens, disc comes out",
         "Game page in the device page look",
-        "ROMs auto Retro, store games Modern, switchable"
+        "ROMs auto Retro, store games Modern, switchable",
+        "Build bar back when nothing is building"
       ]
     },
     {
