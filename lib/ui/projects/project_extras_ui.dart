@@ -15,6 +15,7 @@ import 'vibe_panel.dart' show runFor, readyButtons;
 import '../../core/testrun.dart';
 import '../../data/test_run.dart';
 import '../settings/build_changelog.dart' show ChangelogScreen;
+import '../settings/build_verdict.dart' show showBuildVerdict;
 
 /// Asks for a research link / finding. Returns (title, url, note).
 Future<(String, String, String)?> askResearch(
@@ -1179,6 +1180,7 @@ class HoldupBanner extends StatefulWidget {
 
 class _HoldupBannerState extends State<HoldupBanner> {
   var _open = false;
+  var _allCases = false;
 
   @override
   Widget build(BuildContext context) {
@@ -1236,13 +1238,20 @@ class _HoldupBannerState extends State<HoldupBanner> {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(
-            what.isEmpty ? statusLabel(h.status) : what,
-            maxLines: dense ? 2 : null,
-            overflow: dense ? TextOverflow.ellipsis : null,
-            style: TextStyle(
-              fontSize: ready ? 14.5 : (dense ? 12.5 : 14),
-              fontWeight: ready ? FontWeight.w800 : null,
+          // Build 245: the title opens How did it go, like ▶ Start test.
+          child: GestureDetector(
+            key: ValueKey('ready-title-$listId'),
+            onTap: ready ? () => _startTest(run!, h.auto!.build) : null,
+            child: Text(
+              what.isEmpty ? statusLabel(h.status) : what,
+              maxLines: dense ? 2 : null,
+              overflow: dense ? TextOverflow.ellipsis : null,
+              style: TextStyle(
+                fontSize: ready ? 14.5 : (dense ? 12.5 : 14),
+                fontWeight: ready ? FontWeight.w800 : null,
+                decoration: ready ? TextDecoration.underline : null,
+                decorationColor: c.withValues(alpha: 0.6),
+              ),
             ),
           ),
         ),
@@ -1343,7 +1352,7 @@ class _HoldupBannerState extends State<HoldupBanner> {
     // Its test cases as a checklist, with Download and Tested it (217).
     final cases = _casesFor(StoreScope.read(context), run, build);
     final results = run.results;
-    final showCases = _open ? cases : cases.take(3).toList();
+    final showCases = _open || _allCases ? cases : cases.take(3).toList();
     final checklist = cases.isEmpty
         ? null
         : Column(
@@ -1377,12 +1386,24 @@ class _HoldupBannerState extends State<HoldupBanner> {
                     ),
                   ),
                 ),
-              if (cases.length > showCases.length)
-                Text(
-                  '+${cases.length - showCases.length} more',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color.lerp(c, Colors.black, 0.35),
+              // Build 245: tap to see them all, tap again to fold.
+              if (cases.length > 3 && !_open)
+                InkWell(
+                  key: ValueKey('ready-more-$listId'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => setState(() => _allCases = !_allCases),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Text(
+                      _allCases
+                          ? 'Show less ▴'
+                          : '+${cases.length - showCases.length} more ▾',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color.lerp(c, Colors.black, 0.35),
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -1548,21 +1569,23 @@ class _HoldupBannerState extends State<HoldupBanner> {
         .setPref('ready.lines.${widget.listId}.$b', l.join(','));
   }
 
-  /// ▶ Start test: the mini Test Run player at the first case left to
-  /// check; no cases, the box opens on its checklist.
+  /// ▶ Start test (or the title): the full How did it go screen for the
+  /// build, starting at the first case left to check (build 245; it used
+  /// to open the small floating player).
   Future<void> _startTest(TestRun run, int build) async {
-    final store = StoreScope.read(context);
     final results = run.results;
-    final cases = _casesFor(store, run, build);
-    final next =
-        cases.where((c) => results[c.id]?.verdict == null).firstOrNull ??
-        cases.firstOrNull;
-    if (next == null) {
-      setState(() => _open = true);
-      return;
-    }
-    await TestRun.setActive(store, run.projectId);
-    await run.play(next.id);
+    final cases = [
+      for (final c in run.cases)
+        if (c.build == build) c,
+    ];
+    final next = cases.where((c) => results[c.id]?.verdict == null).firstOrNull;
+    await showBuildVerdict(
+      context,
+      run: run,
+      build: build,
+      listId: widget.listId,
+      startAt: next?.id,
+    );
   }
 
   /// Cases of the builds since the one you tested, most important first.

@@ -10,6 +10,7 @@ import '../core/models.dart';
 import '../core/notes.dart';
 import '../core/tags.dart';
 import '../core/testrun.dart';
+import '../core/trash.dart';
 import '../core/update_info.dart';
 import '../core/vibe.dart';
 import 'task_store.dart';
@@ -212,6 +213,49 @@ class TestRun extends ChangeNotifier {
   }
 
   BuildVerdict? buildVerdict(int build) => buildVerdicts[build];
+
+  /// Builds whose "How did it go" you deleted (build 245, pref
+  /// `testrun_deleted_builds`): the changelog lists them under Deleted.
+  Set<int> get deletedBuilds => {
+    for (final s in (_pref('testrun_deleted_builds') ?? '').split(','))
+      ?int.tryParse(s),
+  };
+
+  String get _trashKeyBase => 'buildreport:${projectId ?? 'calm'}:';
+
+  /// Deletes a build's report: to the Trash can (Restore brings it back),
+  /// its verdict kept there. Returns it, for Undo.
+  Future<BuildVerdict?> deleteBuildReport(int build) async {
+    final v = buildVerdict(build);
+    await _setPref(
+      'testrun_deleted_builds',
+      ({...deletedBuilds, build}.toList()..sort()).join(','),
+    );
+    if (v != null) await setBuildVerdict(build, null);
+    await _store.putInTrash(
+      TrashItem(
+        key: '$_trashKeyBase$build',
+        kind: 'buildreport',
+        section: TrashSection.testRun,
+        title: '$appName build $build test',
+        at: _store.now,
+        data: {'project': projectId, 'build': build, 'v': v?.toJson()},
+      ),
+    );
+    notifyListeners();
+    return v;
+  }
+
+  /// Undo / Restore of [deleteBuildReport].
+  Future<void> restoreBuildReport(int build, BuildVerdict? v) async {
+    await _setPref(
+      'testrun_deleted_builds',
+      (deletedBuilds..remove(build)).join(','),
+    );
+    if (v != null) await setBuildVerdict(build, v);
+    await _store.dropTrash('$_trashKeyBase$build');
+    notifyListeners();
+  }
 
   Future<void> setBuildVerdict(int build, BuildVerdict? v) async {
     final m = _map('testrun_builds');

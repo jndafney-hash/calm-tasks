@@ -17,12 +17,20 @@ Future<bool> showBuildVerdict(
   required TestRun run,
   required int build,
   int? listId,
+  String? startAt,
 }) async {
   final saved = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (c) => _BuildVerdictSheet(run: run, build: build, listId: listId),
+    // Build 245: tall, like a page, from the ready box.
+    constraints: const BoxConstraints(maxWidth: 640),
+    builder: (c) => _BuildVerdictSheet(
+      run: run,
+      build: build,
+      listId: listId,
+      startAt: startAt,
+    ),
   );
   return saved == true;
 }
@@ -32,10 +40,14 @@ class _BuildVerdictSheet extends StatefulWidget {
     required this.run,
     required this.build,
     this.listId,
+    this.startAt,
   });
   final TestRun run;
   final int build;
   final int? listId;
+
+  /// The case to start at (outlined, scrolled to, steps open).
+  final String? startAt;
 
   @override
   State<_BuildVerdictSheet> createState() => _BuildVerdictSheetState();
@@ -53,7 +65,129 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
 
   /// Page 0 = the checklist, 1 = the result (straight to 1 if no cases).
   late int _page = _cases.isEmpty ? 1 : 0;
-  String? _open;
+  late String? _open = widget.startAt;
+  final _startKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startAt != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _startKey.currentContext;
+        if (c != null && c.mounted) {
+          Scrollable.ensureVisible(
+            c,
+            duration: const Duration(milliseconds: 300),
+            alignment: 0.2,
+          );
+        }
+      });
+    }
+  }
+
+  /// Delete (build 245): the report goes to the Trash can, Undo for a
+  /// few seconds; the changelog lists the build under Deleted.
+  Future<void> _delete() async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final nav = Navigator.of(context);
+    final run = widget.run;
+    final b = widget.build;
+    final was = await run.deleteBuildReport(b);
+    nav.pop(false);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Build $b test deleted'),
+          action: SnackBarAction(
+            key: const ValueKey('bv-undo-delete'),
+            label: 'Undo',
+            onPressed: () => run.restoreBuildReport(b, was),
+          ),
+        ),
+      );
+  }
+
+  /// "In this build": every change as a checklist with how it went.
+  Widget _summary(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final total = _cases.length;
+    final works = [
+      for (final c in _cases)
+        if (widget.run.resultOf(c.id).verdict == Verdict.works) c,
+    ].length;
+    return Container(
+      key: const ValueKey('bv-summary'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'IN THIS BUILD',
+            style: TextStyle(
+              fontSize: 12,
+              letterSpacing: 0.8,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '$works of $total work${total == 1 && works == 1 ? 's' : ''}',
+            key: const ValueKey('bv-summary-count'),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: LinearProgressIndicator(
+              value: total == 0 ? 0 : works / total,
+              minHeight: 7,
+              color: _pass,
+              backgroundColor: _pass.withValues(alpha: 0.15),
+            ),
+          ),
+          const SizedBox(height: 6),
+          for (final c in _cases)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    switch (widget.run.resultOf(c.id).verdict) {
+                      Verdict.works => Icons.check_box_rounded,
+                      Verdict.partly => Icons.indeterminate_check_box_rounded,
+                      Verdict.problem => Icons.disabled_by_default_rounded,
+                      null => Icons.check_box_outline_blank_rounded,
+                    },
+                    size: 19,
+                    color: switch (widget.run.resultOf(c.id).verdict) {
+                      Verdict.works => _pass,
+                      Verdict.partly => _meh,
+                      Verdict.problem => scheme.error,
+                      null => scheme.outline,
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      c.title,
+                      style: const TextStyle(fontSize: 13.5),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   final Set<String> _skipped = {};
   final Map<String, TextEditingController> _notes = {};
   ReportRoute? _route;
@@ -206,9 +340,16 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
       setState(() {});
     }
 
+    final start = widget.startAt == c.id;
     return Card(
-      key: ValueKey('bvc-${c.id}'),
+      key: start ? _startKey : ValueKey('bvc-${c.id}'),
       margin: const EdgeInsets.only(bottom: 8),
+      shape: start
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: Color(0xFFC09535), width: 2),
+            )
+          : null,
       child: AnimatedSize(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
@@ -418,7 +559,10 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
                 'How did ${widget.run.appName} build ${widget.build} go?',
                 style: text.titleLarge,
               ),
-              if (changes.isNotEmpty) ...[
+              if (_cases.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                _summary(context),
+              ] else if (changes.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
                   'In this build: ${changes.take(4).join(' · ')}'
@@ -510,7 +654,19 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
                 keyPrefix: 'bv-to',
                 onChanged: (r) => setState(() => _route = r),
               ),
-              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('bv-delete'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                  onPressed: _delete,
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  label: const Text('Delete this test'),
+                ),
+              ),
+              const SizedBox(height: 4),
               FilledButton(
                 key: const ValueKey('bv-save'),
                 onPressed: _v == null ? null : _save,

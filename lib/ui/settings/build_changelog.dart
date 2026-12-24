@@ -100,9 +100,16 @@ class _BuildChangelogState extends State<BuildChangelog> {
       if (c.build > 0) (byBuild[c.build] ??= []).add(c);
     }
     final all = byBuild.keys.toList()..sort((a, b) => b.compareTo(a));
+    final deleted = run.deletedBuilds;
     final builds = [
       for (final b in all)
-        if (byBuild[b]!.any((c) => _keep(results[c.id]?.verdict))) b,
+        if (!deleted.contains(b) &&
+            byBuild[b]!.any((c) => _keep(results[c.id]?.verdict)))
+          b,
+    ];
+    final gone = [
+      for (final b in all)
+        if (deleted.contains(b)) b,
     ];
     final shown = _older ? builds : builds.take(widget.builds).toList();
     final hidden = builds.length - shown.length;
@@ -205,6 +212,58 @@ class _BuildChangelogState extends State<BuildChangelog> {
             onPressed: () => setState(() => _older = true),
             child: Text('▾ Build ${builds[shown.length]} and older'),
           ),
+        // Build 245: tests you deleted, still listed, with Restore.
+        if (gone.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 18, 4, 2),
+            child: Text(
+              'DELETED',
+              key: const ValueKey('changelog-deleted'),
+              style: TextStyle(
+                fontSize: 12,
+                letterSpacing: 0.8,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          for (final b in gone)
+            Opacity(
+              opacity: 0.6,
+              child: Row(
+                key: ValueKey('changelog-deleted-$b'),
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Build $b · ${byBuild[b]!.length} test'
+                      '${byBuild[b]!.length == 1 ? '' : 's'}',
+                      style: const TextStyle(
+                        decoration: TextDecoration.lineThrough,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    key: ValueKey('changelog-restore-$b'),
+                    onPressed: () async {
+                      await run.restoreBuildReport(b, () {
+                        final t = StoreScope.read(context).trash
+                            .where(
+                              (t) =>
+                                  t.kind == 'buildreport' &&
+                                  t.data['build'] == b &&
+                                  t.data['project'] == run.projectId,
+                            )
+                            .firstOrNull;
+                        return BuildVerdict.fromJson(t?.data['v']);
+                      }());
+                      if (mounted) setState(() {});
+                    },
+                    child: const Text('Restore'),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ],
     );
   }

@@ -2,6 +2,64 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-ready-opens-how",
+   "build": 245,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Start test and the title open How did it go",
+   "why": "You test from the full screen, not the small popup.",
+   "steps": [
+    "Open Home with a project that has a build ready to test",
+    "Tap ▶ Start test",
+    "Close it, then tap the underlined 'Build N ready to test' title"
+   ],
+   "expect": "Both open the How did it go screen, already on the first change you haven't checked (gold outline, steps open)."
+  },
+  {
+   "id": "c-ready-more",
+   "build": 245,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "+N more opens the whole list",
+   "why": "See every change in the build right in the ready box.",
+   "steps": [
+    "On a ready box with more than 3 changes, tap '+N more ▾'",
+    "Tap 'Show less ▴'"
+   ],
+   "expect": "All the changes appear with their check boxes; Show less folds it back to 3."
+  },
+  {
+   "id": "c-how-summary",
+   "build": 245,
+   "added": "2026-12-24",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "How did it go: checklist summary",
+   "why": "See how the whole build did before you save.",
+   "steps": [
+    "Open How did it go for a build",
+    "Mark a few changes, tap Next"
+   ],
+   "expect": "An 'IN THIS BUILD' box: 'N of M work', a green bar, and every change with a check, dash, X or empty box."
+  },
+  {
+   "id": "c-how-delete",
+   "build": 245,
+   "added": "2026-12-24",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Delete a build's test, with Undo and Restore",
+   "why": "Clear out a test you don't need, without losing it for good.",
+   "steps": [
+    "Open How did it go, tap Next",
+    "Tap 'Delete this test', then Undo",
+    "Delete it again, then open the changelog"
+   ],
+   "expect": "Undo brings it back. Deleted, it's in the Trash can and under DELETED in the changelog (struck through) with Restore."
+  },
+  {
    "id": "c-overdue-dot",
    "build": 243,
    "added": "2026-12-23",
@@ -48,7 +106,7 @@
    "build": 243,
    "added": "2026-12-23",
    "area": "Projects",
-   "priority": 2,
+   "priority": 3,
    "title": "Build status no longer gets stuck",
    "why": "A project card showed an old planned build for an hour.",
    "steps": [
@@ -59,7 +117,7 @@
   {
    "id": "c-self-download",
    "build": 241,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Download Calm Tasks updates right on its card",
@@ -73,7 +131,7 @@
   {
    "id": "c-kind-add-row",
    "build": 241,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Three add buttons: Hobby, Venture, Home & Life",
@@ -88,7 +146,7 @@
   {
    "id": "c-ready-start",
    "build": 239,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Ready box: bold title with ▶ Start test",
@@ -102,7 +160,7 @@
   {
    "id": "c-ready-link",
    "build": 239,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Build numbers link to the changelog",
@@ -116,7 +174,7 @@
   {
    "id": "c-ready-checks",
    "build": 239,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Change lines are checkboxes, not dots",
@@ -130,7 +188,7 @@
   {
    "id": "c-ready-dismiss",
    "build": 239,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "✕ Dismiss gets rid of the test box (with Undo and Trash)",
@@ -146,7 +204,7 @@
   {
    "id": "c-speed-239",
    "build": 239,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "App",
    "priority": 1,
    "title": "Snappier: less redrawing",
@@ -160,7 +218,7 @@
   {
    "id": "c-hobby-themes",
    "build": 237,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Hobby pages wear a themed, animated header",
@@ -176,7 +234,7 @@
   {
    "id": "c-theme-ideas",
    "build": 237,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "✨ Theme ideas in the page menu",
@@ -191,7 +249,7 @@
   {
    "id": "c-builds-box",
    "build": 235,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Coming up and the build bar are one Builds box",
@@ -206,7 +264,7 @@
   {
    "id": "c-builds-box-mirror",
    "build": 235,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Same Builds box on the project page and Test Run",
@@ -220,7 +278,7 @@
   {
    "id": "c-kinds-green",
    "build": 233,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Project kinds are shades of green",
@@ -234,7 +292,7 @@
   {
    "id": "c-no-big-add",
    "build": 233,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "No more New hobby and round ▾ buttons",
@@ -247,7 +305,7 @@
   {
    "id": "c-habits-fold-all",
    "build": 231,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Folding HABITS hides the circles too",
@@ -261,7 +319,7 @@
   {
    "id": "c-habits-add-circle",
    "build": 231,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Loose habits at the bottom with an Add habit circle",
@@ -275,7 +333,7 @@
   {
    "id": "c-habits-everyday-card",
    "build": 231,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Lots of loose habits get one card",
@@ -289,7 +347,7 @@
   {
    "id": "c-live-mode",
    "build": 229,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Projects update live while the app is open",
@@ -303,7 +361,7 @@
   {
    "id": "c-hold-logo-refresh",
    "build": 227,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Hold a project's logo to refresh everything",
@@ -317,7 +375,7 @@
   {
    "id": "c-hand-goes-back",
    "build": 227,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "The blue hand clears itself soon after you answer",
@@ -332,7 +390,7 @@
   {
    "id": "c-coming-up",
    "build": 225,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Coming up: what's in the next builds",
@@ -346,7 +404,7 @@
   {
    "id": "c-coming-search",
    "build": 225,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Search what's coming",
@@ -360,7 +418,7 @@
   {
    "id": "c-no-stuck-building",
    "build": 223,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "No more stuck 'Building' bars",
@@ -373,7 +431,7 @@
   {
    "id": "c-kind-switch",
    "build": 223,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Switch between Hobbies, Ventures and Home & Life",
@@ -388,7 +446,7 @@
   {
    "id": "c-kind-add-button",
    "build": 223,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "The big add button follows the kind",
@@ -403,7 +461,7 @@
   {
    "id": "c-calm-like-others",
    "build": 221,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Calm's card works like every other project",
@@ -417,7 +475,7 @@
   {
    "id": "c-question-hand-card",
    "build": 219,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Blue hand when Claude has a question",
@@ -431,7 +489,7 @@
   {
    "id": "c-question-straight-there",
    "build": 219,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Tapping the hand goes straight to the question",
@@ -444,7 +502,7 @@
   {
    "id": "c-question-page",
    "build": 219,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "The question is pinned on the project page",
@@ -457,7 +515,7 @@
   {
    "id": "c-question-notify",
    "build": 219,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Notifications",
    "priority": 2,
    "title": "A notification when Claude asks",
@@ -470,7 +528,7 @@
   {
    "id": "c-question-strip",
    "build": 219,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Several questions at once",
@@ -484,7 +542,7 @@
   {
    "id": "c-ready-box-tested",
    "build": 217,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Tested it lives in the ready-to-test box",
@@ -498,7 +556,7 @@
   {
    "id": "c-status-dot-tap",
    "build": 217,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Tap the status dot to change a project's status",
@@ -512,7 +570,7 @@
   {
    "id": "c-changelog-all-tests",
    "build": 217,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Changelog lists every test by build",
@@ -526,7 +584,7 @@
   {
    "id": "c-changelog-mirrored",
    "build": 217,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Project changelog matches Test Run",
@@ -541,7 +599,7 @@
   {
    "id": "c-drag-bar-projects",
    "build": 217,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Reorder projects with the drag bar",
@@ -556,7 +614,7 @@
   {
    "id": "c-drag-bar-everywhere",
    "build": 217,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Lists",
    "priority": 2,
    "title": "Same hold-to-drag bar everywhere",
@@ -569,7 +627,7 @@
   {
    "id": "c-weather-screen-rain",
    "build": 215,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Rain lands on the screen",
@@ -583,7 +641,7 @@
   {
    "id": "c-weather-screen-snow",
    "build": 215,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Snow falls over the whole page",
@@ -597,7 +655,7 @@
   {
    "id": "c-weather-screen-wind",
    "build": 215,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Wind gusts and tumbling leaves",
@@ -610,7 +668,7 @@
   {
    "id": "c-weather-sky-faces",
    "build": 215,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Storybook header skies",
@@ -623,7 +681,7 @@
   {
    "id": "c-weather-sky-loops",
    "build": 215,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Header sky keeps moving while you see it",
@@ -637,7 +695,7 @@
   {
    "id": "c-fitness-figure-loop",
    "build": 213,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Fitness figure keeps moving while you look",
@@ -651,7 +709,7 @@
   {
    "id": "c-loose-habits-under-heading",
    "build": 213,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Extra habits sit under the HABITS heading",
@@ -664,7 +722,7 @@
   {
    "id": "c-goal-board",
    "build": 213,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Goals are a cork board",
@@ -677,7 +735,7 @@
   {
    "id": "c-goal-board-move",
    "build": 213,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 2,
    "title": "Hold a goal's note to move it",
@@ -691,7 +749,7 @@
   {
    "id": "c-goal-own-board",
    "build": 213,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Opening a goal: its own board",
@@ -704,7 +762,7 @@
   {
    "id": "c-build-bars-order",
    "build": 213,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Build bars in build order",
@@ -718,7 +776,7 @@
   {
    "id": "c-calm-project-linked",
    "build": 213,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Your Calm project gets its GitHub panel",
@@ -732,7 +790,7 @@
   {
    "id": "c-testrun-update",
    "build": 213,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Update from Test Run",
@@ -745,7 +803,7 @@
   {
    "id": "c-testrun-tab-order",
    "build": 211,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Test Run tabs: Suggestions · Home · Testing",
@@ -759,7 +817,7 @@
   {
    "id": "c-calm-project-panel",
    "build": 211,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Calm Tasks gets the same GitHub panel as other projects",
@@ -772,7 +830,7 @@
   {
    "id": "c-app-standards-pills",
    "build": 211,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "App standards on the GitHub card",
@@ -788,7 +846,7 @@
   {
    "id": "c-app-standards-ask-claude",
    "build": 211,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Ask Claude to add or fix a standard",
@@ -803,7 +861,7 @@
   {
    "id": "c-build-strip",
    "build": 211,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "How builds are going chart",
@@ -818,7 +876,7 @@
   {
    "id": "c-standards-test-run-home",
    "build": 211,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "App standards across all your apps on Test Run home",
@@ -835,7 +893,7 @@
   {
    "id": "c-other-habits-card",
    "build": 211,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Loose habits get their own Habits card",
@@ -848,7 +906,7 @@
   {
    "id": "c-project-drag-bar",
    "build": 211,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Rearrange project sections with a drag bar",
@@ -863,7 +921,7 @@
   {
    "id": "c-public-changelog",
    "build": 209,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "TrailerSaver's own change list shows in Calm Tasks",
@@ -877,7 +935,7 @@
   {
    "id": "c-changelog-since-mine",
    "build": 207,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Change list sums up every build since yours, as short points",
@@ -891,7 +949,7 @@
   {
    "id": "c-heb-check-button",
    "build": 205,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "Check on H-E-B button on each item",
@@ -906,7 +964,7 @@
   {
    "id": "c-heb-price-remembered",
    "build": 205,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "H-E-B prices you type are remembered with a date",
@@ -920,7 +978,7 @@
   {
    "id": "c-changelog-every-project",
    "build": 203,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Change notes for every project, even without Test Run cases",
@@ -934,7 +992,7 @@
   {
    "id": "c-fitness-one-summary",
    "build": 201,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Fitness card: the circles are the summary",
@@ -949,7 +1007,7 @@
   {
    "id": "c-home-life-ventures",
    "build": 201,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "New project categories: Home & Life and Ventures",
@@ -965,7 +1023,7 @@
   {
    "id": "c-api-running-low",
    "build": 199,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Heads-up when an API key is running low",
@@ -979,7 +1037,7 @@
   {
    "id": "c-price-search-memory",
    "build": 197,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Price searches remembered for a week",
@@ -993,7 +1051,7 @@
   {
    "id": "c-price-search-backup",
    "build": 197,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Backup search service when SerpApi runs out",
@@ -1008,7 +1066,7 @@
   {
    "id": "c-ready-changelog-arrow",
    "build": 195,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "▾ on 'Build N ready to test' shows what changed",
@@ -1023,7 +1081,7 @@
   {
    "id": "c-live-build-bar-today",
    "build": 195,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Live build bar on Today's project cards",
@@ -1037,7 +1095,7 @@
   {
    "id": "c-all-builds-done",
    "build": 195,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Green ✓ when every build is done",
@@ -1051,7 +1109,7 @@
   {
    "id": "c-tested-it-checklist",
    "build": 195,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "'Tested it' checks off each change",
@@ -1066,7 +1124,7 @@
   {
    "id": "c-what-next-choices",
    "build": 195,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "What next: next build, send now, or later",
@@ -1080,7 +1138,7 @@
   {
    "id": "c-popup-new-style",
    "build": 195,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Test case popup: ✓ − ✗ always there, notes inside",
@@ -1096,7 +1154,7 @@
   {
    "id": "c-fitness-card-shows",
    "build": 193,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Fitness card shows on Today",
@@ -1111,7 +1169,7 @@
   {
    "id": "c-popup-stays",
    "build": 191,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Test case popup stays while you switch projects",
@@ -1126,7 +1184,7 @@
   {
    "id": "c-popup-next-case",
    "build": 191,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "After the popup closes: Undo or Next case",
@@ -1141,7 +1199,7 @@
   {
    "id": "c-today-howd-it-go",
    "build": 191,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "How did build N go? on Today's Calm Tasks card",
@@ -1156,7 +1214,7 @@
   {
    "id": "c-today-project-refresh",
    "build": 191,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Refresh button on Today's project cards",
@@ -1171,7 +1229,7 @@
   {
    "id": "c-testrun-project-icons",
    "build": 191,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Project icons in Test Run's switcher",
@@ -1187,7 +1245,7 @@
   {
    "id": "c-habit-more-reminders",
    "build": 191,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "More than one reminder a day",
@@ -1203,7 +1261,7 @@
   {
    "id": "c-habit-start-date",
    "build": 191,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Habits can start later",
@@ -1219,7 +1277,7 @@
   {
    "id": "c-shop-sections",
    "build": 191,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 2,
    "title": "Store sections when there's no aisle",
@@ -1234,7 +1292,7 @@
   {
    "id": "c-ready-changelog-today",
    "build": 189,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "'Build N ready to test' shows what's new, expandable",
@@ -1250,7 +1308,7 @@
   {
    "id": "c-live-build-bar",
    "build": 189,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Live build bar under each project's name",
@@ -1264,7 +1322,7 @@
   {
    "id": "c-send-direct-chat",
    "build": 189,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Send opens that project's own Claude chat",
@@ -1278,7 +1336,7 @@
   {
    "id": "c-testrun-update-app",
    "build": 189,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Update Calm Tasks from Test Run",
@@ -1291,7 +1349,7 @@
   {
    "id": "c-testrun-project-colors",
    "build": 187,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Each project's Test Run is colored from its icon",
@@ -1306,7 +1364,7 @@
   {
    "id": "c-fitness-summary",
    "build": 185,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Fitness card opens on today's summary",
@@ -1322,7 +1380,7 @@
   {
    "id": "c-fitness-swipe-circles",
    "build": 185,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Swipe the Fitness card left for every activity",
@@ -1337,7 +1395,7 @@
   {
    "id": "c-fitness-activity-day",
    "build": 185,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Tap an activity: figure, stats, today's numbers, goals",
@@ -1353,7 +1411,7 @@
   {
    "id": "c-project-refresh",
    "build": 183,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Refresh button on Vibe project pages",
@@ -1367,7 +1425,7 @@
   {
    "id": "c-project-testrun-card",
    "build": 183,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Test Run card with shortcuts on each project page",
@@ -1382,7 +1440,7 @@
   {
    "id": "c-testrun-projects",
    "build": 181,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Test Run covers all your Vibe code projects",
@@ -1397,7 +1455,7 @@
   {
    "id": "c-testrun-build-verdict",
    "build": 181,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "How did the build go? ✓ / − / ✗ with notes",
@@ -1414,7 +1472,7 @@
   {
    "id": "c-testrun-banner-changelog",
    "build": 181,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Ready-to-test banner shows what's new, expandable",
@@ -1429,7 +1487,7 @@
   {
    "id": "c-testrun-link-for",
    "build": 181,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Page links default to Calm Tasks, switch to another project",
@@ -1444,7 +1502,7 @@
   {
    "id": "c-nav-home-tools-settings",
    "build": 179,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Navigation",
    "priority": 1,
    "title": "New bottom bar: Home, Tools, +, your shortcut, Settings",
@@ -1461,7 +1519,7 @@
   {
    "id": "c-nav-shortcuts",
    "build": 179,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Navigation",
    "priority": 1,
    "title": "Shortcuts: pin tools, projects and lists; choose the bar's button",
@@ -1478,7 +1536,7 @@
   {
    "id": "c-nav-all-tasks",
    "build": 179,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Tasks",
    "priority": 1,
    "title": "Tools › Tasks: every task with search, filter and sort",
@@ -1495,7 +1553,7 @@
   {
    "id": "c-home-pill-card",
    "build": 179,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Any tool on Home as a pill or a card",
@@ -1511,7 +1569,7 @@
   {
    "id": "c-home-fold",
    "build": 179,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "PRODUCTIVITY and HABITS fold away on Home",
@@ -1527,7 +1585,7 @@
   {
    "id": "c-plus-menu",
    "build": 179,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Navigation",
    "priority": 1,
    "title": "+ opens a menu of everything you can add",
@@ -1543,7 +1601,7 @@
   {
    "id": "c-joke-behind-greeting",
    "build": 179,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Swipe 'Good morning' for the joke and quote",
@@ -1559,7 +1617,7 @@
   {
    "id": "c-joke-share",
    "build": 179,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Share the joke, the quote, or both",
@@ -1575,7 +1633,7 @@
   {
    "id": "c-logo-refetch",
    "build": 179,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Changed your app's icon on GitHub? Get it again",
@@ -1590,7 +1648,7 @@
   {
    "id": "c-link-import-shop",
    "build": 177,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "Import from a link into Shopping",
@@ -1607,7 +1665,7 @@
   {
    "id": "c-link-import-supplies",
    "build": 177,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Import from a link into Materials / Tools / Furniture / Equipment",
@@ -1623,7 +1681,7 @@
   {
    "id": "c-link-import-option",
    "build": 177,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 2,
    "title": "More options for an item, from links",
@@ -1638,7 +1696,7 @@
   {
    "id": "c-status-card",
    "build": 175,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "One status card for every color",
@@ -1654,7 +1712,7 @@
   {
    "id": "c-test-card-verdicts",
    "build": 175,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Testing card: ✓ Good, yellow − Not quite, red × Fail",
@@ -1670,7 +1728,7 @@
   {
    "id": "c-test-card-return",
    "build": 175,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "↗ opens Test Run right at the case",
@@ -1685,7 +1743,7 @@
   {
    "id": "c-money-health",
    "build": 173,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Money",
    "priority": 1,
    "title": "Money opens on Financial Health",
@@ -1700,7 +1758,7 @@
   {
    "id": "c-money-ledger",
    "build": 173,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Money",
    "priority": 1,
    "title": "Ledger: add and edit every field",
@@ -1717,7 +1775,7 @@
   {
    "id": "c-money-setup",
    "build": 173,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Money",
    "priority": 1,
    "title": "Set up your own Plaid server (Sandbox)",
@@ -1734,7 +1792,7 @@
   {
    "id": "c-money-autocat",
    "build": 173,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Money",
    "priority": 2,
    "title": "Auto categories + 'always for this merchant'",
@@ -1749,7 +1807,7 @@
   {
    "id": "c-money-lock-score",
    "build": 173,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Money",
    "priority": 2,
    "title": "Phone lock, credit score, shopping total",
@@ -1765,7 +1823,7 @@
   {
    "id": "c-today-tab-spot",
    "build": 171,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Switching Tasks / Projects / Appointments keeps your spot",
@@ -1781,7 +1839,7 @@
   {
    "id": "c-status-note",
    "build": 169,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Notes on a project's status",
@@ -1798,7 +1856,7 @@
   {
    "id": "c-task-flag",
    "build": 169,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Mark a project task yellow or red",
@@ -1816,7 +1874,7 @@
   {
    "id": "c-link-anything",
    "build": 169,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Tasks",
    "priority": 1,
    "title": "Link anything to anything",
@@ -1833,7 +1891,7 @@
   {
    "id": "c-prompt-fields",
    "build": 169,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "The Claude message has every field you filled in",
@@ -1849,7 +1907,7 @@
   {
    "id": "c-hobby-page",
    "build": 169,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Hobbies open their own page",
@@ -1865,7 +1923,7 @@
   {
    "id": "c-idea-areas",
    "build": 169,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Examples, Areas affected and Source on ideas",
@@ -1883,7 +1941,7 @@
   {
    "id": "c-supplies-add",
    "build": 167,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Materials, Tools, Furniture and Equipment on a project",
@@ -1901,7 +1959,7 @@
   {
    "id": "c-supplies-shopping",
    "build": 167,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "Project supplies show in Shopping as a section and subsection",
@@ -1918,7 +1976,7 @@
   {
    "id": "c-supplies-compare",
    "build": 167,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Find & compare: prices, pictures and stores",
@@ -1936,7 +1994,7 @@
   {
    "id": "c-supplies-brands",
    "build": 167,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Brand preferences and your stores in the search",
@@ -1953,7 +2011,7 @@
   {
    "id": "c-daily-joke",
    "build": 165,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Dad joke of the day",
@@ -1968,7 +2026,7 @@
   {
    "id": "c-daily-quote",
    "build": 165,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Swipe for the quote of the day",
@@ -1981,7 +2039,7 @@
   {
    "id": "c-daily-taste",
    "build": 165,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Thumbs up / down to tune it",
@@ -1996,7 +2054,7 @@
   {
    "id": "c-today-stays",
    "build": 163,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 4,
    "title": "Today keeps its scroll spot",
@@ -2010,7 +2068,7 @@
   {
    "id": "c-shop-tabs",
    "build": 163,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "Packages is a tab in Shopping",
@@ -2026,7 +2084,7 @@
   {
    "id": "c-parcel-story",
    "build": 163,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Packages",
    "priority": 1,
    "title": "A package's story: for, from, notes, pictures",
@@ -2043,7 +2101,7 @@
   {
    "id": "c-parcel-sort",
    "build": 163,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Packages",
    "priority": 2,
    "title": "Sort packages by store or person",
@@ -2058,7 +2116,7 @@
   {
    "id": "c-parcel-progress",
    "build": 163,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Packages",
    "priority": 1,
    "title": "Animated journey bar",
@@ -2073,7 +2131,7 @@
   {
    "id": "c-parcel-status",
    "build": 163,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Packages",
    "priority": 1,
    "title": "Set the status yourself, add your own updates",
@@ -2089,7 +2147,7 @@
   {
    "id": "c-parcel-keep",
    "build": 163,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Packages",
    "priority": 2,
    "title": "Delivered packages with a story stay",
@@ -2103,7 +2161,7 @@
   {
    "id": "c-board",
    "build": 161,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Project board: see everything at once",
@@ -2119,7 +2177,7 @@
   {
    "id": "c-vibe-ideas",
    "build": 161,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Ideas per vibe project, sent to Claude",
@@ -2134,7 +2192,7 @@
   {
    "id": "c-share-screenshot",
    "build": 161,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Share a screenshot to Calm Tasks",
@@ -2149,7 +2207,7 @@
   {
    "id": "c-vibe-widget",
    "build": 161,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Widgets",
    "priority": 2,
    "title": "Vibe code widget",
@@ -2164,7 +2222,7 @@
   {
    "id": "c-momentum-shipped",
    "build": 161,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Momentum and Shipped",
@@ -2179,7 +2237,7 @@
   {
    "id": "c-vibe-sync",
    "build": 159,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Vibe code projects from GitHub",
@@ -2194,7 +2252,7 @@
   {
    "id": "c-vibe-waiting",
    "build": 159,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Waiting on me: Claude's questions, builds to test, failed builds",
@@ -2209,7 +2267,7 @@
   {
    "id": "c-vibe-status",
    "build": 159,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Stuck tracker: check back dates, days stuck, stuck first",
@@ -2224,7 +2282,7 @@
   {
    "id": "c-builds-in-flight",
    "build": 159,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Every build on its way on the build card",
@@ -2238,7 +2296,7 @@
   {
    "id": "c-changelog-fixed",
    "build": 157,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Changelog shows every build again",
@@ -2253,7 +2311,7 @@
   {
    "id": "c-changelog-search",
    "build": 157,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Search the changelog (#changelog)",
@@ -2269,7 +2327,7 @@
   {
    "id": "c-several-places",
    "build": 157,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Tasks",
    "priority": 1,
    "title": "Save a task to several places",
@@ -2286,7 +2344,7 @@
   {
    "id": "c-idea-expect",
    "build": 155,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "What I expect, and what's happening now",
@@ -2302,7 +2360,7 @@
   {
    "id": "c-tick-leaves",
    "build": 155,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Tasks",
    "priority": 1,
    "title": "Ticked tasks and subtasks leave the list",
@@ -2318,7 +2376,7 @@
   {
    "id": "c-link-everywhere",
    "build": 155,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Idea or bug link at the bottom of every page",
@@ -2333,7 +2391,7 @@
   {
    "id": "c-habit-headings",
    "build": 155,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Category headings no longer look like habits",
@@ -2347,7 +2405,7 @@
   {
    "id": "c-sent-log",
    "build": 153,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Sent: every batch kept under its build",
@@ -2362,7 +2420,7 @@
   {
    "id": "c-build-eta",
    "build": 153,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Next build: live bar with a clock time",
@@ -2376,7 +2434,7 @@
   {
    "id": "c-testrun-home-open",
    "build": 153,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Test Run opens on Home; changelog groups fold",
@@ -2390,7 +2448,7 @@
   {
    "id": "c-link-new-idea",
    "build": 153,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Idea or bug link opens the New idea page",
@@ -2405,7 +2463,7 @@
   {
    "id": "c-habit-style",
    "build": 153,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Change habit and category colors and icons in place",
@@ -2421,7 +2479,7 @@
   {
    "id": "c-goals-tab",
    "build": 153,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Goals is its own tab",
@@ -2436,7 +2494,7 @@
   {
    "id": "c-goal-checkins",
    "build": 153,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Goal check-ins with photos, notes, quote and tips",
@@ -2453,7 +2511,7 @@
   {
    "id": "c-goal-inspiration",
    "build": 153,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 2,
    "title": "Inspiration pictures and a quote on Goals",
@@ -2468,7 +2526,7 @@
   {
    "id": "c-weather-lively",
    "build": 153,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Weather: bigger and livelier, then rests",
@@ -2483,7 +2541,7 @@
   {
    "id": "c-fitness-card",
    "build": 151,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Fitness card on Today",
@@ -2499,7 +2557,7 @@
   {
    "id": "c-fitness-open",
    "build": 151,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Tap an activity: it comes to life",
@@ -2515,7 +2573,7 @@
   {
    "id": "c-fitness-moves",
    "build": 151,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 2,
    "title": "Every activity has its own move",
@@ -2530,7 +2588,7 @@
   {
    "id": "c-today-fold",
    "build": 149,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Upcoming and Backlog start folded",
@@ -2546,7 +2604,7 @@
   {
    "id": "c-today-standout",
    "build": 149,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Today stands out (gently)",
@@ -2561,7 +2619,7 @@
   {
    "id": "c-app-detail",
    "build": 149,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Tasks",
    "priority": 1,
    "title": "App shortcut in a task's details",
@@ -2577,7 +2635,7 @@
   {
    "id": "c-app-appointment",
    "build": 149,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Appointments",
    "priority": 2,
    "title": "App shortcut on an appointment",
@@ -2592,7 +2650,7 @@
   {
    "id": "c-app-project",
    "build": 149,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "App shortcuts on a project",
@@ -2608,7 +2666,7 @@
   {
    "id": "c-shop-stores",
    "build": 147,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "Your stores",
@@ -2623,7 +2681,7 @@
   {
    "id": "c-shop-where",
    "build": 147,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "Where to buy: open it at any store",
@@ -2638,7 +2696,7 @@
   {
    "id": "c-shop-mylink",
    "build": 147,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "The detergent you always buy",
@@ -2653,7 +2711,7 @@
   {
    "id": "c-shop-price",
    "build": 147,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 2,
    "title": "Prices at each store",
@@ -2667,7 +2725,7 @@
   {
    "id": "c-shop-usuals",
    "build": 147,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "My usuals",
@@ -2682,7 +2740,7 @@
   {
    "id": "c-shop-low",
    "build": 147,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "Running low?",
@@ -2697,7 +2755,7 @@
   {
    "id": "c-shop-recipe",
    "build": 147,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "Shop for a recipe",
@@ -2712,7 +2770,7 @@
   {
    "id": "c-shop-tags",
    "build": 145,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "#shopping fills the list, by section",
@@ -2729,7 +2787,7 @@
   {
    "id": "c-shop-sections-old",
    "build": 145,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 1,
    "title": "Shopping sections that stand out",
@@ -2745,7 +2803,7 @@
   {
    "id": "c-shop-from",
    "build": 145,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Shopping",
    "priority": 2,
    "title": "Open what an item came from",
@@ -2761,7 +2819,7 @@
   {
    "id": "c-project-idea-page",
    "build": 145,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Ideas that help you brainstorm",
@@ -2777,7 +2835,7 @@
   {
    "id": "c-case-sections",
    "build": 145,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Write a case: your sections too",
@@ -2792,7 +2850,7 @@
   {
    "id": "c-idea-finish",
    "build": 143,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "New suggestion: Add to build ▾, Send now, Save",
@@ -2808,7 +2866,7 @@
   {
    "id": "c-project-summary-line",
    "build": 141,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "A short summary under the project name",
@@ -2824,7 +2882,7 @@
   {
    "id": "c-project-status",
    "build": 141,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Project status: green, yellow, red",
@@ -2840,7 +2898,7 @@
   {
    "id": "c-no-keyboard",
    "build": 139,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Everywhere",
    "priority": 1,
    "title": "No keyboard until you tap",
@@ -2855,7 +2913,7 @@
   {
    "id": "c-sent-leaves-queue",
    "build": 139,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Sent ideas leave the queue",
@@ -2871,7 +2929,7 @@
   {
    "id": "c-picker-arrows",
    "build": 139,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Tasks",
    "priority": 1,
    "title": "Arrows to change where it goes",
@@ -2886,7 +2944,7 @@
   {
    "id": "c-task-draft",
    "build": 139,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Everywhere",
    "priority": 1,
    "title": "New tasks: Save, or keep it as a draft",
@@ -2901,7 +2959,7 @@
   {
    "id": "c-no-scroll-memory",
    "build": 139,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Everywhere",
    "priority": 2,
    "title": "Pages start at the top",
@@ -2915,7 +2973,7 @@
   {
    "id": "c-project-summary",
    "build": 135,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Project cards sum up each section",
@@ -2931,7 +2989,7 @@
   {
    "id": "c-project-lookup",
    "build": 135,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Research: things to look up later",
@@ -2947,7 +3005,7 @@
   {
    "id": "c-project-fields",
    "build": 135,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "New project sections: Ideas, Contacts, Specs",
@@ -2963,7 +3021,7 @@
   {
    "id": "c-address-ask",
    "build": 133,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Appointments",
    "priority": 1,
    "title": "Nearby addresses: asks for location",
@@ -2977,7 +3035,7 @@
   {
    "id": "c-idea-wrap",
    "build": 131,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Suggestion lines show everything",
@@ -2992,7 +3050,7 @@
   {
    "id": "c-bug-green",
    "build": 129,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Bug reports are green",
@@ -3007,7 +3065,7 @@
   {
    "id": "c-problem-decide",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Problem: send now or pick a build",
@@ -3024,7 +3082,7 @@
   {
    "id": "c-later-builds",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Queue for later builds",
@@ -3040,7 +3098,7 @@
   {
    "id": "c-queue-fix",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Change queue order: drag or tap the number",
@@ -3056,7 +3114,7 @@
   {
    "id": "c-retry-menu",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Try again: next build, later, or send now",
@@ -3070,7 +3128,7 @@
   {
    "id": "c-goals-panel",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 2,
    "title": "Goals stand out from habits",
@@ -3084,7 +3142,7 @@
   {
    "id": "c-tags-notes",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Tasks",
    "priority": 2,
    "title": "Tags next to Notes",
@@ -3098,7 +3156,7 @@
   {
    "id": "c-address-near",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Appointments",
    "priority": 2,
    "title": "Addresses near you first",
@@ -3111,7 +3169,7 @@
   {
    "id": "c-drafts",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Everywhere",
    "priority": 1,
    "title": "Unsent text comes back",
@@ -3128,7 +3186,7 @@
   {
    "id": "c-round-crop",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 2,
    "title": "Round crop for project icons",
@@ -3142,7 +3200,7 @@
   {
    "id": "c-low-priority",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Low priority sticks; bug reports",
@@ -3158,7 +3216,7 @@
   {
    "id": "c-typing-fast",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Typing doesn't lag",
@@ -3173,7 +3231,7 @@
   {
    "id": "c-project-card",
    "build": 127,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 1,
    "title": "Project cards: +, arrow, more sections",
@@ -3190,7 +3248,7 @@
   {
    "id": "c-app-icon",
    "build": 125,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "New app icon",
@@ -3205,7 +3263,7 @@
   {
    "id": "c-logo-crop",
    "build": 123,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
    "title": "Crop and paste a project picture",
@@ -3222,7 +3280,7 @@
   {
    "id": "c-idea-paste",
    "build": 123,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Paste a screenshot into a suggestion",
@@ -3236,7 +3294,7 @@
   {
    "id": "c-suggestions",
    "build": 121,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Suggestions: New feature and Bug report",
@@ -3254,7 +3312,7 @@
   {
    "id": "c-plain-send",
    "build": 119,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Sends just your words",
@@ -3270,7 +3328,7 @@
   {
    "id": "c-mini-drag",
    "build": 119,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Move the mini checklist",
@@ -3286,7 +3344,7 @@
   {
    "id": "c-build-number",
    "build": 119,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "The right next build number",
@@ -3303,7 +3361,7 @@
   {
    "id": "c-milestones",
    "build": 119,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Goal milestones",
@@ -3320,7 +3378,7 @@
   {
    "id": "c-progress-update",
    "build": 119,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Update progress, with a celebration",
@@ -3337,7 +3395,7 @@
   {
    "id": "c-cal-sections",
    "build": 119,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Calendar",
    "priority": 1,
    "title": "Calendar day in sections",
@@ -3352,7 +3410,7 @@
   {
    "id": "c-summary-journal",
    "build": 119,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Calendar",
    "priority": 1,
    "title": "Summary and Journal",
@@ -3369,7 +3427,7 @@
   {
    "id": "c-low-priority-old",
    "build": 119,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Low priority is back",
@@ -3385,7 +3443,7 @@
   {
    "id": "c-appt-word",
    "build": 119,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "“Appointments” fits on Today",
@@ -3400,7 +3458,7 @@
   {
    "id": "c-no-flavor",
    "build": 119,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Cleaner Ideas and Testing",
@@ -3416,7 +3474,7 @@
   {
    "id": "c-goals-habits",
    "build": 107,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 1,
    "title": "Goals in Habits",
@@ -3433,7 +3491,7 @@
   {
    "id": "c-goals-moved",
    "build": 107,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 2,
    "title": "Old goals moved to Habits",
@@ -3448,7 +3506,7 @@
   {
    "id": "c-send-prompt2",
    "build": 109,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Clearer idea sending",
@@ -3465,7 +3523,7 @@
   {
    "id": "c-tr-home",
    "build": 111,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Test Run Home: build cart",
@@ -3482,7 +3540,7 @@
   {
    "id": "c-tr-sendnow",
    "build": 111,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Send now on a card",
@@ -3496,7 +3554,7 @@
   {
    "id": "c-build-sort",
    "build": 111,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Build number on cases + sort",
@@ -3510,7 +3568,7 @@
   {
    "id": "c-newidea-details",
    "build": 115,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "New idea: priority, section, tags, queue",
@@ -3526,7 +3584,7 @@
   {
    "id": "c-idea-screen-send",
    "build": 117,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Add to build / Send now inside an idea",
@@ -3541,7 +3599,7 @@
   {
    "id": "c-card-queue",
    "build": 115,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Queue place on cards",
@@ -3555,7 +3613,7 @@
   {
    "id": "c-build-bar",
    "build": 113,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Build progress bar",
@@ -3570,7 +3628,7 @@
   {
    "id": "c-tr-changelog",
    "build": 111,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Changelog",
@@ -3585,7 +3643,7 @@
   {
    "id": "c-queue",
    "build": 109,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 4,
    "title": "One queue, quiet numbers",
@@ -3601,7 +3659,7 @@
   {
    "id": "c-messages-close",
    "build": 109,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "App",
    "priority": 2,
    "title": "Messages close by themselves",
@@ -3616,7 +3674,7 @@
   {
    "id": "c-idea-links",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Ideas and cases linked",
@@ -3632,7 +3690,7 @@
   {
    "id": "c-quick-sheet",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Full quick-add sheet",
@@ -3649,7 +3707,7 @@
   {
    "id": "c-testrun-play",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Play a case from Today",
@@ -3666,7 +3724,7 @@
   {
    "id": "c-testrun-rank",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Drag cases into order",
@@ -3681,7 +3739,7 @@
   {
    "id": "c-trash-when",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Trash can",
    "priority": 2,
    "title": "Trash can date filter",
@@ -3697,7 +3755,7 @@
   {
    "id": "c-testrun-pill",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Test Run counts on Today",
@@ -3710,7 +3768,7 @@
   {
    "id": "c-sun",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Sunrise and sunset times",
@@ -3725,7 +3783,7 @@
   {
    "id": "c-related",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Appointments",
    "priority": 1,
    "title": "Linked tasks, appointments, projects",
@@ -3742,7 +3800,7 @@
   {
    "id": "c-join-replaces",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Appointments",
    "priority": 4,
    "title": "Join button in Details",
@@ -3757,7 +3815,7 @@
   {
    "id": "c-kind-pill",
    "build": 105,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 4,
    "title": "Features / Bugs pill",
@@ -3772,7 +3830,7 @@
   {
    "id": "c-testrun-answer",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 4,
    "title": "Works / Problem file cases away",
@@ -3787,7 +3845,7 @@
   {
    "id": "c-testrun-refresh",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Refresh the case list",
@@ -3801,7 +3859,7 @@
   {
    "id": "c-testrun-meta",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Priority, section, tags on cards",
@@ -3817,7 +3875,7 @@
   {
    "id": "c-testrun-filters",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Shared Test Run filters",
@@ -3833,7 +3891,7 @@
   {
    "id": "c-testrun-write",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "Write a case with color and tags",
@@ -3848,7 +3906,7 @@
   {
    "id": "c-testrun-why",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 2,
    "title": "“What this checks” note",
@@ -3861,7 +3919,7 @@
   {
    "id": "c-testrun-link",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Test Run",
    "priority": 1,
    "title": "Idea or bug link on every page",
@@ -3877,7 +3935,7 @@
   {
    "id": "c-places-everywhere",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Appointments",
    "priority": 4,
    "title": "Saved places in address boxes",
@@ -3893,7 +3951,7 @@
   {
    "id": "c-habit-log",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 4,
    "title": "Habit log accepts units",
@@ -3909,7 +3967,7 @@
   {
    "id": "c-habit-save",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Habits",
    "priority": 4,
    "title": "Habit Save explains what's missing",
@@ -3924,7 +3982,7 @@
   {
    "id": "c-water-accurate",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Water glass fills accurately",
@@ -3938,7 +3996,7 @@
   {
    "id": "c-water-slosh",
    "build": 98,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Today",
    "priority": 2,
    "title": "Water jiggles on scroll",
@@ -3952,7 +4010,7 @@
   {
    "id": "c-move-to",
    "build": 89,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Tasks",
    "priority": 2,
    "title": "Grouped Move to picker",
@@ -3965,7 +4023,7 @@
   {
    "id": "c-tags",
    "build": 89,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Tags",
    "priority": 1,
    "title": "Tags on every entry",
@@ -3980,7 +4038,7 @@
   {
    "id": "c-trash",
    "build": 89,
-   "added": "2026-12-23",
+   "added": "2026-12-24",
    "area": "Trash can",
    "priority": 1,
    "title": "One Trash can",
@@ -3995,7 +4053,7 @@
   {
    "id": "c-new-task-page",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Tasks",
    "priority": 3,
    "title": "New task opens full page",
@@ -4008,7 +4066,7 @@
   {
    "id": "c-projects-green",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Projects",
    "priority": 3,
    "title": "Green projects, hobbies, goals",
@@ -4022,7 +4080,7 @@
   {
    "id": "c-projects-plus",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Projects",
    "priority": 3,
    "title": "Project + menu",
@@ -4036,7 +4094,7 @@
   {
    "id": "c-place-pills",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Appointments",
    "priority": 3,
    "title": "Saved place pills",
@@ -4050,7 +4108,7 @@
   {
    "id": "c-appt-address",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Appointments",
    "priority": 3,
    "title": "Address opens directions",
@@ -4064,7 +4122,7 @@
   {
    "id": "c-appt-repeat",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Appointments",
    "priority": 3,
    "title": "Appointment repeat pills",
@@ -4077,7 +4135,7 @@
   {
    "id": "c-plus-view",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Today",
    "priority": 3,
    "title": "+ adds for the current view",
@@ -4092,7 +4150,7 @@
   {
    "id": "c-all-link",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Today",
    "priority": 3,
    "title": "All tasks / projects / appointments",
@@ -4106,7 +4164,7 @@
   {
    "id": "c-appt-search",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Appointments",
    "priority": 3,
    "title": "Address suggestions",
@@ -4119,7 +4177,7 @@
   {
    "id": "c-testrun-pill-old",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Today",
    "priority": 3,
    "title": "Test Run pill, reorder pills",
@@ -4133,7 +4191,7 @@
   {
    "id": "c-today-colors",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Today",
    "priority": 3,
    "title": "Today view colors",
@@ -4147,7 +4205,7 @@
   {
    "id": "c-backlog",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Tasks",
    "priority": 3,
    "title": "Backlog replaces Anytime",
@@ -4161,7 +4219,7 @@
   {
    "id": "c-dates",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Appointments",
    "priority": 4,
    "title": "Appointment dates stick",
@@ -4176,7 +4234,7 @@
   {
    "id": "c-reminders",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Appointments",
    "priority": 3,
    "title": "Several reminders, Join links",
@@ -4190,7 +4248,7 @@
   {
    "id": "c-focus",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Focus",
    "priority": 3,
    "title": "Focus timer dial",
@@ -4203,7 +4261,7 @@
   {
    "id": "c-plants",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Plants",
    "priority": 3,
    "title": "Plants with photos and care",
@@ -4216,7 +4274,7 @@
   {
    "id": "c-shopping-options",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Shopping",
    "priority": 3,
    "title": "Shopping options and prices",
@@ -4230,7 +4288,7 @@
   {
    "id": "c-project-logo",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Projects",
    "priority": 3,
    "title": "Project logos",
@@ -4243,7 +4301,7 @@
   {
    "id": "c-project-blocks",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Projects",
    "priority": 3,
    "title": "Project page blocks",
@@ -4256,7 +4314,7 @@
   {
    "id": "c-packages",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Packages",
    "priority": 3,
    "title": "Package status",
@@ -4270,7 +4328,7 @@
   {
    "id": "c-water-amounts",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Today",
    "priority": 3,
    "title": "Water quick amounts",
@@ -4284,7 +4342,7 @@
   {
    "id": "c-no-swipe-tick",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Tasks",
    "priority": 4,
    "title": "No swipe to tick",
@@ -4298,7 +4356,7 @@
   {
    "id": "c-food",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Food",
    "priority": 3,
    "title": "Food journal",
@@ -4312,7 +4370,7 @@
   {
    "id": "c-weather",
    "build": 89,
-   "added": "2026-12-22",
+   "added": "2026-12-23",
    "area": "Today",
    "priority": 3,
    "title": "Weather on Today",

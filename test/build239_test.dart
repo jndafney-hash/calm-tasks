@@ -5,7 +5,6 @@ import 'package:calm_tasks/core/models.dart';
 import 'package:calm_tasks/core/vibe.dart';
 import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
-import 'package:calm_tasks/data/test_run.dart';
 import 'package:calm_tasks/data/vibe_sync.dart';
 import 'package:calm_tasks/ui/projects/project_extras_ui.dart';
 import 'package:calm_tasks/ui/settings/build_changelog.dart';
@@ -98,12 +97,12 @@ void main() {
     expect(title.style?.fontWeight, FontWeight.w800);
     expect(find.byKey(ValueKey('ready-start-$id')), findsOneWidget);
     expect(find.byKey(ValueKey('ready-build-$id-62')), findsOneWidget);
-    // Start test: the mini player on the first case.
+    // Start test (build 245): the How did it go screen.
     await tester.tap(find.byKey(ValueKey('ready-start-$id')));
     await tester.pumpAndSettle();
-    final run = TestRun.forProject(store, id);
-    expect(run.playing?.id, isNotNull);
-    await run.play(null);
+    expect(find.textContaining('How did'), findsWidgets);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     // The link opens the changelog at that build.
     await tester.tap(find.byKey(ValueKey('ready-build-$id-62')));
     await tester.pumpAndSettle();
@@ -150,6 +149,26 @@ void main() {
     await tester.tap(line);
     await tester.pumpAndSettle();
     expect(store.pref('ready.lines.$id.62'), '0');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('+N more opens every case and folds back', (tester) async {
+    final (store, id) = await _project(building: false);
+    final cases = [for (var i = 0; i < 6; i++) _case('c-$i', 'Change $i')];
+    await store.setPref(
+      'vibe.testrun.$id',
+      jsonEncode({'rev': 3, 'cases': cases}),
+    );
+    await _pump(tester, store, HoldupBanner(listId: id, dense: true));
+    expect(find.text('Change 5'), findsNothing);
+    final more = find.byKey(ValueKey('ready-more-$id'));
+    tester.widget<InkWell>(more).onTap!();
+    await tester.pumpAndSettle();
+    expect(find.text('Change 5'), findsOneWidget);
+    expect(find.text('Show less ▴'), findsOneWidget);
+    tester.widget<InkWell>(more).onTap!();
+    await tester.pumpAndSettle();
+    expect(find.text('Change 5'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }

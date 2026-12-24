@@ -1507,3 +1507,15 @@ run's branch and the branches pushed last. It turns the project yellow
 - Live check: status notes come from raw.githubusercontent when the API
   is low (< 10 left) or failing; a newer release is kept even if the full
   refresh can't run (it used to be dropped, leaving the card stuck).
+
+## Build 245
+
+- Ready box: ▶ Start test and the (underlined) title open the full How
+  did it go screen (`showBuildVerdict(startAt:)`), on the first unchecked
+  case (gold outline, steps open). "+N more ▾" / "Show less ▴" toggles
+  every case (`_allCases`, key `ready-more-<id>`).
+- How did it go result page: "IN THIS BUILD" summary (`bv-summary`, N of
+  M work + bar + marks). "Delete this test" (`bv-delete`) →
+  `TestRun.deleteBuildReport` (pref `testrun_deleted_builds`, Trash kind
+  `buildreport`, Undo `bv-undo-delete`); changelog DELETED section with
+  Restore (`changelog-restore-<b>`).

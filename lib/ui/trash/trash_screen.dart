@@ -218,6 +218,15 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
         await ShoppingList.of(store).restoreFromTrash(t);
       case 'parcel':
         await ParcelTracker.of(store).restoreFromTrash(t);
+      case 'buildreport':
+        final p = (t.data['project'] as num?)?.toInt();
+        final run = p == null
+            ? TestRun.of(store)
+            : TestRun.forProject(store, p);
+        await run.restoreBuildReport(
+          (t.data['build'] as num?)?.toInt() ?? 0,
+          BuildVerdict.fromJson(t.data['v']),
+        );
       case 'buildtest':
         await VibeSync.of(store).undismissBuild(
           (t.data['list'] as num?)?.toInt() ?? 0,
