@@ -1658,3 +1658,32 @@ run's branch and the branches pushed last. It turns the project yellow
   note is newer than the sent edit.
 - **Planning rule:** at most 5 items per build in `.calm/status.json`
   `coming` (the user's limit).
+
+## Build 265
+
+- ✨ Hint chat (`ui/projects/hint_chat_screen.dart`, `core/hint_chat.dart`,
+  `data/hint_store.dart`): per game, pref `hints.<listId>.<gameId>` (newest
+  30 turns; Claude's content blocks kept and sent back unchanged). Raw HTTP
+  to api.anthropic.com/v1/messages (Dart has no official SDK):
+  `claude-opus-5-6`, adaptive thinking, effort medium,
+  `anthropic-version: 2026-10-21`, `fallbacks: "default"` +
+  `anthropic-beta: server-side-fallback-2026-07-01`; `stop_reason: refusal`
+  shows a gentle message. System prompt = game, store/console, device,
+  progress, where you left off, saved tips; No spoilers by default (pref
+  `hints.spoilers`). Quick asks (`hintQuick`) on the ✨ Stuck? card and above
+  the box. Pictures: 📷 (`takePhoto`, camera app into files/hint_shots,
+  asks CAMERA first since the manifest declares it) or 🖼️, shrunk natively
+  (`shrinkImage`, long side ≤ 1568 px JPEG 85), sent as base64.
+- API key (`platform/ai_key.dart`): user's own Anthropic key, sealed with an
+  Android Keystore AES-256-GCM key (`SecretBox.kt`, channel
+  `calm_tasks/files` seal/unseal); only the sealed text is in pref `ai.key`.
+  If the phone can't seal, nothing is saved. Never log it.
+- 💸 Wishlist (`ui/projects/wishlist_ui.dart`, `core/wishlist.dart`,
+  `data/wishlist_store.dart`) on Modern mode: pref `wishlist.<listId>`.
+  Prices from CheapShark (no key: Steam, GOG, Epic, Humble, Fanatical, GMG…;
+  grey-market key sites aren't covered), one request at a time, every 6 h
+  when shown or ↻. Notification once per drop (`notified`), at or under
+  your 🎯 price or any sale. Steam import: `IWishlistService/GetWishlist`
+  (public profile, SteamID64 in pref `gaming.steamid`). Bought it → backlog.
+- Store sign-ins (GOG/Epic/Xbox/PS) moved to 267 pending the user's answer
+  (no public library sign-in; proposal: read via Calm Companion + OpenXBL).

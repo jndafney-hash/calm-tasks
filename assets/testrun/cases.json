@@ -74,6 +74,137 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-hint-key",
+   "build": 265,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Add your Anthropic key for ✨ hints",
+   "why": "Hints use your own key, locked away by the phone.",
+   "steps": [
+    "Open a game's page",
+    "Tap ✨ Ask",
+    "Paste your key (sk-ant-…) and tap Save key",
+    "Open ⚙ (top right) in the chat"
+   ],
+   "expect": "The chat opens. Settings shows the key as sk-ant-…1234 with Remove. A key that doesn't start with sk-ant- is refused."
+  },
+  {
+   "id": "c-hint-ask",
+   "build": 265,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Ask Claude when you're stuck",
+   "why": "A hint that knows the game and where you left off, without spoilers.",
+   "steps": [
+    "On a game page, tap Small hint (or Where do I go?)",
+    "Wait for the dots",
+    "Ask a follow-up"
+   ],
+   "expect": "A short answer for that game and spot, no spoilers. The chat is still there next time you open it."
+  },
+  {
+   "id": "c-hint-photo",
+   "build": 265,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Hints from a photo or screenshot",
+   "why": "Show Claude the screen instead of describing it.",
+   "steps": [
+    "In the hint chat, tap 📷 and take a photo of the TV",
+    "Or tap 🖼️ and pick a screenshot",
+    "Ask \"Where am I?\""
+   ],
+   "expect": "The picture shows above your question, and the answer talks about what's in it."
+  },
+  {
+   "id": "c-hint-tip",
+   "build": 265,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Save a hint as a tip",
+   "why": "Keep the answers that helped.",
+   "steps": [
+    "Under an answer, tap Save as tip",
+    "Go back to the game page"
+   ],
+   "expect": "It's listed under ✨ Stuck? with your other tips."
+  },
+  {
+   "id": "c-hint-spoilers",
+   "build": 265,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Spoilers switch",
+   "why": "Choose how much the hints give away.",
+   "steps": [
+    "In the hint chat, tap No spoilers so it says Spoilers OK",
+    "Ask about the story"
+   ],
+   "expect": "It answers more fully. The choice is remembered."
+  },
+  {
+   "id": "c-wishlist-add",
+   "build": 265,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Wishlist with prices across stores",
+   "why": "See the cheapest place to buy a game you want.",
+   "steps": [
+    "Gaming › 🎮 Modern › 💸 Wishlist › + › Add a game",
+    "Search a name and pick it"
+   ],
+   "expect": "It shows the cheapest price and store, the % off, and the lowest price ever. Tap it to see every store's price; tap a store to open it."
+  },
+  {
+   "id": "c-wishlist-steam",
+   "build": 265,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Import your Steam wishlist",
+   "why": "Bring the games you already wishlisted.",
+   "steps": [
+    "💸 Wishlist › + › Import my Steam wishlist",
+    "Paste your profile link (with /profiles/ and a long number)"
+   ],
+   "expect": "\"Added N from Steam\", then prices fill in. A private profile says to set Game details to Public."
+  },
+  {
+   "id": "c-wishlist-alert",
+   "build": 265,
+   "added": "2026-12-24",
+   "area": "Notifications",
+   "priority": 1,
+   "title": "Price drop notifications",
+   "why": "Know when a game hits your price.",
+   "steps": [
+    "Open a wishlist game › 🎯 Tell me when it's under…",
+    "Set a price above the current one",
+    "Tap ↻"
+   ],
+   "expect": "A notification \"💸 <game> is $…\" once; the price turns green. It won't repeat until the price drops again."
+  },
+  {
+   "id": "c-wishlist-bought",
+   "build": 265,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Bought it moves the game to your backlog",
+   "why": "",
+   "steps": [
+    "Open a wishlist game",
+    "Tap Bought it: move to my backlog"
+   ],
+   "expect": "It leaves the wishlist and shows in Backlog, with the store it was cheapest at."
+  },
+  {
    "id": "c-plan-editor",
    "build": 263,
    "added": "2026-12-24",

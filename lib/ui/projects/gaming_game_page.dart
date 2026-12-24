@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/gaming.dart';
 import '../../platform/links.dart';
+import '../../core/hint_chat.dart';
 import '../store_scope.dart';
+import 'hint_chat_screen.dart';
 import 'gaming_widgets.dart';
 
 /// One game's page (build 259): art header, stat tiles, Stuck?, Best way
@@ -118,7 +120,7 @@ class GamePage extends StatelessWidget {
                   onHours: (h) => save(g.copyWith(hours: h)),
                 ),
                 const SizedBox(height: 10),
-                _Stuck(game: g, save: save),
+                _Stuck(listId: listId, game: g, save: save),
                 _BestWay(game: g, devices: devices, save: save),
                 _Links(game: g, save: save),
                 _Buttons(game: g, devices: devices, save: save),
@@ -216,9 +218,11 @@ class _Stats extends StatelessWidget {
   }
 }
 
-/// ✨ Stuck? Tips you saved (the AI hint chat comes in a later build).
+/// ✨ Stuck? Ask Claude (quick asks open the hint chat) and the tips you
+/// saved.
 class _Stuck extends StatelessWidget {
-  const _Stuck({required this.game, required this.save});
+  const _Stuck({required this.listId, required this.game, required this.save});
+  final int listId;
   final Game game;
   final _SaveGame save;
 
@@ -264,12 +268,27 @@ class _Stuck extends StatelessWidget {
                 ),
               ],
             ),
-            if (game.tips.isEmpty)
-              const Text(
-                'Save tips here. Asking AI with a screenshot comes in a '
-                'later build.',
-                style: TextStyle(fontSize: 12.5),
-              ),
+            const SizedBox(height: 2),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _AskChip(
+                  key: const ValueKey('game-ask'),
+                  label: '✨ Ask',
+                  strong: true,
+                  onTap: () => openHintChat(context, listId, game.id),
+                ),
+                for (final (label, ask) in hintQuick)
+                  _AskChip(
+                    key: ValueKey('game-ask-$label'),
+                    label: label,
+                    onTap: () =>
+                        openHintChat(context, listId, game.id, ask: ask),
+                  ),
+              ],
+            ),
+            if (game.tips.isNotEmpty) const SizedBox(height: 6),
             for (final (i, t) in game.tips.indexed)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -756,4 +775,37 @@ class _Actions extends StatelessWidget {
       ],
     );
   }
+}
+
+class _AskChip extends StatelessWidget {
+  const _AskChip({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.strong = false,
+  });
+  final String label;
+  final VoidCallback onTap;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: strong ? Colors.white : Colors.white24,
+    borderRadius: BorderRadius.circular(99),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(99),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: strong ? const Color(0xFF6C5CE7) : Colors.white,
+          ),
+        ),
+      ),
+    ),
+  );
 }

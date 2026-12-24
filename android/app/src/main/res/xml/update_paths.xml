@@ -6,4 +6,5 @@
     <files-path name="attachments" path="attachments/" />
     <files-path name="note_pdfs" path="note_pdfs/" />
     <files-path name="testrun_files" path="testrun_files/" />
+    <files-path name="hint_shots" path="hint_shots/" />
 </paths>

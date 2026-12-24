@@ -5,6 +5,7 @@ import '../store_scope.dart';
 import 'gaming_device_page.dart';
 import 'gaming_game_page.dart';
 import 'gaming_widgets.dart';
+import 'wishlist_ui.dart';
 
 export 'gaming_widgets.dart' show showsGaming, gamingOf;
 
@@ -50,6 +51,7 @@ class GamingPanel extends StatelessWidget {
             _WhatsOnWhat(listId: listId, data: d),
           ] else ...[
             _Backlog(listId: listId, data: d, save: save),
+            WishlistCard(listId: listId),
             _Updates(listId: listId, data: d, modern: true),
           ],
         ],

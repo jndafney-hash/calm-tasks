@@ -20,6 +20,8 @@ import io.flutter.plugin.common.MethodChannel
 // A FragmentActivity: local_auth (locked notes) needs one.
 class MainActivity : FlutterFragmentActivity() {
     private var contactResult: MethodChannel.Result? = null
+    private var photoResult: MethodChannel.Result? = null
+    private var photoFile: File? = null
     private var channel: MethodChannel? = null
     private var pendingAction: String? = null
     private var permissionResult: MethodChannel.Result? = null
@@ -90,6 +92,30 @@ class MainActivity : FlutterFragmentActivity() {
                 "open" -> {
                     val path = call.argument<String>("path")
                     result.success(path != null && openFile(File(path)))
+                }
+                                // A smaller JPEG copy (long side ≤ 1568 px) for ✨ hints.
+                "shrinkImage" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    Thread {
+                        val out = shrinkImage(File(path))
+                        runOnUiThread { result.success(out) }
+                    }.start()
+                }
+                "seal" -> result.success(SecretBox.seal(call.argument<String>("text") ?: ""))
+                "unseal" -> result.success(SecretBox.open(call.argument<String>("text") ?: ""))
+                // The camera app takes one photo into files/hint_shots (✨ hints).
+                "takePhoto" -> {
+                    photoResult?.success(null)
+                    photoResult = result
+                    // The manifest asks for CAMERA (barcode scanning), so
+                    // Android wants it granted before the camera app opens.
+                    if (checkSelfPermission(android.Manifest.permission.CAMERA) ==
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        launchCamera()
+                    } else {
+                        requestPermissions(arrayOf(android.Manifest.permission.CAMERA), PHOTO_PERMISSION)
+                    }
                 }
                 // Android's contact picker: only the one person chosen is
                 // shared with us (no contacts permission), and only the name
@@ -234,6 +260,15 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (location.onPermission(requestCode)) return
+        if (requestCode == PHOTO_PERMISSION) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                launchCamera()
+            } else {
+                photoResult?.success(null)
+                photoResult = null
+            }
+            return
+        }
         if (requestCode != PERMISSION_REQUEST) return
         getSharedPreferences("reminders", MODE_PRIVATE).edit().putBoolean("asked", true).apply()
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
@@ -244,6 +279,54 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     @Deprecated("Activity result API is not used here")
+    private fun shrinkImage(src: File): String? = try {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(src.path, bounds)
+        val long = maxOf(bounds.outWidth, bounds.outHeight)
+        if (long <= 0) {
+            null
+        } else {
+            var sample = 1
+            while (long / (sample * 2) >= 1568) sample *= 2
+            val bmp = android.graphics.BitmapFactory.decodeFile(
+                src.path,
+                android.graphics.BitmapFactory.Options().apply { inSampleSize = sample },
+            )
+            val scale = minOf(1f, 1568f / maxOf(bmp.width, bmp.height))
+            val sized = if (scale < 1f) {
+                android.graphics.Bitmap.createScaledBitmap(
+                    bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true,
+                )
+            } else {
+                bmp
+            }
+            val dir = File(filesDir, "hint_shots").apply { mkdirs() }
+            val out = File(dir, "small_${System.currentTimeMillis()}.jpg")
+            out.outputStream().use { sized.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+            out.path
+        }
+    } catch (_: Throwable) {
+        null
+    }
+
+    /** The camera app takes one photo into files/hint_shots (✨ hints). */
+    private fun launchCamera() {
+        val dir = File(filesDir, "hint_shots").apply { mkdirs() }
+        val f = File(dir, "shot_${System.currentTimeMillis()}.jpg")
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.updates", f)
+            val i = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                .putExtra(android.provider.MediaStore.EXTRA_OUTPUT, uri)
+                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            photoFile = f
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, PHOTO_REQUEST)
+        } catch (_: Exception) {
+            photoResult?.success(null)
+            photoResult = null
+        }
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode == CONTACT_REQUEST) {
             val r = contactResult
@@ -261,6 +344,14 @@ class MainActivity : FlutterFragmentActivity() {
                 null
             }
             r?.success(name)
+            return
+        }
+                if (requestCode == PHOTO_REQUEST) {
+            val r = photoResult
+            val f = photoFile
+            photoResult = null
+            photoFile = null
+            r?.success(if (resultCode == RESULT_OK && f != null && f.length() > 0) f.path else null)
             return
         }
         if (backups.onResult(requestCode, resultCode, data)) return
@@ -468,6 +559,8 @@ class MainActivity : FlutterFragmentActivity() {
         const val ACTION_OPEN_FOOD = "com.calmtasks.calm_tasks.OPEN_FOOD"
         const val ACTION_OPEN_PLANTS = "com.calmtasks.calm_tasks.OPEN_PLANTS"
         const val CONTACT_REQUEST = 7301
+        const val PHOTO_REQUEST = 7302
+        const val PHOTO_PERMISSION = 7303
         const val ACTION_OPEN_PROJECT = "com.calmtasks.calm_tasks.OPEN_PROJECT"
         const val EXTRA_PROJECT = "project_id"
         const val ACTION_WATER_AMOUNTS = "com.calmtasks.calm_tasks.WATER_AMOUNTS"
