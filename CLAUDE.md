@@ -1659,7 +1659,7 @@ run's branch and the branches pushed last. It turns the project yellow
 - **Planning rule:** at most 5 items per build in `.calm/status.json`
   `coming` (the user's limit).
 
-## Build 277
+## Build 275
 
 - Cyberpunk page themes `neon`, `synthwave`, `acid` (code motif) with
   `PageTheme.accent`/`accent2`: `ThemedPage.schemeFor` makes them
@@ -1669,6 +1669,8 @@ run's branch and the branches pushed last. It turns the project yellow
 - Builds box: a failed branch check with a newer main run is dropped
   (`buildsInFlight`, `vibeState` `superseded`). Failed = "Didn't finish",
   soft rose chip and bar.
+- Vibe Today details (`_AppDetails`): the header row is the open target
+  (`vibe-open-<id>`); the bell is a pill (`vibe-notify-<id>`) at the right.
 
 ## Build 273: starting fresh (after the data loss)
 

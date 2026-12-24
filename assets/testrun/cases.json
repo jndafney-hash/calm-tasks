@@ -74,8 +74,23 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-vibe-header-tap",
+   "build": 275,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Tap an app's header to open it; bell is a pill",
+   "why": "No separate Open button: tapping the name row is enough.",
+   "steps": [
+    "Vibe code on Today: tap an app icon",
+    "Tap the row with its name and status",
+    "Go back, tap the bell pill on the right"
+   ],
+   "expect": "The row opens the app's page. The bell pill opens its notifications. No Open › button."
+  },
+  {
    "id": "c-cyber-themes",
-   "build": 277,
+   "build": 275,
    "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
@@ -90,7 +105,7 @@
   },
   {
    "id": "c-builds-no-fake-fail",
-   "build": 277,
+   "build": 275,
    "added": "2026-12-24",
    "area": "Vibe Coding",
    "priority": 1,

@@ -799,8 +799,11 @@ class _AppDetails extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Build 277: the whole header opens the app's page (no Open
+            // button); the bell is a pill at the far right.
             InkWell(
-              onTap: onClose,
+              key: ValueKey('vibe-open-${app.id}'),
+              onTap: () => _openApp(context, app.id),
               borderRadius: BorderRadius.circular(10),
               child: Row(
                 children: [
@@ -836,23 +839,33 @@ class _AppDetails extends StatelessWidget {
                       ),
                     ),
                   ),
-                  IconButton(
-                    key: ValueKey('vibe-notify-${app.id}'),
-                    tooltip: 'Notifications for ${app.name}',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(
-                      Icons.notifications_outlined,
-                      size: 20,
-                      color: Color(0xFFB9F6CA),
-                    ),
-                    onPressed: () => showAppNotify(context, app.id),
-                  ),
-                  TextButton(
-                    key: ValueKey('vibe-open-${app.id}'),
-                    onPressed: () => _openApp(context, app.id),
-                    child: const Text(
-                      'Open ›',
-                      style: TextStyle(color: Color(0xFFB9F6CA)),
+                  Tooltip(
+                    message: 'Notifications for ${app.name}',
+                    child: Material(
+                      color: const Color(0xFFB9F6CA).withValues(alpha: 0.14),
+                      shape: StadiumBorder(
+                        side: BorderSide(
+                          color: const Color(0xFFB9F6CA)
+                              .withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: InkWell(
+                        key: ValueKey('vibe-notify-${app.id}'),
+                        customBorder: const StadiumBorder(),
+                        onTap: () => showAppNotify(context, app.id),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          child: Icon(
+                            Icons.notifications_outlined,
+                            size: 18,
+                            color: Color(0xFFB9F6CA),
+                            semanticLabel: 'Notifications',
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
