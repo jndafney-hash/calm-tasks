@@ -21,7 +21,6 @@ import 'app_standards_ui.dart';
 import '../widgets/copy_text.dart';
 import 'coming_up.dart';
 import 'project_extras_ui.dart';
-import 'project_test_run.dart' show RefreshButton;
 
 const vibeColor = Color(0xFF7E57C2);
 
@@ -104,11 +103,12 @@ class VibePanel extends StatelessWidget {
 
     // Every project the same (build 221): the build bar always shows,
     // with "Claude is working on it" under it while it is.
+    // Build 235: the build bar and Coming up are one Builds box.
     final Widget bar = st?.kind == VibeKind.working
         ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ProjectBuildBar(listId: listId),
+              BuildsBox(listId: listId),
               Text(
                 st!.text,
                 style: TextStyle(
@@ -118,7 +118,7 @@ class VibePanel extends StatelessWidget {
               ),
             ],
           )
-        : ProjectBuildBar(listId: listId);
+        : BuildsBox(listId: listId);
 
     if (dense) {
       return Padding(
@@ -132,11 +132,9 @@ class VibePanel extends StatelessWidget {
                 children: [
                   bar,
                   if (actions.isNotEmpty) Wrap(spacing: 4, children: actions),
-                  ComingUp(listId: listId),
                 ],
               ),
             ),
-            RefreshButton(listId: listId, small: true),
           ],
         ),
       );
@@ -176,8 +174,6 @@ class VibePanel extends StatelessWidget {
             ],
           ),
           bar,
-          const SizedBox(height: 6),
-          ComingUp(listId: listId),
           ?whatsNew,
           Wrap(
             spacing: 4,
@@ -381,7 +377,7 @@ class _ProjectBuildBarState extends State<ProjectBuildBar> {
                   Expanded(
                     child: Text(
                       'Build ${top.build} · ${label(top)}'
-                      '${top.stage == BuildStage.building || top.stage == BuildStage.checking ? _soFar(snap, top.build, store.now) : ''}'
+                      '${top.stage == BuildStage.building || top.stage == BuildStage.checking ? soFarText(snap, top.build, store.now) : ''}'
                       '${eta(top)}',
                       key: ValueKey('vibe-build-top-${widget.listId}'),
                       maxLines: 1,
@@ -535,7 +531,7 @@ class BuildOrderToggle extends StatelessWidget {
 }
 
 /// " · 4:10 so far" for a run that's going.
-String _soFar(VibeSnapshot? snap, int build, DateTime now) {
+String soFarText(VibeSnapshot? snap, int build, DateTime now) {
   final r = snap?.runs.where((x) => x.number == build && !x.done).firstOrNull;
   if (r?.started == null) return '';
   final d = now.difference(r!.started!);

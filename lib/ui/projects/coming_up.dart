@@ -1,54 +1,177 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/build_progress.dart';
 import '../../core/vibe.dart';
 import '../../data/vibe_sync.dart';
 import '../store_scope.dart';
+import 'project_test_run.dart' show RefreshButton;
+import 'vibe_panel.dart';
 
-/// "Coming up": the next builds and what's in each (Claude's plan from
-/// `.calm/status.json` `coming`), folded, searchable. The same box on the
-/// project card, the project page and Test Run (build 225).
-class ComingUp extends StatefulWidget {
-  const ComingUp({super.key, required this.listId});
+/// Chip label, chip background, text color for a build's stage.
+(String, Color, Color) stageLook(String stage) => switch (stage) {
+  'building' => ('Building', const Color(0xFFECE6F8), const Color(0xFF6A4FB3)),
+  'checking' ||
+  'testing' => ('Checking', const Color(0xFFFBF0D6), const Color(0xFFA87B1F)),
+  'queued' => ('Queued', const Color(0xFFE6EAF2), const Color(0xFF566A8A)),
+  'failed' => ('Failed', const Color(0xFFFBE3E1), const Color(0xFFB3261E)),
+  _ => ('Planned', const Color(0xFFE3EFE3), const Color(0xFF4F7D50)),
+};
+
+/// One build in the Builds box: live from GitHub, planned by Claude, or
+/// both.
+class BuildRow {
+  const BuildRow({
+    required this.build,
+    required this.stage,
+    this.live,
+    this.eta = '',
+    this.items = const [],
+  });
+  final int build;
+  final String stage;
+  final BuildProgress? live;
+  final String eta;
+  final List<String> items;
+}
+
+/// Live runs (with bars) and Claude's plan (`coming` in the status note)
+/// merged by build number.
+List<BuildRow> buildRows(
+  VibeSnapshot snap, {
+  required int current,
+  required DateTime now,
+  bool newestFirst = false,
+}) {
+  final rows = <int, BuildRow>{};
+  final coming = {for (final c in comingBuilds(snap)) c.build: c};
+  for (final b in buildsInFlight(snap.runs, current: current, now: now)) {
+    if (b.stage == BuildStage.ready || b.build <= 0) continue;
+    final c = coming[b.build];
+    rows[b.build] = BuildRow(
+      build: b.build,
+      stage: switch (b.stage) {
+        BuildStage.checking => 'checking',
+        BuildStage.failed => 'failed',
+        _ => 'building',
+      },
+      live: b,
+      eta: b.stage == BuildStage.failed || b.left == Duration.zero
+          ? ''
+          : '~${b.left.inMinutes.clamp(1, 999)} min',
+      items: c?.items ?? const [],
+    );
+  }
+  for (final c in coming.values) {
+    rows.putIfAbsent(
+      c.build,
+      () =>
+          BuildRow(build: c.build, stage: c.stage, eta: c.eta, items: c.items),
+    );
+  }
+  return rows.values.toList()
+    ..sort((a, b) => newestFirst ? b.build - a.build : a.build - b.build);
+}
+
+/// "Builds": the build bar and "Coming up" in one box (build 235). Each
+/// build is a row with its own bar (purple building, amber checking,
+/// dashed queued, dotted planned) and, opened, what's in it. Folded it
+/// shows the builds that are moving; open, every build plus search. The
+/// same box on the Today card, the project page and Test Run.
+class BuildsBox extends StatefulWidget {
+  const BuildsBox({super.key, required this.listId});
   final int listId;
 
   @override
-  State<ComingUp> createState() => _ComingUpState();
+  State<BuildsBox> createState() => _BuildsBoxState();
 }
 
-(String, Color, Color) stageLook(String stage) => switch (stage) {
-  'building' => ('Building', const Color(0xFFE3EFDC), const Color(0xFF4A7A3D)),
-  'queued' => ('Queued', const Color(0xFFEEF0F2), const Color(0xFF66707A)),
-  'testing' => ('Testing', const Color(0xFFFDF0D5), const Color(0xFF9A6A12)),
-  _ => ('Planned', const Color(0xFFEFE9FB), const Color(0xFF6A4BB5)),
-};
-
-class _ComingUpState extends State<ComingUp> {
+class _BuildsBoxState extends State<BuildsBox> {
   bool _open = false;
   String _q = '';
   final _shown = <int>{};
   final _hidden = <int>{};
+  Timer? _tick;
+  DateTime? _lastFetch;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  /// While a build moves: the bars creep every 5 s, GitHub every 90 s.
+  void _keepLive(bool moving) {
+    if (!moving) {
+      _tick?.cancel();
+      _tick = null;
+      return;
+    }
+    _tick ??= Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted) return;
+      final now = DateTime.now();
+      if (_lastFetch == null ||
+          now.difference(_lastFetch!) > const Duration(seconds: 90)) {
+        _lastFetch = now;
+        VibeSync.of(StoreScope.read(context)).refreshRuns(widget.listId);
+      }
+      setState(() {});
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
-    final snap = VibeSync.of(store).snapshotOf(widget.listId);
-    if (snap == null) return const SizedBox.shrink();
-    final all = comingBuilds(snap);
-    if (all.isEmpty) return const SizedBox.shrink();
+    final sync = VibeSync.of(store);
+    final snap = sync.snapshotOf(widget.listId);
+    final id = widget.listId;
+    final newestFirst = buildsNewestFirst(store);
+    final rows = snap == null
+        ? const <BuildRow>[]
+        : buildRows(
+            snap,
+            current: [
+              sync.testedOf(id),
+              snap.release,
+            ].reduce((a, b) => a > b ? a : b),
+            now: store.now,
+            newestFirst: newestFirst,
+          );
+    final moving = rows.any(
+      (r) => r.stage == 'building' || r.stage == 'checking',
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _keepLive(moving);
+    });
+    // Nothing on the way: the green "All builds done" bar (for a day).
+    if (rows.isEmpty) return ProjectBuildBar(listId: id);
+
     final scheme = Theme.of(context).colorScheme;
     final q = _q.trim().toLowerCase();
-    final builds = [
-      for (final b in all)
-        if (q.isEmpty) b else if (_matches(b, q).isNotEmpty) b,
+    final live = [
+      for (final r in rows)
+        if (r.live != null) r,
     ];
-    final id = widget.listId;
+    // Folded: the moving builds, or the next planned one.
+    final folded = live.isNotEmpty ? live : [rows.first];
+    final rest = rows.length - folded.length;
+    final shown = !_open
+        ? folded
+        : [
+            for (final r in rows)
+              if (q.isEmpty || _matches(r, q).isNotEmpty) r,
+          ];
+    final planned = rows.every((r) => r.live == null);
+    final count = _open && q.isNotEmpty
+        ? '${shown.length} ${shown.length == 1 ? 'match' : 'matches'}'
+        : '${rows.length} ${planned ? 'planned' : 'on the way'}';
     return Container(
       key: ValueKey('coming-$id'),
-      margin: const EdgeInsets.only(top: 8, bottom: 4),
+      margin: const EdgeInsets.only(top: 6, bottom: 4),
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,14 +181,14 @@ class _ComingUpState extends State<ComingUp> {
             borderRadius: BorderRadius.circular(18),
             onTap: () => setState(() => _open = !_open),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              padding: const EdgeInsets.fromLTRB(12, 4, 2, 0),
               child: Row(
                 children: [
-                  const Icon(Icons.event_note_rounded, size: 18),
+                  const Icon(Icons.construction_rounded, size: 18),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
-                      'Coming up',
+                      'Builds',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 14.5,
@@ -73,14 +196,11 @@ class _ComingUpState extends State<ComingUp> {
                     ),
                   ),
                   Text(
-                    q.isNotEmpty && _open
-                        ? '${builds.length} '
-                              '${builds.length == 1 ? 'match' : 'matches'}'
-                        : '${all.length} '
-                              '${all.length == 1 ? 'build' : 'builds'}',
+                    count,
+                    key: ValueKey('coming-count-$id'),
                     style: TextStyle(
                       color: scheme.primary,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       fontSize: 12.5,
                     ),
                   ),
@@ -92,6 +212,7 @@ class _ComingUpState extends State<ComingUp> {
                       color: scheme.primary,
                     ),
                   ),
+                  RefreshButton(listId: id, small: true),
                 ],
               ),
             ),
@@ -100,93 +221,148 @@ class _ComingUpState extends State<ComingUp> {
             duration: const Duration(milliseconds: 240),
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
-            child: !_open
-                ? const SizedBox(width: double.infinity)
-                : Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TextField(
-                          key: ValueKey('coming-search-$id'),
-                          onChanged: (v) => setState(() => _q = v),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: 'Search coming features',
-                            prefixIcon: const Icon(
-                              Icons.search_rounded,
-                              size: 20,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_open) ...[
+                    TextField(
+                      key: ValueKey('coming-search-$id'),
+                      onChanged: (v) => setState(() => _q = v),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Search coming features',
+                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: BuildOrderToggle(
+                          key: ValueKey('builds-order-$id'),
+                          newestFirst: newestFirst,
+                          onTap: () {
+                            setBuildsNewestFirst(store, !newestFirst);
+                            setState(() {});
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_open && shown.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Text(
+                        'Nothing coming matches "$_q".',
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                  for (final (i, r) in shown.indexed)
+                    _row(context, r, q, snap, first: i == 0),
+                  if (!_open && rest > 0)
+                    InkWell(
+                      key: ValueKey('coming-more-$id'),
+                      onTap: () => setState(() => _open = true),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          '+$rest ${rows.skip(folded.length).every((r) => r.live == null) ? 'planned' : 'more'} ▾',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        if (builds.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Text(
-                              'Nothing coming matches "$_q".',
-                              style: TextStyle(color: scheme.onSurfaceVariant),
-                            ),
-                          ),
-                        for (final b in builds) _build(context, b, q),
-                      ],
+                      ),
                     ),
-                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  List<String> _matches(ComingBuild b, String q) => [
+  List<String> _matches(BuildRow b, String q) => [
     for (final i in b.items)
-      if (i.toLowerCase().contains(q) || 'build ${b.build}'.contains(q)) i,
+      if (i.toLowerCase().contains(q) || '${b.build}'.contains(q)) i,
   ];
 
-  Widget _build(BuildContext context, ComingBuild b, String q) {
+  Widget _row(
+    BuildContext context,
+    BuildRow b,
+    String q,
+    VibeSnapshot? snap, {
+    required bool first,
+  }) {
     final scheme = Theme.of(context).colorScheme;
+    final store = StoreScope.of(context);
     final (label, bg, fg) = stageLook(b.stage);
-    // Searching opens what matches; otherwise the one building is open.
-    final open = q.isNotEmpty
-        ? !_hidden.contains(b.build)
-        : _shown.contains(b.build) ||
-              (b.stage == 'building' && !_hidden.contains(b.build));
+    final canOpen = b.items.isNotEmpty;
+    // Searching opens what matches; otherwise rows open on a tap (and
+    // everything opens when the box does, as in the render).
+    final open =
+        canOpen &&
+        (q.isNotEmpty
+            ? !_hidden.contains(b.build)
+            : _shown.contains(b.build) ||
+                  (_open && b.live != null && !_hidden.contains(b.build)));
     final items = q.isEmpty ? b.items : _matches(b, q);
+    final soFar = b.live != null && b.stage != 'failed'
+        ? soFarText(snap, b.build, store.now).replaceFirst(' · ', '')
+        : '';
+    final sub = [
+      if (soFar.isNotEmpty) soFar,
+      if (!open && b.items.isNotEmpty) b.items.first,
+    ].join(' · ');
     return Container(
       key: ValueKey('coming-build-${b.build}'),
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
-        ),
+        border: first
+            ? null
+            : Border(
+                top: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.4),
+                ),
+              ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: () => setState(() {
-              if (open) {
-                _shown.remove(b.build);
-                _hidden.add(b.build);
-              } else {
-                _hidden.remove(b.build);
-                _shown.add(b.build);
-              }
-            }),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              child: Row(
+      child: InkWell(
+        onTap: !canOpen
+            ? null
+            : () => setState(() {
+                if (open) {
+                  _shown.remove(b.build);
+                  _hidden.add(b.build);
+                } else {
+                  _hidden.remove(b.build);
+                  _shown.add(b.build);
+                }
+              }),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
                   Icon(
                     open
                         ? Icons.arrow_drop_down_rounded
                         : Icons.arrow_right_rounded,
-                    color: scheme.onSurfaceVariant,
+                    size: 20,
+                    color: canOpen
+                        ? scheme.onSurfaceVariant
+                        : Colors.transparent,
                   ),
                   Text(
-                    'Build ${b.build}',
+                    '${b.build}',
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
@@ -218,34 +394,89 @@ class _ComingUpState extends State<ComingUp> {
                       style: TextStyle(
                         color: scheme.onSurfaceVariant,
                         fontWeight: FontWeight.w600,
-                        fontSize: 12.5,
+                        fontSize: 12,
                       ),
                     ),
                 ],
               ),
-            ),
+              const SizedBox(height: 6),
+              KeyedSubtree(
+                key: ValueKey('coming-bar-${b.build}'),
+                child: _bar(b, fg, bg),
+              ),
+              if (sub.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text(
+                    sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              if (open)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 6, 4, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final i in items)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 3),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('•  '),
+                              Expanded(child: _marked(context, i, q)),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
           ),
-          if (open)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(28, 0, 4, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final i in items)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('•  '),
-                          Expanded(child: _marked(context, i, q)),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  /// A live build fills its bar; a queued one is dashed, a planned one
+  /// dotted (no time to show yet).
+  Widget _bar(BuildRow b, Color fg, Color bg) {
+    final live = b.live;
+    if (live == null) {
+      final queued = b.stage == 'queued';
+      return CustomPaint(
+        size: const Size(double.infinity, 6),
+        painter: _DashBar(
+          fg.withValues(alpha: queued ? 0.35 : 0.3),
+          dash: queued ? 8 : 3,
+          gap: queued ? 5 : 6,
+        ),
+      );
+    }
+    final bad = b.stage == 'failed';
+    final color = bad
+        ? const Color(0xFFB3261E)
+        : b.stage == 'checking'
+        ? const Color(0xFFD6A43C)
+        : vibeColor;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: bad ? 1 : live.fraction),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, _) => LinearProgressIndicator(
+          value: v,
+          minHeight: 6,
+          color: color,
+          backgroundColor: color.withValues(alpha: 0.18),
+        ),
       ),
     );
   }
@@ -253,7 +484,7 @@ class _ComingUpState extends State<ComingUp> {
   /// The item with the search words highlighted.
   Widget _marked(BuildContext context, String s, String q) {
     final base = TextStyle(
-      fontSize: 13.5,
+      fontSize: 13,
       height: 1.35,
       color: Theme.of(context).colorScheme.onSurface,
     );
@@ -276,4 +507,25 @@ class _ComingUpState extends State<ComingUp> {
     spans.add(TextSpan(text: s.substring(at)));
     return Text.rich(TextSpan(style: base, children: spans));
   }
+}
+
+class _DashBar extends CustomPainter {
+  _DashBar(this.color, {required this.dash, required this.gap});
+  final Color color;
+  final double dash;
+  final double gap;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = color;
+    final r = Radius.circular(size.height / 2);
+    for (var x = 0.0; x < size.width; x += dash + gap) {
+      final w = (x + dash > size.width) ? size.width - x : dash;
+      canvas.drawRRect(RRect.fromLTRBR(x, 0, x + w, size.height, r), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashBar old) =>
+      old.color != color || old.dash != dash || old.gap != gap;
 }

@@ -1445,3 +1445,16 @@ run's branch and the branches pushed last. It turns the project yellow
   kind heading's ▾ switches and its + adds. `AreaKind` colors are greens:
   hobby 0xFF2F6B3F (dark, = `hobbyColor`), venture 0xFF4F8A55 (medium),
   home 0xFF7FB069 (light).
+
+## Build 235
+
+- `ui/projects/coming_up.dart`: `BuildsBox` replaces `ComingUp` and the
+  panel's `ProjectBuildBar` (which now only draws the green "All builds
+  done" when nothing is on the way). `buildRows(snap, current, now)`
+  merges `buildsInFlight` (live, with fraction/left) and `comingBuilds`
+  (Claude's plan) by build number. Row bar: live = progress (vibe purple
+  building, amber checking, red failed); queued dashed, planned dotted
+  (`_DashBar`). Folded = live rows (else the next one) + "+N planned";
+  open = all rows, search, `BuildOrderToggle`. `RefreshButton` is in its
+  header. Keys: `coming-$id`, `coming-toggle-$id`, `coming-search-$id`,
+  `coming-build-N`, `coming-bar-N`, `coming-more-$id`.

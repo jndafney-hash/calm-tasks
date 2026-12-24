@@ -2,6 +2,35 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-builds-box",
+   "build": 235,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Coming up and the build bar are one Builds box",
+   "why": "One place shows what's building now and what's coming, with a bar for each build.",
+   "steps": [
+    "On Today, look at a vibe coding project card while a build runs",
+    "Tap Builds (the count on the right) to open it",
+    "Tap a build row, then search for a word"
+   ],
+   "expect": "Folded, the box shows the builds that are moving, each with its own bar (purple building, amber checking) and time so far, plus '+N planned'. Open, every build shows, planned ones with a dotted bar, each with its bullet list, search and Oldest first. The refresh button sits in the box's top corner."
+  },
+  {
+   "id": "c-builds-box-mirror",
+   "build": 235,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Same Builds box on the project page and Test Run",
+   "why": "They stay mirrored.",
+   "steps": [
+    "Open the project's page",
+    "Open Test Run for the same project"
+   ],
+   "expect": "Both show the same Builds box as the Today card."
+  },
+  {
    "id": "c-kinds-green",
    "build": 233,
    "added": "2026-12-23",
