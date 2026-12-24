@@ -74,6 +74,49 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-area-any-color",
+   "build": 255,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Areas can be any color",
+   "why": "Tell Kitchen, Office, Clay and Etsy shop apart at a glance.",
+   "steps": [
+    "Projects tab: tap + Hobby, + Venture or + Home & Life",
+    "Pick one of the colors, or the rainbow wheel for any color"
+   ],
+   "expect": "The new area shows its color on its dot and + button. Hobby / Venture / Home & Life buttons and titles stay green."
+  },
+  {
+   "id": "c-project-shades",
+   "build": 255,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Projects are shades of their area",
+   "why": "A project's color shows which area it belongs to.",
+   "steps": [
+    "Tap + on an area (e.g. an orange Kitchen) to add a project",
+    "Look at the colors offered",
+    "Edit an existing project in that area"
+   ],
+   "expect": "Eight shades of the area's color, light to dark (light picked first). Editing the project offers the same shades."
+  },
+  {
+   "id": "c-area-color-follow",
+   "build": 255,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Changing an area's color recolors its projects",
+   "why": "No mismatched projects after a change.",
+   "steps": [
+    "Edit an area that has projects",
+    "Change its color and save"
+   ],
+   "expect": "Its projects switch to the new color, each keeping how light or dark it was."
+  },
+  {
    "id": "c-tr-follows-project",
    "build": 253,
    "added": "2026-12-24",

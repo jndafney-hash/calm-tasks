@@ -1568,3 +1568,13 @@ run's branch and the branches pushed last. It turns the project yellow
 - Today card (`ui/projects/project_card_test_run.dart`): `CardTestRunChips`
   under a Vibe project's name (Idea, Bug, ideas count, 🚀 next build ·
   queued) and `CardNextBuildBox` (queued items, Send to <app> chat, Edit).
+
+## Build 255
+
+- Colors: the kinds (Hobby / Venture / Home & Life buttons and titles)
+  stay green. New areas of every kind pick from `areaPicks` (13) plus a
+  color wheel (`pickCustomColor`, key `color-wheel`). Projects in an area
+  pick from `shadesOf(area.color)` (8, light → dark, the area's color at
+  index 3; default index 1), also in the edit sheet (`shade-row`).
+  Saving an area with a new color runs `followAreaColor`, which keeps each
+  project's shade (`nearestShade`). Existing colors aren't changed.

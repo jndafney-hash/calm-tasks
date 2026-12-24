@@ -2,11 +2,30 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
 import '../../core/palette.dart';
+import '../../data/task_store.dart';
 import '../store_scope.dart';
 import '../tags/tags_section.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/check_circle.dart';
 import '../widgets/keep_place.dart';
+
+/// An area's projects take [to]'s shade matching the one they had of
+/// [from] (build 255).
+Future<void> followAreaColor(
+  TaskStore store,
+  int areaId, {
+  required int from,
+  required int to,
+}) async {
+  final old = shadesOf(from), now = shadesOf(to);
+  for (final p in [...store.index.lists]) {
+    if (p.parentId == areaId && p.kind == ListKind.project) {
+      await store.updateList(
+        p.copyWith(color: now[nearestShade(old, p.color)]),
+      );
+    }
+  }
+}
 
 /// Create or edit a list, folder or project: type, name, color, and
 /// what it sits inside.
@@ -64,6 +83,13 @@ class _EditListState extends State<_EditList> {
     super.dispose();
   }
 
+  /// The area color a project's shades come from, or null.
+  int? _areaColor(TaskStore store) {
+    if (_kind != ListKind.project || _parent == null) return null;
+    final p = store.index.list(_parent!);
+    return p != null && p.isFolder ? p.color : null;
+  }
+
   Future<void> _save() async {
     final name = _name.text.trim();
     if (name.isEmpty) return;
@@ -81,6 +107,11 @@ class _EditListState extends State<_EditList> {
       await store.updateList(
         l.copyWith(name: name, color: _color, parentId: _parent, kind: _kind),
       );
+      // Build 255: an area's projects follow its new color, each keeping
+      // its shade.
+      if (l.isFolder && l.color != _color) {
+        await followAreaColor(store, l.id, from: l.color, to: _color);
+      }
       await store.setListTags(l.id, _tags.text);
     }
     for (final d in _drafts) {
@@ -177,10 +208,39 @@ class _EditListState extends State<_EditList> {
             ),
             Text('Color', style: text.titleSmall),
             const SizedBox(height: 8),
-            ColorPicker(
-              color: _color,
-              onChanged: (c) => setState(() => _color = c),
-            ),
+            if (_areaColor(store) case final area?)
+              // Build 255: a project in an area picks a shade of it.
+              Wrap(
+                key: const ValueKey('shade-row'),
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (i, c) in shadesOf(area).indexed)
+                    GestureDetector(
+                      key: ValueKey('shade-$i'),
+                      onTap: () => setState(() => _color = c),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Color(c),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            width: 3,
+                            color: c == _color
+                                ? scheme.onSurface
+                                : Colors.transparent,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              )
+            else
+              ColorPicker(
+                color: _color,
+                onChanged: (c) => setState(() => _color = c),
+              ),
             const SizedBox(height: 18),
             Text('Inside', style: text.titleSmall),
             const SizedBox(height: 8),

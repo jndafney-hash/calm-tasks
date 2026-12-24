@@ -12,6 +12,7 @@ import '../../core/trash.dart';
 
 import '../../core/dates.dart';
 import '../../core/palette.dart';
+import '../widgets/color_picker.dart';
 import '../../core/models.dart';
 import '../../core/task_logic.dart';
 import '../habits/habit_widgets.dart';
@@ -1307,10 +1308,13 @@ Future<void> newArea(
       AreaKind.home => 'e.g. My room',
       AreaKind.venture => 'e.g. Etsy shop',
     },
-    color: kind == AreaKind.hobby
-        ? hobbyColor.toARGB32()
-        : kind.color.toARGB32(),
-    colors: kind == AreaKind.hobby ? greenShades : listColors,
+    // Build 255: areas of every kind can be any color (the kinds
+    // themselves stay green); a different one each time to start.
+    color:
+        areaPicks[store.index.lists.where((l) => l.isFolder).length %
+            areaPicks.length],
+    colors: areaPicks,
+    custom: true,
   );
   if (r == null) return;
   final l = await store.addList(r.$1, color: r.$2, kind: ListKind.folder);
@@ -1330,8 +1334,9 @@ Future<void> newProject(
     context,
     title: area == null ? 'New project' : 'New project in ${area.name}',
     hint: 'e.g. Emulation setup',
-    color: area?.color ?? 0xFF5C9468,
-    colors: greenShades,
+    // Build 255: shades of its area's color (light by default).
+    color: area == null ? 0xFF5C9468 : shadesOf(area.color)[1],
+    colors: area == null ? greenShades : shadesOf(area.color),
   );
   if (r == null) return;
   final p = await store.addList(
@@ -1350,6 +1355,7 @@ Future<(String, int)?> _askNameAndColor(
   required String hint,
   int? color,
   List<int> colors = listColors,
+  bool custom = false,
 }) => showDialog<(String, int)>(
   context: context,
   builder: (_) => _NameColorDialog(
@@ -1357,6 +1363,7 @@ Future<(String, int)?> _askNameAndColor(
     hint: hint,
     color: color ?? colors.first,
     colors: colors,
+    custom: custom,
   ),
 );
 
@@ -1366,12 +1373,16 @@ class _NameColorDialog extends StatefulWidget {
     required this.hint,
     required this.color,
     this.colors = listColors,
+    this.custom = false,
   });
 
   final String title;
   final String hint;
   final int color;
   final List<int> colors;
+
+  /// A color wheel after the swatches: any color at all.
+  final bool custom;
 
   @override
   State<_NameColorDialog> createState() => _NameColorDialogState();
@@ -1410,7 +1421,10 @@ class _NameColorDialogState extends State<_NameColorDialog> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final col in widget.colors.take(12))
+            for (final col in [
+              ...widget.colors.take(13),
+              if (widget.custom && !widget.colors.contains(_picked)) _picked,
+            ])
               GestureDetector(
                 onTap: () => setState(() => _picked = col),
                 child: Container(
@@ -1426,6 +1440,33 @@ class _NameColorDialogState extends State<_NameColorDialog> {
                           : Colors.transparent,
                     ),
                   ),
+                ),
+              ),
+            if (widget.custom)
+              GestureDetector(
+                key: const ValueKey('color-wheel'),
+                onTap: () async {
+                  final c = await pickCustomColor(context, _picked);
+                  if (c != null && mounted) setState(() => _picked = c);
+                },
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: SweepGradient(
+                      colors: [
+                        Colors.red,
+                        Colors.yellow,
+                        Colors.green,
+                        Colors.cyan,
+                        Colors.blue,
+                        Colors.purple,
+                        Colors.red,
+                      ],
+                    ),
+                  ),
+                  child: const Icon(Icons.add, size: 18, color: Colors.white),
                 ),
               ),
           ],

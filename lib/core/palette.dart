@@ -49,3 +49,85 @@ const greenShades = <int>[
   0xFF8A9A5B, // moss
   0xFF4A7C6B, // eucalyptus
 ];
+
+/// Areas (Kitchen, Office, Clay…): any color. These 12 are offered first,
+/// plus a custom color for anything else (build 255).
+const areaPicks = <int>[
+  0xFFE05A4E, // red
+  0xFFE07A2E, // orange
+  0xFFE0A21E, // amber
+  0xFFC9B81A, // mustard
+  0xFF6AA84F, // green
+  0xFF2F9E8F, // teal
+  0xFF2AA7C9, // sky
+  0xFF3F7FD0, // blue
+  0xFF5B5BD6, // indigo
+  0xFFA34FC2, // purple
+  0xFFD14F8E, // pink
+  0xFF8A6A4A, // brown
+  0xFF6B7280, // slate
+];
+
+/// Eight shades of [color], light to dark: a project picks one from its
+/// area's color. The area's own color sits in the middle (index 3).
+List<int> shadesOf(int color) {
+  final r = ((color >> 16) & 0xFF) / 255;
+  final g = ((color >> 8) & 0xFF) / 255;
+  final b = (color & 0xFF) / 255;
+  final mx = [r, g, b].reduce((a, c) => a > c ? a : c);
+  final mn = [r, g, b].reduce((a, c) => a < c ? a : c);
+  final l = (mx + mn) / 2;
+  final d = mx - mn;
+  var h = 0.0, s = 0.0;
+  if (d > 0) {
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if (mx == r) {
+      h = ((g - b) / d) % 6;
+    } else if (mx == g) {
+      h = (b - r) / d + 2;
+    } else {
+      h = (r - g) / d + 4;
+    }
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  int hsl(double light) {
+    final c = (1 - (2 * light - 1).abs()) * s;
+    final x = c * (1 - ((h / 60) % 2 - 1).abs());
+    final m = light - c / 2;
+    final (r1, g1, b1) = switch (h ~/ 60) {
+      0 => (c, x, 0.0),
+      1 => (x, c, 0.0),
+      2 => (0.0, c, x),
+      3 => (0.0, x, c),
+      4 => (x, 0.0, c),
+      _ => (c, 0.0, x),
+    };
+    int ch(double v) => ((v + m) * 255).round().clamp(0, 255);
+    return 0xFF000000 | ch(r1) << 16 | ch(g1) << 8 | ch(b1);
+  }
+
+  // Lighter above the area's color, darker below; it stays at index 3.
+  const up = [0.75, 0.5, 0.25];
+  const down = [0.75, 0.55, 0.38, 0.24];
+  return [
+    for (final t in up) hsl(l + (1 - l) * t),
+    color,
+    for (final t in down) hsl(l * t),
+  ];
+}
+
+/// Which of [shades] is closest to [color] (to keep a project's shade
+/// when its area changes color).
+int nearestShade(List<int> shades, int color) {
+  int dist(int a) {
+    int c(int v, int s) => ((v >> s) & 0xFF) - ((color >> s) & 0xFF);
+    return c(a, 16) * c(a, 16) + c(a, 8) * c(a, 8) + c(a, 0) * c(a, 0);
+  }
+
+  var best = 0;
+  for (var i = 1; i < shades.length; i++) {
+    if (dist(shades[i]) < dist(shades[best])) best = i;
+  }
+  return best;
+}
