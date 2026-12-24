@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T20:08:39Z",
+  "updated": "2026-12-24T20:17:04Z",
   "coming": [
     {
       "build": 294,
-      "stage": "testing",
-      "eta": "~1 h",
+      "stage": "building",
+      "eta": "~30 min",
       "items": [
         "Device photo: pick from several free photos",
         "Store photos via Google Images (fallback)",
@@ -18,7 +18,17 @@
     {
       "build": 296,
       "stage": "planned",
-      "eta": "~6 h",
+      "eta": "~4 h",
+      "items": [
+        "Game shelf (renamed Library) redesign: art first",
+        "ROMs auto Retro, store games auto Modern, switchable",
+        "Game page in the Gaming look"
+      ]
+    },
+    {
+      "build": 298,
+      "stage": "planned",
+      "eta": "~8 h",
       "items": [
         "Bake timer notification",
         "Hint chat screenshots",
@@ -26,9 +36,9 @@
       ]
     },
     {
-      "build": 298,
+      "build": 300,
       "stage": "planned",
-      "eta": "~8 h",
+      "eta": "~10 h",
       "items": [
         "Vault",
         "General fields"
