@@ -546,7 +546,10 @@ class _SupplySearchScreenState extends State<SupplySearchScreen> {
           () => _error = e.message == '401'
               ? 'The Google Shopping key wasn’t accepted.'
               : e.message == '429'
-              ? 'This month’s free searches are used up.'
+              ? ps.keyOf(PriceService.serper) == null
+                    ? 'This month’s free searches are used up. Add a backup '
+                          'key (the key button) to keep searching.'
+                    : 'This month’s free searches are used up on both.'
               : 'Couldn’t search (${e.message}).',
         );
       }
@@ -634,44 +637,85 @@ class _SupplySearchScreenState extends State<SupplySearchScreen> {
 
   Future<void> _keyDialog() async {
     final ps = PriceSearch.of(StoreScope.read(context));
-    final c = TextEditingController(text: ps.key ?? '');
-    final v = await showDialog<String>(
+    final c = TextEditingController(text: ps.keyOf(PriceService.serpApi) ?? '');
+    final b = TextEditingController(text: ps.keyOf(PriceService.serper) ?? '');
+    String used(PriceService s) =>
+        '${s.label}: ${ps.usedThisMonth(s)} this month'
+        '${ps.isOut(s) ? ' (used up)' : ''}';
+    final v = await showDialog<(String, String)>(
       context: context,
       builder: (x) => AlertDialog(
         title: const Text('Live prices'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Prices, pictures and stores come from Google Shopping '
-              'through SerpApi. Make a free account at serpapi.com (it has '
-              'a free number of searches a month) and paste your API key. '
-              'Only what you search is sent; the key stays on this phone.',
-            ),
-            TextField(
-              key: const ValueKey('serp-key'),
-              controller: c,
-              decoration: const InputDecoration(labelText: 'SerpApi key'),
-            ),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Prices, pictures and stores come from Google Shopping '
+                'through SerpApi. Make a free account at serpapi.com (it has '
+                'a free number of searches a month) and paste your API key. '
+                'Only what you search is sent; the keys stay on this phone.',
+              ),
+              TextField(
+                key: const ValueKey('serp-key'),
+                controller: c,
+                decoration: const InputDecoration(labelText: 'SerpApi key'),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Backup (optional): a free serper.dev key. It’s used only '
+                'when SerpApi’s searches for the month run out.',
+              ),
+              TextField(
+                key: const ValueKey('serper-key'),
+                controller: b,
+                decoration: const InputDecoration(
+                  labelText: 'Serper key (backup)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '${used(PriceService.serpApi)} · ${used(PriceService.serper)}\n'
+                'Searches you’ve made before are remembered for 7 days and '
+                'don’t count again.',
+                key: const ValueKey('price-usage'),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: Theme.of(x).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Links.open(Uri.parse('https://serpapi.com')),
-            child: const Text('Open serpapi.com'),
+            child: const Text('serpapi.com'),
+          ),
+          TextButton(
+            onPressed: () => Links.open(Uri.parse('https://serper.dev')),
+            child: const Text('serper.dev'),
           ),
           FilledButton(
             key: const ValueKey('serp-key-save'),
-            onPressed: () => Navigator.pop(x, c.text),
+            onPressed: () => Navigator.pop(x, (c.text, b.text)),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    Future<void>.delayed(const Duration(seconds: 1), c.dispose);
+    Future<void>.delayed(const Duration(seconds: 1), () {
+      c.dispose();
+      b.dispose();
+    });
     if (v == null) return;
-    await ps.setKey(v);
+    if (v.$1.trim() != (ps.keyOf(PriceService.serpApi) ?? '')) {
+      await ps.setKeyOf(PriceService.serpApi, v.$1);
+    }
+    if (v.$2.trim() != (ps.keyOf(PriceService.serper) ?? '')) {
+      await ps.setKeyOf(PriceService.serper, v.$2);
+    }
     if (mounted) setState(() {});
     await _search();
   }

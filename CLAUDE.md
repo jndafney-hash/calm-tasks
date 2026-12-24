@@ -1219,3 +1219,13 @@ run's branch and the branches pushed last. It turns the project yellow
   floats outside the Navigator's Overlay), `mini-to-<route>`,
   `mini-bad-done`. The popup hides (`_away`) while its dialogs are open.
   Still draggable (`mini-drag`, pref `testrun_mini_pos`).
+
+## Build 197
+
+- PriceSearch: `PriceService` serpApi (pref `serp_key`) then serper
+  (backup, pref `serper_key`, POST google.serper.dev/shopping, header
+  X-API-KEY, `parseSerperShopping`). A 429 / "run out" marks the service
+  out for the month (`price.out.<svc>.<yyyy-mm>`) and the next is tried.
+  Counts in `price.used.<svc>.<yyyy-mm>`. Persistent cache `price.cache`
+  (normalized query, 7 days, newest 40). Keys stay local; only the words
+  go out.

@@ -2,6 +2,35 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-price-search-memory",
+   "build": 197,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Price searches remembered for a week",
+   "why": "Repeat searches don't use up your monthly free searches.",
+   "steps": [
+    "In a project's Materials, search a product (e.g. white clay)",
+    "Close the app, open it, search the same words again"
+   ],
+   "expect": "The second search shows the same results instantly, and the key dialog's 'this month' count doesn't go up. Searches only run when you press search, never while typing."
+  },
+  {
+   "id": "c-price-search-backup",
+   "build": 197,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Backup search service when SerpApi runs out",
+   "why": "Keep searching prices after the free month is used up.",
+   "steps": [
+    "Make a free account at serper.dev and copy its API key",
+    "In a project's Materials search, tap the key button, paste it under 'Serper key (backup)', Save",
+    "Search as usual"
+   ],
+   "expect": "SerpApi is used first; once it says the month is used up, searches go to Serper automatically. The key dialog shows how many searches each used this month and marks one as 'used up'."
+  },
+  {
    "id": "c-ready-changelog-arrow",
    "build": 195,
    "added": "2026-12-23",
