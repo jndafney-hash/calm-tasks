@@ -1,24 +1,25 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T12:18:29Z",
+  "updated": "2026-12-24T12:30:54Z",
   "coming": [
     {
       "build": 257,
-      "stage": "planned",
-      "eta": "~2 h",
+      "stage": "building",
+      "eta": "~12 min",
       "items": [
-        "Tools page redesign",
-        "New + menu with pinned tools by your thumb"
+        "+ menu: add list on top, pinned & most used tool pills, \u283f drag bar"
       ]
     },
     {
       "build": 259,
       "stage": "planned",
-      "eta": "after 257",
+      "eta": "~3 h",
       "items": [
-        "Shortcut dock (apps + websites) at the top of every project",
-        "Small shortcut icons at the bottom of Today project cards"
+        "Gaming page: devices on top with vibe tags, Emulation / Modern with Playing now",
+        "Game page: art, controls/manual, button setup per device, Shelve, device tiers",
+        "Device pages: picture, specs lookup, software, games",
+        "Today Gaming card"
       ]
     },
     {
@@ -26,20 +27,24 @@
       "stage": "planned",
       "eta": "after 259",
       "items": [
-        "Gaming page: Emulation / Modern with Playing now on top, shared devices",
-        "Game page: art & media, controls/manual, button setup per device, Shelve",
-        "Today Gaming card with both Playing now lists",
+        "Shortcut dock on every project",
         "3D printing and Plants pages, themed animations"
       ]
     },
     {
       "build": 263,
       "stage": "planned",
-      "eta": "after 261",
+      "eta": "later",
       "items": [
-        "Sign in to GOG, Epic, Xbox, PlayStation for the backlog",
-        "Wishlist price comparison: stores + key sites",
-        "In-app AI hint chat (your API key)"
+        "Store sign-ins, wishlist prices, AI hint chat with screenshots"
+      ]
+    },
+    {
+      "build": 265,
+      "stage": "planned",
+      "eta": "later",
+      "items": [
+        "Device helpers that report over Wi-Fi"
       ]
     }
   ]
