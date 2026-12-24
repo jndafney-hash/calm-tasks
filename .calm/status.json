@@ -1,16 +1,18 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T22:13:09Z",
+ "updated": "2026-12-24T22:14:10Z",
  "coming": [
   {
    "build": 300,
    "stage": "building",
-   "eta": "~3 h",
+   "eta": "~2.5 h",
    "items": [
-    "Vibe Coding themes: Terminal (default), Neon IDE, Classic; every feature kept",
-    "Glow coding icons colored by status",
-    "Vibe motion like Gaming on the page and Today card"
+    "Top 5 deals + scrolling release strip on Gaming",
+    "Full Wishlist page",
+    "Add by pasting or sharing a store link",
+    "Connect stores: Steam sync, share from GOG/Epic/Xbox/PS/Nintendo",
+    "Release calendar, send dates to Calendar"
    ]
   },
   {
@@ -18,11 +20,9 @@
    "stage": "planned",
    "eta": "~6 h",
    "items": [
-    "Top 5 deals + scrolling release strip on Gaming",
-    "Full Wishlist page",
-    "Add by pasting or sharing a store link",
-    "Connect stores: Steam sync, share from GOG/Epic/Xbox/PS/Nintendo",
-    "Release calendar, send dates to Calendar"
+    "Vibe Coding themes: Terminal (default), Neon IDE, Classic; every feature kept",
+    "Glow coding icons colored by status",
+    "Vibe motion like Gaming on the page and Today card"
    ]
   },
   {
