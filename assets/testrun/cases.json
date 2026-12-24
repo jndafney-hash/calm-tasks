@@ -2,6 +2,20 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-changelog-every-project",
+   "build": 203,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Change notes for every project, even without Test Run cases",
+   "why": "TrailerSaver and the other projects said 'No change list for this build yet'.",
+   "steps": [
+    "Today > Projects: on TrailerSaver (or another project) with a ready build, tap the ▾ arrow",
+    "Open that project's Test Run and its changelog / Tested it sheet"
+   ],
+   "expect": "The list shows what that build changed, taken from its commit message (\"Build N: a; b\" turns into a line each). Calm Tasks still shows its own case titles."
+  },
+  {
    "id": "c-fitness-one-summary",
    "build": 201,
    "added": "2026-12-23",

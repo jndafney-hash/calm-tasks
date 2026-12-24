@@ -12,7 +12,11 @@ class RunInfo {
     this.conclusion,
     this.started,
     this.updated,
+    this.title = '',
   });
+
+  /// The commit's first line (GitHub's `display_title`).
+  final String title;
   final int number;
   final String branch;
   final String status;
@@ -44,11 +48,34 @@ List<RunInfo> parseRuns(String body) {
             conclusion: r['conclusion'] as String?,
             started: DateTime.tryParse('${r['run_started_at'] ?? ''}'),
             updated: DateTime.tryParse('${r['updated_at'] ?? ''}'),
+            title: '${r['display_title'] ?? ''}'.split('\n').first.trim(),
           ),
     ]..sort((a, b) => b.number.compareTo(a.number));
   } catch (_) {
     return const [];
   }
+}
+
+/// A build's change list from its commit title, for projects that publish
+/// no Test Run cases: "Build 7: a, b; c" → [a, b, c] (a plain title stays
+/// one line). Merges and status notes give nothing.
+List<String> changesFromTitle(String title) {
+  var t = title.trim();
+  if (t.isEmpty ||
+      t.startsWith('Merge ') ||
+      RegExp(
+        r'^(Status|Calm Tasks status)\b',
+        caseSensitive: false,
+      ).hasMatch(t)) {
+    return const [];
+  }
+  t = t.replaceFirst(RegExp(r'^(Build|Update) \d+\s*[:\-–]\s*'), '');
+  final parts = t.split(RegExp(r';\s*|,\s+(?=[A-Za-z])'));
+  String cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+  return [
+    for (final p in parts)
+      if (p.trim().length > 2) cap(p.trim()),
+  ];
 }
 
 enum BuildStage {

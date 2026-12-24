@@ -1252,3 +1252,11 @@ run's branch and the branches pushed last. It turns the project yellow
   ("Ventures")} in `home_screen.dart`, pref `area.kind.<id>` (empty =
   hobby). Headings `kind-home` / `kind-venture`; `newArea(kind:)`; area ⋯
   "Move to …".
+
+## Build 203
+
+- Change lists for projects without `.calm/testrun.json`: `RunInfo.title`
+  (GitHub `display_title`, kept in the snapshot) → `changesFromTitle`
+  (drops "Build N:", splits on `;` / `, `; merges and status notes give
+  nothing). `TestRun.changesFallback` (set by `makeProject`) is used by
+  `changesIn` when no case has that build.

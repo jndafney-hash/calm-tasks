@@ -4,12 +4,14 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../core/build_progress.dart';
 import '../core/habits.dart';
 import '../core/models.dart';
 import '../core/notes.dart';
 import '../core/tags.dart';
 import '../core/testrun.dart';
 import '../core/update_info.dart';
+import '../core/vibe.dart';
 import 'task_store.dart';
 
 /// The case log (Settings › Test run). Prefs: `testrun_results` (case id
@@ -23,6 +25,7 @@ class TestRun extends ChangeNotifier {
     int? build,
     this.projectId,
     this.appName = 'Calm Tasks',
+    this.changesFallback,
   }) : _fetch = fetchCases ?? _fetchLatest,
        _build = build ?? appBuild,
        ns = projectId == null ? '' : 'p$projectId.' {
@@ -139,6 +142,11 @@ class TestRun extends ChangeNotifier {
         build: 0,
         loadCases: () async => store.pref('vibe.testrun.$id') ?? '',
         fetchCases: () async => store.pref('vibe.testrun.$id') ?? '',
+        changesFallback: (build) {
+          final s = VibeSnapshot.parse(store.pref('vibe.snap.$id'));
+          final r = s?.runs.where((r) => r.number == build).firstOrNull;
+          return r == null ? const [] : changesFromTitle(r.title);
+        },
       );
 
   /// A Vibe code project's Test Run: its own ideas, results and the
@@ -214,11 +222,19 @@ class TestRun extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// A build's changelog: the titles of the cases it shipped.
-  List<String> changesIn(int build) => [
-    for (final c in _allShipped)
-      if (c.build == build) c.title,
-  ];
+  /// A build's changelog: the titles of the cases it shipped (else, for
+  /// a project, what its commit said).
+  List<String> changesIn(int build) {
+    final l = [
+      for (final c in _allShipped)
+        if (c.build == build) c.title,
+    ];
+    if (l.isNotEmpty || changesFallback == null) return l;
+    return changesFallback!(build);
+  }
+
+  /// Projects without cases for a build: changes from its commit.
+  final List<String> Function(int build)? changesFallback;
 
   /// Your own cases first, then the ones each build ships with.
   List<TestCase> get cases => [...mine, ..._bundled];
