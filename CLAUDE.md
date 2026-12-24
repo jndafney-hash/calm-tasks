@@ -1659,6 +1659,18 @@ run's branch and the branches pushed last. It turns the project yellow
 - **Planning rule:** at most 5 items per build in `.calm/status.json`
   `coming` (the user's limit).
 
+## Build 269: crash on start fixed
+
+- Builds 263-267 crashed before Flutter started: R8 stripped
+  `WorkDatabase_Impl.<init>` (WorkManager, added for build bells), so
+  androidx.startup's InitializationProvider threw. `android/app/proguard-rules.pro`
+  keeps RoomDatabase subclasses, androidx.work.impl and workers.
+- `.github/workflows/startup-check.yml` (working branches only, also on a
+  change to `.calm/startup-check`): builds an x86_64 release APK, opens it on
+  an API 34 emulator and prints the crash buffer in the job log. Run it after
+  any Android dependency or manifest change. Artifacts can't be downloaded
+  here; read the "Show crash" step in the job log.
+
 ## Build 267: Stores, box art, companion refresh
 
 - `core/library.dart` (pure): `OwnedGame` (source:id, from = 'steam' /
