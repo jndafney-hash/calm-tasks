@@ -1,10 +1,10 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T15:31:29Z",
+ "updated": "2026-12-24T15:32:01Z",
  "coming": [
   {
-   "build": 269,
+   "build": 271,
    "stage": "building",
    "eta": "~15 min",
    "items": [
@@ -12,9 +12,20 @@
    ]
   },
   {
-   "build": 271,
+   "build": 273,
    "stage": "planned",
-   "eta": "~6 h",
+   "eta": "~4 h",
+   "items": [
+    "Bake timer notification",
+    "Share a screenshot into the hint chat",
+    "General fields",
+    "Jokes & Quotes"
+   ]
+  },
+  {
+   "build": 275,
+   "stage": "planned",
+   "eta": "~7 h",
    "items": [
     "Vault: password manager"
    ]
