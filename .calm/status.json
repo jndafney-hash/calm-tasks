@@ -1,32 +1,34 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T17:16:38Z",
+ "updated": "2026-12-24T17:40:02Z",
  "coming": [
   {
-   "build": 278,
+   "build": 280,
    "stage": "building",
    "eta": "~25 min",
    "items": [
-    "Find your PC on your phone's hotspot (with cc build 3)"
+    "Device photos found by name",
+    "On-phone cutout",
+    "Bouncy device page"
    ]
   },
   {
-   "build": 279,
+   "build": 282,
    "stage": "planned",
-   "eta": "~4 h",
+   "eta": "later today",
    "items": [
     "Bake timer notification",
-    "Share a screenshot into the hint chat",
+    "Screenshots in hint chat",
     "Jokes & Quotes"
    ]
   },
   {
-   "build": 281,
+   "build": 284,
    "stage": "planned",
-   "eta": "~7 h",
+   "eta": "later",
    "items": [
-    "Vault: password manager",
+    "Vault",
     "General fields"
    ]
   }
