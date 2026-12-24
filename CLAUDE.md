@@ -1766,6 +1766,19 @@ run's branch and the branches pushed last. It turns the project yellow
 - Store sign-ins (GOG/Epic/Xbox/PS) moved to 267 pending the user's answer
   (no public library sign-in; proposal: read via Calm Companion + OpenXBL).
 
+## Build 282: Gaming looks + pinned top
+
+- `gaming_look.dart`: `GamingLook` (InheritedWidget: retro?, palette, pattern)
+  from the Emulation/Modern tab. Retro schemes `retroPalettes` (prefs
+  `gaming.retro`, patterns `gaming.retroPat`: scanlines/pixelRain/dither/off),
+  HUD `hudPalettes` (`gaming.hud`, `gaming.hudPat`: grid/hex/circuit/off).
+  `GamingBackdrop` paints the pattern (30 s loop, then rests) and wipes on
+  change. `GamingLooksScreen` (palette button `gaming-hud-pick`) with preview.
+- Project page uses `gamingSlivers`: `PinnedHeaderSliver` with `GamingTop`
+  (Devices, Playing now, tabs; compact strip once scrolled) + `GamingRest`.
+  `GamingPanel` (non-sliver) still exists for other hosts.
+- Fonts: PressStart2P, ChakraPetch (OFL, assets/fonts).
+
 ## Build 280: device photos + bouncy device page
 - `core/device_photo.dart` (pure): Wikipedia summary → picture only if it is
   on Wikimedia Commons (`/wikipedia/commons/`; `/wikipedia/en/` = fair use,

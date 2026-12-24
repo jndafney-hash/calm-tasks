@@ -1,0 +1,945 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/task_store.dart';
+import 'gaming_widgets.dart';
+
+/// The Gaming page's two looks (build 282): Emulation is retro (pixel
+/// font, 16-bit colors, chunky borders with hard shadows, CRT scanlines,
+/// pixels rising in steps); Modern is a gamer HUD (cut corners, esports
+/// type, neon grid, glow) in one of five color schemes you pick.
+class HudPalette {
+  const HudPalette(
+    this.id,
+    this.name,
+    this.a,
+    this.b,
+    this.c,
+    this.end,
+    this.bg,
+    this.panel,
+    this.panel2,
+    this.sub, [
+    this.ink = Colors.white,
+  ]);
+  final String id;
+  final String name;
+
+  /// Main, second and third neon.
+  final Color a, b, c;
+
+  /// Where the selected tab's gradient ends.
+  final Color end;
+  final Color bg, panel, panel2, sub, ink;
+}
+
+/// Retro schemes (build 282).
+const retroPalettes = [
+  HudPalette(
+    'classic',
+    'Classic 16-bit',
+    Retro.red,
+    Retro.green,
+    Retro.gold,
+    Retro.blue,
+    Retro.bg,
+    Retro.panel,
+    Color(0xFF242424),
+    Retro.sub,
+    Retro.white,
+  ),
+  HudPalette(
+    'pocket',
+    'Pocket Green',
+    Color(0xFF9BBC0F),
+    Color(0xFF8BAC0F),
+    Color(0xFFC4E05A),
+    Color(0xFF306230),
+    Color(0xFF0F380F),
+    Color(0xFF1C4A1C),
+    Color(0xFF306230),
+    Color(0xFF8BAC0F),
+    Color(0xFF9BBC0F),
+  ),
+  HudPalette(
+    'arcade',
+    'Arcade CRT',
+    Color(0xFFFF3EA5),
+    Color(0xFF3EF0FF),
+    Color(0xFFFFE53E),
+    Color(0xFF6A3EFF),
+    Color(0xFF05010F),
+    Color(0xFF120A24),
+    Color(0xFF1E1436),
+    Color(0xFFB0A8D0),
+    Colors.white,
+  ),
+  HudPalette(
+    'amber',
+    'Amber Terminal',
+    Color(0xFFFFB000),
+    Color(0xFFFF8C00),
+    Color(0xFFFFD27F),
+    Color(0xFF8A5A00),
+    Color(0xFF120A00),
+    Color(0xFF1E1404),
+    Color(0xFF2E2008),
+    Color(0xFFC89A50),
+    Color(0xFFFFD27F),
+  ),
+  HudPalette(
+    'cart',
+    'Cartridge Red',
+    Color(0xFFC8102E),
+    Color(0xFFF2E8CF),
+    Color(0xFF8B8B8B),
+    Color(0xFF7A0A1C),
+    Color(0xFF1A1414),
+    Color(0xFF241C1C),
+    Color(0xFF332828),
+    Color(0xFFB8AFA0),
+    Color(0xFFF2E8CF),
+  ),
+];
+
+/// Background patterns, per mode.
+enum LookPattern { scanlines, pixelRain, dither, grid, hex, circuit, off }
+
+const retroPatterns = [
+  LookPattern.scanlines,
+  LookPattern.pixelRain,
+  LookPattern.dither,
+  LookPattern.off,
+];
+const hudPatterns = [
+  LookPattern.grid,
+  LookPattern.hex,
+  LookPattern.circuit,
+  LookPattern.off,
+];
+
+String patternName(LookPattern p) => switch (p) {
+  LookPattern.scanlines => 'Scanlines',
+  LookPattern.pixelRain => 'Pixel rain',
+  LookPattern.dither => 'Dither',
+  LookPattern.grid => 'Neon grid',
+  LookPattern.hex => 'Hex',
+  LookPattern.circuit => 'Circuit',
+  LookPattern.off => 'Off',
+};
+
+const hudPalettes = [
+  HudPalette(
+    'rgb',
+    'RGB Arena',
+    Color(0xFFFF2E6E),
+    Color(0xFF22E4FF),
+    Color(0xFFB6FF3B),
+    Color(0xFF7A2BFF),
+    Color(0xFF0B0F14),
+    Color(0xFF141A24),
+    Color(0xFF1E2633),
+    Color(0xFF8FA3B8),
+  ),
+  HudPalette(
+    'violet',
+    'Synth Violet',
+    Color(0xFFC084FC),
+    Color(0xFFF472B6),
+    Color(0xFFFBBF24),
+    Color(0xFFF472B6),
+    Color(0xFF0E0A1A),
+    Color(0xFF1A1430),
+    Color(0xFF2A2145),
+    Color(0xFFB4A8D6),
+  ),
+  HudPalette(
+    'ice',
+    'Ice Blue',
+    Color(0xFF3B82F6),
+    Color(0xFF7DD3FC),
+    Color(0xFFE0F2FE),
+    Color(0xFF06B6D4),
+    Color(0xFF070B14),
+    Color(0xFF0F172A),
+    Color(0xFF1E293B),
+    Color(0xFF94A3B8),
+  ),
+  HudPalette(
+    'emerald',
+    'Emerald Ops',
+    Color(0xFF22C55E),
+    Color(0xFF5EEAD4),
+    Color(0xFFD9F99D),
+    Color(0xFF0EA5A0),
+    Color(0xFF0A0F0C),
+    Color(0xFF121A16),
+    Color(0xFF1F2A24),
+    Color(0xFF9DB0A6),
+  ),
+  HudPalette(
+    'ember',
+    'Ember',
+    Color(0xFFFF7A1A),
+    Color(0xFFFFB020),
+    Color(0xFFFF4D6D),
+    Color(0xFFFF4D6D),
+    Color(0xFF110B08),
+    Color(0xFF1C1410),
+    Color(0xFF2A1E17),
+    Color(0xFFBFA796),
+  ),
+];
+
+/// Retro colors: cartridge blue, red, green, gold, white on black.
+abstract final class Retro {
+  static const bg = Color(0xFF101010);
+  static const panel = Color(0xFF181818);
+  static const blue = Color(0xFF2038A8);
+  static const red = Color(0xFFE83860);
+  static const green = Color(0xFF58D858);
+  static const gold = Color(0xFFF8D030);
+  static const white = Color(0xFFF8F8F8);
+  static const sub = Color(0xFFA8A8A8);
+  static const accents = [red, green, gold, Color(0xFF5878F8)];
+}
+
+const hudPref = 'gaming.hud';
+const retroPref = 'gaming.retro';
+
+HudPalette hudPaletteOf(TaskStore store) => paletteOf(store, retro: false);
+
+HudPalette paletteOf(TaskStore store, {required bool retro}) {
+  final list = retro ? retroPalettes : hudPalettes;
+  final id = store.pref(retro ? retroPref : hudPref);
+  return list.firstWhere((p) => p.id == id, orElse: () => list.first);
+}
+
+Future<void> setPalette(TaskStore store, String id, {required bool retro}) =>
+    store.setPref(retro ? retroPref : hudPref, id);
+
+LookPattern patternOf(TaskStore store, {required bool retro}) {
+  final list = retro ? retroPatterns : hudPatterns;
+  final n = store.pref(retro ? 'gaming.retroPat' : 'gaming.hudPat');
+  return list.firstWhere((p) => p.name == n, orElse: () => list.first);
+}
+
+Future<void> setPattern(
+  TaskStore store,
+  LookPattern p, {
+  required bool retro,
+}) => store.setPref(retro ? 'gaming.retroPat' : 'gaming.hudPat', p.name);
+
+/// Which look a Gaming list is in.
+class GamingLook extends InheritedWidget {
+  const GamingLook({
+    super.key,
+    required this.retro,
+    required this.hud,
+    this.pattern = LookPattern.off,
+    required super.child,
+  });
+
+  factory GamingLook.forList(TaskStore store, int listId, Widget child) {
+    final retro = !modernMode(store, listId);
+    return GamingLook(
+      retro: retro,
+      hud: paletteOf(store, retro: retro),
+      pattern: patternOf(store, retro: retro),
+      child: child,
+    );
+  }
+
+  final bool retro;
+
+  /// This mode's color scheme (retro or HUD).
+  final HudPalette hud;
+  final LookPattern pattern;
+
+  @override
+  bool updateShouldNotify(GamingLook old) =>
+      old.retro != retro || old.hud.id != hud.id || old.pattern != pattern;
+
+  static GamingLook? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GamingLook>();
+
+  Color get bg => hud.bg;
+  Color get panel => hud.panel;
+  Color get panel2 => hud.panel2;
+  Color get a => hud.a;
+  Color get b => hud.b;
+  Color get c => hud.c;
+  Color get ink => hud.ink;
+  Color get sub => hud.sub;
+  String get titleFont => retro ? 'PressStart2P' : 'ChakraPetch';
+
+  /// Color for the [i]th item (cards, rows).
+  Color accent(int i) => (retro
+      ? [hud.a, hud.b, hud.c, hud.end]
+      : [hud.a, hud.b, hud.c])[i % (retro ? 4 : 3)];
+
+  TextStyle title({double? size, Color? color}) => TextStyle(
+    fontFamily: titleFont,
+    fontSize: size ?? (retro ? 10 : 15),
+    fontWeight: FontWeight.w700,
+    fontStyle: retro ? FontStyle.normal : FontStyle.italic,
+    letterSpacing: retro ? 0.5 : 1.4,
+    height: retro ? 1.5 : 1.2,
+    color: color ?? (retro ? hud.c : hud.ink),
+  );
+
+  /// Readable text on [bg].
+  Color _on(Color bg) =>
+      bg.computeLuminance() > 0.35 ? const Color(0xFF0B0B12) : Colors.white;
+
+  /// A dark theme in this look's colors, for everything inside the page.
+  ThemeData theme(ThemeData base) {
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: a,
+          brightness: Brightness.dark,
+        ).copyWith(
+          primary: a,
+          onPrimary: _on(a),
+          secondary: b,
+          tertiary: c,
+          surface: bg,
+          onSurface: ink,
+          onSurfaceVariant: sub,
+          outline: sub,
+          surfaceContainerLowest: bg,
+          surfaceContainerLow: panel,
+          surfaceContainer: panel,
+          surfaceContainerHigh: panel2,
+          surfaceContainerHighest: panel2,
+          primaryContainer: a.withValues(alpha: 0.25),
+          onPrimaryContainer: ink,
+          secondaryContainer: b.withValues(alpha: 0.25),
+          onSecondaryContainer: ink,
+        );
+    final square = retro
+        ? const RoundedRectangleBorder()
+        : const BeveledRectangleBorder(
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(8),
+              bottomRight: Radius.circular(8),
+            ),
+          );
+    return base.copyWith(
+      colorScheme: scheme,
+      textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
+      iconTheme: IconThemeData(color: ink),
+      chipTheme: base.chipTheme.copyWith(
+        backgroundColor: panel2,
+        selectedColor: a.withValues(alpha: 0.35),
+        labelStyle: TextStyle(color: ink),
+        side: BorderSide(color: sub.withValues(alpha: 0.4)),
+        shape: square,
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          shape: WidgetStatePropertyAll(square),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: retro ? ink : hud.panel2, width: 2),
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? a : panel,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? _on(a) : sub,
+          ),
+          textStyle: WidgetStatePropertyAll(
+            title(size: retro ? 9 : 15, color: null),
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: c,
+          foregroundColor: _on(c),
+          shape: square,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: b),
+      ),
+      dividerColor: sub.withValues(alpha: 0.25),
+      listTileTheme: ListTileThemeData(textColor: ink, iconColor: ink),
+    );
+  }
+}
+
+/// The page backdrop: dark ground with the look's moving decor (scanlines
+/// and stepping pixels, or a scrolling neon grid with a glow), and a quick
+/// wipe in the new look's colors when you switch modes. Motion runs ~30 s
+/// after opening or switching, then rests; off with reduce motion.
+enum BackdropPart { whole, top, bottom }
+
+class GamingBackdrop extends StatefulWidget {
+  const GamingBackdrop({
+    super.key,
+    required this.child,
+    this.part = BackdropPart.whole,
+    this.still = false,
+  });
+  final Widget child;
+
+  /// Pinned top and scrolling rest join into one rounded panel.
+  final BackdropPart part;
+
+  /// A measuring copy: no motion.
+  final bool still;
+
+  @override
+  State<GamingBackdrop> createState() => _GamingBackdropState();
+}
+
+class _GamingBackdropState extends State<GamingBackdrop>
+    with TickerProviderStateMixin {
+  late final _loop = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  );
+  late final _wipe = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 650),
+    value: 1,
+  );
+  Timer? _rest;
+  bool? _retro;
+  String? _hud;
+  LookPattern? _pat;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final look = GamingLook.of(context);
+    if (look == null) return;
+    final changed =
+        _retro != null &&
+        (_retro != look.retro || _hud != look.hud.id || _pat != look.pattern);
+    _retro = look.retro;
+    _hud = look.hud.id;
+    _pat = look.pattern;
+    final still = widget.still || MediaQuery.disableAnimationsOf(context);
+    if (still) {
+      _loop.stop();
+      return;
+    }
+    if (changed) _wipe.forward(from: 0);
+    if (!_loop.isAnimating) _loop.repeat();
+    _rest?.cancel();
+    _rest = Timer(const Duration(seconds: 30), () {
+      if (mounted) _loop.stop();
+    });
+  }
+
+  @override
+  void dispose() {
+    _rest?.cancel();
+    _loop.dispose();
+    _wipe.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final look = GamingLook.of(context)!;
+    final r = Radius.circular(look.retro ? 6 : 22);
+    final radius = switch (widget.part) {
+      BackdropPart.whole => BorderRadius.all(r),
+      BackdropPart.top => BorderRadius.vertical(top: r),
+      BackdropPart.bottom => BorderRadius.vertical(bottom: r),
+    };
+    return AnimatedContainer(
+      key: ValueKey('gaming-backdrop-${widget.part.name}'),
+      duration: const Duration(milliseconds: 500),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: look.bg, borderRadius: radius),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _loop,
+                  builder: (_, _) => CustomPaint(
+                    painter: _Decor(look.pattern, look.hud, _loop.value),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Theme(
+            data: look.theme(Theme.of(context)),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: look.ink),
+              child: widget.child,
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _wipe,
+                builder: (_, _) {
+                  if (_wipe.value >= 1) return const SizedBox.shrink();
+                  final t = Curves.easeIn.transform(_wipe.value);
+                  return FractionalTranslation(
+                    translation: Offset(0, -1 + 2 * t),
+                    child: DecoratedBox(
+                      key: const ValueKey('gaming-wipe'),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            look.hud.end,
+                            look.hud.a,
+                            look.hud.c,
+                            look.hud.b,
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Decor extends CustomPainter {
+  _Decor(this.pattern, this.pal, this.t);
+  final LookPattern pattern;
+  final HudPalette pal;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    switch (pattern) {
+      case LookPattern.off:
+        return;
+      case LookPattern.scanlines:
+        final p = Paint()..color = Colors.black.withValues(alpha: 0.24);
+        final off = (t * 16) % 4;
+        for (var y = off - 4; y < h; y += 4) {
+          canvas.drawRect(Rect.fromLTWH(0, y, w, 2), p);
+        }
+      case LookPattern.pixelRain:
+        final cols = [pal.a, pal.b, pal.c];
+        for (var i = 0; i < 9; i++) {
+          final x = ((i * 0.37 + 0.05) % 1) * w;
+          final f = (((t + i / 9) % 1) * 14).floor() / 14;
+          canvas.drawRect(
+            Rect.fromLTWH(x, h * (0.95 - f * 0.8), 7, 7),
+            Paint()..color = cols[i % 3].withValues(alpha: 0.75 * (1 - f)),
+          );
+        }
+      case LookPattern.dither:
+        final p = Paint()..color = pal.b.withValues(alpha: 0.16);
+        final off = (t * 12).floor() % 2 * 3.0;
+        for (var y = 0.0; y < h; y += 6) {
+          for (var x = (y / 6).floor().isEven ? off : 3 - off; x < w; x += 6) {
+            canvas.drawRect(Rect.fromLTWH(x, y, 2, 2), p);
+          }
+        }
+      case LookPattern.grid || LookPattern.circuit || LookPattern.hex:
+        _glow(canvas, size);
+        final g = Paint()
+          ..color = pal.b.withValues(alpha: 0.11)
+          ..strokeWidth = 1
+          ..style = PaintingStyle.stroke;
+        if (pattern == LookPattern.grid) {
+          const step = 26.0;
+          for (var y = t * step - step; y < h; y += step) {
+            canvas.drawLine(Offset(0, y), Offset(w, y), g);
+          }
+          for (var x = 0.0; x < w; x += step) {
+            canvas.drawLine(Offset(x, 0), Offset(x, h), g);
+          }
+        } else if (pattern == LookPattern.hex) {
+          const r = 14.0;
+          final dy = r * 1.5, dx = r * math.sqrt(3);
+          var row = 0;
+          for (var y = t * dy * 2 - dy * 2; y < h + r; y += dy, row++) {
+            for (var x = row.isEven ? 0.0 : dx / 2; x < w + r; x += dx) {
+              final path = Path();
+              for (var k = 0; k < 6; k++) {
+                final an = math.pi / 3 * k + math.pi / 6;
+                final pt = Offset(x + r * math.cos(an), y + r * math.sin(an));
+                k == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
+              }
+              canvas.drawPath(path..close(), g);
+            }
+          }
+        } else {
+          // Circuit traces with a dot running along them.
+          final dot = Paint()..color = pal.a.withValues(alpha: 0.7);
+          for (var i = 0; i < 7; i++) {
+            final y = h * (0.08 + i * 0.14);
+            final x1 = w * ((i * 0.29) % 0.5);
+            final x2 = x1 + w * 0.35;
+            final path = Path()
+              ..moveTo(x1, y)
+              ..lineTo(x2, y)
+              ..lineTo(x2 + 18, y + 18)
+              ..lineTo(w, y + 18);
+            canvas.drawPath(path, g);
+            canvas.drawCircle(Offset(x1, y), 2.5, g);
+            final f = (t + i / 7) % 1;
+            canvas.drawCircle(Offset(x1 + (x2 - x1) * f, y), 2, dot);
+          }
+        }
+    }
+  }
+
+  void _glow(Canvas canvas, Size size) {
+    final c = Offset(size.width * 0.12, 30);
+    canvas.drawCircle(
+      c,
+      180,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [pal.a.withValues(alpha: 0.3), pal.a.withValues(alpha: 0)],
+        ).createShader(Rect.fromCircle(center: c, radius: 180)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Decor o) =>
+      o.t != t || o.pattern != pattern || o.pal.id != pal.id;
+}
+
+/// Gaming looks (build 282): Retro and Modern each have their own color
+/// scheme and background pattern, with a live preview. Opens on [retro].
+Future<void> pickHudPalette(BuildContext context, TaskStore store) =>
+    showGamingLooks(context, store, retro: false);
+
+Future<void> showGamingLooks(
+  BuildContext context,
+  TaskStore store, {
+  required bool retro,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => GamingLooksScreen(store: store, startRetro: retro),
+  ),
+);
+
+class GamingLooksScreen extends StatefulWidget {
+  const GamingLooksScreen({
+    super.key,
+    required this.store,
+    required this.startRetro,
+  });
+  final TaskStore store;
+  final bool startRetro;
+
+  @override
+  State<GamingLooksScreen> createState() => _GamingLooksScreenState();
+}
+
+class _GamingLooksScreenState extends State<GamingLooksScreen> {
+  late bool _retro = widget.startRetro;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.store,
+    builder: (context, _) {
+      final store = widget.store;
+      final pal = paletteOf(store, retro: _retro);
+      final pat = patternOf(store, retro: _retro);
+      final look = GamingLook(
+        retro: _retro,
+        hud: pal,
+        pattern: pat,
+        child: const SizedBox(),
+      );
+      return Scaffold(
+        key: const ValueKey('gaming-looks'),
+        appBar: AppBar(title: const Text('Gaming looks')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+          children: [
+            SegmentedButton<bool>(
+              key: const ValueKey('looks-mode'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: true, label: Text('🕹️ Retro')),
+                ButtonSegment(value: false, label: Text('🎮 Modern')),
+              ],
+              selected: {_retro},
+              onSelectionChanged: (s) => setState(() => _retro = s.first),
+            ),
+            const SizedBox(height: 12),
+            GamingLook(
+              retro: _retro,
+              hud: pal,
+              pattern: pat,
+              child: GamingBackdrop(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: _Preview(retro: _retro),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Live preview: how your Gaming page looks on the '
+              '${_retro ? 'Emulation' : 'Modern'} tab',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.outline,
+              ),
+            ),
+            const SizedBox(height: 14),
+            const _Label('COLOR SCHEME'),
+            _Grid(
+              children: [
+                for (final p in _retro ? retroPalettes : hudPalettes)
+                  _Option(
+                    key: ValueKey('look-pal-${p.id}'),
+                    selected: p.id == pal.id,
+                    label: p.name,
+                    onTap: () => setPalette(store, p.id, retro: _retro),
+                    swatch: Container(
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: p.bg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final col in [p.a, p.b, p.c])
+                            Container(
+                              width: 16,
+                              height: 16,
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              color: col,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            const _Label('BACKGROUND PATTERN'),
+            _Grid(
+              children: [
+                for (final q in _retro ? retroPatterns : hudPatterns)
+                  _Option(
+                    key: ValueKey('look-pat-${q.name}'),
+                    selected: q == pat,
+                    label: patternName(q),
+                    onTap: () => setPattern(store, q, retro: _retro),
+                    swatch: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: SizedBox(
+                        height: 34,
+                        child: ColoredBox(
+                          color: pal.bg,
+                          child: CustomPaint(painter: _Decor(q, pal, 0.3)),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Patterns move for about 30 seconds, then rest. Each mode '
+              'remembers its own picks. ${look.retro ? '' : ''}',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Theme.of(context).colorScheme.outline,
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _Preview extends StatelessWidget {
+  const _Preview({required this.retro});
+  final bool retro;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = GamingLook.of(context)!;
+    Widget chip(String t, Color c) => Container(
+      margin: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      color: c,
+      child: Text(
+        t,
+        style: look.title(
+          size: retro ? 8 : 13,
+          color: look.c.computeLuminance() > 0.35 && c == look.c
+              ? const Color(0xFF0B0B12)
+              : (c.computeLuminance() > 0.35
+                    ? const Color(0xFF0B0B12)
+                    : Colors.white),
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'NOW PLAYING',
+          style: look.title(size: retro ? 8 : 12, color: look.a),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          retro ? 'CHRONO TRIGGER' : 'ELDEN RING',
+          style: look.title(size: retro ? 13 : 24, color: look.ink),
+        ),
+        const SizedBox(height: 10),
+        Transform(
+          transform: retro
+              ? Matrix4.identity()
+              : (Matrix4.identity()..setEntry(0, 1, -0.35)),
+          child: Container(
+            height: 10,
+            decoration: BoxDecoration(
+              color: retro
+                  ? Colors.black
+                  : Colors.white.withValues(alpha: 0.12),
+              border: retro ? Border.all(color: look.ink, width: 2) : null,
+            ),
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: 0.66,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [look.b, look.a]),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            chip(retro ? 'SNES' : 'LV 87', look.a),
+            chip(retro ? '12H' : '48 H', look.b),
+            chip(retro ? 'BRICK' : 'STEAM', look.c),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.8,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+}
+
+class _Grid extends StatelessWidget {
+  const _Grid({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) {
+      final w = (box.maxWidth - 8) / 2;
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [for (final c in children) SizedBox(width: w, child: c)],
+      );
+    },
+  );
+}
+
+class _Option extends StatelessWidget {
+  const _Option({
+    super.key,
+    required this.selected,
+    required this.label,
+    required this.onTap,
+    required this.swatch,
+  });
+  final bool selected;
+  final String label;
+  final VoidCallback onTap;
+  final Widget swatch;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: selected ? scheme.primary : Colors.transparent,
+          width: 3,
+        ),
+      ),
+      child: InkWell(
+        customBorder: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              swatch,
+              const SizedBox(height: 8),
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small helper for a cut-corner (HUD) or square (retro) shape.
+ShapeBorder lookShape(GamingLook look, {Color? side, double width = 2}) {
+  final s = side == null
+      ? BorderSide.none
+      : BorderSide(color: side, width: width);
+  return look.retro
+      ? RoundedRectangleBorder(side: s)
+      : BeveledRectangleBorder(
+          side: s,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(12),
+            bottomRight: Radius.circular(12),
+          ),
+        );
+}
+
+/// Angle in radians for the HUD's slanted touches.
+const hudSkew = -math.pi / 18;

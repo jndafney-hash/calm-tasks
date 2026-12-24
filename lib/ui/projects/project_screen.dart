@@ -660,7 +660,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
             else if (showsClay(store, project.id))
               SliverToBoxAdapter(child: ClayPanel(listId: project.id))
             else if (showsGaming(store, project.id))
-              SliverToBoxAdapter(child: GamingPanel(listId: project.id))
+              ...gamingSlivers(context, project.id)
             else if (kitFor(store, project.id) case final kit?)
               SliverToBoxAdapter(
                 child: HobbyKitPanel(listId: project.id, kit: kit),

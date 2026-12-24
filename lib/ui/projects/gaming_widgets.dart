@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'gaming_look.dart';
+
 import '../../core/gaming.dart';
 import '../../core/page_theme.dart';
 import '../../data/task_store.dart';
@@ -55,6 +57,69 @@ class GamingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final look = GamingLook.of(context);
+    if (look != null) return _looked(look);
+    return _plain(context);
+  }
+
+  Widget _looked(GamingLook look) {
+    final accent = highlight ? look.c : look.accent(id.hashCode.abs());
+    final head = Row(
+      children: [
+        Container(
+          width: look.retro ? 8 : 4,
+          height: look.retro ? 8 : 16,
+          color: accent,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            look.retro ? title.toUpperCase() : title.toUpperCase(),
+            style: look.title(),
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [head, const SizedBox(height: 6), child],
+    );
+    if (look.retro) {
+      return Container(
+        key: ValueKey('gaming-card-$id'),
+        margin: const EdgeInsets.only(bottom: 12, right: 5),
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
+        decoration: BoxDecoration(
+          color: look.panel,
+          border: Border.all(color: accent, width: 3),
+          boxShadow: const [
+            BoxShadow(color: Colors.black, offset: Offset(5, 5)),
+          ],
+        ),
+        child: body,
+      );
+    }
+    return Container(
+      key: ValueKey('gaming-card-$id'),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 12),
+      decoration: ShapeDecoration(
+        color: look.panel,
+        shape: lookShape(
+          look,
+          side: accent.withValues(alpha: highlight ? 1 : 0.55),
+          width: highlight ? 2 : 1.5,
+        ),
+        shadows: highlight
+            ? [BoxShadow(color: accent.withValues(alpha: 0.4), blurRadius: 14)]
+            : null,
+      ),
+      child: body,
+    );
+  }
+
+  Widget _plain(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       key: ValueKey('gaming-card-$id'),

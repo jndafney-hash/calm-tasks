@@ -4,6 +4,7 @@ import '../../core/gaming.dart';
 import '../store_scope.dart';
 import 'gaming_device_page.dart';
 import 'gaming_game_page.dart';
+import 'gaming_look.dart';
 import 'gaming_widgets.dart';
 import '../../data/companion_sync.dart';
 import 'stores_screen.dart';
@@ -21,31 +22,214 @@ class GamingPanel extends StatelessWidget {
   final int listId;
 
   @override
+  Widget build(BuildContext context) => Padding(
+    key: ValueKey('gaming-$listId'),
+    padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
+    child: GamingLook.forList(
+      StoreScope.of(context),
+      listId,
+      Column(
+        children: [
+          GamingBackdrop(
+            part: BackdropPart.top,
+            child: GamingTop(listId: listId),
+          ),
+          GamingBackdrop(
+            part: BackdropPart.bottom,
+            child: GamingRest(listId: listId),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The Gaming page as slivers (build 282): Devices, Playing now and the
+/// mode tabs stay pinned at the top while the mode's cards scroll under
+/// them; once pinned they shrink to a compact strip.
+List<Widget> gamingSlivers(BuildContext context, int listId) {
+  final store = StoreScope.of(context);
+  Widget wrap(Widget w) => GamingLook.forList(
+    store,
+    listId,
+    Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: w),
+  );
+  return [
+    SliverLayoutBuilder(
+      key: ValueKey('gaming-$listId'),
+      builder: (_, c) => PinnedHeaderSliver(
+        child: wrap(
+          GamingBackdrop(
+            part: BackdropPart.top,
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: GamingTop(listId: listId, compact: c.scrollOffset > 8),
+            ),
+          ),
+        ),
+      ),
+    ),
+    SliverToBoxAdapter(
+      child: Padding(
+        key: ValueKey('gaming-rest-$listId'),
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+        child: GamingLook.forList(
+          store,
+          listId,
+          GamingBackdrop(
+            part: BackdropPart.bottom,
+            child: GamingRest(listId: listId),
+          ),
+        ),
+      ),
+    ),
+  ];
+}
+
+/// Devices, Playing now, the mode tabs (and Modern's color button).
+class GamingTop extends StatelessWidget {
+  const GamingTop({super.key, required this.listId, this.compact = false});
+  final int listId;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final modern = modernMode(store, listId);
+    final d = gamingOf(store, listId);
+    Future<void> save(GamingData n) => saveGaming(store, listId, n);
+    final tabs = SegmentedButton<bool>(
+      key: const ValueKey('gaming-mode'),
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: false, label: Text('🕹️ Emulation')),
+        ButtonSegment(value: true, label: Text('🎮 Modern')),
+      ],
+      selected: {modern},
+      onSelectionChanged: (s) => setModernMode(store, listId, s.first),
+    );
+    if (compact) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _CompactStrip(listId: listId, data: d, modern: modern),
+            const SizedBox(height: 6),
+            tabs,
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Devices(listId: listId, data: d, modern: modern, save: save),
+          const SizedBox(height: 6),
+          _PlayingNow(listId: listId, data: d, modern: modern, save: save),
+          tabs,
+        ],
+      ),
+    );
+  }
+}
+
+/// Pinned and scrolled: device icons and the first game playing, one row.
+class _CompactStrip extends StatelessWidget {
+  const _CompactStrip({
+    required this.listId,
+    required this.data,
+    required this.modern,
+  });
+  final int listId;
+  final GamingData data;
+  final bool modern;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = GamingLook.of(context);
+    final playing = data.playing(emulated: !modern);
+    return SizedBox(
+      height: 40,
+      child: Row(
+        children: [
+          for (final dev in data.devices.take(4))
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: InkWell(
+                key: ValueKey('mini-device-${dev.id}'),
+                onTap: () => openDevice(context, listId, dev.id),
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Center(child: DeviceIcon(dev, size: 34)),
+                ),
+              ),
+            ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: playing.isEmpty
+                ? const SizedBox.shrink()
+                : InkWell(
+                    key: const ValueKey('mini-playing'),
+                    onTap: () => openGame(context, listId, playing.first.id),
+                    child: Row(
+                      children: [
+                        Text('▶ ', style: TextStyle(color: look?.c)),
+                        Expanded(
+                          child: Text(
+                            playing.length > 1
+                                ? '${playing.first.title} +${playing.length - 1}'
+                                : playing.first.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: look?.title(
+                              size: look.retro ? 9 : 14,
+                              color: look.ink,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// This mode's cards, under the pinned top.
+class GamingRest extends StatelessWidget {
+  const GamingRest({super.key, required this.listId});
+  final int listId;
+
+  @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final modern = modernMode(store, listId);
     final d = gamingOf(store, listId);
     Future<void> save(GamingData n) => saveGaming(store, listId, n);
     return Padding(
-      key: ValueKey('gaming-$listId'),
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Devices(listId: listId, data: d, modern: modern, save: save),
-          const SizedBox(height: 6),
-          SegmentedButton<bool>(
-            key: const ValueKey('gaming-mode'),
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: Text('🕹️ Emulation')),
-              ButtonSegment(value: true, label: Text('🎮 Modern')),
-            ],
-            selected: {modern},
-            onSelectionChanged: (s) => setModernMode(store, listId, s.first),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              key: const ValueKey('gaming-hud-pick'),
+              onPressed: () => showGamingLooks(context, store, retro: !modern),
+              icon: const Icon(Icons.palette_rounded, size: 18),
+              label: Text(paletteOf(store, retro: !modern).name),
+            ),
           ),
-          const SizedBox(height: 10),
-          _PlayingNow(listId: listId, data: d, modern: modern, save: save),
           if (!modern) ...[
             _WantToEmulate(listId: listId, data: d, save: save),
             _Transfers(data: d, save: save),
@@ -209,6 +393,7 @@ class _DeviceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final look = GamingLook.of(context);
     return Opacity(
       opacity: dim ? 0.45 : 1,
       child: Container(
@@ -216,7 +401,14 @@ class _DeviceTile extends StatelessWidget {
         margin: const EdgeInsets.only(right: 8),
         child: Material(
           color: scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: look == null ? BorderRadius.circular(16) : null,
+          shape: look == null
+              ? null
+              : lookShape(
+                  look,
+                  side: look.retro ? look.ink : look.panel2,
+                  width: look.retro ? 2 : 1.5,
+                ),
           child: InkWell(
             key: ValueKey('device-${device.id}'),
             borderRadius: BorderRadius.circular(16),

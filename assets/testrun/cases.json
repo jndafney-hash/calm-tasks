@@ -74,6 +74,50 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-gaming-pinned-top",
+   "build": 282,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Devices, Playing now and the tabs stay at the top",
+   "why": "Your devices and what you're playing are always one tap away.",
+   "steps": [
+    "Open your Gaming page",
+    "Scroll down through the cards"
+   ],
+   "expect": "Devices, Playing now and the Emulation | Modern tabs stay pinned. Once you scroll they shrink to a strip of device icons and the game you're playing."
+  },
+  {
+   "id": "c-gaming-two-looks",
+   "build": 282,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Emulation is retro, Modern is a gamer HUD",
+   "why": "Each mode should feel like its own era, top to bottom.",
+   "steps": [
+    "On the Gaming page tap Emulation",
+    "Then tap Modern"
+   ],
+   "expect": "Emulation: pixel font, chunky square cards, scanlines. Modern: cut-corner cards, italic titles, neon grid. The page wipes in the new colors as it switches, devices and Playing now included."
+  },
+  {
+   "id": "c-gaming-looks-settings",
+   "build": 282,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Pick colors and patterns for each look",
+   "why": "Make retro and modern your own, separately.",
+   "steps": [
+    "Tap the palette button under the tabs (it shows the scheme's name)",
+    "Pick a color scheme and a background pattern; watch the preview",
+    "Switch the top to the other mode and pick different ones",
+    "Go back"
+   ],
+   "expect": "Retro: Classic 16-bit, Pocket Green, Arcade CRT, Amber Terminal, Cartridge Red; Scanlines, Pixel rain, Dither, Off. Modern: RGB Arena, Synth Violet, Ice Blue, Emerald Ops, Ember; Neon grid, Hex, Circuit, Off. Each mode keeps its own picks."
+  },
+  {
    "id": "c-device-photo-lookup",
    "build": 280,
    "added": "2026-12-24",

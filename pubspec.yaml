@@ -96,6 +96,18 @@ flutter:
           weight: 700
         - asset: assets/fonts/Manrope-800.ttf
           weight: 800
+    - family: PressStart2P
+      fonts:
+        - asset: assets/fonts/PressStart2P-400.ttf
+    - family: ChakraPetch
+      fonts:
+        - asset: assets/fonts/ChakraPetch-600.ttf
+          weight: 600
+        - asset: assets/fonts/ChakraPetch-700.ttf
+          weight: 700
+        - asset: assets/fonts/ChakraPetch-700i.ttf
+          weight: 700
+          style: italic
 
   # To add assets to your application, add an assets section, like this:
   # assets:
