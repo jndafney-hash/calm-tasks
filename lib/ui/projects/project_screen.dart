@@ -359,6 +359,9 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final (done, total) = index.listProgress(project.id);
     final path = index.listPath(project.id);
     final extras = ProjectExtras(store, project.id);
+    final gamingHere =
+        panelHome(store, project.id) == project.id &&
+        showsGaming(store, project.id);
     final blocks = _blocks(store);
     final pageTheme = pageThemeOf(store, project.id);
     // Header text in the theme's ink (build 237).
@@ -596,8 +599,14 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  // A hobby's page: its projects, one tap away.
-                  if (project.isFolder) ...[
+                  // A hobby's page: its projects, one tap away. Build 284:
+                  // Gaming's page leads with Playing now instead (its
+                  // projects show here only if it has any).
+                  if (project.isFolder &&
+                      !(gamingHere &&
+                          index
+                              .childLists(project.id)
+                              .every((p) => p.archived))) ...[
                     Text('Projects in ${project.name}', style: text.titleSmall),
                     const SizedBox(height: 6),
                     Wrap(
@@ -629,7 +638,10 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  StatusPill(listId: project.id),
+                  if (!gamingHere ||
+                      extras.status.status != ProjectStatus.green ||
+                      extras.status.reason.isNotEmpty)
+                    StatusPill(listId: project.id),
                   if (extras.status.auto?.kind != VibeKind.question &&
                       (extras.status.status != ProjectStatus.green ||
                           extras.status.reason.isNotEmpty)) ...[

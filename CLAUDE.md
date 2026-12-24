@@ -1766,6 +1766,15 @@ run's branch and the branches pushed last. It turns the project yellow
 - Store sign-ins (GOG/Epic/Xbox/PS) moved to 267 pending the user's answer
   (no public library sign-in; proposal: read via Calm Companion + OpenXBL).
 
+## Build 284: Playing now first, device photos on tiles
+
+- `DeviceIcon` shows `Device.photo` when the file exists (tiles, strip).
+- Gaming page: Playing now (horizontal 2:3 game cards, `_Landing`
+  bounce for games new this run, `_AddPlayingCard` at the end) comes
+  first in `GamingTop`, then Devices, then tabs. The hobby's "Projects in"
+  chips and a green status pill are hidden there (`gamingHere`) unless it
+  has projects / a status.
+
 ## Build 282: Gaming looks + pinned top
 
 - `gaming_look.dart`: `GamingLook` (InheritedWidget: retro?, palette, pattern)

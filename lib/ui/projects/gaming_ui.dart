@@ -130,9 +130,11 @@ class GamingTop extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Devices(listId: listId, data: d, modern: modern, save: save),
-          const SizedBox(height: 6),
+          // Build 284: Playing now leads the page (it replaced the
+          // hobby's project chips), then devices, then the tabs.
           _PlayingNow(listId: listId, data: d, modern: modern, save: save),
+          _Devices(listId: listId, data: d, modern: modern, save: save),
+          const SizedBox(height: 8),
           tabs,
         ],
       ),
@@ -419,7 +421,7 @@ class _DeviceTile extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
                   child: Column(
                     children: [
-                      DeviceIcon(device, size: 40),
+                      DeviceIcon(device, size: 46),
                       const SizedBox(height: 2),
                       Text(
                         device.name,
@@ -564,79 +566,196 @@ class _PlayingNow extends StatelessWidget {
       trailing: gamingAdd(
         'playing',
         'From ${modern ? 'backlog' : 'list'}',
-        () async {
-          if (candidates.isEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  modern
-                      ? 'Add games to your backlog first'
-                      : 'Add games to Want to emulate first',
+        () => _pick(context, candidates),
+      ),
+      child: SizedBox(
+        height: 172,
+        child: ListView(
+          key: const ValueKey('playing-row'),
+          scrollDirection: Axis.horizontal,
+          children: [
+            for (final g in playing)
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: _Landing(
+                  id: '$listId:${g.id}',
+                  child: GestureDetector(
+                    key: ValueKey('playing-${g.id}'),
+                    onTap: () => openGame(context, listId, g.id),
+                    child: SizedBox(
+                      width: 114,
+                      child: GameArt(
+                        game: g,
+                        height: 172,
+                        subtitle: [
+                          if (g.system.isNotEmpty) g.system,
+                          if (g.hours > 0) '${_h(g.hours)} h',
+                          if (g.progress > 0) '${g.progress}%',
+                        ].join(' · '),
+                        child: g.progress > 0
+                            ? Align(
+                                alignment: Alignment.topCenter,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(3),
+                                  child: LinearProgressIndicator(
+                                    value: g.progress / 100,
+                                    minHeight: 4,
+                                    color: Colors.white,
+                                    backgroundColor: Colors.white24,
+                                  ),
+                                ),
+                              )
+                            : null,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            );
-            return;
-          }
-          final i = await chooseGaming(context, 'Playing now', [
-            for (final g in candidates)
-              '${g.title}${g.system.isEmpty ? '' : ' · ${g.system}'}',
-          ]);
-          if (i == null) return;
-          await save(
-            data.withGame(candidates[i].copyWith(status: GameStatus.playing)),
-          );
-        },
+            _AddPlayingCard(
+              empty: playing.isEmpty,
+              onTap: () => _pick(context, candidates),
+            ),
+          ],
+        ),
       ),
-      child: playing.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(
-                'Nothing yet: add what you\'re playing.',
-                style: TextStyle(color: Theme.of(context).colorScheme.outline),
-              ),
-            )
-          : SizedBox(
-              height: 112,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
+    );
+  }
+
+  Future<void> _pick(BuildContext context, List<Game> candidates) async {
+    if (candidates.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            modern
+                ? 'Add games to your backlog first'
+                : 'Add games to Want to emulate first',
+          ),
+        ),
+      );
+      return;
+    }
+    final i = await chooseGaming(context, 'Playing now', [
+      for (final g in candidates)
+        '${g.title}${g.system.isEmpty ? '' : ' · ${g.system}'}',
+    ]);
+    if (i == null) return;
+    await save(
+      data.withGame(candidates[i].copyWith(status: GameStatus.playing)),
+    );
+  }
+}
+
+/// A game card that just started playing drops in with a bounce; cards
+/// already seen this run stay still.
+class _Landing extends StatefulWidget {
+  const _Landing({required this.id, required this.child});
+  final String id;
+  final Widget child;
+  static final _seen = <String>{};
+  static bool _first = true;
+
+  @override
+  State<_Landing> createState() => _LandingState();
+}
+
+class _LandingState extends State<_Landing>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 650),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    final fresh = _Landing._seen.add(widget.id);
+    // The first page view of a run shows cards in place.
+    if (fresh && !_Landing._first) {
+      _c.forward();
+    } else {
+      _c.value = 1;
+    }
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _Landing._first = false,
+    );
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, child) {
+        final t = Curves.elasticOut.transform(_c.value);
+        return Transform.translate(
+          offset: Offset(0, (1 - t) * -60),
+          child: Transform.rotate(
+            angle: (1 - t) * -0.12,
+            child: Opacity(opacity: _c.value.clamp(0, 1), child: child),
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class _AddPlayingCard extends StatelessWidget {
+  const _AddPlayingCard({required this.empty, required this.onTap});
+  final bool empty;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = GamingLook.of(context);
+    final c = look?.a ?? Theme.of(context).colorScheme.primary;
+    return SizedBox(
+      width: empty ? 220 : 114,
+      child: Material(
+        color: c.withValues(alpha: 0.10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(look?.retro == true ? 4 : 14),
+          side: BorderSide(color: c.withValues(alpha: 0.55), width: 2),
+        ),
+        child: InkWell(
+          key: const ValueKey('playing-add-card'),
+          onTap: onTap,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final g in playing)
+                  Icon(Icons.add_rounded, size: 30, color: c),
+                  const SizedBox(height: 6),
+                  Text(
+                    empty ? 'Add what you\'re playing' : 'Add',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontWeight: FontWeight.w800, color: c),
+                  ),
+                  if (empty)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: SizedBox(
-                        width: 160,
-                        child: GestureDetector(
-                          key: ValueKey('playing-${g.id}'),
-                          onTap: () => openGame(context, listId, g.id),
-                          child: GameArt(
-                            game: g,
-                            height: 112,
-                            subtitle: [
-                              if (g.system.isNotEmpty) g.system,
-                              if (g.hours > 0) '${_h(g.hours)} h',
-                              if (g.progress > 0) '${g.progress}%',
-                            ].join(' · '),
-                            child: g.progress > 0
-                                ? Align(
-                                    alignment: Alignment.topCenter,
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(3),
-                                      child: LinearProgressIndicator(
-                                        value: g.progress / 100,
-                                        minHeight: 4,
-                                        color: Colors.white,
-                                        backgroundColor: Colors.white24,
-                                      ),
-                                    ),
-                                  )
-                                : null,
-                          ),
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Its card lands here',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.outline,
                         ),
                       ),
                     ),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
     );
   }
 }

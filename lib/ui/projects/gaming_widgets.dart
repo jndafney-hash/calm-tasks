@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -255,6 +256,22 @@ class DeviceIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Build 284: the device page's photo (found or picked) shows here too.
+    if (device.photo.isNotEmpty && File(device.photo).existsSync()) {
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      return SizedBox(
+        width: size * 1.6,
+        height: size,
+        child: Image.file(
+          File(device.photo),
+          key: ValueKey('device-icon-photo-${device.id}'),
+          fit: BoxFit.contain,
+          cacheWidth: (size * 1.6 * dpr).round(),
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        ),
+      );
+    }
     final body = Color(device.vibeColor != 0 ? device.vibeColor : 0xFF2B2B2E)
         .withValues(alpha: 1);
     final screen = Color(artColors(device.name).$2);

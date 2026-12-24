@@ -74,6 +74,34 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-playing-now-cards",
+   "build": 284,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Playing now leads the Gaming page as cards",
+   "why": "What you're playing is the first thing you see.",
+   "steps": [
+    "Open your Gaming page",
+    "Tap the Add card in Playing now and pick a game"
+   ],
+   "expect": "Playing now sits where Projects in Gaming and New project were, as a sideways row of game cards. The game you add drops in with a bounce. Swipe to see more."
+  },
+  {
+   "id": "c-device-tile-photo",
+   "build": 284,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "My devices tiles show the device's photo",
+   "why": "Your devices look the same everywhere.",
+   "steps": [
+    "Open a device page so it finds its photo",
+    "Go back to the Gaming page"
+   ],
+   "expect": "The device tile (and the small pinned strip) shows the same photo as the device page. Devices without a photo keep their drawing."
+  },
+  {
    "id": "c-gaming-pinned-top",
    "build": 282,
    "added": "2026-12-24",
