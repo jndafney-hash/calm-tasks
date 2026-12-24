@@ -1,36 +1,36 @@
 {
- "state": "working",
- "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T17:40:02Z",
- "coming": [
-  {
-   "build": 280,
-   "stage": "building",
-   "eta": "~25 min",
-   "items": [
-    "Device photos found by name",
-    "On-phone cutout",
-    "Bouncy device page"
-   ]
-  },
-  {
-   "build": 282,
-   "stage": "planned",
-   "eta": "later today",
-   "items": [
-    "Bake timer notification",
-    "Screenshots in hint chat",
-    "Jokes & Quotes"
-   ]
-  },
-  {
-   "build": 284,
-   "stage": "planned",
-   "eta": "later",
-   "items": [
-    "Vault",
-    "General fields"
-   ]
-  }
- ]
+  "state": "working",
+  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
+  "updated": "2026-12-24T18:10:47Z",
+  "coming": [
+    {
+      "build": 282,
+      "stage": "building",
+      "eta": "~15 min",
+      "items": [
+        "Gaming: retro and modern looks",
+        "5 color schemes + 4 patterns per look",
+        "Devices and Playing now pinned at the top"
+      ]
+    },
+    {
+      "build": 284,
+      "stage": "planned",
+      "eta": "~2 h",
+      "items": [
+        "Bake timer notification",
+        "Screenshots in the hint chat",
+        "Jokes & Quotes"
+      ]
+    },
+    {
+      "build": 286,
+      "stage": "planned",
+      "eta": "~4 h",
+      "items": [
+        "Vault",
+        "General fields"
+      ]
+    }
+  ]
 }
