@@ -95,13 +95,15 @@ class ProjectTestRunCard extends StatelessWidget {
                       'idea',
                       Icons.lightbulb_outline_rounded,
                       'New idea',
-                      () => open(IdeaEditor.route),
+                      () => Navigator.of(context).push(IdeaEditor.forRun(run)),
                     ),
                     chip(
                       'bug',
                       Icons.bug_report_outlined,
                       'Bug',
-                      () => open(() => IdeaEditor.route(null, true)),
+                      () =>
+                          Navigator.of(context)
+                              .push(IdeaEditor.forRun(run, bug: true)),
                     ),
                     chip(
                       'ideas',

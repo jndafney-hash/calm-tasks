@@ -74,6 +74,64 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-tr-follows-project",
+   "build": 253,
+   "added": "2026-12-24",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Ideas stay with their project",
+   "why": "An idea for App Shortcuts goes to App Shortcuts' next build, not Calm Tasks'.",
+   "steps": [
+    "On App Shortcuts' Today card tap 💡 Idea",
+    "Type something, tap Add to build ▾",
+    "Open App Shortcuts' Test Run"
+   ],
+   "expect": "The page says 'For App Shortcuts: build N · its Claude chat'. The menu says 'Next App Shortcuts build (N)'. The idea is in App Shortcuts' queue and not in Calm Tasks'."
+  },
+  {
+   "id": "c-tr-na-source",
+   "build": 253,
+   "added": "2026-12-24",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Source is N/A for other projects",
+   "why": "Other apps don't have Calm Tasks pages.",
+   "steps": [
+    "Add an idea for TrailerSaver or App Shortcuts",
+    "Look at its Source"
+   ],
+   "expect": "Source says N/A (you can still pick another)."
+  },
+  {
+   "id": "c-tr-ask-chat",
+   "build": 253,
+   "added": "2026-12-24",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Send now goes to that project's chat",
+   "why": "Sends never land in the wrong chat.",
+   "steps": [
+    "Send now on an idea for a project whose chat Calm Tasks doesn't know (e.g. App Shortcuts)",
+    "Paste its chat link and tap Save and open"
+   ],
+   "expect": "It asks 'Which chat is App Shortcuts?' once, then opens that chat with the text copied. Next time it goes straight there. The text starts with the app's name and repo."
+  },
+  {
+   "id": "c-tr-card-chips",
+   "build": 253,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Test Run chips + next build box on project cards",
+   "why": "Add ideas and send a project's next build right from Today.",
+   "steps": [
+    "Switch Today to Projects",
+    "On a Vibe code project card, look under its name",
+    "Queue something for its next build"
+   ],
+   "expect": "Small 💡 Idea, 🐞 Bug, 💬 count and 🚀 next build chips under the name. With something queued, a 'NEXT · BUILD N' box lists it with Send to <app> chat and Edit."
+  },
+  {
    "id": "c-ready-read-all",
    "build": 251,
    "added": "2026-12-24",

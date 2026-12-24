@@ -311,7 +311,18 @@ Future<bool> sendToClaude(
   final messenger = ScaffoldMessenger.of(context);
   final store = StoreScope.read(context);
   final r = run ?? TestRun.shown(store);
-  final chat = claudeChatFor(store, r);
+  var chat = claudeChatFor(store, r);
+  // Build 253: a project whose chat isn't known yet asks for it once,
+  // instead of the share sheet (which landed in the Calm Tasks chat).
+  if (chat.isEmpty && r.projectId != null && context.mounted) {
+    final url = await askProjectChat(context, r.appName);
+    if (url == null) return false;
+    if (url.isNotEmpty) {
+      await VibeSync.of(store).setSession(r.projectId!, url);
+      chat = url;
+    }
+  }
+  if (!context.mounted) return false;
   final uri = Uri.tryParse(chat);
   if (uri != null && chat.isNotEmpty) {
     var direct = files.isEmpty;
@@ -370,6 +381,62 @@ Future<bool> sendToClaude(
   return true;
 }
 
+/// Asks for [app]'s Claude chat link. Null = cancelled; '' = use the
+/// share sheet this time.
+Future<String?> askProjectChat(BuildContext context, String app) {
+  final c = TextEditingController();
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (s) => Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        20 + MediaQuery.viewInsetsOf(s).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Which chat is $app?', style: Theme.of(s).textTheme.titleLarge),
+          const SizedBox(height: 6),
+          Text(
+            'Paste the link to $app’s Claude chat (Share › Copy link). '
+            'It’s remembered, so Send now always goes there.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('chat-link'),
+            controller: c,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(
+              hintText: 'https://claude.ai/code/…',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            key: const ValueKey('chat-link-save'),
+            onPressed: () {
+              final u = Uri.tryParse(c.text.trim());
+              if (u == null || !u.hasScheme || u.host.isEmpty) return;
+              Navigator.pop(s, c.text.trim());
+            },
+            child: Text('Save and open $app’s chat'),
+          ),
+          TextButton(
+            key: const ValueKey('chat-link-share'),
+            onPressed: () => Navigator.pop(s, ''),
+            child: const Text('Not now, use the share sheet'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// The chat the last report was opened in (for tests).
 String? lastSentTo;
 
@@ -381,7 +448,7 @@ Future<void> sendIdeas(
 ) async {
   final text = suggestionReport(
     batch,
-    app: run.appName,
+    app: reportApp(StoreScope.read(context), run),
     build: run.currentBuild,
     isBug: run.isBugIdea,
     about: (x) => [
@@ -2220,7 +2287,23 @@ class _CaseEditorState extends State<CaseEditor> {
 /// line), and screenshots or files to send with it. A new idea is kept
 /// as a draft until added; an existing one saves as you type.
 class IdeaEditor extends StatefulWidget {
-  const IdeaEditor({super.key, this.ideaKey, this.bug = false, this.page});
+  const IdeaEditor({
+    super.key,
+    this.ideaKey,
+    this.bug = false,
+    this.page,
+    this.run,
+  });
+
+  /// The project it's for when opened from that project (its card or
+  /// page): its builds, its chat (build 253). Null = the shown one.
+  final TestRun? run;
+
+  /// A new idea (or [bug]) for [run]'s project.
+  static Route<void> forRun(TestRun run, {bool bug = false}) =>
+      MaterialPageRoute(
+        builder: (_) => IdeaEditor(run: run, bug: bug),
+      );
 
   /// Where a new one was started from ("Shopping"): filed under it.
   final String? page;
@@ -2246,9 +2329,11 @@ class IdeaEditor extends StatefulWidget {
 
 class _IdeaEditorState extends State<IdeaEditor> {
   /// From a page's link: Calm Tasks unless you switch (For: …).
-  late TestRun _run = widget.page != null
-      ? TestRun.of(StoreScope.read(context))
-      : TestRun.shown(StoreScope.read(context));
+  late TestRun _run =
+      widget.run ??
+      (widget.page != null
+          ? TestRun.of(StoreScope.read(context))
+          : TestRun.shown(StoreScope.read(context)));
 
   /// The page it came from, for Calm Tasks only (other projects just
   /// get the suggestion).
@@ -2533,6 +2618,9 @@ class _IdeaEditorState extends State<IdeaEditor> {
       key,
       _page != null && _meta.section == null
           ? _meta.copyWith(section: sectionOf(_page!))
+          // Other projects have no Calm Tasks pages: Source is N/A.
+          : _run.projectId != null && _meta.section == null
+          ? _meta.copyWith(section: naSource)
           : _meta,
     );
     final place = _place ?? queue.length + 1;
@@ -2666,7 +2754,11 @@ class _IdeaEditorState extends State<IdeaEditor> {
     final place = (_place ?? total).clamp(1, total);
     final sec =
         _meta.section ??
-        (widget.page != null ? sectionOf(widget.page!) : 'Test Run');
+        (_run.projectId != null
+            ? naSource
+            : widget.page != null
+            ? sectionOf(widget.page!)
+            : 'Test Run');
     Widget label(String t) => Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 6),
       child: Text(t, style: theme.textTheme.titleSmall),

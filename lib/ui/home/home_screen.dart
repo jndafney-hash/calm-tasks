@@ -31,6 +31,7 @@ import '../lists/edit_list_sheet.dart';
 import '../projects/project_logo.dart';
 import '../../core/blocks.dart';
 import '../../data/project_extras.dart';
+import '../projects/project_card_test_run.dart';
 import '../projects/project_extras_ui.dart';
 import '../projects/hold_refresh.dart';
 import '../projects/question_box.dart';
@@ -1651,6 +1652,12 @@ class _ProjectCard extends StatelessWidget {
                                 ),
                             ],
                           ),
+                          // Build 253: Test Run for this project, by its name.
+                          if (l != null &&
+                              VibeSync.of(StoreScope.of(context))
+                                      .repoOf(l.id) !=
+                                  null)
+                            CardTestRunChips(listId: l.id, color: color),
                           if (summaryText.isNotEmpty)
                             Text(
                               summaryText,
@@ -1770,6 +1777,8 @@ class _ProjectCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (l != null && VibeSync.of(store).repoOf(l.id) != null)
+                  CardNextBuildBox(listId: l.id, color: color),
                 if (hold != null && hold.status != ProjectStatus.green) ...[
                   const SizedBox(height: 10),
                   Padding(

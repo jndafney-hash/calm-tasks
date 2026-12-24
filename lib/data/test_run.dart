@@ -18,6 +18,10 @@ import 'task_store.dart';
 /// The case log (Settings › Test run). Prefs: `testrun_results` (case id
 /// → result), `testrun_ideas` (typed suggestions), `testrun_sent`
 /// (suggestion key → when sent).
+/// Source for other projects' ideas: they have no Calm Tasks pages
+/// (build 253).
+const naSource = 'N/A';
+
 class TestRun extends ChangeNotifier {
   TestRun(
     this._store, {
@@ -670,7 +674,8 @@ class TestRun extends ChangeNotifier {
     return p == null ? of(store) : forProject(store, p);
   }
 
-  String ideaSection(Suggestion s) => meta(s.key).section ?? sectionOf(s.from);
+  String ideaSection(Suggestion s) =>
+      meta(s.key).section ?? (projectId != null ? naSource : sectionOf(s.from));
 
   List<String> tagsOf(String key) => meta(key).tags;
 

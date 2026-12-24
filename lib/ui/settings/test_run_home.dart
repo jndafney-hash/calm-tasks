@@ -16,6 +16,7 @@ import 'test_run_screen.dart';
 import '../search/search_screen.dart';
 import '../projects/vibe_panel.dart' show VibePanel;
 import '../projects/app_standards_ui.dart';
+import '../../data/task_store.dart';
 import '../../data/vibe_sync.dart';
 import '../store_scope.dart';
 import 'build_changelog.dart';
@@ -48,6 +49,14 @@ Future<void> refreshNextBuild() async {
 /// Tests set this to act like an installed build.
 @visibleForTesting
 int? debugAppBuild;
+
+/// How a report names its project (build 253): other projects get their
+/// repo too, so their own chat knows exactly which app it's about.
+String reportApp(TaskStore store, TestRun run) {
+  if (run.projectId == null) return run.appName;
+  final repo = VibeSync.of(store).repoOf(run.projectId!);
+  return repo == null ? run.appName : '${run.appName} ($repo)';
+}
 
 /// The build the cart will come in.
 int nextBuildNumber(TestRun run) => run.projectId != null
@@ -82,7 +91,7 @@ Future<void> checkout(
     ideas: ideas,
     cases: cases,
     results: results,
-    app: run.appName,
+    app: reportApp(StoreScope.read(context), run),
     build: run.currentBuild,
     next: nextBuildNumber(run),
     isBug: run.isBugIdea,
@@ -1411,62 +1420,92 @@ class IdeaFinishButtons extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
     );
     Widget fit(String s) => FittedBox(fit: BoxFit.scaleDown, child: Text(s));
-    return Row(
+    final next = nextBuildNumber(run);
+    // Build 253: say which project it goes to, so it's never a surprise.
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: PopupMenuButton<int>(
-            key: const ValueKey('finish-build'),
-            enabled: enabled,
-            tooltip: 'Add to a build',
-            position: PopupMenuPosition.under,
-            onSelected: (i) =>
-                onBuild(i == 0 || choices.isEmpty ? null : choices[i]),
-            itemBuilder: (_) => [
-              if (choices.isEmpty)
-                const PopupMenuItem(value: 0, child: Text('Next build'))
-              else
-                for (final (i, b) in choices.indexed)
-                  PopupMenuItem(
-                    key: ValueKey('finish-build-$b'),
-                    value: i,
-                    child: Text(i == 0 ? 'Next build ($b)' : 'Build $b'),
+        Padding(
+          padding: const EdgeInsets.only(left: 6, bottom: 6),
+          child: Text(
+            'For ${run.appName}: '
+            '${next == 0 ? 'its next build' : 'build $next'} · its Claude chat',
+            key: const ValueKey('finish-for'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: PopupMenuButton<int>(
+                key: const ValueKey('finish-build'),
+                enabled: enabled,
+                tooltip: 'Add to a build',
+                position: PopupMenuPosition.under,
+                onSelected: (i) =>
+                    onBuild(i == 0 || choices.isEmpty ? null : choices[i]),
+                itemBuilder: (_) => [
+                  if (choices.isEmpty)
+                    PopupMenuItem(
+                      value: 0,
+                      child: Text('Next ${run.appName} build'),
+                    )
+                  else
+                    for (final (i, b) in choices.indexed)
+                      PopupMenuItem(
+                        key: ValueKey('finish-build-$b'),
+                        value: i,
+                        child: Text(
+                          i == 0
+                              ? 'Next ${run.appName} build ($b)'
+                              : '${run.appName} build $b',
+                        ),
+                      ),
+                ],
+                child: IgnorePointer(
+                  child: OutlinedButton.icon(
+                    style: style,
+                    onPressed: enabled ? () {} : null,
+                    icon: const Icon(Icons.playlist_add_rounded, size: 18),
+                    label: fit('Add to build ▾'),
                   ),
-            ],
-            child: IgnorePointer(
-              child: OutlinedButton.icon(
-                style: style,
-                onPressed: enabled ? () {} : null,
-                icon: const Icon(Icons.playlist_add_rounded, size: 18),
-                label: fit('Add to build ▾'),
+                ),
               ),
             ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const ValueKey('finish-send'),
-            style: style,
-            onPressed: enabled ? onSend : null,
-            icon: const Icon(Icons.send_rounded, size: 18),
-            label: fit('Send now'),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: FilledButton.icon(
-            key: const ValueKey('finish-save'),
-            style: FilledButton.styleFrom(
-              shape: const StadiumBorder(),
-              minimumSize: const Size.fromHeight(48),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              backgroundColor: color,
-              foregroundColor: color == null ? null : Colors.white,
+            const SizedBox(width: 6),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('finish-send'),
+                style: style,
+                onPressed: enabled ? onSend : null,
+                icon: const Icon(Icons.send_rounded, size: 18),
+                label: fit('Send now'),
+              ),
             ),
-            onPressed: enabled ? onSave : null,
-            icon: const Icon(Icons.check_rounded, size: 18),
-            label: fit('Save'),
-          ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: FilledButton.icon(
+                key: const ValueKey('finish-save'),
+                style: FilledButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  minimumSize: const Size.fromHeight(48),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  backgroundColor: color,
+                  foregroundColor: color == null ? null : Colors.white,
+                ),
+                onPressed: enabled ? onSave : null,
+                icon: const Icon(Icons.check_rounded, size: 18),
+                label: fit('Save'),
+              ),
+            ),
+          ],
         ),
       ],
     );

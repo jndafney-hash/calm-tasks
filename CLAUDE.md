@@ -1553,3 +1553,18 @@ run's branch and the branches pushed last. It turns the project yellow
   every change; `ready-less-<id>` folds it.
 - How did it go, builds without cases: changes as a checklist
   (`bv-changes`), shared with the ready box's `ready.lines.<id>.<b>`.
+
+## Build 253
+
+- Test Run follows the project it's opened from: `IdeaEditor(run:)` /
+  `IdeaEditor.forRun(run)` (project page chips and the Today card use it,
+  not the shared `testrun.project` pref). Finish buttons say
+  "For <app>: build N · its Claude chat" and "Next <app> build (N)".
+- Other projects' ideas get Source `naSource` ('N/A') by default
+  (`TestRun.ideaSection`).
+- `sendToClaude`: a project with no known chat asks for its link once
+  (`askProjectChat`, saved with `VibeSync.setSession`) instead of the
+  share sheet. Reports name other projects with their repo (`reportApp`).
+- Today card (`ui/projects/project_card_test_run.dart`): `CardTestRunChips`
+  under a Vibe project's name (Idea, Bug, ideas count, 🚀 next build ·
+  queued) and `CardNextBuildBox` (queued items, Send to <app> chat, Edit).
