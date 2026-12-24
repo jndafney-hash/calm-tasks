@@ -62,7 +62,11 @@ void main() {
     await tester.pumpAndSettle();
     final project = store.index.childLists(area.id).single;
     expect(project.name, 'Emulation setup');
-    expect(project.isProject, isTrue);
+        expect(project.isProject, isTrue);
+    // A games hobby gets the Gaming panel (build 259); this test is
+    // about blocks, so the page goes plain.
+    await store.setPref('theme.${project.id}', 'none');
+    await tester.pumpAndSettle();
     expect(find.text('Emulation setup'), findsOneWidget);
     expect(find.text('Notes'), findsOneWidget);
     expect(find.text('Files'), findsOneWidget);

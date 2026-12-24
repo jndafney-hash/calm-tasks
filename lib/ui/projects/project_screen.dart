@@ -10,6 +10,8 @@ import 'vibe_panel.dart';
 import 'project_test_run.dart';
 import 'hold_refresh.dart';
 import 'clay_ui.dart';
+import 'gaming_ui.dart';
+
 import 'page_theme_ui.dart';
 import 'question_box.dart';
 import '../../core/vibe.dart';
@@ -643,6 +645,10 @@ class _ProjectScreenState extends State<ProjectScreen> {
           // Build 251: clay pages get their own Molding / Pottery cards.
           if (showsClay(store, project.id))
             SliverToBoxAdapter(child: ClayPanel(listId: project.id)),
+          // Build 259: gaming pages get devices, Emulation / Modern.
+          if (showsGaming(store, project.id))
+            SliverToBoxAdapter(child: GamingPanel(listId: project.id)),
+
           if (blocks.isEmpty)
             SliverToBoxAdapter(
               child: Padding(

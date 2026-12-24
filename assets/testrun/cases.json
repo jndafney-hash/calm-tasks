@@ -74,6 +74,147 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-hobby-fold",
+   "build": 259,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Fold a hobby on Today",
+   "why": "Long hobby lists stop being endless scrolling.",
+   "steps": [
+    "Open Today › Projects",
+    "Tap the ⌄ next to a hobby's name (Vibe Coding, Gaming, Clay…)",
+    "Tap a small project icon",
+    "Go back and tap ⌄ again"
+   ],
+   "expect": "Folded, the hobby shows one row of small project icons (a hand on any that has a question). Tapping one opens it. It stays folded after restarting; tapping ⌄ again brings the full cards back."
+  },
+  {
+   "id": "c-peek-icons",
+   "build": 259,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Project icons peek over the card",
+   "why": "Projects are easier to spot at a glance.",
+   "steps": [
+    "Open Today › Projects",
+    "Look at the top-left of each project card",
+    "Hold an icon"
+   ],
+   "expect": "Each card's icon sits on a bigger tile in the project's color, peeking over the card's top edge, with a thin progress bar. Holding it still refreshes the project; Claude's hand still shows on it."
+  },
+  {
+   "id": "c-gaming-devices",
+   "build": 259,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Gaming: your devices, with specs filled in",
+   "why": "One device list for both Emulation and Modern.",
+   "steps": [
+    "Open your Gaming project (or any project/hobby named Gaming or Games)",
+    "Tap + Device at the end of MY DEVICES",
+    "Type Trimui Brick, Save, pick Emulation",
+    "Add Legion Go 2 the same way, for both"
+   ],
+   "expect": "Each device shows as a tile with a little picture, its name and 🕹️/🎮. The Brick's chip, screen and memory are already filled in. Devices not used in the current mode are dimmed."
+  },
+  {
+   "id": "c-gaming-vibe",
+   "build": 259,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Vibe tags for devices",
+   "why": "Your own feel for each device.",
+   "steps": [
+    "Tap a device",
+    "Tap + Add a vibe",
+    "Pick 🐣 My little pocket buddy (or Write my own)"
+   ],
+   "expect": "A colored vibe pill shows under the device on its page, on the Gaming page and in Best way to play."
+  },
+  {
+   "id": "c-gaming-device-page",
+   "build": 259,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Device page",
+   "why": "Everything about a device in one place.",
+   "steps": [
+    "Tap a device",
+    "Look at Specs, Storage, Software, Games on it",
+    "Add RetroArch under Software, tap it, choose Has an update",
+    "Add a dock under Accessories, write a note"
+   ],
+   "expect": "Picture, maker/year/system, specs with its sweet spot, storage bar, apps with an orange update badge (the device's dot turns amber), games on it, accessories and notes. Tap any spec to correct it; ⋮ has Look up specs, Change picture, Remove."
+  },
+  {
+   "id": "c-gaming-companion",
+   "build": 259,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Pair with Calm Companion",
+   "why": "Devices fill in their own specs, storage, apps and Steam games.",
+   "steps": [
+    "Install Calm Companion (build 1, latest release) on the Steam Deck, Legion Go 2 or PC and open it, on your home Wi-Fi",
+    "In Calm Tasks, open that device's page",
+    "Tap Scan its QR code and scan the QR on the device"
+   ],
+   "expect": "It says Paired · checked just now; system, chip, memory, storage, battery health, gaming apps, installed Steam games and ROM count fill in. Check now updates it; Unpair forgets it. Off Wi-Fi it says it couldn't reach it."
+  },
+  {
+   "id": "c-gaming-modes",
+   "build": 259,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Emulation | Modern switch with Playing now",
+   "why": "Two kinds of gaming, each with its own cards.",
+   "steps": [
+    "On the Gaming page, look below MY DEVICES",
+    "Emulation: + Game in Want to emulate (Chrono Trigger, SNES), tap its stage bars",
+    "Add a Transfer queue item",
+    "Switch to 🎮 Modern and add a backlog game"
+   ],
+   "expect": "Emulation: Playing now, Want to emulate (Find → Dumped → On PC → On device), Transfer queue, Updates, What's on what. Modern: Playing now, Backlog (search and store filters past 6 games, 🎲 Pick one for me), Updates."
+  },
+  {
+   "id": "c-gaming-game-page",
+   "build": 259,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Game page with Best way to play",
+   "why": "See which device plays it best, with settings to start from.",
+   "steps": [
+    "Tap a game",
+    "Look at the art header, hours / to beat / story tiles",
+    "Look at 🏅 Best way to play",
+    "Tap a device row and pick a grade or My settings…"
+   ],
+   "expect": "Each device gets S/A/B/C/✕ (best first, BEST tag) with its vibe and suggested settings; PS2 on the Brick says ✕ with its sweet spot. Your own grade shows \"· yours\". Below: ✨ Stuck? tips, manual/controls/art links, My button setup per device, Downloaded on, Where I left off with a progress slider."
+  },
+  {
+   "id": "c-gaming-play-shelve",
+   "build": 259,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Play, Done, Shelve, and Today's playing strip",
+   "why": "Your current games follow you to Today.",
+   "steps": [
+    "On a game page tap Play",
+    "Go to Today › Projects and find your Gaming project",
+    "Tap the game's art",
+    "Tap 📚 Shelve, then ↩ Unshelve"
+   ],
+   "expect": "Play puts it in Playing now (both modes). The Gaming card on Today shows every playing game's art with 🕹️/🎮; tapping opens the game. Done asks for stars and marks it 100%. Shelve takes it out of the backlog until you unshelve it."
+  },
+  {
    "id": "c-plus-add-list",
    "build": 257,
    "added": "2026-12-24",

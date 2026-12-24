@@ -1588,3 +1588,28 @@ run's branch and the branches pushed last. It turns the project yellow
   counts `add.uses`, 6 in all). Hold a pill = pin/unpin; Edit pins sheet.
   ⠿ grip (`add-tools-grip`) drags the section above/below the list
   (`add.toolsFirst`).
+
+## Build 259
+
+- **Gaming page** (`ui/projects/gaming_ui.dart`, `core/gaming.dart`): any
+  page wearing the Arcade theme (`PageMotif.pixels`, e.g. named Gaming /
+  Games) shows `GamingPanel` above its blocks. Data = pref
+  `gaming.<listId>` (`GamingData`: devices, games, transfers), memoized per
+  saved value in `gamingOf`. Mode pref `gaming.mode.<id>` (emu / modern).
+- Devices are shared by both modes (`Device.uses`), with vibe tags, specs
+  from `deviceCatalog` (`lookupDevice`, aliases like "rp5"), `power`
+  0–100. `tierFor(game, device)` grades S/A/B/C/✕ from power vs the
+  system's / demand's need; your own grade and settings win.
+- Pages: `gaming_game_page.dart` (gp.png style + Best way to play),
+  `gaming_device_page.dart` (specs, storage, software with update badges,
+  games, accessories, notes, Calm Companion pairing).
+- Calm Companion (repo `jndafney-hash/calm-companion`, PROTOCOL.md v1):
+  QR `calmcompanion://pair?…` → `CompanionLink`; `fetchCompanionReport`
+  (`platform/companion_client.dart`) GETs `/v1/report` with the Bearer
+  token over the LAN; `applyCompanionReport` maps it. Android allows
+  cleartext HTTP for this (`res/xml/network_security_config.xml`); never
+  log the token.
+- Today: a gaming project card shows `GamingTodayStrip` (both modes'
+  Playing now art). Project card icons now peek over the card's top edge
+  (`_PeekTile`, user picked option B). Hobby sections fold (pref
+  `home.fold.<areaId|0>`) to a row of project icons (`_FoldedProjects`).

@@ -55,6 +55,7 @@ import '../settings/test_run_bits.dart' show liftWhileDragging;
 import '../widgets/drag_bar.dart';
 import '../settings/test_run_link.dart';
 import '../habits/goals_ui.dart';
+import '../projects/gaming_today.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Anytime (grouped by project / list).
@@ -1115,6 +1116,7 @@ class _AreaSection extends StatelessWidget {
             for (final l in index.childLists(a.id))
               if (!l.archived) l,
           ];
+    final folded = store.pref(_foldKey(a)) == '1';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Column(
@@ -1160,6 +1162,22 @@ class _AreaSection extends StatelessWidget {
                   ),
                 ),
               ),
+              // Build 259: fold a hobby to one row of its project icons.
+              if (projects.isNotEmpty)
+                IconButton(
+                  key: ValueKey('hobby-fold-${a?.id ?? 0}'),
+                  tooltip: folded ? 'Show projects' : 'Fold',
+                  onPressed: () =>
+                      store.setPref(_foldKey(a), folded ? '' : '1'),
+                  icon: AnimatedRotation(
+                    turns: folded ? -0.25 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               IconButton(
                 tooltip: 'New project in ${a?.name ?? 'No hobby'}',
                 onPressed: () => newProject(context, area: a),
@@ -1216,9 +1234,14 @@ class _AreaSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
+          if (projects.isNotEmpty && folded)
+            _FoldedProjects(
+              key: ValueKey('hobby-folded-${a?.id ?? 0}'),
+              projects: stuckFirst(store, projects),
+            ),
           // Stuck projects first (red, then waiting on you), until you put
           // them in your own order with the drag bar.
-          if (projects.isNotEmpty)
+          if (projects.isNotEmpty && !folded)
             Builder(
               builder: (context) {
                 final manual = store.pref(_manualKey(a)) == '1';
@@ -1280,6 +1303,84 @@ class _AreaSection extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+String _foldKey(TaskList? area) => 'home.fold.${area?.id ?? 0}';
+
+/// A folded hobby (build 259): its projects as small icon tiles in a
+/// row. Tap one to open it; a dot shows one that's stuck or asks you.
+class _FoldedProjects extends StatelessWidget {
+  const _FoldedProjects({super.key, required this.projects});
+  final List<TaskList> projects;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        for (final l in projects)
+          Tooltip(
+            message: l.name,
+            child: InkWell(
+              key: ValueKey('folded-project-${l.id}'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () =>
+                  Navigator.of(context).push(ProjectScreen.route(l.id)),
+              child: SizedBox(
+                width: 62,
+                child: Column(
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Color.alphaBlend(
+                              Color(l.color).withValues(alpha: 0.16),
+                              scheme.surfaceContainerLowest,
+                            ),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: ProjectLogo(
+                            path: logoPathOf(store, l.id),
+                            size: 34,
+                            fallback: Icon(
+                              projectIconOf(store, l.id) ??
+                                  Icons.work_outline_rounded,
+                              size: 22,
+                              color: Color(l.color),
+                            ),
+                          ),
+                        ),
+                        if (asksYou(context, l.id))
+                          const Positioned(
+                            right: -5,
+                            top: -5,
+                            child: HandBadge(size: 20),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      l.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -1607,60 +1708,13 @@ class _ProjectCard extends StatelessWidget {
         child: InkWell(
           onTap: open,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+            // Build 259: room for the icon peeking over the top.
+            padding: const EdgeInsets.fromLTRB(16, 34, 8, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        HoldToRefresh(
-                          listId: l?.id ?? -1,
-                          child: ProgressRing(
-                            value: summary.progress,
-                            color: color,
-                            size: 56,
-                            stroke: 4,
-                            child: ProjectLogo(
-                              path: l == null
-                                  ? null
-                                  : logoPathOf(StoreScope.of(context), l.id),
-                              size: 40,
-                              fallback: Icon(
-                                (l == null
-                                        ? null
-                                        : projectIconOf(
-                                            StoreScope.of(context),
-                                            l.id,
-                                          )) ??
-                                    (l == null
-                                        ? Icons.inbox_rounded
-                                        : l.isProject
-                                        ? Icons.work_outline_rounded
-                                        : l.isFolder
-                                        ? Icons.folder_rounded
-                                        : Icons.checklist_rounded),
-                                size: 20,
-                                color: color,
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (asks)
-                          Positioned(
-                            right: -6,
-                            top: -6,
-                            child: GestureDetector(
-                              key: ValueKey('asks-hand-${l.id}'),
-                              onTap: () => answerQuestion(context, l.id),
-                              child: const HandBadge(size: 26),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1752,6 +1806,9 @@ class _ProjectCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                // Build 259: a gaming project shows what you're playing.
+                if (isProject && showsGamingToday(store, l.id))
+                  GamingTodayStrip(listId: l.id),
                 if (next != null) ...[
                   const SizedBox(height: 10),
                   InkWell(
@@ -1907,18 +1964,126 @@ class _ProjectCard extends StatelessWidget {
         ),
       ),
     );
-    if (!asks) return card;
+    // Build 259: the icon peeks over the card's top edge like a sticker.
+    final icon = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        HoldToRefresh(
+          listId: l?.id ?? -1,
+          child: _PeekTile(
+            color: color,
+            progress: summary.progress,
+            child: ProjectLogo(
+              path: l == null ? null : logoPathOf(StoreScope.of(context), l.id),
+              size: 40,
+              fallback: Icon(
+                (l == null
+                        ? null
+                        : projectIconOf(StoreScope.of(context), l.id)) ??
+                    (l == null
+                        ? Icons.inbox_rounded
+                        : l.isProject
+                        ? Icons.work_outline_rounded
+                        : l.isFolder
+                        ? Icons.folder_rounded
+                        : Icons.checklist_rounded),
+                size: 26,
+                color: color,
+              ),
+            ),
+          ),
+        ),
+        if (asks)
+          Positioned(
+            right: -6,
+            top: -6,
+            child: GestureDetector(
+              key: ValueKey('asks-hand-${l.id}'),
+              onTap: () => answerQuestion(context, l.id),
+              child: const HandBadge(size: 26),
+            ),
+          ),
+      ],
+    );
+    Widget peek(Widget body) => Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Padding(padding: const EdgeInsets.only(top: 22), child: body),
+        Positioned(left: 14, top: 0, child: icon),
+      ],
+    );
+    if (!asks) return peek(card);
     // Claude's waiting on you: a soft blue ring around the card.
-    return DecoratedBox(
-      key: ValueKey('asks-ring-${l.id}'),
+    return peek(
+      DecoratedBox(
+        key: ValueKey('asks-ring-${l.id}'),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: askColor, width: 2),
+          boxShadow: [
+            BoxShadow(color: askColor.withValues(alpha: 0.2), blurRadius: 14),
+          ],
+        ),
+        child: card,
+      ),
+    );
+  }
+}
+
+/// The project's icon on its own tile (build 259): tinted with its color,
+/// a ring of the page's background around it, and a thin progress arc.
+class _PeekTile extends StatelessWidget {
+  const _PeekTile({
+    required this.color,
+    required this.progress,
+    required this.child,
+  });
+  final Color color;
+  final double progress;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 54,
+      height: 54,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: askColor, width: 2),
+        color: Color.alphaBlend(
+          color.withValues(alpha: 0.16),
+          scheme.surfaceContainerLowest,
+        ),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: scheme.surface, width: 3),
         boxShadow: [
-          BoxShadow(color: askColor.withValues(alpha: 0.2), blurRadius: 14),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
-      child: card,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          child,
+          if (progress > 0)
+            Positioned(
+              left: 8,
+              right: 8,
+              bottom: 4,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(
+                  value: progress.clamp(0, 1),
+                  minHeight: 3,
+                  color: color,
+                  backgroundColor: color.withValues(alpha: 0.15),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
