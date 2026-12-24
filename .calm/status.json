@@ -1,22 +1,32 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T18:10:47Z",
+  "updated": "2026-12-24T18:33:58Z",
   "coming": [
     {
-      "build": 282,
+      "build": 284,
       "stage": "building",
       "eta": "~15 min",
       "items": [
-        "Gaming: retro and modern looks",
-        "5 color schemes + 4 patterns per look",
-        "Devices and Playing now pinned at the top"
+        "Playing now first, as game cards",
+        "Device photos on My devices tiles"
       ]
     },
     {
-      "build": 284,
+      "build": 286,
       "stage": "planned",
-      "eta": "~2 h",
+      "eta": "~3 h",
+      "items": [
+        "Device page: storage from cc",
+        "Emulators / Gaming tools / Gaming platforms icons",
+        "Library of game cards with search",
+        "Reorder sections, icons and cards"
+      ]
+    },
+    {
+      "build": 288,
+      "stage": "planned",
+      "eta": "~6 h",
       "items": [
         "Bake timer notification",
         "Screenshots in the hint chat",
@@ -24,9 +34,9 @@
       ]
     },
     {
-      "build": 286,
+      "build": 290,
       "stage": "planned",
-      "eta": "~4 h",
+      "eta": "~8 h",
       "items": [
         "Vault",
         "General fields"
