@@ -1,7 +1,7 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T14:59:10Z",
+ "updated": "2026-12-24T15:01:01Z",
  "coming": [
   {
    "build": 267,
@@ -30,26 +30,6 @@
    "eta": "~6 h",
    "items": [
     "Vault: password manager"
-   ]
-  },
-  {
-   "build": 273,
-   "stage": "planned",
-   "eta": "~9 h",
-   "items": [
-    "AI themes",
-    "Home card changelog arrow + live build bar",
-    "Tested-it checklist sheet"
-   ]
-  },
-  {
-   "build": 275,
-   "stage": "planned",
-   "eta": "~12 h",
-   "items": [
-    "Widgets/notifications + project flair",
-    "Per-project Test Run tags/areas",
-    "Animated goal progress bar"
    ]
   }
  ]
