@@ -705,12 +705,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (l.isProject && !l.archived) l,
     ];
     return [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: _KindAddButton(kind: kind),
-        ),
-      ),
+      // No big New hobby / ▾ button (build 233): the heading's ▾ and + do it.
       // Two or more questions from Claude: one strip that leads to them.
       const SliverToBoxAdapter(child: _QuestionsStrip()),
       if (folders.isEmpty && loose.isEmpty && kind == AreaKind.hobby)
@@ -903,84 +898,6 @@ Future<void> pickShownKind(BuildContext context) async {
   if (picked != null && picked != now) await setShownKind(store, picked);
 }
 
-/// "New hobby" (or venture, Home & Life area) for the kind on screen,
-/// with a ▾ to add one of the other kinds.
-class _KindAddButton extends StatelessWidget {
-  const _KindAddButton({required this.kind});
-  final AreaKind kind;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = kind == AreaKind.hobby ? hobbyColor : kind.color;
-    final label = switch (kind) {
-      AreaKind.hobby => 'New hobby',
-      AreaKind.home => 'New Home & Life',
-      AreaKind.venture => 'New venture',
-    };
-    return Row(
-      children: [
-        Expanded(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
-            child: BigAddButton(
-              key: ValueKey('kind-add-${kind.name}'),
-              color: c,
-              icon: kind.icon,
-              label: label,
-              onPressed: () => newArea(context, kind: kind),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        PopupMenuButton<AreaKind>(
-          key: const ValueKey('kind-add-more'),
-          tooltip: 'Add another kind',
-          // Switch to that kind too, so the new one shows up.
-          onSelected: (k) async {
-            await setShownKind(StoreScope.read(context), k);
-            if (context.mounted) await newArea(context, kind: k);
-          },
-          itemBuilder: (context) => [
-            for (final k in AreaKind.values)
-              if (k != kind)
-                PopupMenuItem(
-                  value: k,
-                  child: Row(
-                    children: [
-                      Icon(k.icon, color: k.color, size: 20),
-                      const SizedBox(width: 10),
-                      Text(
-                        switch (k) {
-                          AreaKind.hobby => 'New hobby',
-                          AreaKind.home => 'New Home & Life',
-                          AreaKind.venture => 'New venture',
-                        },
-                        style: TextStyle(
-                          color: k.color,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-          ],
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 260),
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-            child: const Icon(
-              Icons.arrow_drop_down_rounded,
-              color: Colors.white,
-              size: 30,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _EmptyKind extends StatelessWidget {
   const _EmptyKind(this.text);
   final String text;
@@ -1001,7 +918,7 @@ enum AreaKind {
   hobby(
     'Hobbies',
     Icons.palette_outlined,
-    Color(0xFF7BAE5F),
+    Color(0xFF2F6B3F),
     'The fun stuff',
     'Hobby',
     'No hobbies yet: clay, video games, hikes…',
@@ -1009,7 +926,7 @@ enum AreaKind {
   home(
     'Home & Life',
     Icons.home_rounded,
-    Color(0xFFC9825B),
+    Color(0xFF7FB069),
     'Your space and everyday life',
     'Area',
     'Nothing here yet: your room, the garden, a move, the car…',
@@ -1017,7 +934,7 @@ enum AreaKind {
   venture(
     'Ventures',
     Icons.rocket_launch_rounded,
-    Color(0xFF3E6FA8),
+    Color(0xFF4F8A55),
     'Career, side business, money',
     'Venture',
     'No ventures yet: a side business, a new job, savings…',
@@ -1054,7 +971,9 @@ bool isGoal(TaskStore store, int id) => store.pref('goal.$id') == '1';
 
 /// Goals: deep forest green; hobbies: leaf green (one natural family).
 const goalColor = Color(0xFF2F6B4A);
-const hobbyColor = Color(0xFF7BAE5F);
+// Kinds are shades of green (build 233): dark hobbies, medium
+// ventures, light Home & Life.
+const hobbyColor = Color(0xFF2F6B3F);
 
 /// First time: what areas are, with a few to start from.
 class _AreasIntro extends StatelessWidget {

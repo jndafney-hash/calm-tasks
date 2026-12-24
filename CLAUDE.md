@@ -1438,3 +1438,10 @@ run's branch and the branches pushed last. It turns the project yellow
   (dashed, → `EditHabitScreen.route()`); more than `looseCardAfter` (6)
   → one `LooseHabitsCard` ("EVERYDAY", ring, grid). No "All habits" on
   Today.
+
+## Build 233
+
+- Projects mode: no `_KindAddButton` (big "New hobby" + round ▾); the
+  kind heading's ▾ switches and its + adds. `AreaKind` colors are greens:
+  hobby 0xFF2F6B3F (dark, = `hobbyColor`), venture 0xFF4F8A55 (medium),
+  home 0xFF7FB069 (light).

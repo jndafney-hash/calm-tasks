@@ -51,7 +51,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('kind-add-hobby')), findsOneWidget);
+    expect(find.byKey(const ValueKey('kind-hobby')), findsOneWidget);
     expect(find.text(games.name), findsWidgets);
     expect(find.text(shop.name), findsNothing);
 
@@ -60,8 +60,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('kind-pick-venture')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('kind-venture')), findsOneWidget);
-    expect(find.byKey(const ValueKey('kind-add-venture')), findsOneWidget);
-    expect(find.text('New venture'), findsOneWidget);
+    // Build 233: no big New venture button; the heading's + adds one.
+    expect(find.byKey(const ValueKey('kind-add-venture')), findsNothing);
     expect(find.text(shop.name), findsWidgets);
     expect(find.text(games.name), findsNothing);
   });

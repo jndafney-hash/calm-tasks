@@ -2,6 +2,33 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-kinds-green",
+   "build": 233,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Project kinds are shades of green",
+   "why": "Hobbies, Ventures and Home & Life match the app's green look.",
+   "steps": [
+    "On Today, open Projects",
+    "Tap the ▾ on the kind's title and switch between kinds"
+   ],
+   "expect": "Hobbies are dark green, Ventures medium green, Home & Life light green."
+  },
+  {
+   "id": "c-no-big-add",
+   "build": 233,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "No more New hobby and round ▾ buttons",
+   "why": "They did the same job as the heading's ▾ and + Hobby.",
+   "steps": [
+    "On Today, open Projects"
+   ],
+   "expect": "The big New hobby button and the round ▾ next to it are gone. The ▾ on the title switches kinds and + Hobby (or + Venture, + Area) adds one."
+  },
+  {
    "id": "c-habits-fold-all",
    "build": 231,
    "added": "2026-12-23",
