@@ -1,26 +1,16 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T14:39:21Z",
+ "updated": "2026-12-24T14:52:07Z",
  "coming": [
   {
-   "build": 265,
-   "stage": "building",
-   "eta": "~12 min",
-   "items": [
-    "Wishlist price comparison (Steam wishlist + store deals)",
-    "\u2728 AI hint chat with screenshots",
-    "Your Anthropic key, encrypted on the phone"
-   ]
-  },
-  {
    "build": 267,
-   "stage": "planned",
-   "eta": "~3 h",
+   "stage": "building",
+   "eta": "~15 min",
    "items": [
-    "Stores screen: Connect Steam, Xbox (OpenXBL), GOG and Epic via Calm Companion",
+    "Stores: Steam, Xbox (OpenXBL), GOG and Epic via Calm Companion",
     "Real box art (Steam, SteamGridDB)",
-    "Companion: auto refresh, update dots, transfers"
+    "Companion: auto refresh, update dots, transfers tick themselves"
    ]
   }
  ]
