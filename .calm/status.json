@@ -1,28 +1,17 @@
 {
- "state": "working",
+ "state": "idle",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T16:21:11Z",
+ "updated": "2026-12-24T16:38:04Z",
  "coming": [
-  {
-   "build": 273,
-   "stage": "building",
-   "eta": "~25 min",
-   "items": [
-    "\u2728 Bring back your hobbies in one tap",
-    "\ud83d\udca7 Water card back (and your Drink water habit uses it)",
-    "Daily backups to a folder you pick",
-    "Crash check before every release",
-    "Readable edit sheets on themed pages"
-   ]
-  },
   {
    "build": 277,
    "stage": "planned",
    "eta": "~4 h",
    "items": [
+    "Builds box: Claude's test runs no longer show as failed",
+    "Softer 'Didn't finish' colors",
     "Bake timer notification",
     "Share a screenshot into the hint chat",
-    "General fields",
     "Jokes & Quotes"
    ]
   },
@@ -31,7 +20,8 @@
    "stage": "planned",
    "eta": "~7 h",
    "items": [
-    "Vault: password manager"
+    "Vault: password manager",
+    "General fields"
    ]
   }
  ]
