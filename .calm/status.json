@@ -1,12 +1,12 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T14:36:25Z",
+ "updated": "2026-12-24T14:37:54Z",
  "coming": [
   {
    "build": 265,
-   "stage": "testing",
-   "eta": "~20 min",
+   "stage": "building",
+   "eta": "~12 min",
    "items": [
     "Wishlist price comparison (Steam wishlist + store deals)",
     "\u2728 AI hint chat with screenshots",
