@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:calm_tasks/core/build_progress.dart';
 
 import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
@@ -53,5 +56,36 @@ void main() {
     expect(g.first.$2, ['Shuffle fix', 'Quieter start']);
     // Not known: just the newest.
     expect([for (final x in changesSince(r, 0, 80)) x.$1], [80]);
+  });
+
+  test("a project's public changelog.json wins over its commit", () async {
+    final raw = File('test/fixtures/trailersaver_changelog.json')
+        .readAsStringSync();
+    final log = parseChangelog(raw);
+    expect(log[79], isNotEmpty);
+    expect(parseChangelog('nope'), isEmpty);
+
+    final store = TaskStore(MemoryTaskRepository());
+    await store.load();
+    final p = await store.addList('TrailerSaver', color: 1);
+    await store.setPref('vibe.changelog.${p.id}', raw);
+    await store.setPref(
+      'vibe.snap.${p.id}',
+      jsonEncode({
+        'r': 'me/trailersaver',
+        'u': [
+          {
+            'run_number': 79,
+            'head_branch': 'main',
+            'status': 'completed',
+            'conclusion': 'success',
+            'display_title': 'Commit words',
+          },
+        ],
+      }),
+    );
+    final r = TestRun.makeProject(store, p.id);
+    expect(r.changesIn(79), log[79]);
+    expect(changesSince(r, 77, 79).map((g) => g.$1), [79, 78]);
   });
 }

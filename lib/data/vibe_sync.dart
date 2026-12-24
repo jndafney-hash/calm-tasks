@@ -477,6 +477,19 @@ class VibeSync {
           await store.setPref('vibe.testrun.$id', raw);
         }
       }
+      // A public changelog (e.g. TrailerSaver's changelog.json).
+      final (cc, cb) = await _get(
+        Uri.parse(
+          'https://raw.githubusercontent.com/${r.fullName}/${r.branch}/'
+          'changelog.json',
+        ),
+      );
+      if (cc == 200) {
+        final raw = utf8.decode(cb, allowMalformed: true);
+        if (parseChangelog(raw).isNotEmpty) {
+          await store.setQuietPref('vibe.changelog.$id', raw);
+        }
+      }
     }
     var release = 0;
     for (final path in [

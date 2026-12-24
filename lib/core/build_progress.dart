@@ -78,6 +78,32 @@ List<String> changesFromTitle(String title) {
   ];
 }
 
+/// A project's public `changelog.json` ({builds: [{build, title,
+/// changes: [...]}]}): build → its changes (the title if none). {} if odd.
+Map<int, List<String>> parseChangelog(String raw) {
+  try {
+    final j = jsonDecode(raw);
+    final builds = j is Map ? j['builds'] : null;
+    if (builds is! List) return const {};
+    final out = <int, List<String>>{};
+    for (final b in builds) {
+      if (b is! Map || b['build'] is! int) continue;
+      final changes = [
+        if (b['changes'] case final List l)
+          for (final c in l)
+            if (c is String && c.trim().isNotEmpty) c.trim(),
+      ];
+      final title = '${b['title'] ?? ''}'.trim();
+      out[b['build'] as int] = changes.isNotEmpty
+          ? changes
+          : [if (title.isNotEmpty) title];
+    }
+    return out;
+  } catch (_) {
+    return const {};
+  }
+}
+
 enum BuildStage {
   idle,
 

@@ -2,6 +2,20 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-public-changelog",
+   "build": 209,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "TrailerSaver's own change list shows in Calm Tasks",
+   "why": "TrailerSaver now publishes its changes on GitHub in plain words.",
+   "steps": [
+    "Today > Projects: pull to refresh (or tap the refresh button on TrailerSaver)",
+    "Tap ▾ on TrailerSaver's ready build"
+   ],
+   "expect": "The points come from TrailerSaver's changelog.json (plain-English lines like 'Each platform has its own color…'), shortened to a few words, for every build since the one you tested. Projects without one still use their commit messages."
+  },
+  {
    "id": "c-changelog-since-mine",
    "build": 207,
    "added": "2026-12-23",

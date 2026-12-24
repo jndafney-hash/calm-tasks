@@ -1279,3 +1279,12 @@ run's branch and the branches pushed last. It turns the project yellow
   newest first; "New since N:" and `ready-build-<id>-<n>` headings when
   more than one. Points go through `summarizeChange` (drops "(…)", text
   after " — ", max 8 words); the closed line uses `shortChange` (4 words).
+
+## Build 209
+
+- Projects may publish `changelog.json` at the repo root (TrailerSaver
+  does: `{app, repository, downloads, builds: [{build, date, title,
+  changes: [...]}]}`, newest first). Vibe sync fetches it into pref
+  `vibe.changelog.<id>`; `parseChangelog` → build → changes (title if no
+  changes). `makeProject`'s `changesFallback` uses it before the commit
+  title.

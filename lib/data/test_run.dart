@@ -143,6 +143,8 @@ class TestRun extends ChangeNotifier {
         loadCases: () async => store.pref('vibe.testrun.$id') ?? '',
         fetchCases: () async => store.pref('vibe.testrun.$id') ?? '',
         changesFallback: (build) {
+          final log = parseChangelog(store.pref('vibe.changelog.$id') ?? '');
+          if (log[build] case final l? when l.isNotEmpty) return l;
           final s = VibeSnapshot.parse(store.pref('vibe.snap.$id'));
           final r = s?.runs.where((r) => r.number == build).firstOrNull;
           return r == null ? const [] : changesFromTitle(r.title);
