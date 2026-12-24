@@ -1,16 +1,16 @@
 {
-  "state": "working",
+  "state": "question",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T11:04:27Z",
+  "updated": "2026-12-24T11:26:59Z",
   "coming": [
     {
       "build": 251,
       "stage": "building",
-      "eta": "~12 min",
+      "eta": "live soon",
       "items": [
-        "Clay page (Molding / Pottery)",
-        "Same title + bigger + buttons on Tasks, Projects, Appointments",
-        "Changes as a checklist in How did it go; tap New since to read all"
+        "Clay page",
+        "One tab style + bigger + buttons",
+        "Change checklists"
       ]
     },
     {
@@ -18,9 +18,20 @@
       "stage": "planned",
       "eta": "~2 h",
       "items": [
+        "Test Run follows the project: its builds, its chat, its message",
+        "Source N/A for other projects",
+        "Test Run shortcuts on Today project cards"
+      ]
+    },
+    {
+      "build": 255,
+      "stage": "planned",
+      "eta": "after 253",
+      "items": [
         "Tools page redesign",
         "New + menu with pinned tools by your thumb"
       ]
     }
-  ]
+  ],
+  "question": "Test Run on project cards: A (strip) or B (chips)?"
 }
