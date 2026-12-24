@@ -1,22 +1,31 @@
 {
  "state": "idle",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T16:38:04Z",
+ "updated": "2026-12-24T16:51:58Z",
  "coming": [
   {
-   "build": 277,
+   "build": 276,
+   "stage": "building",
+   "eta": "~25 min",
+   "items": [
+    "Cyberpunk themes: Neon Night, Synthwave Sunset, Acid Grid",
+    "Tap an app's header to open it; bell is a pill",
+    "Claude's test runs no longer show as failed",
+    "Softer 'Didn't finish' colors"
+   ]
+  },
+  {
+   "build": 279,
    "stage": "planned",
    "eta": "~4 h",
    "items": [
-    "Builds box: Claude's test runs no longer show as failed",
-    "Softer 'Didn't finish' colors",
     "Bake timer notification",
     "Share a screenshot into the hint chat",
     "Jokes & Quotes"
    ]
   },
   {
-   "build": 279,
+   "build": 281,
    "stage": "planned",
    "eta": "~7 h",
    "items": [
