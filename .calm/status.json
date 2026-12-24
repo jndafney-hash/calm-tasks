@@ -1,22 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T06:57:07Z",
+  "updated": "2026-12-24T07:04:48Z",
   "coming": [
     {
-      "build": 245,
+      "build": 247,
       "stage": "queued",
       "eta": "~15 min",
-      "items": [
-        "Start test / title open How did it go",
-        "+N more expands and folds",
-        "Checklist summary, Delete with Undo and Restore"
-      ]
-    },
-    {
-      "build": 247,
-      "stage": "planned",
-      "eta": "~2 h",
       "items": [
         "Whole-page themes for all 7 contextual themes"
       ]
@@ -24,7 +14,7 @@
     {
       "build": 249,
       "stage": "planned",
-      "eta": "~4 h",
+      "eta": "~2 h",
       "items": [
         "Clay page: Molding / Pottery"
       ]
@@ -32,7 +22,7 @@
     {
       "build": 251,
       "stage": "planned",
-      "eta": "~6 h",
+      "eta": "~4 h",
       "items": [
         "Tools page redesign",
         "Today + menu: add list, tool pills by your thumb (no search, no Appointment)",
