@@ -1346,3 +1346,21 @@ run's branch and the branches pushed last. It turns the project yellow
   page (IgnorePointer): rain on glass, snow + drift, wind gusts + leaves
   (wind ≥ 15 mph / 24 km/h, when not rain/snow). Plays 2 min, fades out over
   the last 4 s; tapping the sky replays. Off in tests (`ScreenWeather.enabled`).
+
+## Build 217
+
+- Today ready box (`HoldupBanner._readyBox`, dense): the build's test cases
+  as a checklist (`ready-case-<id>` marks works), "N to check", and
+  `readyButtons` (Download/Update + Tested it). The dense `VibePanel` hides
+  its own copies when `readyBoxShown`.
+- `StatusDot` (project_extras_ui): 16 px dot + halo in a 40 px target, pops
+  on change, opens `editProjectStatus`. Used on Today project cards.
+- `ui/settings/build_changelog.dart`: `BuildChangelog` = every case by
+  build, newest first, filters All / Not checked / Failed. The one
+  changelog: Test Run's changelog, the project page's `VibePanel`, and
+  `ChangelogScreen` (Today card "Changes" pill) all use it.
+- `ui/widgets/drag_bar.dart`: `DragBar` = the hold-to-drag handle
+  (`ReorderableDelayedDragStartListener`, tick on start, no tooltip: its
+  hold fights the drag). Today projects reorder by it (sets
+  `projects.manual.<areaId>`, which turns off stuck-first sorting), plus
+  Reorder lists and Rearrange sections.

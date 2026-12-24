@@ -98,16 +98,20 @@ void main() {
     expect(st.build, 62);
   });
 
-  testWidgets('ready banner: ▾ opens what changed', (tester) async {
+  testWidgets('ready banner: its cases as a checklist; ▾ shows them all', (
+    tester,
+  ) async {
     final (store, id) = await _project(building: false);
     await _pump(tester, store, HoldupBanner(listId: id, dense: true));
     expect(find.text('Build 62 ready to test'), findsOneWidget);
-    expect(find.byKey(ValueKey('ready-summary-$id')), findsOneWidget);
-    expect(find.textContaining('New: Launch screen fades in…'), findsOneWidget);
+    expect(find.byKey(ValueKey('ready-checklist-$id')), findsOneWidget);
+    expect(find.text('Shuffle skips recent games'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('ready-changes-$id')));
     await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('ready-list-$id')), findsOneWidget);
-    expect(find.text('Shuffle skips recent games'), findsOneWidget);
+    expect(
+      find.text('Launch screen fades in over the trailer'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('green ✓ when every build is done', (tester) async {

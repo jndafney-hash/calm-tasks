@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'daily_card.dart';
@@ -44,6 +45,9 @@ import '../widgets/bubble_card.dart';
 import '../food/food_today_card.dart';
 import '../appointments/appointments.dart';
 import '../widgets/keep_place.dart';
+import '../settings/build_changelog.dart';
+import '../settings/test_run_bits.dart' show liftWhileDragging;
+import '../widgets/drag_bar.dart';
 import '../settings/test_run_link.dart';
 import '../habits/goals_ui.dart';
 
@@ -1141,11 +1145,54 @@ class _AreaSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          // Stuck projects first: red, then waiting on you, then the rest.
-          for (final l in stuckFirst(store, projects))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _ProjectCard(summary: index.summaryOf(l, store.now)),
+          // Stuck projects first (red, then waiting on you), until you put
+          // them in your own order with the drag bar.
+          if (projects.isNotEmpty)
+            Builder(
+              builder: (context) {
+                final manual = store.pref(_manualKey(a)) == '1';
+                final shown = manual ? projects : stuckFirst(store, projects);
+                return ReorderableListView(
+                  key: ValueKey('projects-order-${a?.id ?? 0}'),
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  buildDefaultDragHandles: false,
+                  proxyDecorator: liftWhileDragging,
+                  onReorderItem: (from, to) async {
+                    final moved = [...shown];
+                    moved.insert(to, moved.removeAt(from));
+                    HapticFeedback.selectionClick();
+                    await store.setPref(_manualKey(a), '1');
+                    // Keep the other lists where they were; projects take
+                    // their slots in the new order.
+                    final siblings = a == null
+                        ? index.subLists(null).toList()
+                        : index.childLists(a.id).toList();
+                    final ids = {for (final l in moved) l.id};
+                    final it = moved.iterator;
+                    final all = [
+                      for (final l in siblings)
+                        if (ids.contains(l.id) && it.moveNext())
+                          it.current.id
+                        else
+                          l.id,
+                    ];
+                    await store.reorderLists(a?.id, all);
+                  },
+                  children: [
+                    for (final (i, l) in shown.indexed)
+                      Padding(
+                        key: ValueKey('project-row-${l.id}'),
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _ProjectCard(
+                          summary: index.summaryOf(l, store.now),
+                          dragIndex: i,
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           if (projects.isEmpty && a != null)
             OutlinedButton.icon(
@@ -1398,9 +1445,12 @@ class _SectionCount extends StatelessWidget {
 }
 
 class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.summary});
+  const _ProjectCard({required this.summary, this.dragIndex});
 
   final ListSummary summary;
+
+  /// Its place in the area, for the drag bar (null: can't be moved here).
+  final int? dragIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -1497,18 +1547,13 @@ class _ProjectCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              if (hold != null) ...[
-                                const SizedBox(width: 6),
-                                Tooltip(
-                                  message: statusLabel(hold.status),
-                                  child: Icon(
-                                    Icons.circle,
-                                    key: ValueKey('status-dot-${l!.id}'),
-                                    size: 10,
-                                    color: statusColor(hold.status),
-                                  ),
+                              if (hold != null)
+                                // Bigger, with a halo; tap to change it.
+                                StatusDot(
+                                  key: ValueKey('status-dot-${l!.id}'),
+                                  status: hold.status,
+                                  onTap: () => editProjectStatus(context, l.id),
                                 ),
-                              ],
                             ],
                           ),
                           if (summaryText.isNotEmpty)
@@ -1530,6 +1575,15 @@ class _ProjectCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (dragIndex != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 2),
+                        child: DragBar(
+                          key: ValueKey('project-drag-${l?.id}'),
+                          index: dragIndex!,
+                          color: color,
+                        ),
+                      ),
                     // + adds anything to it; the arrow opens it.
                     IconButton.filledTonal(
                       key: ValueKey('project-add-${l?.id}'),
@@ -1650,6 +1704,26 @@ class _ProjectCard extends StatelessWidget {
                             count: blockCount(store, l.id, b),
                             color: color,
                             onTap: open,
+                          ),
+                        // Every test by build: the same list as Test Run.
+                        if (isProject &&
+                            VibeSync.of(store).repoOf(l.id) != null)
+                          _SectionCount(
+                            key: ValueKey('project-sum-${l.id}-changes'),
+                            icon: Icons.history_rounded,
+                            label: 'Changes',
+                            count: runFor(store, l.id).toTest.length,
+                            color: color,
+                            onTap: () {
+                              final run = runFor(store, l.id);
+                              Navigator.of(context).push(
+                                ChangelogScreen.route(
+                                  run,
+                                  l.name,
+                                  readyBuild: readyBuildOf(store, run),
+                                ),
+                              );
+                            },
                           ),
                       ],
                     ),
@@ -1963,6 +2037,9 @@ class _Empty extends StatelessWidget {
 }
 
 /// Red projects first, then yellow, then green, keeping your order.
+/// Set once you've dragged projects into your own order in an area.
+String _manualKey(TaskList? area) => 'projects.manual.${area?.id ?? 0}';
+
 List<TaskList> stuckFirst(TaskStore store, List<TaskList> projects) {
   int rank(TaskList l) => switch (ProjectExtras(store, l.id).status.status) {
     ProjectStatus.red => 0,

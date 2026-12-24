@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
 import '../store_scope.dart';
+import '../widgets/drag_bar.dart';
 
 /// Drag lists into order, one level at a time: [parentId] null is the
 /// top level; a list with lists inside opens the same page for those.
@@ -39,7 +40,7 @@ class ReorderListsScreen extends StatelessWidget {
               header: Padding(
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
                 child: Text(
-                  'Drag ≡ to move a list. Tap one with lists inside to '
+                  'Hold ⋮⋮ a moment, then drag to move a list. Tap one with lists inside to '
                   'reorder those.',
                   style: text.bodyMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
@@ -80,7 +81,6 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final icon = switch (list.kind) {
       ListKind.project => Icons.work_outline_rounded,
       _ when list.isFolder => Icons.folder_rounded,
@@ -104,17 +104,7 @@ class _Row extends StatelessWidget {
                   Navigator.of(context)
                       .push(ReorderListsScreen.route(parentId: list.id))
             : null,
-        trailing: ReorderableDragStartListener(
-          index: index,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Icon(
-              Icons.drag_handle_rounded,
-              semanticLabel: 'Drag to move',
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+        trailing: DragBar(index: index),
       ),
     );
   }

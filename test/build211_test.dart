@@ -191,8 +191,9 @@ void main() {
     expect(blocksOf(store, p.id).first.key, first.key);
     // By its bar: it moves down.
     final bar = find.byKey(ValueKey('arrange-bar-${first.key}'));
+    // A quick touch on the bar doesn't move it either: it has to be held.
     final g = await tester.startGesture(tester.getCenter(bar));
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 700));
     for (var i = 0; i < 10; i++) {
       await g.moveBy(const Offset(0, 22));
       await tester.pump(const Duration(milliseconds: 16));

@@ -13,6 +13,7 @@ import '../../platform/links.dart';
 import '../../data/test_run.dart';
 import '../settings/settings_screen.dart';
 import '../../data/task_store.dart';
+import '../settings/build_changelog.dart';
 import '../settings/build_verdict.dart';
 import '../settings/test_run_screen.dart' show IdeaEditor;
 import '../store_scope.dart';
@@ -74,28 +75,10 @@ class VibePanel extends StatelessWidget {
           icon: const Icon(Icons.bug_report_outlined, size: 18),
           label: const Text('Tell Claude'),
         ),
-      if (st?.kind == VibeKind.ready) ...[
-        FilledButton.tonalIcon(
-          key: ValueKey('vibe-get-$listId'),
-          onPressed: () => repo == ownRepo
-              ? Navigator.of(context).push(SettingsScreen.route())
-              : Links.open(
-                  Uri.parse('https://github.com/$repo/releases/latest'),
-                ),
-          icon: const Icon(Icons.download_rounded, size: 18),
-          label: Text(repo == ownRepo ? 'Update' : 'Download'),
-        ),
-        TextButton(
-          key: ValueKey('vibe-tested-$listId'),
-          onPressed: () => showBuildVerdict(
-            context,
-            run: runFor(store, listId),
-            build: st!.build,
-            listId: listId,
-          ),
-          child: const Text('Tested it'),
-        ),
-      ],
+      // On the Today card these live in the yellow "ready to test" box.
+      if (st?.kind == VibeKind.ready &&
+          !(dense && readyBoxShown(store, listId)))
+        ...readyButtons(context, listId, st!.build),
       // Calm Tasks updates itself, so there's no "Tested it": once the
       // new build is in, ask how it went until you answer.
       if (repo == ownRepo &&
@@ -118,11 +101,19 @@ class VibePanel extends StatelessWidget {
     final lastBuild = st?.kind == VibeKind.ready
         ? st!.build
         : sync.testedOf(listId);
-    final whatsNew = lastBuild > 0 && run.changesIn(lastBuild).isNotEmpty
-        ? Changelog(
+    // The same changelog as Test Run's (build 217).
+    final whatsNew = lastBuild > 0 || run.cases.any((c) => c.build > 0)
+        ? Padding(
             key: ValueKey('vibe-changes-$listId'),
-            build: lastBuild,
-            lines: run.changesIn(lastBuild),
+            padding: const EdgeInsets.only(right: 4, bottom: 8),
+            child: ListenableBuilder(
+              listenable: run,
+              builder: (context, _) => BuildChangelog(
+                run: run,
+                builds: 2,
+                readyBuild: readyBuildOf(store, run),
+              ),
+            ),
           )
         : null;
 
@@ -561,81 +552,45 @@ TestRun runFor(TaskStore store, int listId) =>
     ? TestRun.of(store)
     : TestRun.forProject(store, listId);
 
-/// "What's new in build N": a one-line summary that opens to the whole
-/// changelog.
-class Changelog extends StatefulWidget {
-  const Changelog({super.key, required this.build, required this.lines});
-  final int build;
-  final List<String> lines;
-
-  @override
-  State<Changelog> createState() => _ChangelogState();
+/// Download (or Update, for Calm Tasks) and Tested it for a build that's
+/// ready.
+List<Widget> readyButtons(BuildContext context, int listId, int build) {
+  final store = StoreScope.read(context);
+  final repo = VibeSync.of(store).repoOf(listId);
+  return [
+    FilledButton.tonalIcon(
+      key: ValueKey('vibe-get-$listId'),
+      onPressed: () => repo == ownRepo
+          ? Navigator.of(context).push(SettingsScreen.route())
+          : Links.open(Uri.parse('https://github.com/$repo/releases/latest')),
+      icon: const Icon(Icons.download_rounded, size: 18),
+      label: Text(repo == ownRepo ? 'Update' : 'Download'),
+    ),
+    OutlinedButton.icon(
+      key: ValueKey('vibe-tested-$listId'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFF3D7F50),
+        side: const BorderSide(color: Color(0xFF4F9A62), width: 1.5),
+      ),
+      onPressed: () => showBuildVerdict(
+        context,
+        run: runFor(store, listId),
+        build: build,
+        listId: listId,
+      ),
+      icon: const Icon(Icons.check_rounded, size: 18),
+      label: const Text('Tested it'),
+    ),
+  ];
 }
 
-class _ChangelogState extends State<Changelog> {
-  var _open = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final l = widget.lines;
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => setState(() => _open = !_open),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: AnimatedSize(
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topLeft,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _open
-                          ? 'What’s new in build ${widget.build}'
-                          : 'New: ${l.first}'
-                                '${l.length > 1 ? ' +${l.length - 1} more' : ''}',
-                      maxLines: _open ? 2 : 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  AnimatedRotation(
-                    turns: _open ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 220),
-                    child: Icon(
-                      Icons.expand_more_rounded,
-                      size: 20,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              if (_open)
-                for (final x in l)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3, left: 2),
-                    child: Text(
-                      '• $x',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+/// The Today card shows the yellow "ready to test" box (with its own
+/// buttons) for this project.
+bool readyBoxShown(TaskStore store, int listId) {
+  final h = ProjectExtras(store, listId).status;
+  return h.status == ProjectStatus.yellow &&
+      h.auto?.kind == VibeKind.ready &&
+      (h.auto?.build ?? 0) > 0;
 }
 
 /// The last 30 days as little colored bars, with a count of stuck days.

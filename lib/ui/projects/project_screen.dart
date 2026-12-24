@@ -20,6 +20,7 @@ import '../lists/lists_screen.dart';
 import '../home/home_screen.dart' show newProject;
 import '../store_scope.dart';
 import '../app_shortcuts.dart';
+import '../widgets/drag_bar.dart';
 import '../widgets/task_tile.dart';
 import '../notes/note_editor_screen.dart';
 import '../lists/archive.dart';
@@ -923,7 +924,7 @@ class _ArrangeSheet extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                'Hold the ≡ bar and drag.',
+                'Hold the ⋮⋮ bar a moment, then drag.',
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
             ),
@@ -964,16 +965,9 @@ class _ArrangeSheet extends StatelessWidget {
                         size: 30,
                       ),
                       title: Text(section?.name ?? blockTitle(store, b)),
-                      trailing: ReorderableDragStartListener(
+                      trailing: DragBar(
+                        key: ValueKey('arrange-bar-${b.key}'),
                         index: i,
-                        child: Padding(
-                          key: ValueKey('arrange-bar-${b.key}'),
-                          padding: const EdgeInsets.all(8),
-                          child: Icon(
-                            Icons.drag_handle_rounded,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
                       ),
                     ),
                   );

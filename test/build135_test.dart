@@ -133,6 +133,8 @@ void main() {
     );
 
     // In the project: Ideas shows; tap a research item to write the answer.
+    await tester.ensureVisible(find.byKey(ValueKey('project-open-${p.id}')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('project-open-${p.id}')));
     await tester.pumpAndSettle();
     final page = find.byType(Scrollable).last;

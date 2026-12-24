@@ -2,6 +2,91 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-ready-box-tested",
+   "build": 217,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Tested it lives in the ready-to-test box",
+   "why": "Testing a build is all in one spot now.",
+   "steps": [
+    "Open Today in Projects with a project that has a build ready to test",
+    "Look at the yellow 'Build N ready to test' box"
+   ],
+   "expect": "The box lists that build's test cases with check boxes and a 'N to check' count, with Download and Tested it inside it. Tapping a case checks it off. There's no separate Download / Tested it row under the build bar anymore."
+  },
+  {
+   "id": "c-status-dot-tap",
+   "build": 217,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Tap the status dot to change a project's status",
+   "why": "Quicker than opening the project.",
+   "steps": [
+    "On a Today project card, tap the colored dot next to the name",
+    "Pick a different status"
+   ],
+   "expect": "The dot is bigger with a soft halo and easy to hit. It opens the status sheet (On track / Waiting on a task / Blocked). After you pick, the dot changes color with a little pop."
+  },
+  {
+   "id": "c-changelog-all-tests",
+   "build": 217,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Changelog lists every test by build",
+   "why": "See what each build shipped and how its tests went.",
+   "steps": [
+    "Open Test Run Home and scroll to the changelog",
+    "Try All tests, Not checked and Failed"
+   ],
+   "expect": "Each build (newest on top) shows a 'Build N' pill, how it went (Ready to test, Tested · worked…), 'k of n ✓' and every test case with its priority and result. The filters narrow the list. 'Build N and older' shows the rest."
+  },
+  {
+   "id": "c-changelog-mirrored",
+   "build": 217,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Project changelog matches Test Run",
+   "why": "One changelog everywhere, so they never disagree.",
+   "steps": [
+    "Open a project with builds (e.g. Steam DRM Check)",
+    "Compare its changelog with that project's Test Run changelog",
+    "On Today, tap the project's 'Changes' pill"
+   ],
+   "expect": "The project page, the Changes pill page and Test Run all show the same list, and checking a case in one shows in the others."
+  },
+  {
+   "id": "c-drag-bar-projects",
+   "build": 217,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Reorder projects with the drag bar",
+   "why": "Put projects in your own order without moving them by accident.",
+   "steps": [
+    "On Today in Projects, tap the ⋮⋮ bar on a card quickly",
+    "Scroll the page by swiping over cards",
+    "Now hold the ⋮⋮ bar for a moment until you feel a tick, then drag"
+   ],
+   "expect": "Tapping or scrolling never moves a card. Holding the bar lifts the card and lets you drag it; the new order sticks after you leave and come back."
+  },
+  {
+   "id": "c-drag-bar-everywhere",
+   "build": 217,
+   "added": "2026-12-23",
+   "area": "Lists",
+   "priority": 2,
+   "title": "Same hold-to-drag bar everywhere",
+   "why": "Reordering works the same way all over the app.",
+   "steps": [
+    "Try Reorder lists, a project's Rearrange sections and the Test Run queue"
+   ],
+   "expect": "Each uses the same ⋮⋮ bar that needs a short hold before it drags."
+  },
+  {
    "id": "c-weather-screen-rain",
    "build": 215,
    "added": "2026-12-23",

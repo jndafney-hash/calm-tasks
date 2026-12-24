@@ -18,6 +18,7 @@ import '../projects/vibe_panel.dart' show VibePanel;
 import '../projects/app_standards_ui.dart';
 import '../../data/vibe_sync.dart';
 import '../store_scope.dart';
+import 'build_changelog.dart';
 import 'build_verdict.dart';
 import '../widgets/update_controls.dart';
 
@@ -894,22 +895,10 @@ class _Changelog extends StatelessWidget {
             color: scheme.primary,
             title: 'Builds',
             count: builds.length,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, b) in builds.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _BuildLog(
-                      number: b,
-                      cases: byBuild[b]!,
-                      results: results,
-                      current: b == appBuild,
-                      open: i == 0,
-                      onCase: open,
-                    ),
-                  ),
-              ],
+            // The same list as each project's page and Today card.
+            child: BuildChangelog(
+              run: run,
+              readyBuild: readyBuildOf(StoreScope.of(context), run),
             ),
           ),
       ],
@@ -975,73 +964,6 @@ class _Fold extends StatelessWidget {
           child: open ? child : const SizedBox(width: double.infinity),
         ),
       ],
-    );
-  }
-}
-
-class _BuildLog extends StatelessWidget {
-  const _BuildLog({
-    required this.number,
-    required this.cases,
-    required this.results,
-    required this.current,
-    required this.open,
-    required this.onCase,
-  });
-  final int number;
-  final List<TestCase> cases;
-  final Map<String, CaseResult> results;
-  final bool current;
-  final bool open;
-  final void Function(TestCase) onCase;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Verdict? v(TestCase c) => results[c.id]?.verdict;
-    final ok = cases.where((c) => v(c) == Verdict.works).length;
-    final bad = cases.where((c) => v(c)?.bad == true).length;
-    final left = cases.length - ok - bad;
-    // Problems first, then not tested, then what worked.
-    int rank(TestCase c) => switch (v(c)) {
-      Verdict.problem => 0,
-      Verdict.partly => 0,
-      null => 1,
-      Verdict.works => 2,
-    };
-    final sorted = [...cases]..sort((a, b) => rank(a).compareTo(rank(b)));
-    return BubbleCard(
-      tint: bad > 0 ? _bad : (left == 0 ? _ok : scheme.primary),
-      strength: 0.35,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: open,
-          shape: const Border(),
-          title: Text(
-            'Build $number${current ? ' · on your phone' : ''}',
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-          subtitle: Text(
-            [
-              '${cases.length} change${cases.length == 1 ? '' : 's'}',
-              if (ok > 0) '✓ $ok',
-              if (bad > 0) '✗ $bad',
-              if (left > 0) '○ $left to test',
-            ].join('  ·  '),
-          ),
-          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-          children: [
-            for (final c in sorted)
-              _LogLine(
-                v: v(c),
-                title: c.title,
-                sub: c.area,
-                onTap: () => onCase(c),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

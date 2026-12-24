@@ -977,8 +977,8 @@ class RankBadge extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Semantics(
-          label: 'Drag to reorder',
-          child: ReorderableDragStartListener(
+          label: 'Hold and drag to reorder',
+          child: ReorderableDelayedDragStartListener(
             index: dragIndex!,
             child: MouseRegion(
               cursor: SystemMouseCursors.grab,

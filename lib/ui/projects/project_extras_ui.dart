@@ -10,7 +10,8 @@ import '../../data/project_extras.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import 'idea_page.dart';
-import 'vibe_panel.dart' show runFor;
+import 'vibe_panel.dart' show runFor, readyButtons;
+import '../../core/testrun.dart';
 import '../../data/test_run.dart';
 
 /// Asks for a research link / finding. Returns (title, url, note).
@@ -1097,6 +1098,55 @@ class StatusPill extends StatelessWidget {
   }
 }
 
+/// A project's status dot: big enough to tap (44 px), with a soft halo,
+/// and a little pop when its color changes.
+class StatusDot extends StatelessWidget {
+  const StatusDot({super.key, required this.status, required this.onTap});
+  final ProjectStatus status;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = statusColor(status);
+    return Tooltip(
+      message: '${statusLabel(status)} · tap to change',
+      child: InkResponse(
+        onTap: onTap,
+        radius: 22,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Center(
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey(status),
+              tween: Tween(begin: 0.6, end: 1),
+              duration: const Duration(milliseconds: 420),
+              curve: Curves.elasticOut,
+              builder: (context, k, child) =>
+                  Transform.scale(scale: k, child: child),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 260),
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: c,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: c.withValues(alpha: 0.25),
+                      spreadRadius: 5,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Yellow / red: what it's waiting on, in a soft colored box. Nothing
 /// when green.
 class HoldupBanner extends StatefulWidget {
@@ -1145,7 +1195,7 @@ class _HoldupBannerState extends State<HoldupBanner> {
         h.auto?.kind == VibeKind.ready &&
         (h.auto?.build ?? 0) > 0;
     final run = ready ? runFor(store, listId) : null;
-    final row = Row(
+    Widget rowNow() => Row(
       children: [
         Icon(
           h.status == ProjectStatus.red
@@ -1168,6 +1218,24 @@ class _HoldupBannerState extends State<HoldupBanner> {
             style: TextStyle(fontSize: dense ? 12.5 : 14),
           ),
         ),
+        if (ready && _toCheck(store, run!, h.auto!.build) > 0)
+          Container(
+            key: ValueKey('ready-tocheck-$listId'),
+            margin: const EdgeInsets.only(right: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: 0.22),
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text(
+              '${_toCheck(store, run, h.auto!.build)} to check',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: Color.lerp(c, Colors.black, 0.4),
+              ),
+            ),
+          ),
         if (ready)
           InkResponse(
             key: ValueKey('ready-changes-$listId'),
@@ -1198,13 +1266,14 @@ class _HoldupBannerState extends State<HoldupBanner> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: c.withValues(alpha: 0.45)),
       ),
-      child: row,
+      child: rowNow(),
     );
     if (!ready) return box;
     // The project's cases load in the background: redraw when they do.
     return ListenableBuilder(
       listenable: run!,
-      builder: (context, _) => _readyBox(context, c, row, run, h.auto!.build),
+      builder: (context, _) =>
+          _readyBox(context, c, rowNow(), run, h.auto!.build),
     );
   }
 
@@ -1222,6 +1291,61 @@ class _HoldupBannerState extends State<HoldupBanner> {
     final groups = changesSince(run, since, build);
     final lines = [for (final g in groups) ...g.$2];
     final behind = groups.length > 1;
+    // Its test cases as a checklist, with Download and Tested it (217).
+    final cases = _casesFor(StoreScope.read(context), run, build);
+    final results = run.results;
+    final showCases = _open ? cases : cases.take(3).toList();
+    final checklist = cases.isEmpty
+        ? null
+        : Column(
+            key: ValueKey('ready-checklist-$listId'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final t in showCases)
+                InkWell(
+                  key: ValueKey('ready-case-${t.id}'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => run.mark(
+                    t.id,
+                    results[t.id]?.verdict == Verdict.works
+                        ? null
+                        : Verdict.works,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _ReadyCheck(v: results[t.id]?.verdict, color: c),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            t.title,
+                            style: const TextStyle(fontSize: 13.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (cases.length > showCases.length)
+                Text(
+                  '+${cases.length - showCases.length} more',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color.lerp(c, Colors.black, 0.35),
+                  ),
+                ),
+            ],
+          );
+    final buttons = Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: readyButtons(context, listId, build),
+      ),
+    );
     return Container(
       key: ValueKey('holdup-$listId'),
       width: double.infinity,
@@ -1239,69 +1363,124 @@ class _HoldupBannerState extends State<HoldupBanner> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             row,
-            Padding(
-              padding: const EdgeInsets.fromLTRB(26, 3, 4, 0),
-              child: lines.isEmpty
-                  ? Text(
-                      'No change list for this build yet',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    )
-                  : !_open
-                  ? Text(
-                      '${behind ? 'New since $since' : 'New'}: '
-                      '${lines.map(shortChange).join(', ')}',
-                      key: ValueKey('ready-summary-$listId'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: Color.lerp(c, Colors.black, 0.35),
-                      ),
-                    )
-                  : Column(
-                      key: ValueKey('ready-list-$listId'),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final g in groups) ...[
-                          if (behind)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text(
-                                'Build ${g.$1}',
-                                key: ValueKey('ready-build-$listId-${g.$1}'),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color.lerp(c, Colors.black, 0.35),
+            if (checklist != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(2, 6, 4, 0),
+                child: checklist,
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(26, 3, 4, 0),
+                child: lines.isEmpty
+                    ? Text(
+                        'No change list for this build yet',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      )
+                    : !_open
+                    ? Text(
+                        '${behind ? 'New since $since' : 'New'}: '
+                        '${lines.map(shortChange).join(', ')}',
+                        key: ValueKey('ready-summary-$listId'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Color.lerp(c, Colors.black, 0.35),
+                        ),
+                      )
+                    : Column(
+                        key: ValueKey('ready-list-$listId'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final g in groups) ...[
+                            if (behind)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                  'Build ${g.$1}',
+                                  key: ValueKey('ready-build-$listId-${g.$1}'),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color.lerp(c, Colors.black, 0.35),
+                                  ),
                                 ),
                               ),
-                            ),
-                          for (final l in g.$2)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 3),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('•  ', style: TextStyle(color: c)),
-                                  Expanded(
-                                    child: Text(
-                                      summarizeChange(l),
-                                      style: const TextStyle(fontSize: 13),
+                            for (final l in g.$2)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('•  ', style: TextStyle(color: c)),
+                                    Expanded(
+                                      child: Text(
+                                        summarizeChange(l),
+                                        style: const TextStyle(fontSize: 13),
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
+                          ],
                         ],
-                      ],
-                    ),
-            ),
+                      ),
+              ),
+            if (dense) buttons,
           ],
         ),
       ),
+    );
+  }
+
+  /// Cases of the builds since the one you tested, most important first.
+  List<TestCase> _casesFor(TaskStore store, TestRun run, int build) {
+    final since = VibeSync.of(store).testedOf(widget.listId);
+    return [
+      for (final c in run.cases)
+        if (c.build == build || (c.build > since && c.build <= build)) c,
+    ]..sort((a, b) => a.priority.compareTo(b.priority));
+  }
+
+  int _toCheck(TaskStore store, TestRun run, int build) {
+    final r = run.results;
+    return _casesFor(
+      store,
+      run,
+      build,
+    ).where((c) => r[c.id]?.verdict == null).length;
+  }
+}
+
+/// The ready box's check: empty, ✓ green, or − / ✗ when it didn't work.
+class _ReadyCheck extends StatelessWidget {
+  const _ReadyCheck({required this.v, required this.color});
+  final Verdict? v;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fill, icon) = switch (v) {
+      Verdict.works => (const Color(0xFF4F9A62), Icons.check_rounded),
+      Verdict.partly => (const Color(0xFFE0A21E), Icons.remove_rounded),
+      Verdict.problem => (const Color(0xFFD9534F), Icons.close_rounded),
+      null => (null, null),
+    };
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      width: 20,
+      height: 20,
+      margin: const EdgeInsets.only(top: 1),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: fill ?? color, width: 2),
+      ),
+      child: icon == null ? null : Icon(icon, size: 14, color: Colors.white),
     );
   }
 }
