@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T18:57:51Z",
+  "updated": "2026-12-24T19:07:50Z",
   "coming": [
     {
       "build": 286,
@@ -17,16 +17,27 @@
     },
     {
       "build": 288,
-      "stage": "planned",
-      "eta": "~6 h",
+      "stage": "testing",
+      "eta": "~40 min",
       "items": [
-        "Bake timer notification",
-        "Screenshots in the hint chat",
-        "Jokes & Quotes"
+        "Gaming page scrolls as one (nothing pinned)",
+        "Header tint matches the mode",
+        "Subtle color schemes only",
+        "Mode motion: coin pop, PRESS START / LIVE, shimmer, soft wipes"
       ]
     },
     {
       "build": 290,
+      "stage": "planned",
+      "eta": "~6 h",
+      "items": [
+        "Bake timer notification",
+        "Hint chat screenshots",
+        "Jokes & Quotes"
+      ]
+    },
+    {
+      "build": 292,
       "stage": "planned",
       "eta": "~8 h",
       "items": [
