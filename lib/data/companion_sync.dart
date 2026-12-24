@@ -26,6 +26,21 @@ Future<GamingData> applyReport(
 Future<Map<String, Object?>?> Function(CompanionLink) fetchReport =
     fetchCompanionReport;
 
+/// Swappable in tests.
+Future<(CompanionLink, Map<String, Object?>)?> Function(CompanionLink)
+findMoved = findCompanion;
+
+/// The saved address first; if it doesn't answer, look for the PC on
+/// this phone's networks (build 279: hotspot). The link that worked is
+/// returned so a moved address is saved.
+Future<(CompanionLink, Map<String, Object?>)?> reachCompanion(
+  CompanionLink link,
+) async {
+  final r = await fetchReport(link);
+  if (r != null) return (link, r);
+  return findMoved(link);
+}
+
 final _running = <int>{};
 
 /// Quietly refreshes paired devices not heard from in [every] (when the
@@ -45,11 +60,13 @@ Future<int> autoRefreshCompanions(
       if (link == null) continue;
       final seen = link.lastSeen;
       if (seen != null && s.now.difference(seen) < every) continue;
-      final r = await fetchReport(link);
-      if (r == null) continue;
+      final got = await reachCompanion(link);
+      if (got == null) continue;
+      final (used, r) = got;
       final cur = read();
-      final dev = cur.device(d.id);
+      var dev = cur.device(d.id);
       if (dev == null) continue;
+      if (used.host != link.host) dev = dev.copyWith(companion: used);
       await save(await applyReport(s, listId, cur, dev, r, s.now));
       n++;
     }

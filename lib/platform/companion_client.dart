@@ -31,3 +31,55 @@ Future<Map<String, Object?>?> fetchCompanionReport(CompanionLink link) async {
     client.close(force: true);
   }
 }
+
+/// Build 279: the PC's saved address didn't answer, so look for it on
+/// this phone's own networks (its hotspot or the Wi-Fi it's on). A host
+/// counts only if it answers as Calm Companion AND accepts this link's
+/// token, so another device can't stand in. Returns the moved link and
+/// its report, or null.
+Future<(CompanionLink, Map<String, Object?>)?> findCompanion(
+  CompanionLink link,
+) async {
+  List<String> own;
+  try {
+    own = [
+      for (final i in await NetworkInterface.list(
+        type: InternetAddressType.IPv4,
+      ))
+        for (final a in i.addresses)
+          if (!a.isLoopback) a.address,
+    ];
+  } catch (_) {
+    return null;
+  }
+  final hosts = companionScanHosts(own, skip: link.host);
+  final open = <String>[];
+  // 32 at a time, a short knock on the companion's port only.
+  for (var i = 0; i < hosts.length; i += 32) {
+    final batch = hosts.skip(i).take(32);
+    final hits = await Future.wait([
+      for (final h in batch) _knock(h, link.port),
+    ]);
+    open.addAll(hits.whereType<String>());
+  }
+  for (final h in open) {
+    final moved = CompanionLink(h, link.port, link.token);
+    final r = await fetchCompanionReport(moved);
+    if (r != null) return (moved, r);
+  }
+  return null;
+}
+
+Future<String?> _knock(String host, int port) async {
+  try {
+    final s = await Socket.connect(
+      host,
+      port,
+      timeout: const Duration(milliseconds: 450),
+    );
+    s.destroy();
+    return host;
+  } catch (_) {
+    return null;
+  }
+}

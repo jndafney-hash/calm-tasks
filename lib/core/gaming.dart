@@ -1300,3 +1300,30 @@ Device applyCompanionReport(Device d, Map<String, Object?> r, DateTime at) {
     companion: d.companion?.seen(at),
   );
 }
+
+/// Build 279: addresses to look for a paired PC on when its saved one
+/// doesn't answer (it moved networks, e.g. onto this phone's hotspot).
+/// Only this phone's own private /24 networks: never the internet.
+List<String> companionScanHosts(List<String> ownIps, {String? skip}) {
+  bool private(List<int> o) =>
+      o[0] == 10 ||
+      (o[0] == 192 && o[1] == 168) ||
+      (o[0] == 172 && o[1] >= 16 && o[1] <= 31);
+  final out = <String>[];
+  final seen = <String>{};
+  for (final ip in ownIps) {
+    final o = ip.split('.').map(int.tryParse).toList();
+    if (o.length != 4 || o.any((x) => x == null || x < 0 || x > 255)) {
+      continue;
+    }
+    final n = o.cast<int>();
+    if (!private(n)) continue;
+    final net = '${n[0]}.${n[1]}.${n[2]}';
+    if (!seen.add(net)) continue;
+    for (var h = 1; h <= 254; h++) {
+      final c = '$net.$h';
+      if (c != ip && c != skip) out.add(c);
+    }
+  }
+  return out;
+}

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/gaming.dart';
-import '../../platform/companion_client.dart';
 import '../../data/companion_sync.dart';
 import '../store_scope.dart';
 import '../widgets/scanner.dart';
@@ -612,15 +611,17 @@ class _DevicePageState extends State<DevicePage> {
     final link = d.companion;
     if (link == null) return;
     setState(() => _checking = true);
-    final r = await fetchCompanionReport(link);
+    final got = await reachCompanion(link);
     if (!mounted) return;
     setState(() => _checking = false);
-    if (r == null) {
+    if (got == null) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              "Couldn't reach it: is Calm Companion open, on the same Wi-Fi?",
+              "Couldn't reach it. Is Calm Companion open, on the same Wi-Fi "
+              "or your hotspot? On a hotspot, tap Trust this network in "
+              "Calm Companion first.",
             ),
           ),
         );
@@ -629,7 +630,9 @@ class _DevicePageState extends State<DevicePage> {
     }
     final store = StoreScope.read(this.context);
     final data = gamingOf(store, widget.listId);
-    final cur = data.device(d.id) ?? d;
+    final (used, r) = got;
+    var cur = data.device(d.id) ?? d;
+    if (used.host != link.host) cur = cur.copyWith(companion: used);
     await saveGaming(
       store,
       widget.listId,
