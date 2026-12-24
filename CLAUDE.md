@@ -908,6 +908,12 @@ run's branch and the branches pushed last. It turns the project yellow
   time>"}`, commit only that file and push it to your working branch.
 - Starting work on a request: `"state": "working"` (same fields, no
   question). Answer received or work shipped: `"state": "idle"`.
+- Planned builds: add `"coming": [{"build": 225, "stage": "planned",
+  "eta": "~1 h", "items": ["What's in it", "…"]}]` (soonest first;
+  `stage` planned / testing / queued / building) whenever you tell the
+  user what's coming in which build. Calm Tasks shows it as "Coming up";
+  a build drops off once it's released. Keep it in sync with what you
+  say in chat.
 - Commit `.calm/status.json` on its own (CI ignores `.calm/**`, so it
   doesn't make a build or shift build numbers). Only the fields above:
   no secrets, emails or other personal data (the repo is public).
@@ -1394,3 +1400,12 @@ run's branch and the branches pushed last. It turns the project yellow
   Life" in the kind's color, plus a round ▾ menu to add another kind
   (switches to it first). Loose projects show under Hobbies.
 - `buildsInFlight`: a passed branch run counts as on its way only for 10 min and only if no newer main run exists (App Shortcuts' stuck "Building" bars).
+
+## Build 225
+
+- "Coming up" (`ui/projects/coming_up.dart`, in `VibePanel` dense and
+  full, so card, page and Test Run match): `VibeNote.coming`
+  (`ComingBuild` build/stage/eta/items) from `.calm/status.json`;
+  `comingBuilds(snapshot)` drops released or finished builds and takes
+  the stage from live runs (main running = building/queued, branch check
+  running for build-1 = testing). Folded, searchable, matches highlighted.

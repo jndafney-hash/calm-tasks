@@ -19,6 +19,7 @@ import '../settings/test_run_screen.dart' show IdeaEditor;
 import '../store_scope.dart';
 import 'app_standards_ui.dart';
 import '../widgets/copy_text.dart';
+import 'coming_up.dart';
 import 'project_extras_ui.dart';
 import 'project_test_run.dart' show RefreshButton;
 
@@ -131,6 +132,7 @@ class VibePanel extends StatelessWidget {
                 children: [
                   bar,
                   if (actions.isNotEmpty) Wrap(spacing: 4, children: actions),
+                  ComingUp(listId: listId),
                 ],
               ),
             ),
@@ -175,6 +177,7 @@ class VibePanel extends StatelessWidget {
           ),
           bar,
           const SizedBox(height: 6),
+          ComingUp(listId: listId),
           ?whatsNew,
           Wrap(
             spacing: 4,

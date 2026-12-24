@@ -96,7 +96,9 @@ List<String> parseActivityRefs(String body) {
 /// `.calm/status.json`, written by Claude in the repo:
 /// {"state": "question" | "working" | "idle", "question": "…",
 ///  "build": 157, "session": "https://claude.ai/code/…",
-///  "updated": "2026-12-23T10:00:00Z"}
+///  "updated": "2026-12-23T10:00:00Z",
+///  "coming": [{"build": 225, "stage": "planned", "eta": "~1 h",
+///              "items": ["Hobby page themes", "…"]}]}
 class VibeNote {
   const VibeNote({
     this.state = 'idle',
@@ -104,7 +106,11 @@ class VibeNote {
     this.build = 0,
     this.session = '',
     this.updated,
+    this.coming = const [],
   });
+
+  /// What's in the next builds (Claude's plan), soonest first.
+  final List<ComingBuild> coming;
   final String state;
   final String question;
   final int build;
@@ -125,6 +131,10 @@ class VibeNote {
         // Only Claude links open from here.
         session: s.startsWith('https://claude.ai/') ? s : '',
         updated: DateTime.tryParse('${j['updated'] ?? ''}'),
+        coming: [
+          if (j['coming'] case final List l)
+            for (final c in l) ?ComingBuild.parse(c),
+        ]..sort((a, b) => a.build.compareTo(b.build)),
       );
     } catch (_) {
       return null;
@@ -137,7 +147,73 @@ class VibeNote {
     if (build > 0) 'build': build,
     if (session.isNotEmpty) 'session': session,
     if (updated != null) 'updated': updated!.toUtc().toIso8601String(),
+    if (coming.isNotEmpty) 'coming': [for (final c in coming) c.toJson()],
   };
+}
+
+/// One upcoming build and what's in it.
+class ComingBuild {
+  const ComingBuild({
+    required this.build,
+    this.stage = 'planned',
+    this.eta = '',
+    this.items = const [],
+  });
+  final int build;
+
+  /// planned, testing, queued, building (live runs can move it along).
+  final String stage;
+  final String eta;
+  final List<String> items;
+
+  static ComingBuild? parse(Object? j) {
+    if (j is! Map) return null;
+    final b = (j['build'] as num?)?.toInt() ?? 0;
+    if (b <= 0) return null;
+    return ComingBuild(
+      build: b,
+      stage: '${j['stage'] ?? 'planned'}'.toLowerCase(),
+      eta: '${j['eta'] ?? ''}',
+      items: [
+        if (j['items'] case final List l)
+          for (final s in l)
+            if ('$s'.trim().isNotEmpty) '$s'.trim(),
+      ],
+    );
+  }
+
+  ComingBuild withStage(String s) =>
+      ComingBuild(build: build, stage: s, eta: eta, items: items);
+
+  Map<String, Object?> toJson() => {
+    'build': build,
+    'stage': stage,
+    if (eta.isNotEmpty) 'eta': eta,
+    'items': items,
+  };
+}
+
+/// The builds still to come: Claude's plan, minus what's out already,
+/// with the stage taken from the live runs where they say more.
+List<ComingBuild> comingBuilds(VibeSnapshot s) {
+  final out = <ComingBuild>[];
+  for (final c in s.note?.coming ?? const <ComingBuild>[]) {
+    if (s.release > 0 && c.build <= s.release) continue;
+    final main = s.runs
+        .where((r) => r.isMain && r.number == c.build)
+        .firstOrNull;
+    final check = s.runs
+        .where((r) => !r.isMain && r.number + 1 == c.build && !r.done)
+        .firstOrNull;
+    if (main != null && main.done && main.ok) continue;
+    final stage = main != null && !main.done
+        ? (main.status == 'queued' ? 'queued' : 'building')
+        : check != null
+        ? 'testing'
+        : c.stage;
+    out.add(c.withStage(stage));
+  }
+  return out;
 }
 
 /// The newest of several notes (one per branch).

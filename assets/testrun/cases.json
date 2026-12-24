@@ -2,6 +2,34 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-coming-up",
+   "build": 225,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Coming up: what's in the next builds",
+   "why": "You can see which build has which feature and how long to wait.",
+   "steps": [
+    "Open Today in Projects and find a project Claude is working on",
+    "Tap Coming up"
+   ],
+   "expect": "It's folded at first ('Coming up · N builds'). Opened, each upcoming build shows its stage (Planned, Testing, Queued, Building), a time estimate and a bulleted list of what's in it; the one building is open. The same box is on the project page and in Test Run."
+  },
+  {
+   "id": "c-coming-search",
+   "build": 225,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Search what's coming",
+   "why": "Find out quickly which build brings a feature.",
+   "steps": [
+    "Open Coming up",
+    "Type a word, like theme"
+   ],
+   "expect": "Only builds with a match stay, opened, with the word highlighted; the count says how many match."
+  },
+  {
    "id": "c-no-stuck-building",
    "build": 223,
    "added": "2026-12-23",
