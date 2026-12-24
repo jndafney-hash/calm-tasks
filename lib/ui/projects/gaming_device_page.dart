@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/gaming.dart';
 import '../../platform/companion_client.dart';
+import '../../data/companion_sync.dart';
 import '../store_scope.dart';
 import '../widgets/scanner.dart';
 import 'gaming_widgets.dart';
@@ -626,7 +627,14 @@ class _DevicePageState extends State<DevicePage> {
       }
       return;
     }
-    await save(applyCompanionReport(d, r, DateTime.now()));
+    final store = StoreScope.read(this.context);
+    final data = gamingOf(store, widget.listId);
+    final cur = data.device(d.id) ?? d;
+    await saveGaming(
+      store,
+      widget.listId,
+      await applyReport(store, widget.listId, data, cur, r, DateTime.now()),
+    );
   }
 
   Future<void> _pickVibe(

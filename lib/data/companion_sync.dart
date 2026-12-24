@@ -1,0 +1,60 @@
+import '../core/gaming.dart';
+import '../core/library.dart';
+import '../platform/companion_client.dart';
+import 'library_store.dart';
+import 'task_store.dart';
+
+/// Applies one companion report (build 267): device details, owned games
+/// into your library, and transfers marked done once the game shows up
+/// installed there.
+Future<GamingData> applyReport(
+  TaskStore s,
+  int listId,
+  GamingData data,
+  Device d,
+  Map<String, Object?> r,
+  DateTime at,
+) async {
+  final n = applyCompanionReport(d, r, at);
+  await LibraryStore.fromReport(s, listId, d.id, r);
+  return data
+      .withDevice(n)
+      .withTransfers(settleTransfers(data.transfers, n.name, n.reportedGames));
+}
+
+/// Swappable in tests.
+Future<Map<String, Object?>?> Function(CompanionLink) fetchReport =
+    fetchCompanionReport;
+
+final _running = <int>{};
+
+/// Quietly refreshes paired devices not heard from in [every] (when the
+/// Gaming page opens). Unreachable ones are skipped.
+Future<int> autoRefreshCompanions(
+  TaskStore s,
+  int listId,
+  GamingData Function() read,
+  Future<void> Function(GamingData) save, {
+  Duration every = const Duration(minutes: 30),
+}) async {
+  if (!_running.add(listId)) return 0;
+  var n = 0;
+  try {
+    for (final d in read().devices) {
+      final link = d.companion;
+      if (link == null) continue;
+      final seen = link.lastSeen;
+      if (seen != null && s.now.difference(seen) < every) continue;
+      final r = await fetchReport(link);
+      if (r == null) continue;
+      final cur = read();
+      final dev = cur.device(d.id);
+      if (dev == null) continue;
+      await save(await applyReport(s, listId, cur, dev, r, s.now));
+      n++;
+    }
+  } finally {
+    _running.remove(listId);
+  }
+  return n;
+}

@@ -62,3 +62,34 @@ class AiKey {
   static String masked(String k) =>
       k.length < 12 ? '••••' : 'sk-ant-…${k.substring(k.length - 4)}';
 }
+
+/// Other keys you paste (Steam Web API, OpenXBL, SteamGridDB): locked the
+/// same way as [AiKey], each in its own pref.
+class SealedKey {
+  const SealedKey(this.pref);
+  final String pref;
+
+  static const steam = SealedKey('key.steam');
+  static const xbox = SealedKey('key.openxbl');
+  static const art = SealedKey('key.steamgriddb');
+
+  bool has(TaskStore s) => (s.pref(pref) ?? '').isNotEmpty;
+
+  Future<String?> read(TaskStore s) async {
+    final v = s.pref(pref);
+    if (v == null || v.isEmpty) return null;
+    return AiKey.unseal(v);
+  }
+
+  /// false when empty or the phone can't encrypt it.
+  Future<bool> save(TaskStore s, String key) async {
+    final k = key.trim();
+    if (k.length < 8 || k.contains(' ')) return false;
+    final sealed = await AiKey.seal(k);
+    if (sealed == null || sealed.isEmpty) return false;
+    await s.setPref(pref, sealed);
+    return true;
+  }
+
+  Future<void> clear(TaskStore s) => s.setPref(pref, '');
+}

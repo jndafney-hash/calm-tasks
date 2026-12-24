@@ -74,6 +74,136 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-stores-steam",
+   "build": 267,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Connect Steam in Stores",
+   "why": "Your whole Steam library, installed or not, without typing games in.",
+   "steps": [
+    "Gaming › Modern › Backlog › 🏪 Stores",
+    "Tap Connect on Steam",
+    "Paste your profile link, then your Web API key (steamcommunity.com/dev/apikey)"
+   ],
+   "expect": "Steam shows \"N games\" and Updated today. If Steam game details are private, it says to set them to Public."
+  },
+  {
+   "id": "c-stores-xbox",
+   "build": 267,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Connect Xbox with OpenXBL",
+   "why": "Xbox games you've played, with their pictures.",
+   "steps": [
+    "Sign in at xbl.io with your Microsoft account and copy the API key",
+    "In Stores, tap Connect on Xbox and paste it"
+   ],
+   "expect": "Xbox shows its game count. Apps like Netflix aren't listed."
+  },
+  {
+   "id": "c-stores-companion",
+   "build": 267,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "GOG and Epic through Calm Companion",
+   "why": "Libraries that have no sign-in for apps come from your PC instead.",
+   "steps": [
+    "Update Calm Companion on the PC to build 2 and open it",
+    "Open GOG Galaxy and the Epic launcher once",
+    "In Stores, tap Refresh on GOG, Epic and more"
+   ],
+   "expect": "GOG and Epic games show up in Your library with store pills. Stores linked inside GOG Galaxy (PlayStation, Xbox) come too."
+  },
+  {
+   "id": "c-stores-import",
+   "build": 267,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Add your library to the backlog",
+   "why": "One tap fills the backlog; games you own twice show once.",
+   "steps": [
+    "In Stores, tap Add N to backlog",
+    "Go back to the Backlog"
+   ],
+   "expect": "New games are in the backlog with their store. A game on Steam and GOG appears once. Tapping again says everything is already in."
+  },
+  {
+   "id": "c-box-art",
+   "build": 267,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Real box art",
+   "why": "Your games look like their covers, not just colors.",
+   "steps": [
+    "Look at Steam games in the backlog and Playing now",
+    "In Stores, tap Box art and add a SteamGridDB key",
+    "Look at non-Steam games"
+   ],
+   "expect": "Steam games show their cover, fading in. With the key, other games get covers too. No internet = the colored tile."
+  },
+  {
+   "id": "c-companion-auto",
+   "build": 267,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Devices refresh by themselves",
+   "why": "No need to open each device and tap check.",
+   "steps": [
+    "Pair a device with Calm Companion",
+    "Leave Calm Companion open on it",
+    "Open the Gaming page (after 30 minutes)"
+   ],
+   "expect": "The device's details and games update by themselves. A device that's off is skipped quietly."
+  },
+  {
+   "id": "c-device-update-dot",
+   "build": 267,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Update dots on devices",
+   "why": "See at a glance which device has apps to update.",
+   "steps": [
+    "On a device page, mark an app as needing an update",
+    "Go back to the Gaming page"
+   ],
+   "expect": "The device tile shows an orange ⬆1 bubble that pops in."
+  },
+  {
+   "id": "c-transfer-auto-done",
+   "build": 267,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Transfers tick themselves",
+   "why": "Moving a game to a device finishes on its own once it's there.",
+   "steps": [
+    "In Emulation, add a transfer of a Steam game to a paired PC",
+    "Install it on that PC with Calm Companion open",
+    "Refresh the device"
+   ],
+   "expect": "The transfer is ticked done."
+  },
+  {
+   "id": "c-stores-keys",
+   "build": 267,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Remove saved store keys",
+   "why": "Your keys stay locked on the phone and can be removed.",
+   "steps": [
+    "In Stores, tap Remove saved store keys"
+   ],
+   "expect": "Steam and Xbox ask for a key again next time."
+  },
+  {
    "id": "c-hint-key",
    "build": 265,
    "added": "2026-12-24",

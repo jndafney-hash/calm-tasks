@@ -339,6 +339,38 @@ class GameArt extends StatelessWidget {
       ),
       child: Stack(
         children: [
+          // Box art over the colors; the colors stay if it can't load.
+          if (game.art.isNotEmpty)
+            Positioned.fill(
+              left: -9,
+              top: -9,
+              right: -9,
+              bottom: -9,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(radius),
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (r) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.white, Colors.white, Color(0x55FFFFFF)],
+                    stops: [0, 0.55, 1],
+                  ).createShader(r),
+                  child: Image.network(
+                    game.art,
+                    fit: BoxFit.cover,
+                    cacheWidth: 400,
+                    gaplessPlayback: true,
+                    frameBuilder: (_, child, frame, sync) => AnimatedOpacity(
+                      opacity: sync || frame != null ? 1 : 0,
+                      duration: const Duration(milliseconds: 350),
+                      child: child,
+                    ),
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
           Align(
             alignment: Alignment.bottomLeft,
             child: Column(

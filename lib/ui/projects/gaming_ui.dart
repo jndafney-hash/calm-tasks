@@ -5,6 +5,8 @@ import '../store_scope.dart';
 import 'gaming_device_page.dart';
 import 'gaming_game_page.dart';
 import 'gaming_widgets.dart';
+import '../../data/companion_sync.dart';
+import 'stores_screen.dart';
 import 'wishlist_ui.dart';
 
 export 'gaming_widgets.dart' show showsGaming, gamingOf;
@@ -76,6 +78,39 @@ void openDevice(BuildContext context, int listId, String deviceId) =>
 
 // ── Devices ───────────────────────────────────────────────────────────
 
+/// Lists refreshed from companions this app run.
+final _refreshed = <int>{};
+
+/// Orange bubble with how many apps on the device want an update; pops in.
+class _UpdateDot extends StatelessWidget {
+  const _UpdateDot({super.key, required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 500),
+    curve: Curves.elasticOut,
+    builder: (_, v, child) => Transform.scale(scale: v, child: child),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFF8A3D),
+        borderRadius: BorderRadius.circular(99),
+        boxShadow: const [BoxShadow(color: Color(0x55FF8A3D), blurRadius: 6)],
+      ),
+      child: Text(
+        '⬆$count',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ),
+  );
+}
+
 class _Devices extends StatelessWidget {
   const _Devices({
     required this.listId,
@@ -92,6 +127,19 @@ class _Devices extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final mode = modern ? useModern : useEmulation;
+    // Paired companions refresh quietly when the page opens (≤ every 30 min).
+    if (data.devices.any((d) => d.companion != null) &&
+        _refreshed.add(listId)) {
+      final store = StoreScope.read(context);
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => autoRefreshCompanions(
+          store,
+          listId,
+          () => gamingOf(store, listId),
+          (d) => saveGaming(store, listId, d),
+        ),
+      );
+    }
     // This mode's devices first; the others stay, dimmed.
     final list = [
       ...data.devices.where((d) => d.uses.contains(mode)),
@@ -202,6 +250,15 @@ class _DeviceTile extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (device.software.any((s) => s.update))
+                  Positioned(
+                    top: 4,
+                    left: 6,
+                    child: _UpdateDot(
+                      key: ValueKey('device-updates-${device.id}'),
+                      count: device.software.where((s) => s.update).length,
+                    ),
+                  ),
                 Positioned(
                   top: 8,
                   right: 8,
@@ -805,37 +862,47 @@ class _BacklogState extends State<_Backlog> {
     return GamingCard(
       id: 'backlog',
       title: 'Backlog · ${all.length}',
-      trailing: gamingAdd('backlog', 'Game', () async {
-        final title = await askGaming(context, 'Add to backlog');
-        if (title == null || title.isEmpty || !context.mounted) return;
-        const owned = [
-          'Steam',
-          'Epic',
-          'GOG',
-          'Xbox',
-          'PlayStation',
-          'Nintendo',
-          'EA',
-          'Ubisoft',
-          'Battle.net',
-          'Other',
-        ];
-        final i = await chooseGaming(context, 'Where you own it', owned);
-        await widget.save(
-          data.withGame(
-            Game(
-              id: newGamingId(),
-              title: title,
-              system: i == null ? '' : owned[i],
-              addedAt: DateTime.now(),
-            ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextButton(
+            key: const ValueKey('backlog-stores'),
+            onPressed: () => openStores(context, widget.listId),
+            child: const Text('🏪 Stores'),
           ),
-        );
-      }),
+          gamingAdd('backlog', 'Game', () async {
+            final title = await askGaming(context, 'Add to backlog');
+            if (title == null || title.isEmpty || !context.mounted) return;
+            const owned = [
+              'Steam',
+              'Epic',
+              'GOG',
+              'Xbox',
+              'PlayStation',
+              'Nintendo',
+              'EA',
+              'Ubisoft',
+              'Battle.net',
+              'Other',
+            ];
+            final i = await chooseGaming(context, 'Where you own it', owned);
+            await widget.save(
+              data.withGame(
+                Game(
+                  id: newGamingId(),
+                  title: title,
+                  system: i == null ? '' : owned[i],
+                  addedAt: DateTime.now(),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
       child: all.isEmpty
           ? Text(
-              'Games you own and want to play. Store sign-ins to fill it '
-              'come in a later build.',
+              'Games you own and want to play. Tap 🏪 Stores to bring in '
+              'your Steam, Xbox, GOG and Epic libraries.',
               style: TextStyle(color: scheme.outline),
             )
           : Column(

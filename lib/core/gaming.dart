@@ -340,11 +340,19 @@ class Game {
     this.steamId = '',
     this.links = const [],
     this.addedAt,
+    this.art = '',
+    this.stores = const {},
   });
 
   final String id;
   final String title;
   final bool emulated;
+
+  /// Box art picture (https), '' = the colored tile.
+  final String art;
+
+  /// Where you own it: "gog:1207658924", "xbox:…" (from Stores).
+  final Set<String> stores;
 
   /// Emulated: the console ("SNES"). Modern: where you own it ("Steam").
   final String system;
@@ -401,6 +409,8 @@ class Game {
     int? rating,
     String? steamId,
     List<String>? links,
+    String? art,
+    Set<String>? stores,
   }) => Game(
     id: id,
     title: title ?? this.title,
@@ -422,6 +432,8 @@ class Game {
     steamId: steamId ?? this.steamId,
     links: links ?? this.links,
     addedAt: addedAt,
+    art: art ?? this.art,
+    stores: stores ?? this.stores,
   );
 
   Map<String, Object?> toJson() => {
@@ -445,6 +457,8 @@ class Game {
     if (steamId.isNotEmpty) 'sid': steamId,
     if (links.isNotEmpty) 'ln': links,
     if (addedAt != null) 'at': addedAt!.toIso8601String(),
+    if (art.isNotEmpty) 'art': art,
+    if (stores.isNotEmpty) 'so': stores.toList()..sort(),
   };
 
   static Game? fromJson(Object? j) {
@@ -478,6 +492,8 @@ class Game {
       rating: (j['r'] as num?)?.toInt() ?? 0,
       steamId: j['sid'] is String ? j['sid'] as String : '',
       links: l('ln'),
+      art: j['art'] is String ? j['art'] as String : '',
+      stores: l('so').toSet(),
       addedAt: DateTime.tryParse('${j['at']}'),
     );
   }

@@ -1659,6 +1659,31 @@ run's branch and the branches pushed last. It turns the project yellow
 - **Planning rule:** at most 5 items per build in `.calm/status.json`
   `coming` (the user's limit).
 
+## Build 267: Stores, box art, companion refresh
+
+- `core/library.dart` (pure): `OwnedGame` (source:id, from = 'steam' /
+  'xbox' / 'device:<id>'), `parseSteamOwned` (IPlayerService/GetOwnedGames),
+  `parseXboxTitles` (OpenXBL titleHistory, games only), `ownedFromReport`,
+  `mergeLibrary` (a source's new list replaces its old one), `libraryRows`
+  (one row per `normTitle`), `importLibrary` (new → backlog with
+  `Game.stores`/`art`/`steamId`; existing games only gain stores/art),
+  `settleTransfers` (done once the title is installed on that device).
+- `data/library_store.dart`: pref `gaming.library.<listId>` (+ `.at.<id>.<from>`);
+  `syncSteam`, `syncXbox`, `fromReport`, `findArt` (Steam CDN
+  library_600x900 by appid, else SteamGridDB autocomplete → grids 600x900),
+  `fillArt` (≤ 40 at a time, one at a time). Keys: `SealedKey` in
+  `platform/ai_key.dart` (prefs key.steam / key.openxbl / key.steamgriddb,
+  sealed like AiKey), each sent only to its own host.
+- `data/companion_sync.dart`: `applyReport` (device + library + transfers),
+  `autoRefreshCompanions` (Gaming page open, ≤ every 30 min a device,
+  unreachable skipped). `fetchReport` swappable in tests.
+- `ui/projects/stores_screen.dart` (🏪 Stores, from the Backlog card):
+  Steam / Xbox / "GOG, Epic and more" (Calm Companion build 2 reads GOG
+  Galaxy's DB, Epic catcache, Heroic), library list with store pills, Add N
+  to backlog, Box art, Remove keys. PlayStation: link it in GOG Galaxy, or by hand.
+- `GameArt` draws `Game.art` over the colors (fades in, colors stay on error).
+- Device tiles: orange ⬆N bubble when apps on it are flagged for update.
+
 ## Build 265
 
 - ✨ Hint chat (`ui/projects/hint_chat_screen.dart`, `core/hint_chat.dart`,
