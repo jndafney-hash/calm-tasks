@@ -1288,3 +1288,25 @@ run's branch and the branches pushed last. It turns the project yellow
   `vibe.changelog.<id>`; `parseChangelog` → build → changes (title if no
   changes). `makeProject`'s `changesFallback` uses it before the commit
   title.
+
+## Build 211
+
+- App standards (`data/app_standards.dart`, `ui/projects/app_standards_ui.dart`):
+  list in pref `standards.list` (default 7), marks in `standards.<listId>`
+  ({id: {s: green|yellow|red, n}}). Unset + seen on GitHub (release,
+  vibe.testrun, vibe.changelog, status note) = yellow, else red.
+  `ProjectStandards` (`std-<id>-<std>`) + `BuildStrip` (`buildDots`, bars
+  by verdict, height = build time, 3 KPIs) replace VibeIdeas and Momentum
+  in `VibePanel`. Sheet: `std-set-<state>`, `std-note`, `std-save`,
+  `std-ask` (sendToClaude). Test Run home: `StandardsAcrossApps`
+  (`std-cell-<id>-<std>` app icons in colored rings; hold `std-row-<std>`
+  to rename/move/remove).
+- Today: habits not in a card → `_OtherHabitsCard` (`other-habits`).
+- Projects: `showArrangeSections` sheet, rows drag only by
+  `arrange-bar-<key>` (ReorderableDragStartListener); opened by the ≡
+  `arrange-<key>` on each section header or ⋯ > Rearrange sections.
+- Test Run tabs show Suggestions · Home · Testing (Home a filled pill,
+  `tab-home`); `TestRunScreen.route(tab:)` keeps 0 = Home, 1 =
+  Suggestions, 2 = Testing (mapped to positions). Test Run home shows
+  `VibePanel` for Calm Tasks too (its linked project, `links[ownRepo]`),
+  else BuildTracker.

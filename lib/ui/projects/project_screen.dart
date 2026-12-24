@@ -212,6 +212,9 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final i = blocks.indexWhere((x) => x.key == b.key);
     if (i < 0) return;
     switch (action) {
+      case 'arrange':
+        await showArrangeSections(context, widget.listId);
+        return;
       case 'up' when i > 0:
         blocks.insert(i - 1, blocks.removeAt(i));
       case 'down' when i < blocks.length - 1:
@@ -821,6 +824,18 @@ class _BlockHeader extends StatelessWidget {
                 ),
               ),
               const Spacer(),
+              // A drag bar: opens Rearrange (dragging only works there,
+              // by the bar, so nothing moves by accident).
+              IconButton(
+                key: ValueKey('arrange-${block.key}'),
+                tooltip: 'Rearrange sections',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  Icons.drag_handle_rounded,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                ),
+                onPressed: () => onMenu('arrange'),
+              ),
               PopupMenuButton<String>(
                 tooltip: '$title options',
                 icon: Icon(
@@ -831,6 +846,10 @@ class _BlockHeader extends StatelessWidget {
                 itemBuilder: (_) => [
                   if (section != null || block.kind == BlockKind.supplies)
                     const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                  const PopupMenuItem(
+                    value: 'arrange',
+                    child: Text('Rearrange sections'),
+                  ),
                   if (!first)
                     const PopupMenuItem(value: 'up', child: Text('Move up')),
                   if (!last)
@@ -858,6 +877,110 @@ class _BlockHeader extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rearrange a project's sections: drag a row by its bar (≡) only, so a
+/// scroll or tap never moves anything. Saved as you drop.
+Future<void> showArrangeSections(BuildContext context, int projectId) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _ArrangeSheet(projectId: projectId),
+    );
+
+class _ArrangeSheet extends StatelessWidget {
+  const _ArrangeSheet({required this.projectId});
+  final int projectId;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final blocks = blocksOf(store, projectId);
+    final color = Color(store.index.list(projectId)?.color ?? 0xFF5C9468);
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text(
+                'Rearrange sections',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'Hold the ≡ bar and drag.',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            ),
+            Flexible(
+              child: ReorderableListView.builder(
+                shrinkWrap: true,
+                buildDefaultDragHandles: false,
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                itemCount: blocks.length,
+                proxyDecorator: (child, _, a) => AnimatedBuilder(
+                  animation: a,
+                  builder: (_, c) => Transform.scale(
+                    scale: 1 + 0.03 * Curves.easeOut.transform(a.value),
+                    child: Material(
+                      elevation: 6 * a.value,
+                      borderRadius: BorderRadius.circular(16),
+                      child: c,
+                    ),
+                  ),
+                  child: child,
+                ),
+                onReorderItem: (from, to) {
+                  final l = [...blocks];
+                  l.insert(to, l.removeAt(from));
+                  HapticFeedback.selectionClick();
+                  store.setPref('blocks.$projectId', encodeBlocks(l));
+                },
+                itemBuilder: (context, i) {
+                  final b = blocks[i];
+                  final section = store.index.list(b.sectionId);
+                  return Card(
+                    key: ValueKey('arrange-row-${b.key}'),
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    child: ListTile(
+                      leading: BubbleIcon(
+                        icon: blockIcon(b.kind),
+                        color: color,
+                        size: 30,
+                      ),
+                      title: Text(section?.name ?? blockTitle(store, b)),
+                      trailing: ReorderableDragStartListener(
+                        index: i,
+                        child: Padding(
+                          key: ValueKey('arrange-bar-${b.key}'),
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.drag_handle_rounded,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

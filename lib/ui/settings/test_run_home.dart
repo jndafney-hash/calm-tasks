@@ -15,6 +15,8 @@ import 'test_run_bits.dart';
 import 'test_run_screen.dart';
 import '../search/search_screen.dart';
 import '../projects/vibe_panel.dart' show VibePanel;
+import '../projects/app_standards_ui.dart';
+import '../../data/vibe_sync.dart';
 import '../store_scope.dart';
 import 'build_verdict.dart';
 import '../widgets/update_card.dart';
@@ -297,6 +299,11 @@ class TestRunHome extends StatelessWidget {
     ];
     final total = items.ideas.length + items.cases.length;
     final next = nextBuildNumber(run);
+    final store = StoreScope.of(context);
+    final ownId = VibeSync.of(store).links[ownRepo];
+    final panelId =
+        run.projectId ??
+        (ownId != null && store.index.list(ownId) != null ? ownId : null);
 
     Widget ideaRow(Suggestion s) => _CartRow(
       color: priorityColor(run.ideaPriority(s)),
@@ -380,10 +387,12 @@ class TestRunHome extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (run.projectId == null)
+                // Calm Tasks gets the same GitHub panel as your other
+                // projects once its project is linked (build 213).
+                if (panelId == null)
                   const BuildTracker()
                 else ...[
-                  VibePanel(listId: run.projectId!, dense: true),
+                  VibePanel(listId: panelId, dense: true),
                   if (run.currentBuild > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -397,7 +406,7 @@ class TestRunHome extends StatelessWidget {
                               context,
                               run: run,
                               build: b,
-                              listId: run.projectId,
+                              listId: panelId,
                             ),
                             icon: v == null
                                 ? const Icon(Icons.fact_check_outlined)
@@ -513,6 +522,8 @@ class TestRunHome extends StatelessWidget {
           const SizedBox(height: 22),
           SentLog(run: run),
         ],
+        const SizedBox(height: 22),
+        const StandardsAcrossApps(),
         const SizedBox(height: 22),
         _Queue(run: run),
         const SizedBox(height: 22),

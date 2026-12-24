@@ -104,8 +104,9 @@ void main() {
     final nav = await _app(tester, store);
     nav.push(ProjectScreen.route(id));
     await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('momentum-$id')), findsOneWidget);
-    expect(find.text('Last worked on yesterday'), findsOneWidget);
+    // Build 211: standards replace the momentum heatmap and ideas.
+    expect(find.byKey(ValueKey('momentum-$id')), findsNothing);
+    expect(find.byKey(ValueKey('std-$id-updates')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('board-toggle')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(

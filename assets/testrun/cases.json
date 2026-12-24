@@ -2,6 +2,124 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-testrun-tab-order",
+   "build": 211,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Test Run tabs: Suggestions · Home · Testing",
+   "why": "Home in the middle and easy to spot.",
+   "steps": [
+    "Open Test Run",
+    "Look at the tabs, then tap each one"
+   ],
+   "expect": "The tabs read Suggestions, Home, Testing. Home is a filled pill with a house icon and opens first. Links that open Suggestions or a test still land on the right tab."
+  },
+  {
+   "id": "c-calm-project-panel",
+   "build": 211,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Calm Tasks gets the same GitHub panel as other projects",
+   "why": "Calm Tasks should look and work like your other apps.",
+   "steps": [
+    "Open Test Run Home with Calm Tasks picked"
+   ],
+   "expect": "Instead of the old build tracker, Calm Tasks shows the same GitHub panel as TrailerSaver: build bar, Update / Tested it, Continue in Claude, App standards, How builds are going, and the 'How did build N go?' button."
+  },
+  {
+   "id": "c-app-standards-pills",
+   "build": 211,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "App standards on the GitHub card",
+   "why": "See at a glance what each app has: updates, changelog, test cases and more.",
+   "steps": [
+    "Open TrailerSaver (or another GitHub project)",
+    "Look under App standards",
+    "Tap 'Updates in app', pick Working, tap Save"
+   ],
+   "expect": "One pill per standard: green working, yellow there but not right yet, red not set up. Ones GitHub can see (update releases, changelog, Test Run cases, status note) start yellow. After Save the pill turns green and 'N of 7 working' goes up. The Ideas section and the commit heatmap are gone; Continue in Claude stays.",
+   "idea": "idea:1798080777988844"
+  },
+  {
+   "id": "c-app-standards-ask-claude",
+   "build": 211,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Ask Claude to add or fix a standard",
+   "why": "Turn a red or yellow pill into a request in one tap.",
+   "steps": [
+    "Tap a red pill, add a note",
+    "Tap 'Ask Claude to add it'"
+   ],
+   "expect": "The project's Claude chat opens (or the share sheet) with the standard, what it means and your note.",
+   "idea": "idea:1798080777988844"
+  },
+  {
+   "id": "c-build-strip",
+   "build": 211,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "How builds are going chart",
+   "why": "Replaces the confusing heatmap with something you can read.",
+   "steps": [
+    "Open a GitHub project",
+    "Look at How builds are going"
+   ],
+   "expect": "One bar per recent build: green worked, yellow partly, red problem, faded red failed to build, gray not tested; taller bars took longer. Under it: tested builds that worked, the usual build time, and days since the last build.",
+   "idea": "idea:1798080777988844"
+  },
+  {
+   "id": "c-standards-test-run-home",
+   "build": 211,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "App standards across all your apps on Test Run home",
+   "why": "One place to see every app against your standards.",
+   "steps": [
+    "Open Test Run's Home tab",
+    "Find App standards",
+    "Tap an app icon next to a standard",
+    "Hold a standard's name"
+   ],
+   "expect": "Each standard has a row of app icons in a green, yellow or red ring (red ones faded). Tapping an icon opens the same Working / Not right yet / Not set up sheet. + adds a standard for every app; holding one lets you rename, move or remove it.",
+   "idea": "idea:1798080777988844"
+  },
+  {
+   "id": "c-other-habits-card",
+   "build": 211,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Loose habits get their own Habits card",
+   "why": "Meditate and the like sat loose under the Fitness card.",
+   "steps": [
+    "Open Today with a habit that isn't in Hygiene or Fitness (e.g. Meditate)"
+   ],
+   "expect": "A 'HABITS · N / M today' card holds those circles, styled like the Hygiene and Fitness cards. Folding HABITS still leaves just the circles."
+  },
+  {
+   "id": "c-project-drag-bar",
+   "build": 211,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Rearrange project sections with a drag bar",
+   "why": "Move sections without moving them by accident.",
+   "steps": [
+    "Open a project",
+    "Tap the ≡ next to a section's ⋯ (or ⋯ > Rearrange sections)",
+    "Try dragging a row by its name, then by its ≡ bar"
+   ],
+   "expect": "A Rearrange sections sheet opens. Dragging by the name only scrolls; holding the ≡ bar lifts the row and it drops where you let go, saved right away."
+  },
+  {
    "id": "c-public-changelog",
    "build": 209,
    "added": "2026-12-23",

@@ -14,8 +14,8 @@ import '../settings/settings_screen.dart';
 import '../../data/task_store.dart';
 import '../settings/build_verdict.dart';
 import '../settings/test_run_screen.dart' show IdeaEditor;
-import '../settings/test_run_home.dart' show clockTime;
 import '../store_scope.dart';
+import 'app_standards_ui.dart';
 import '../widgets/copy_text.dart';
 import 'project_extras_ui.dart';
 import 'project_test_run.dart' show RefreshButton;
@@ -197,8 +197,8 @@ class VibePanel extends StatelessWidget {
               if (st?.kind != VibeKind.question) continueBtn,
             ],
           ),
-          VibeIdeas(listId: listId, onSend: openSession),
-          Momentum(listId: listId),
+          ProjectStandards(listId: listId),
+          BuildStrip(listId: listId),
           StatusHistory(listId: listId),
         ],
       ),
@@ -665,81 +665,6 @@ Future<void> showVibeLink(BuildContext context, int listId) async {
   }
 }
 
-/// The project's ideas for Claude: how many wait, Add idea, Send to
-/// Claude (Android's share sheet, screenshots along), and when you sent.
-class VibeIdeas extends StatelessWidget {
-  const VibeIdeas({super.key, required this.listId, required this.onSend});
-  final int listId;
-
-  /// Opens the Claude chat after sharing fails (the text is copied).
-  final Future<void> Function() onSend;
-
-  @override
-  Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
-    final sync = VibeSync.of(store);
-    final waiting = sync.unsentIdeas(listId);
-    final sends = sync.sendsOf(listId);
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.lightbulb_outline_rounded, size: 18),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  waiting.isEmpty
-                      ? 'No new ideas'
-                      : '${waiting.length} '
-                            '${waiting.length == 1 ? 'idea' : 'ideas'} to send',
-                  key: ValueKey('vibe-ideas-$listId'),
-                ),
-              ),
-              IconButton(
-                key: ValueKey('vibe-add-idea-$listId'),
-                tooltip: 'Add an idea',
-                icon: const Icon(Icons.add_rounded, size: 20),
-                onPressed: () => addVibeIdea(context, listId),
-              ),
-              if (waiting.isNotEmpty)
-                FilledButton.tonal(
-                  key: ValueKey('vibe-send-$listId'),
-                  onPressed: () async {
-                    final text = sync.ideasReport(listId);
-                    final files = [for (final e in waiting) ...e.files];
-                    final ok = await Links.share(text, files: files);
-                    if (!ok && context.mounted) {
-                      await copyText(context, text, what: 'the ideas');
-                      await onSend();
-                    }
-                    await sync.markIdeasSent(listId);
-                  },
-                  child: const Text('Send to Claude'),
-                ),
-            ],
-          ),
-          if (sends.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 24, bottom: 2),
-              child: Text(
-                [
-                  for (final (at, n) in sends.take(3))
-                    'Sent ${at.month}/${at.day} '
-                        '${clockTime(at)} · $n',
-                ].join('\n'),
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Types a new idea for the project (with any shared screenshots).
 Future<void> addVibeIdea(
   BuildContext context,
@@ -805,89 +730,6 @@ Future<void> addVibeIdea(
     detail: d.text.trim().isEmpty ? '' : 'Expected: ${d.text.trim()}',
     files: files,
   );
-}
-
-/// Momentum: the last 12 weeks of work (days with builds or pushes), and
-/// how long since the last.
-class Momentum extends StatelessWidget {
-  const Momentum({super.key, required this.listId});
-  final int listId;
-
-  @override
-  Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
-    final days = (VibeSync.of(store).snapshotOf(listId)?.commitDays ?? const [])
-        .toSet();
-    final scheme = Theme.of(context).colorScheme;
-    final today = DateTime(store.now.year, store.now.month, store.now.day);
-    String key(DateTime d) => d.toIso8601String().substring(0, 10);
-    // Columns are weeks (Monday on top), the last one this week.
-    final start = today.subtract(Duration(days: 7 * 11 + today.weekday - 1));
-    var gap = -1;
-    for (var i = 0; i < 120; i++) {
-      if (days.contains(key(today.subtract(Duration(days: i))))) {
-        gap = i;
-        break;
-      }
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            key: ValueKey('momentum-$listId'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var w = 0; w < 12; w++)
-                Padding(
-                  padding: const EdgeInsets.only(right: 3),
-                  child: Column(
-                    children: [
-                      for (var d = 0; d < 7; d++)
-                        () {
-                          final day = start.add(Duration(days: w * 7 + d));
-                          final on = days.contains(key(day));
-                          return Container(
-                            width: 9,
-                            height: 9,
-                            margin: const EdgeInsets.only(bottom: 3),
-                            decoration: BoxDecoration(
-                              color: day.isAfter(today)
-                                  ? Colors.transparent
-                                  : on
-                                  ? vibeColor
-                                  : scheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          );
-                        }(),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          Text(
-            gap < 0
-                ? 'No work in the last 4 months'
-                : gap == 0
-                ? 'Worked on today'
-                : gap == 1
-                ? 'Last worked on yesterday'
-                : gap >= 7
-                ? 'No work for $gap days'
-                : 'Last worked on $gap days ago',
-            style: TextStyle(
-              fontSize: 12,
-              color: gap >= 7
-                  ? const Color(0xFFB7791F)
-                  : scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Screenshots shared to Calm Tasks: Calm Tasks' own New idea page, or a

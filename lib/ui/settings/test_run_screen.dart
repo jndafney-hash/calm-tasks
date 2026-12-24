@@ -68,7 +68,13 @@ class TestRunScreen extends StatelessWidget {
         run: t,
         child: DefaultTabController(
           length: 3,
-          initialIndex: tab,
+          // Shown as Suggestions · Home · Testing; [tab] stays 0 = Home,
+          // 1 = Suggestions, 2 = Testing.
+          initialIndex: switch (tab) {
+            0 => 1,
+            1 => 0,
+            _ => 2,
+          },
           child: Scaffold(
             appBar: AppBar(
               title: ProjectSwitcher(run: t),
@@ -83,11 +89,14 @@ class TestRunScreen extends StatelessWidget {
               bottom: TabBar(
                 tabs: [
                   Tab(
-                    text:
-                        'Home${t.batch.isEmpty ? '' : ' · ${t.batchItems.ideas.length + t.batchItems.cases.length}'}',
+                    text: 'Suggestions${t.unsent == 0 ? '' : ' · ${t.unsent}'}',
                   ),
                   Tab(
-                    text: 'Suggestions${t.unsent == 0 ? '' : ' · ${t.unsent}'}',
+                    key: const ValueKey('tab-home'),
+                    child: _HomeTab(
+                      text:
+                          'Home${t.batch.isEmpty ? '' : ' · ${t.batchItems.ideas.length + t.batchItems.cases.length}'}',
+                    ),
                   ),
                   Tab(text: 'Testing · ${t.toTest.length}'),
                 ],
@@ -95,13 +104,57 @@ class TestRunScreen extends StatelessWidget {
             ),
             body: TabBarView(
               children: [
-                TestRunHome(run: t),
                 _Ideas(run: t),
+                TestRunHome(run: t),
                 _Cases(run: t, focus: focus, failed: failed),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The Home tab: a filled pill with a house, so it stands out between
+/// Suggestions and Testing.
+class _HomeTab extends StatelessWidget {
+  const _HomeTab({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: 0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.home_rounded, size: 18, color: scheme.onPrimary),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: scheme.onPrimary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
