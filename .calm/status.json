@@ -1,20 +1,21 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T15:32:01Z",
+ "updated": "2026-12-24T15:49:52Z",
  "coming": [
-  {
-   "build": 271,
-   "stage": "building",
-   "eta": "~15 min",
-   "items": [
-    "Fix: app closes right after opening"
-   ]
-  },
   {
    "build": 273,
    "stage": "planned",
-   "eta": "~4 h",
+   "eta": "~2 h",
+   "items": [
+    "Daily automatic backups to a folder you pick (asked on first start)",
+    "Crash check on an emulator before every release"
+   ]
+  },
+  {
+   "build": 275,
+   "stage": "planned",
+   "eta": "~5 h",
    "items": [
     "Bake timer notification",
     "Share a screenshot into the hint chat",
@@ -23,9 +24,9 @@
    ]
   },
   {
-   "build": 275,
+   "build": 277,
    "stage": "planned",
-   "eta": "~7 h",
+   "eta": "~8 h",
    "items": [
     "Vault: password manager"
    ]
