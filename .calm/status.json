@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T06:54:11Z",
+  "updated": "2026-12-24T06:55:51Z",
   "coming": [
     {
       "build": 245,
@@ -35,7 +35,8 @@
       "eta": "~6 h",
       "items": [
         "Tools page redesign",
-        "Today + menu: add list, pinned/most-used tool pills at the bottom (no search, no Appointment)"
+        "Today + menu: add list, tool pills by your thumb (no search, no Appointment)",
+        "Hold and drag pills to reorder; pin / unpin"
       ]
     }
   ]
