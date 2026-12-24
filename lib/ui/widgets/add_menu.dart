@@ -8,16 +8,15 @@ import '../task/task_detail_screen.dart';
 import '../../core/dates.dart';
 import '../appointments/appointments.dart';
 import '../habits/edit_habit_screen.dart';
-import '../food/food_journal_screen.dart';
 import '../habits/goals_ui.dart' show GoalEditor;
 import '../home/home_screen.dart';
 import '../plants/plants_screen.dart' show AddPlantScreen;
-import '../tools/packages_screen.dart';
 import '../notes/notes_screen.dart';
 import '../settings/test_run_screen.dart';
 import '../store_scope.dart';
-import '../tools/shopping_screen.dart';
 import 'big_add_button.dart';
+import 'add_anything.dart';
+import '../hub/tools_hub.dart' show toolBadge;
 
 /// One choice in an add menu.
 class AddChoice {
@@ -70,95 +69,73 @@ Future<void> addForView(
   };
 }
 
-/// The + menu: everything you can add, in groups, popping up in a wave.
-Future<void> showAddAnything(BuildContext context, {DateTime? day}) =>
-    showAddMenu(
-      context,
-      title: 'Add something',
-      groups: {
-        'Plan': [
-          AddChoice(
-            Icons.check_circle_outline_rounded,
-            'Task',
-            todayModeColor('tasks'),
-            (c) => newTask(c, day: day),
-          ),
-          AddChoice(
-            Icons.event_available_rounded,
-            'Appointment',
-            todayModeColor('appointments'),
-            (c) => showAppointmentSheet(c, day: day),
-          ),
-          AddChoice(
-            Icons.work_outline_rounded,
-            'Project',
-            todayModeColor('projects'),
-            (c) => newProject(c),
-          ),
-          AddChoice(
-            Icons.sticky_note_2_outlined,
-            'Note',
-            const Color(0xFFC98A2E),
-            (c) => newNote(c),
-          ),
-        ],
-        'Life': [
-          AddChoice(
-            Icons.eco_outlined,
-            'Habit',
-            const Color(0xFF2E8B6E),
-            (c) => Navigator.of(c).push(EditHabitScreen.route()),
-          ),
-          AddChoice(
-            Icons.flag_outlined,
-            'Goal',
-            const Color(0xFF7A5BC9),
-            (c) => Navigator.of(c).push(GoalEditor.route()),
-          ),
-          AddChoice(
-            Icons.restaurant_rounded,
-            'Food',
-            const Color(0xFFE07A3F),
-            (c) => Navigator.of(c).push(FoodJournalScreen.route()),
-          ),
-          AddChoice(
-            Icons.local_florist_outlined,
-            'Plant',
-            const Color(0xFF4CAF50),
-            (c) => Navigator.of(c).push(AddPlantScreen.route()),
-          ),
-        ],
-        'Get': [
-          AddChoice(
-            Icons.shopping_basket_outlined,
-            'Shopping',
-            const Color(0xFF0071DC),
-            (c) => Navigator.of(c).push(ShoppingScreen.route()),
-          ),
-          AddChoice(
-            Icons.local_shipping_outlined,
-            'Package',
-            const Color(0xFF8A6BBE),
-            (c) => Navigator.of(c).push(PackagesScreen.route()),
-          ),
-        ],
-        'Make': [
-          AddChoice(
-            Icons.lightbulb_outline_rounded,
-            'Test Run idea',
-            const Color(0xFFCC8A2E),
-            (c) => Navigator.of(c).push(IdeaEditor.route()),
-          ),
-          // Not new, but always here: words you set aside.
-          AddChoice(
-            Icons.edit_note_rounded,
-            'Drafts',
-            const Color(0xFF7A7A7A),
-            (c) => Navigator.of(c).push(DraftsScreen.route()),
-          ),
-        ],
-      },
-    );
+/// The + menu (build 257): what you can add on top, two to a row, then
+/// your pinned and most-used tools as pills near your thumb. No
+/// Appointment here (Today's Appointments view and Calendar add those)
+/// and no search.
+Future<void> showAddAnything(BuildContext context, {DateTime? day}) {
+  final store = StoreScope.read(context);
+  final projects = toolBadge(store, 'projects');
+  return showAddSheet(
+    context,
+    subtitles: {
+      'Task': toolBadge(store, 'tasks'),
+      'Project': projects == null ? null : '$projects going',
+      'Plant': toolBadge(store, 'plants'),
+    },
+    choices: [
+      AddChoice(
+        Icons.check_circle_outline_rounded,
+        'Task',
+        todayModeColor('tasks'),
+        (c) => newTask(c, day: day),
+      ),
+      AddChoice(
+        Icons.work_outline_rounded,
+        'Project',
+        todayModeColor('projects'),
+        (c) => newProject(c),
+      ),
+      AddChoice(
+        Icons.sticky_note_2_outlined,
+        'Note',
+        const Color(0xFFC98A2E),
+        (c) => newNote(c),
+      ),
+      AddChoice(
+        Icons.eco_outlined,
+        'Habit',
+        const Color(0xFF2E8B6E),
+        (c) => Navigator.of(c).push(EditHabitScreen.route()),
+      ),
+      AddChoice(
+        Icons.flag_outlined,
+        'Goal',
+        const Color(0xFF7A5BC9),
+        (c) => Navigator.of(c).push(GoalEditor.route()),
+      ),
+      AddChoice(
+        Icons.local_florist_outlined,
+        'Plant',
+        const Color(0xFF4CAF50),
+        (c) => Navigator.of(c).push(AddPlantScreen.route()),
+      ),
+      AddChoice(
+        Icons.lightbulb_outline_rounded,
+        'Test Run idea',
+        const Color(0xFFCC8A2E),
+        (c) => Navigator.of(c).push(IdeaEditor.route()),
+      ),
+      // Not new, but always here: words you set aside.
+      AddChoice(
+        Icons.edit_note_rounded,
+        'Drafts',
+        const Color(0xFF7A7A7A),
+        (c) => Navigator.of(c).push(DraftsScreen.route()),
+      ),
+    ],
+  );
+}
 
 /// A small sheet of round, colored choices that pop in one after another.
 Future<void> showAddMenu(

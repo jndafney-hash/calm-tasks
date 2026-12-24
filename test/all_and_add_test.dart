@@ -105,9 +105,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add something'), findsOneWidget);
     expect(find.text('Test Run idea'), findsOneWidget);
-    await tester.tap(find.text('Appointment'));
-    await tester.pumpAndSettle();
-    expect(find.text('Add appointment'), findsOneWidget);
+    // Build 257: no Appointment in the + menu.
+    expect(find.text('Appointment'), findsNothing);
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();
 

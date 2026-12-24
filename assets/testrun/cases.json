@@ -74,6 +74,52 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-plus-add-list",
+   "build": 257,
+   "added": "2026-12-24",
+   "area": "Add menu",
+   "priority": 1,
+   "title": "New + menu: add list on top, no Appointment",
+   "why": "Adding things is quicker, and only what you actually add from here is shown.",
+   "steps": [
+    "Tap the big + at the bottom",
+    "Look at the tiles: Task, Project, Note, Habit, Goal, Plant, Test Run idea, Drafts",
+    "Tap Task"
+   ],
+   "expect": "Two tiles per row, each with a small status line where there is one. No Appointment and no search. Task opens a new task."
+  },
+  {
+   "id": "c-plus-pins",
+   "build": 257,
+   "added": "2026-12-24",
+   "area": "Add menu",
+   "priority": 1,
+   "title": "Pinned & most used tool pills by your thumb",
+   "why": "The tools you reach for most are one tap away.",
+   "steps": [
+    "Tap +",
+    "Look at PINNED & MOST USED at the bottom",
+    "Hold the Shopping pill",
+    "Tap Edit pins and check Money"
+   ],
+   "expect": "Shopping and Food are pinned (📌) at first; the rest fill in by how often you open them, six pills in all. Holding a pill pins or unpins it. Edit pins lists every tool."
+  },
+  {
+   "id": "c-plus-grip",
+   "build": 257,
+   "added": "2026-12-24",
+   "area": "Add menu",
+   "priority": 2,
+   "title": "Move the pills section with its ⠿ bar",
+   "why": "Put the tools where your thumb likes them.",
+   "steps": [
+    "Tap +",
+    "Drag the ⠿ bar next to PINNED & MOST USED up above the add list and let go",
+    "Close and open + again"
+   ],
+   "expect": "The section lifts with a blue outline, a blue line shows where it lands, and it stays above the list next time. Drag it down to put it back."
+  },
+  {
    "id": "c-area-any-color",
    "build": 255,
    "added": "2026-12-24",

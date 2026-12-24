@@ -1578,3 +1578,13 @@ run's branch and the branches pushed last. It turns the project yellow
   index 3; default index 1), also in the edit sheet (`shade-row`).
   Saving an area with a new color runs `followAreaColor`, which keeps each
   project's shade (`nearestShade`). Existing colors aren't changed.
+
+## Build 257
+
+- + menu (`showAddAnything` → `widgets/add_anything.dart` `showAddSheet`):
+  add tiles two per row (Task, Project, Note, Habit, Goal, Plant, Test Run
+  idea, Drafts; no Appointment, no search), then PINNED & MOST USED tool
+  pills (`addPills`: pins `add.pins`, default shopping+food, then use
+  counts `add.uses`, 6 in all). Hold a pill = pin/unpin; Edit pins sheet.
+  ⠿ grip (`add-tools-grip`) drags the section above/below the list
+  (`add.toolsFirst`).

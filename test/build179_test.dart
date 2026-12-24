@@ -164,10 +164,9 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     expect(find.text('Add something'), findsOneWidget);
-    for (final t in ['PLAN', 'LIFE', 'GET', 'MAKE']) {
-      expect(find.text(t), findsOneWidget);
-    }
-    for (final t in ['Goal', 'Package', 'Plant', 'Test Run idea']) {
+    // Build 257: an add list plus pinned / most-used tool pills.
+    expect(find.text('PINNED & MOST USED'), findsOneWidget);
+    for (final t in ['Goal', 'Plant', 'Test Run idea']) {
       expect(find.text(t), findsOneWidget);
     }
     // "+ Task" is also the Tasks tab's button (build 251).
