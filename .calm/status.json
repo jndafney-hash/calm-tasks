@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T21:18:58Z",
+  "updated": "2026-12-24T21:45:42Z",
   "coming": [
     {
       "build": 298,
@@ -17,6 +17,17 @@
     {
       "build": 300,
       "stage": "planned",
+      "eta": "~3 h",
+      "items": [
+        "Top 10 deals card + full Wishlist page",
+        "Add by pasting or sharing a store link",
+        "Connect stores: Steam sync, share from GOG/Epic/Xbox/PS/Nintendo",
+        "Release calendar, send dates to Calendar"
+      ]
+    },
+    {
+      "build": 302,
+      "stage": "planned",
       "eta": "~8 h",
       "items": [
         "Bake timer notification",
@@ -25,7 +36,7 @@
       ]
     },
     {
-      "build": 302,
+      "build": 304,
       "stage": "planned",
       "eta": "~10 h",
       "items": [
