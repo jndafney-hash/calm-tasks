@@ -1912,3 +1912,22 @@ run's branch and the branches pushed last. It turns the project yellow
   wobbly blob, bob/tilt, elastic pop-ins, storage bar, jiggling updates;
   loop rests after 30 s, off with reduce motion. Auto lookup once per run
   per device (`DeviceHero.tried`). Tap picture: find / own / drawing.
+
+## Build 300: wishlist card, page, release strip
+
+- `core/wishlist.dart`: WishItem `link`/`platform`/`history`/`release`/
+  `releaseDay`/`calendarTask`; `dealScore`, `topDeals`, `parseStoreLink`
+  (Steam/GOG/Epic/Xbox/PlayStation/Nintendo/Humble), `parseRelease`,
+  `parseSteamDetails`.
+- `data/wishlist_store.dart`: price history, Steam appdetails for dates,
+  `addLink`, `toCalendar` (task "🎮 X comes out", reminder 0), daily Steam
+  re-sync (`steamSyncKey`).
+- Gaming card (`WishlistCard`, wishlist_ui.dart): TOP 5 DEALS covers
+  (`_DealTile`, key `wish-<id>`; cheapest five if nothing is on sale),
+  COMING OUT `ReleaseDays` (wishlist_page.dart): horizontal ListView,
+  3.3 cells across on a phone / folded, 7.3 when width ≥ 600, 60 days,
+  keeps scrolling. `wish-open` → `WishlistPage`, `wish-calendar` →
+  `ReleaseCalendarPage`. `addWish` sheet: paste button, a store link
+  shows `wish-add-link`.
+- Not yet (302): share from store apps (Android intent), store connect
+  UI polish, price history chart.

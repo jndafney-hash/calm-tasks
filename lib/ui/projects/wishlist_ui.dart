@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/gaming.dart';
@@ -6,6 +7,7 @@ import '../../data/wishlist_store.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import 'gaming_widgets.dart';
+import 'wishlist_page.dart';
 
 /// 💸 Wishlist on the Modern side (build 265): each game's cheapest price
 /// across official stores, the lowest ever, your price to wait for, and a
@@ -34,15 +36,7 @@ class _WishlistCardState extends State<WishlistCard> {
   }
 
   Future<void> _add() async {
-    final picked = await showModalBottomSheet<WishItem>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => const _AddWish(),
-    );
-    if (picked == null || !mounted) return;
-    final store = StoreScope.read(context);
-    await WishlistStore.put(store, widget.listId, picked);
+    await addWish(context, widget.listId);
     await _refresh(force: true);
   }
 
@@ -99,10 +93,16 @@ class _WishlistCardState extends State<WishlistCard> {
     final busy = WishlistStore.busy(widget.listId);
     return GamingCard(
       id: 'wishlist',
-      title: '💸 Wishlist${items.isEmpty ? '' : ' · ${items.length}'}',
+      title: '💸 Wishlist',
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (items.isNotEmpty)
+            TextButton(
+              key: const ValueKey('wish-count'),
+              onPressed: () => openWishlistPage(context, widget.listId),
+              child: Text('${items.length} ›'),
+            ),
           if (busy)
             const Padding(
               padding: EdgeInsets.all(8),
@@ -126,7 +126,10 @@ class _WishlistCardState extends State<WishlistCard> {
             tooltip: 'Add',
             onSelected: (v) => v == 'steam' ? _importSteam() : _add(),
             itemBuilder: (_) => const [
-              PopupMenuItem(value: 'add', child: Text('Add a game')),
+              PopupMenuItem(
+                value: 'add',
+                child: Text('Add a game (link or name)'),
+              ),
               PopupMenuItem(
                 value: 'steam',
                 child: Text('Import my Steam wishlist'),
@@ -139,27 +142,21 @@ class _WishlistCardState extends State<WishlistCard> {
           ? const Padding(
               padding: EdgeInsets.symmetric(vertical: 6),
               child: Text(
-                'Add games you want, or import your Steam wishlist. Prices '
-                'come from Steam, GOG, Epic, Humble, Fanatical, Green Man '
-                'Gaming and other official stores.',
+                'Add games you want (paste a store link or search), or '
+                'import your Steam wishlist. Prices come from Steam, GOG, '
+                'Epic, Humble, Fanatical, Green Man Gaming and other '
+                'official stores.',
                 style: TextStyle(fontSize: 12.5),
               ),
             )
-          : Column(
-              children: [
-                for (final i in items)
-                  _WishRow(
-                    item: i,
-                    onTap: () => showWish(context, widget.listId, i.id),
-                  ),
-              ],
-            ),
+          : _CardBody(listId: widget.listId, items: items),
     );
   }
 }
 
-class _WishRow extends StatelessWidget {
-  const _WishRow({required this.item, required this.onTap});
+/// One wishlist game as a row (build 300: public, with its cover).
+class WishRow extends StatelessWidget {
+  const WishRow({super.key, required this.item, required this.onTap});
   final WishItem item;
   final VoidCallback onTap;
 
@@ -170,7 +167,6 @@ class _WishRow extends StatelessWidget {
     final title = item.title.isEmpty
         ? 'Steam game ${item.steamAppId}'
         : item.title;
-    final (c1, c2) = artColors(title);
     final hit = b != null && item.target > 0 && b.price <= item.target;
     final atLow = b != null && item.lowest > 0 && b.price <= item.lowest;
     return InkWell(
@@ -181,22 +177,7 @@ class _WishRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                gradient: LinearGradient(colors: [Color(c1), Color(c2)]),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                title.characters.first.toUpperCase(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
+            WishCover(item: item, width: 34),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -430,6 +411,258 @@ Future<void> showWish(BuildContext context, int listId, String id) =>
     );
 
 /// Search a game by name and pick it.
+/// Build 300: the Gaming card's inside: the top 5 deals as covers, the
+/// release strip, and the buttons to the full wishlist and calendar.
+class _CardBody extends StatelessWidget {
+  const _CardBody({required this.listId, required this.items});
+  final int listId;
+  final List<WishItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final deals = topDeals(items, n: 5);
+    // Nothing on sale: the cheapest five instead.
+    final top = deals.isNotEmpty
+        ? deals
+        : ([...items]..sort(
+                (a, b) =>
+                    (a.best?.price ?? 1e9).compareTo(b.best?.price ?? 1e9),
+              ))
+              .take(5)
+              .toList();
+    final wide = ReleaseDays.wide(context);
+    final tile = wide ? 92.0 : 74.0;
+    Widget label(String t, {String? more, VoidCallback? onMore, Key? key}) =>
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 8, 2, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  t,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.3,
+                    color: Color(0xFF8A92AD),
+                  ),
+                ),
+              ),
+              if (more != null)
+                GestureDetector(
+                  key: key,
+                  onTap: onMore,
+                  child: Text(
+                    more,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF4FD8FF),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        label(deals.isNotEmpty ? 'TOP 5 DEALS' : 'NO SALES RIGHT NOW'),
+        SizedBox(
+          height: tile * 1.42 + 80,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final i in top)
+                _DealTile(
+                  item: i,
+                  width: tile,
+                  onTap: () => showWish(context, listId, i.id),
+                ),
+            ],
+          ),
+        ),
+        label(
+          'COMING OUT',
+          more: wide ? 'Calendar ›' : 'Today ›',
+          key: const ValueKey('wish-strip-more'),
+          onMore: () => openReleaseCalendar(context, listId),
+        ),
+        ReleaseDays(listId: listId, start: store.now),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.tonal(
+                key: const ValueKey('wish-open'),
+                onPressed: () => openWishlistPage(context, listId),
+                child: const FittedBox(child: Text('Open wishlist')),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                key: const ValueKey('wish-calendar'),
+                onPressed: () => openReleaseCalendar(context, listId),
+                child: const FittedBox(child: Text('📅 Release calendar')),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A deal on the card: cover with its badge, then the price.
+class _DealTile extends StatelessWidget {
+  const _DealTile({
+    required this.item,
+    required this.width,
+    required this.onTap,
+  });
+  final WishItem item;
+  final double width;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = item.best;
+    return GestureDetector(
+      key: ValueKey('wish-${item.id}'),
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        width: width,
+        margin: const EdgeInsets.only(right: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(width * 0.16),
+                    boxShadow: [
+                      BoxShadow(
+                        color:
+                            (item.hitTarget
+                                    ? const Color(0xFFFF4FD8)
+                                    : const Color(0xFF4FD8FF))
+                                .withValues(alpha: item.onSale ? 0.4 : 0.12),
+                        blurRadius: 12,
+                      ),
+                    ],
+                  ),
+                  child: WishCover(item: item, width: width),
+                ),
+                if (b != null && b.savings > 0)
+                  Positioned(
+                    left: 4,
+                    top: 4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2EBD85),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '-${b.savings}%',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                if (item.atLowest || item.hitTarget)
+                  Positioned(
+                    right: 4,
+                    bottom: 4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: item.hitTarget
+                            ? const Color(0xFFFF4FD8)
+                            : const Color(0xFFF0A04B),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        item.hitTarget ? '🎯' : 'LOW',
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            if (b != null)
+              _PricePop(
+                key: ValueKey('wish-price-${item.id}'),
+                text: money(b.price),
+                hot: item.hitTarget,
+              ),
+            Text(
+              wishTitle(item),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 10.5),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Build 300: add a game by pasting a store link (Steam, GOG, Epic, Xbox,
+/// PlayStation, Nintendo, Humble) or by searching its name.
+Future<void> addWish(BuildContext context, int listId) async {
+  final store = StoreScope.read(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final picked = await showModalBottomSheet<Object>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => const _AddWish(),
+  );
+  if (picked is WishItem) {
+    await WishlistStore.put(store, listId, picked);
+  } else if (picked is (String, String)) {
+    final added = await WishlistStore.addLink(
+      store,
+      listId,
+      picked.$1,
+      title: picked.$2,
+    );
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          added == null
+              ? 'That link isn\'t from a store Calm Tasks knows'
+              : 'Added ${wishTitle(added)}',
+        ),
+      ),
+    );
+  } else {
+    return;
+  }
+  await WishlistStore.refresh(store, listId, force: true);
+}
+
 class _AddWish extends StatefulWidget {
   const _AddWish();
   @override
@@ -466,6 +699,7 @@ class _AddWishState extends State<_AddWish> {
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.read(context);
+    final link = parseStoreLink(_c.text);
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(context).bottom,
@@ -480,15 +714,59 @@ class _AddWishState extends State<_AddWish> {
             key: const ValueKey('wish-search'),
             controller: _c,
             textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _search(),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => link == null ? _search() : null,
             decoration: InputDecoration(
-              labelText: 'Game name',
-              suffixIcon: IconButton(
-                onPressed: _search,
-                icon: const Icon(Icons.search_rounded),
+              labelText: 'Game name or store link',
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    key: const ValueKey('wish-paste'),
+                    tooltip: 'Paste a link',
+                    onPressed: () async {
+                      final d = await Clipboard.getData(Clipboard.kTextPlain);
+                      final t = d?.text?.trim() ?? '';
+                      if (t.isEmpty || !mounted) return;
+                      setState(() => _c.text = t);
+                      if (parseStoreLink(t) == null) await _search();
+                    },
+                    icon: const Icon(Icons.content_paste_rounded),
+                  ),
+                  IconButton(
+                    onPressed: _search,
+                    icon: const Icon(Icons.search_rounded),
+                  ),
+                ],
               ),
             ),
           ),
+          // Build 300: a pasted store link adds that game straight away.
+          if (link != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: ListTile(
+                key: const ValueKey('wish-add-link'),
+                tileColor: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: 0.1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                leading: const Icon(Icons.link_rounded),
+                title: Text(
+                  link.title.isEmpty
+                      ? '${platformNames[link.platform] ?? 'Store'} game'
+                      : link.title,
+                ),
+                subtitle: Text(
+                  'From ${platformNames[link.platform] ?? link.platform}'
+                  '${link.platform == 'steam' ? ' · price and date found by themselves' : ''}',
+                ),
+                trailing: const Icon(Icons.add_circle_rounded),
+                onTap: () =>
+                    Navigator.pop(context, (_c.text.trim(), link.title)),
+              ),
+            ),
           if (_loading) const LinearProgressIndicator(),
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 360),

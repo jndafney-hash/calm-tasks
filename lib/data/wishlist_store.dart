@@ -107,7 +107,54 @@ class WishlistStore {
       deals: r.deals,
       lowest: r.lowest,
       checked: now,
+      history: r.deals.isEmpty ? null : i.withPoint(now, r.deals.first.price),
     );
+  }
+
+  /// Build 300: the Steam name and release date for games not out yet
+  /// (once known to be out, Steam isn't asked again).
+  static Future<WishItem> details(WishItem i, DateTime now) async {
+    if (i.steamAppId.isEmpty || i.releaseDay != null) return i;
+    final r = i.releaseInfo;
+    if (i.title.isNotEmpty && r != null && r.isOut(now)) return i;
+    final (st, j) = await http(
+      'GET',
+      Uri.parse('https://store.steampowered.com/api/appdetails').replace(
+        queryParameters: {
+          'appids': i.steamAppId,
+          'filters': 'basic,release_date',
+        },
+      ),
+    );
+    if (st != 200) return i;
+    final d = parseSteamDetails(j, i.steamAppId);
+    return i.copyWith(
+      title: i.title.isEmpty && d.name.isNotEmpty ? d.name : null,
+      release: d.release.isEmpty ? null : d.release,
+    );
+  }
+
+  /// Puts the release day on your Calendar as a task (with a reminder that
+  /// day). Returns the task id.
+  static Future<int?> toCalendar(
+    TaskStore s,
+    int listId,
+    WishItem i, {
+    bool remind = true,
+  }) async {
+    final r = i.releaseInfo;
+    if (r == null) return null;
+    final t = await s.addTask(
+      title: '🎮 ${i.title.isEmpty ? 'Game' : i.title} comes out',
+      due: r.day,
+      reminder: remind ? 0 : null,
+      note: [
+        if (!r.exact) 'Rough date: ${r.label}',
+        if (i.link.isNotEmpty) i.link,
+      ].join('\n'),
+    );
+    await put(s, listId, i.copyWith(calendarTask: t.id));
+    return t.id;
   }
 
   static final _busy = <int>{};
@@ -123,10 +170,11 @@ class WishlistStore {
     if (!_busy.add(listId)) return 0;
     var drops = 0;
     try {
+      await _resyncSteam(s, listId, force: force);
       for (final i in items(s, listId)) {
         final c = i.checked;
         if (!force && c != null && s.now.difference(c) < every) continue;
-        final n = await check(i, s.now);
+        final n = await details(await check(i, s.now), s.now);
         var out = n;
         if (n.alert) {
           final b = n.best!;
@@ -152,6 +200,63 @@ class WishlistStore {
     return drops;
   }
 
+  /// Build 300: your Steam wishlist stays in step (once a day, or on ↻).
+  static Future<void> _resyncSteam(
+    TaskStore s,
+    int listId, {
+    bool force = false,
+  }) async {
+    final id = s.pref('gaming.steamid') ?? '';
+    if (id.isEmpty || s.pref(steamSyncKey(listId)) != '1') return;
+    final last = DateTime.tryParse(s.pref('wishlist.steamAt.$listId') ?? '');
+    if (!force && last != null && s.now.difference(last).inHours < 24) return;
+    await importSteam(s, listId, id);
+    await s.setPref('wishlist.steamAt.$listId', s.now.toIso8601String());
+  }
+
+  /// '1' once you connected your Steam wishlist.
+  static String steamSyncKey(int listId) => 'wishlist.steamSync.$listId';
+
+  /// Build 300: adds a game from a store link you pasted or shared.
+  /// Null = not a game store link; the item that was already there if it
+  /// was. [title] overrides the name guessed from the link.
+  static Future<WishItem?> addLink(
+    TaskStore s,
+    int listId,
+    String text, {
+    String title = '',
+  }) async {
+    final l = parseStoreLink(text);
+    if (l == null) return null;
+    final have = items(s, listId);
+    final same = have.where(
+      (i) =>
+          i.link == l.url ||
+          (l.steamAppId.isNotEmpty && i.steamAppId == l.steamAppId) ||
+          (l.title.isNotEmpty &&
+              i.title.toLowerCase() ==
+                  (title.isEmpty ? l.title : title).toLowerCase()),
+    );
+    if (same.isNotEmpty) {
+      final i = same.first;
+      if (i.link.isEmpty) {
+        await put(s, listId, i.copyWith(link: l.url, platform: l.platform));
+      }
+      return i;
+    }
+    final item = WishItem(
+      id: l.steamAppId.isNotEmpty
+          ? 'steam-${l.steamAppId}'
+          : 'w${s.now.microsecondsSinceEpoch}',
+      title: title.isEmpty ? l.title : title,
+      steamAppId: l.steamAppId,
+      link: l.url,
+      platform: l.platform,
+    );
+    await put(s, listId, item);
+    return item;
+  }
+
   /// Adds the games on your public Steam wishlist (new ones only).
   /// null = the wishlist couldn't be read (private profile or offline).
   static Future<int?> importSteam(
@@ -172,7 +277,13 @@ class WishlistStore {
     final add = [
       for (final a in ids)
         if (!have.contains(a))
-          WishItem(id: 'steam-$a', title: '', steamAppId: a),
+          WishItem(
+            id: 'steam-$a',
+            title: '',
+            steamAppId: a,
+            platform: 'steam',
+            link: 'https://store.steampowered.com/app/$a/',
+          ),
     ];
     if (add.isNotEmpty) {
       await save(s, listId, [...items(s, listId), ...add]);

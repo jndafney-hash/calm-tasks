@@ -53,6 +53,12 @@ class WishItem {
     this.lowest = 0,
     this.checked,
     this.notified = 0,
+    this.link = '',
+    this.platform = '',
+    this.history = const [],
+    this.release = '',
+    this.releaseDay,
+    this.calendarTask,
   });
 
   final String id;
@@ -75,6 +81,56 @@ class WishItem {
   /// The price we last told you about (so each drop notifies once).
   final double notified;
 
+  /// Build 300: the store page you pasted or shared ('' if none).
+  final String link;
+
+  /// Where it's from: steam, gog, epic, xbox, playstation, nintendo,
+  /// humble, other ('' = searched by name).
+  final String platform;
+
+  /// Best price over time (one point per day it changed), oldest first.
+  final List<({DateTime at, double price})> history;
+
+  /// Build 300: the store's release text ('Jan 5, 2027', 'Q2 2027',
+  /// 'Coming soon'); '' = not known.
+  final String release;
+
+  /// A day you typed (wins over [release]).
+  final DateTime? releaseDay;
+
+  /// The Calendar task made for the release day.
+  final int? calendarTask;
+
+  /// When it comes out, as well as it's known.
+  Release? get releaseInfo => releaseDay != null
+      ? Release(releaseDay!, exact: true, label: '')
+      : parseRelease(release);
+
+  bool get onSale => (best?.savings ?? 0) > 0;
+  bool get atLowest =>
+      best != null && lowest > 0 && best!.price <= lowest + 0.005;
+  bool get hitTarget => best != null && target > 0 && best!.price <= target;
+
+  /// The same price history with [price] added for [now] (same day =
+  /// replaced; at most 60 points).
+  List<({DateTime at, double price})> withPoint(DateTime now, double price) {
+    final h = [...history];
+    if (h.isNotEmpty) {
+      final l = h.last;
+      final sameDay =
+          l.at.year == now.year &&
+          l.at.month == now.month &&
+          l.at.day == now.day;
+      if (sameDay) {
+        h.removeLast();
+      } else if ((l.price - price).abs() < 0.005) {
+        return h;
+      }
+    }
+    h.add((at: now, price: price));
+    return h.length > 60 ? h.sublist(h.length - 60) : h;
+  }
+
   Deal? get best => deals.isEmpty ? null : deals.first;
 
   /// Worth a notification: at or under your price, or on sale when you
@@ -95,6 +151,14 @@ class WishItem {
     double? lowest,
     DateTime? checked,
     double? notified,
+    String? link,
+    String? platform,
+    List<({DateTime at, double price})>? history,
+    String? release,
+    DateTime? releaseDay,
+    bool clearReleaseDay = false,
+    int? calendarTask,
+    bool clearCalendar = false,
   }) => WishItem(
     id: id,
     title: title ?? this.title,
@@ -105,6 +169,12 @@ class WishItem {
     lowest: lowest ?? this.lowest,
     checked: checked ?? this.checked,
     notified: notified ?? this.notified,
+    link: link ?? this.link,
+    platform: platform ?? this.platform,
+    history: history ?? this.history,
+    release: release ?? this.release,
+    releaseDay: clearReleaseDay ? null : releaseDay ?? this.releaseDay,
+    calendarTask: clearCalendar ? null : calendarTask ?? this.calendarTask,
   );
 
   Map<String, Object?> toJson() => {
@@ -117,6 +187,15 @@ class WishItem {
     if (lowest != 0) 'lo': lowest,
     if (checked != null) 'ck': checked!.toIso8601String(),
     if (notified != 0) 'n': notified,
+    if (link.isNotEmpty) 'l': link,
+    if (platform.isNotEmpty) 'pf': platform,
+    if (release.isNotEmpty) 'rl': release,
+    if (releaseDay != null) 'rd': releaseDay!.toIso8601String(),
+    if (calendarTask != null) 'ct': calendarTask,
+    if (history.isNotEmpty)
+      'h': [
+        for (final p in history) [p.at.toIso8601String(), p.price],
+      ],
   };
 
   static WishItem? fromJson(Object? j) {
@@ -133,8 +212,174 @@ class WishItem {
       lowest: n('lo'),
       checked: DateTime.tryParse(s('ck')),
       notified: n('n'),
+      link: s('l'),
+      platform: s('pf'),
+      release: s('rl'),
+      releaseDay: DateTime.tryParse(s('rd')),
+      calendarTask: j['ct'] is int ? j['ct'] as int : null,
+      history: [
+        for (final x in (j['h'] as List?) ?? const [])
+          if (x is List &&
+              x.length == 2 &&
+              x[0] is String &&
+              x[1] is num &&
+              DateTime.tryParse(x[0] as String) != null)
+            (
+              at: DateTime.parse(x[0] as String),
+              price: (x[1] as num).toDouble(),
+            ),
+      ],
     );
   }
+}
+
+/// How interesting a deal is right now (build 300): your price hit, the
+/// lowest ever, how much off, how much you'd save. 0 = not on sale.
+double dealScore(WishItem i) {
+  final b = i.best;
+  if (b == null || (b.savings <= 0 && !i.hitTarget)) return 0;
+  var s = b.savings.toDouble();
+  if (i.hitTarget) s += 60;
+  if (i.atLowest) s += 40;
+  // A big saving in dollars counts a little too.
+  s += ((b.retail - b.price).clamp(0, 60)) / 3;
+  // A fresh drop (price went down at the last check).
+  if (i.history.length >= 2 &&
+      i.history.last.price < i.history[i.history.length - 2].price) {
+    s += 10;
+  }
+  return s;
+}
+
+/// The [n] most interesting deals, best first.
+List<WishItem> topDeals(Iterable<WishItem> items, {int n = 10}) {
+  final on = [
+    for (final i in items)
+      if (dealScore(i) > 0) i,
+  ]..sort((a, b) => dealScore(b).compareTo(dealScore(a)));
+  return on.take(n).toList();
+}
+
+/// A store page link you pasted or shared (build 300).
+typedef StoreLink = ({
+  String url,
+  String platform,
+  String steamAppId,
+  String title,
+});
+
+const platformNames = {
+  'steam': 'Steam',
+  'gog': 'GOG',
+  'epic': 'Epic',
+  'xbox': 'Xbox',
+  'playstation': 'PlayStation',
+  'nintendo': 'Nintendo',
+  'humble': 'Humble',
+  'other': 'Link',
+};
+
+/// Your wishlist on each store's own site (for sharing games from it).
+const platformWishlists = {
+  'gog': 'https://www.gog.com/account/wishlist',
+  'epic': 'https://store.epicgames.com/wishlist',
+  'xbox': 'https://www.xbox.com/wishlist',
+  'playstation': 'https://library.playstation.com/wishlist',
+  'nintendo': 'https://www.nintendo.com/us/wish-list/',
+  'humble': 'https://www.humblebundle.com/store/wishlist',
+};
+
+String _titleOfSlug(String slug) {
+  final words = Uri.decodeComponent(slug)
+      .replaceAll(RegExp(r'[_+]'), '-')
+      .split('-')
+      .where((w) => w.isNotEmpty)
+      .toList();
+  // Store suffixes and ids are not part of the name.
+  const drop = {
+    'switch',
+    'pc',
+    'ps4',
+    'ps5',
+    'xbox',
+    'one',
+    'series',
+    'x',
+    's',
+  };
+  while (words.isNotEmpty &&
+      (drop.contains(words.last.toLowerCase()) ||
+          RegExp(r'^[0-9a-z]{9,}$').hasMatch(words.last.toLowerCase()) &&
+              RegExp(r'\d').hasMatch(words.last))) {
+    words.removeLast();
+  }
+  return [
+    for (final w in words)
+      w.length <= 2 && RegExp(r'^[ivx]+$', caseSensitive: false).hasMatch(w)
+          ? w.toUpperCase()
+          : w[0].toUpperCase() + w.substring(1),
+  ].join(' ');
+}
+
+/// The first game store link in [text] (a paste or a share), or null.
+StoreLink? parseStoreLink(String text) {
+  final m = RegExp(r'https?://[^\s<>"]+').firstMatch(text);
+  if (m == null) return null;
+  final uri = Uri.tryParse(m.group(0)!.replaceAll(RegExp(r'[).,]+$'), ''));
+  if (uri == null || uri.host.isEmpty) return null;
+  final host = uri.host.toLowerCase();
+  final seg = [
+    for (final p in uri.pathSegments)
+      if (p.isNotEmpty) p,
+  ];
+  String after(String key) {
+    final i = seg.indexOf(key);
+    return i >= 0 && i + 1 < seg.length ? seg[i + 1] : '';
+  }
+
+  StoreLink out(String platform, {String appId = '', String slug = ''}) => (
+    url: uri.toString(),
+    platform: platform,
+    steamAppId: appId,
+    title: slug.isEmpty ? '' : _titleOfSlug(slug),
+  );
+  if (host.endsWith('steampowered.com') ||
+      host.endsWith('steamcommunity.com')) {
+    final id = after('app');
+    if (!RegExp(r'^\d+$').hasMatch(id)) return null;
+    final i = seg.indexOf('app');
+    return out('steam', appId: id, slug: i + 2 < seg.length ? seg[i + 2] : '');
+  }
+  if (host.endsWith('gog.com')) {
+    final slug = after('game');
+    return slug.isEmpty ? null : out('gog', slug: slug);
+  }
+  if (host.endsWith('epicgames.com')) {
+    final slug = after('p');
+    return slug.isEmpty ? null : out('epic', slug: slug);
+  }
+  if (host.endsWith('xbox.com') || host.endsWith('microsoft.com')) {
+    final i = seg.indexOf('store');
+    final slug = i >= 0 && i + 1 < seg.length ? seg[i + 1] : '';
+    return slug.isEmpty ? null : out('xbox', slug: slug);
+  }
+  if (host.endsWith('playstation.com')) {
+    // Product pages only carry an id; the name comes from you or the page.
+    return seg.contains('product') ||
+            seg.contains('concept') ||
+            seg.contains('games')
+        ? out('playstation', slug: after('games'))
+        : null;
+  }
+  if (host.endsWith('nintendo.com')) {
+    final slug = after('products');
+    return slug.isEmpty ? null : out('nintendo', slug: slug);
+  }
+  if (host.endsWith('humblebundle.com')) {
+    final slug = after('store');
+    return slug.isEmpty ? null : out('humble', slug: slug);
+  }
+  return null;
 }
 
 double _num(Object? v) =>
@@ -218,3 +463,122 @@ String? steamId64(String input) {
 }
 
 String money(double v) => '\$${v.toStringAsFixed(2)}';
+
+/// When a game comes out (build 300). [exact] = a real day; otherwise
+/// [day] is the start of the month, quarter, season or year in [label].
+class Release {
+  const Release(this.day, {required this.exact, required this.label});
+  final DateTime day;
+  final bool exact;
+  final String label;
+
+  bool isOut(DateTime now) => exact
+      ? !day.isAfter(now)
+      : DateTime(day.year, day.month + 1).isBefore(now);
+}
+
+const _months = {
+  'jan': 1,
+  'feb': 2,
+  'mar': 3,
+  'apr': 4,
+  'may': 5,
+  'jun': 6,
+  'jul': 7,
+  'aug': 8,
+  'sep': 9,
+  'oct': 10,
+  'nov': 11,
+  'dec': 12,
+};
+
+/// Steam's release text in its many shapes: '5 Jan, 2027', 'Jan 5, 2027',
+/// 'January 2027', 'Q2 2027', 'Spring 2027', '2027'. Null for 'Coming
+/// soon' / 'To be announced' or anything without a year.
+Release? parseRelease(String text) {
+  final t = text.trim().toLowerCase().replaceAll(',', ' ').replaceAll('.', ' ');
+  final y = RegExp(r'\b(20\d\d)\b').firstMatch(t);
+  if (y == null) return null;
+  final year = int.parse(y.group(1)!);
+  int? month;
+  for (final m in _months.entries) {
+    if (RegExp('\\b${m.key}').hasMatch(t)) {
+      month = m.value;
+      break;
+    }
+  }
+  final words = t.replaceAll(y.group(0)!, ' ').split(RegExp(r'\s+'));
+  final dayNum = words
+      .map((w) => int.tryParse(w))
+      .whereType<int>()
+      .where((d) => d >= 1 && d <= 31)
+      .firstOrNull;
+  if (month != null && dayNum != null) {
+    return Release(DateTime(year, month, dayNum), exact: true, label: '');
+  }
+  if (month != null) {
+    const names = [
+      '',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    return Release(
+      DateTime(year, month),
+      exact: false,
+      label: '${names[month]} $year',
+    );
+  }
+  final q = RegExp(r'\bq([1-4])\b').firstMatch(t);
+  if (q != null) {
+    final n = int.parse(q.group(1)!);
+    return Release(DateTime(year, n * 3 - 2), exact: false, label: 'Q$n $year');
+  }
+  const seasons = {
+    'spring': 3,
+    'summer': 6,
+    'fall': 9,
+    'autumn': 9,
+    'winter': 12,
+  };
+  for (final e in seasons.entries) {
+    if (t.contains(e.key)) {
+      final name = e.key == 'autumn'
+          ? 'Fall'
+          : e.key[0].toUpperCase() + e.key.substring(1);
+      return Release(
+        DateTime(year, e.value),
+        exact: false,
+        label: '$name $year',
+      );
+    }
+  }
+  return Release(DateTime(year), exact: false, label: '$year');
+}
+
+/// Steam `appdetails` (filters basic,release_date): the name and the
+/// release text ('' when Steam doesn't answer for that app).
+({String name, String release, bool comingSoon}) parseSteamDetails(
+  Object? j,
+  String appId,
+) {
+  final a = j is Map ? j[appId] : null;
+  final d = a is Map && a['success'] == true && a['data'] is Map
+      ? a['data'] as Map
+      : const {};
+  final r = d['release_date'] is Map ? d['release_date'] as Map : const {};
+  return (
+    name: d['name'] is String ? d['name'] as String : '',
+    release: r['date'] is String ? r['date'] as String : '',
+    comingSoon: r['coming_soon'] == true,
+  );
+}

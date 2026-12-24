@@ -74,6 +74,94 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-wish-top5",
+   "build": 300,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Wishlist card shows the top 5 deals",
+   "why": "See the sales worth caring about without scrolling your whole list",
+   "steps": [
+    "Open the Gaming page",
+    "Find the Wishlist card"
+   ],
+   "expect": "Five covers with % off, LOW or 🎯 badges and prices; nothing else from the list"
+  },
+  {
+   "id": "c-wish-strip-phone",
+   "build": 300,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Release strip scrolls: 3 days folded",
+   "why": "See what comes out soon, sized for the folded screen",
+   "steps": [
+    "Fold the phone",
+    "Look at COMING OUT on the Wishlist card",
+    "Swipe the days sideways"
+   ],
+   "expect": "About 3 days show starting today with the next peeking; swiping keeps going"
+  },
+  {
+   "id": "c-wish-strip-tablet",
+   "build": 300,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Release strip: a week when unfolded",
+   "why": "Use the big screen for a whole week at a glance",
+   "steps": [
+    "Unfold the phone",
+    "Look at COMING OUT",
+    "Swipe past the week"
+   ],
+   "expect": "A full week fits across and it keeps scrolling into later weeks"
+  },
+  {
+   "id": "c-wish-page",
+   "build": 300,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Open wishlist shows every game",
+   "why": "The full list, search and filters live on their own page",
+   "steps": [
+    "Tap Open wishlist (or the N › count)",
+    "Try search and the filter chips"
+   ],
+   "expect": "The Wishlist page with best deals and games waiting for a sale"
+  },
+  {
+   "id": "c-wish-paste-link",
+   "build": 300,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Add a game by pasting a store link",
+   "why": "Add games from Steam, GOG, Epic, Xbox, PlayStation or Nintendo without searching",
+   "steps": [
+    "Copy a game's store link",
+    "Wishlist + › Add a game (link or name)",
+    "Tap the paste button",
+    "Tap the game that appears"
+   ],
+   "expect": "The game is added; Steam games get their price and release date by themselves"
+  },
+  {
+   "id": "c-wish-calendar",
+   "build": 300,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Send a release date to Calendar",
+   "why": "Get reminded on the day a game comes out",
+   "steps": [
+    "Tap a glowing day in the strip (or 📅 Release calendar)",
+    "Tap ＋ Calendar on a game"
+   ],
+   "expect": "It shows ✓ In Calendar and a task appears on that day"
+  },
+  {
    "id": "c-device-era-look",
    "build": 298,
    "added": "2026-12-24",
