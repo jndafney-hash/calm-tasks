@@ -1,7 +1,7 @@
 {
- "state": "question",
+ "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T14:38:11Z",
+ "updated": "2026-12-24T14:39:21Z",
  "coming": [
   {
    "build": 265,
@@ -16,13 +16,12 @@
   {
    "build": 267,
    "stage": "planned",
-   "eta": "later",
+   "eta": "~3 h",
    "items": [
-    "Store libraries via Calm Companion (GOG Galaxy, Epic, Xbox app)",
-    "Xbox full library with a free OpenXBL key",
+    "Stores screen: Connect Steam, Xbox (OpenXBL), GOG and Epic via Calm Companion",
+    "Real box art (Steam, SteamGridDB)",
     "Companion: auto refresh, update dots, transfers"
    ]
   }
- ],
- "question": "Wishlist prices and box art don't need store sign-ins. Still want in-app GOG/Epic sign-in (unofficial, like Heroic) on top of the companion in 267?"
+ ]
 }
