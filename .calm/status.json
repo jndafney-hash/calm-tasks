@@ -1,7 +1,7 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T23:01:23Z",
+ "updated": "2026-12-24T23:07:36Z",
  "coming": [
   {
    "build": 300,
@@ -16,8 +16,8 @@
   },
   {
    "build": 302,
-   "stage": "testing",
-   "eta": "~45 min",
+   "stage": "building",
+   "eta": "~25 min",
    "items": [
     "Game shelf as a tall bookcase you scroll down",
     "Games / ROMs switch on the side + A\u2013Z letters",
