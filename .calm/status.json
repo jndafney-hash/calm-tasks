@@ -1,22 +1,20 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T19:52:59Z",
+  "updated": "2026-12-24T20:00:09Z",
   "coming": [
     {
-      "build": 290,
-      "stage": "building",
-      "eta": "~30 min",
+      "build": 292,
+      "stage": "testing",
+      "eta": "~45 min",
       "items": [
-        "Gaming Today card: chomper eats consoles, Glow icons, apps row",
-        "Retro or Modern set per device",
-        "Device page full screen (no white bar, no box)",
-        "Device health from cc (temps, battery, RAM, disks)",
-        "Glow icons on every Gaming heading; Emulation renamed Retro"
+        "Hobby cards without the header row (long press for options)",
+        "New hobby: no color to pick",
+        "Everything from 290 (it failed one test): Gaming card, Retro/Modern devices, full-screen device page, cc health, Glow icons"
       ]
     },
     {
-      "build": 292,
+      "build": 294,
       "stage": "planned",
       "eta": "~6 h",
       "items": [
@@ -26,7 +24,7 @@
       ]
     },
     {
-      "build": 294,
+      "build": 296,
       "stage": "planned",
       "eta": "~8 h",
       "items": [
