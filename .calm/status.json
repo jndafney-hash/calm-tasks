@@ -1,7 +1,7 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T22:25:45Z",
+ "updated": "2026-12-24T22:54:33Z",
  "coming": [
   {
    "build": 300,
@@ -17,7 +17,17 @@
   {
    "build": 302,
    "stage": "planned",
-   "eta": "~6 h",
+   "eta": "~2.5 h",
+   "items": [
+    "Game shelf as a tall bookcase you scroll down",
+    "Games / ROMs switch on the side + A\u2013Z letters",
+    "Full shelves with letter tabs, store/system chips"
+   ]
+  },
+  {
+   "build": 304,
+   "stage": "planned",
+   "eta": "~7 h",
    "items": [
     "Vibe Coding themes: Terminal (default), Neon IDE, Classic; every feature kept",
     "Glow coding icons colored by status",
@@ -26,7 +36,7 @@
    ]
   },
   {
-   "build": 304,
+   "build": 306,
    "stage": "planned",
    "eta": "~12 h",
    "items": [
@@ -36,7 +46,7 @@
    ]
   },
   {
-   "build": 306,
+   "build": 308,
    "stage": "planned",
    "eta": "~16 h",
    "items": [
