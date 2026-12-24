@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/habits.dart';
+import '../../data/task_store.dart';
 
 /// Icons by [Habit.icon] / [HabitCategory.icon] index (stored: only
 /// append).
@@ -296,3 +297,28 @@ const habitIdeas = [
   HabitIdea('Meditate', 4, 0xFF7FA7CF, category: 'Mind'),
   HabitIdea('Take vitamins', 7, 0xFFD9967A, category: 'Nutrition'),
 ];
+
+/// Adds the "Drink water" glass habit (8 glasses), which puts the water
+/// card on Today (build 273: one tap after starting fresh).
+Future<void> addWaterHabit(TaskStore store) async {
+  if (store.habits.active.any(isWaterHabit)) return;
+  final idea = habitIdeas.first;
+  await store.addHabit(
+    Habit(
+      id: 0,
+      name: idea.name,
+      icon: idea.icon,
+      color: idea.color,
+      kind: idea.kind,
+      target: idea.target,
+      unit: idea.unit,
+      glass: true,
+      createdAt: store.now,
+    ),
+  );
+}
+
+/// Shown as the water glass card on Today: marked as a glass, or an amount
+/// habit about water ("Drink water", made by hand) (build 273).
+bool isWaterHabit(Habit h) =>
+    h.isAmount && (h.glass || h.name.toLowerCase().contains('water'));

@@ -74,8 +74,107 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-themed-sheet-text",
+   "build": 273,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Readable edit sheets on themed pages",
+   "why": "Text in sheets on Vibe Coding and hobby pages was pale and hard to read.",
+   "steps": [
+    "Open Vibe code (or Gaming)",
+    "Tap ⋯ › Edit"
+   ],
+   "expect": "The sheet has a solid background that matches the page, and every label is easy to read."
+  },
+  {
+   "id": "c-water-by-name",
+   "build": 273,
+   "added": "2026-12-24",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Your Drink water habit shows as the water card",
+   "why": "A water habit you made yourself now gets the glass card too.",
+   "steps": [
+    "Have an amount habit named like Drink water",
+    "Open Today"
+   ],
+   "expect": "The big water glass card shows instead of a small circle."
+  },
+  {
+   "id": "c-one-testrun-link",
+   "build": 273,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 2,
+   "title": "One Test Run link on Projects",
+   "why": "The link showed twice at the bottom.",
+   "steps": [
+    "Today › Projects, scroll to the bottom"
+   ],
+   "expect": "Idea or bug? Add it to Test Run appears once."
+  },
+  {
+   "id": "c-hobby-starter",
+   "build": 273,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Bring back your hobbies in one tap",
+   "why": "Gaming, Clay, 3D printing, Plants and Vibe Coding, each with its own page.",
+   "steps": [
+    "Today › Projects › Hobbies",
+    "On ✨ Your hobbies, ready to go, tap any you don't want",
+    "Tap Add"
+   ],
+   "expect": "Each hobby appears with its themed page. Vibe Coding holds your apps and fills in their builds. The card hides once they're all there (or with ✕)."
+  },
+  {
+   "id": "c-water-card-back",
+   "build": 273,
+   "added": "2026-12-24",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Water card in one tap",
+   "why": "The water glass on Today comes back without setting up a habit by hand.",
+   "steps": [
+    "On Today, under HABITS, tap 💧 Add the water card",
+    "Tap + Glass"
+   ],
+   "expect": "The water card shows, and the glass fills. The 💧 chip goes away."
+  },
+  {
+   "id": "c-backup-daily",
+   "build": 273,
+   "added": "2026-12-24",
+   "area": "Settings",
+   "priority": 1,
+   "title": "Daily backups to a folder you pick",
+   "why": "Backups in your own folder survive an uninstall.",
+   "steps": [
+    "Open the app after updating",
+    "Tap Pick a folder and choose Documents",
+    "Open Settings › Backup"
+   ],
+   "expect": "It asks once. Settings says Back up every day with your folder, and a CalmTasks backup file is in that folder."
+  },
+  {
+   "id": "c-startup-gate",
+   "build": 273,
+   "added": "2026-12-24",
+   "area": "App",
+   "priority": 2,
+   "title": "Releases are opened on an emulator first",
+   "why": "A build that crashes on start never reaches your phone.",
+   "steps": [
+    "Update to 273",
+    "Open Calm Tasks"
+   ],
+   "expect": "It opens normally. (Behind the scenes, every new build is opened on an emulator before it's published.)"
+  },
+  {
    "id": "c-opens-again",
-   "build": 269,
+   "build": 271,
    "added": "2026-12-24",
    "area": "App",
    "priority": 1,

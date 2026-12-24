@@ -63,6 +63,38 @@ jobs:
           name: CalmTasks-apk
           path: CalmTasks.apk
 
+      # Build 273: open the same code on an emulator before publishing. A
+      # build that crashes on start (like 263-267) never reaches the phone.
+      - name: Startup check APK (x86_64)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          flutter build apk --release --target-platform android-x64 --dart-define=APP_BUILD=${{ github.run_number }}
+          cp build/app/outputs/flutter-apk/app-release.apk startup-check.apk
+
+      - name: Enable KVM
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Startup check (opens the app on an emulator)
+        if: github.ref == 'refs/heads/main'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r startup-check.apk
+            adb logcat -c
+            adb shell am start -W -n com.calmtasks.calm_tasks/.MainActivity
+            sleep 20
+            adb logcat -d -b crash > crash.txt || true
+            if grep -q "com.calmtasks.calm_tasks" crash.txt || ! adb shell pidof com.calmtasks.calm_tasks; then echo "::error::The app crashed or closed on start"; cat crash.txt; exit 1; fi
+            echo "Opened fine"
+
       - name: Publish to the "latest" release
         if: github.ref == 'refs/heads/main'
         env:

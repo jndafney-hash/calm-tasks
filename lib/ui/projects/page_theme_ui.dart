@@ -206,6 +206,11 @@ class ThemedPage extends StatelessWidget {
     final scheme = schemeFor(t);
     final base = Theme.of(context);
     final soft = scheme.brightness == Brightness.dark ? 0.0 : 0.25;
+    // Build 273: sheets, dialogs and menus get a solid color that suits the
+    // page's ink (they were light under pale ink on dark pages).
+    final solid = scheme.brightness == Brightness.dark
+        ? Color.lerp(Color(t.top), Colors.black, 0.35)!
+        : Color.lerp(Colors.white, Color(t.top), 0.12)!;
     return DecoratedBox(
       key: ValueKey('themed-page-${t.id}'),
       decoration: BoxDecoration(
@@ -232,6 +237,19 @@ class ThemedPage extends StatelessWidget {
             displayColor: scheme.onSurface,
           ),
           iconTheme: base.iconTheme.copyWith(color: scheme.onSurface),
+          bottomSheetTheme: base.bottomSheetTheme.copyWith(
+            backgroundColor: solid,
+            modalBackgroundColor: solid,
+            surfaceTintColor: Colors.transparent,
+          ),
+          dialogTheme: base.dialogTheme.copyWith(
+            backgroundColor: solid,
+            surfaceTintColor: Colors.transparent,
+          ),
+          popupMenuTheme: base.popupMenuTheme.copyWith(color: solid),
+          inputDecorationTheme: base.inputDecorationTheme.copyWith(
+            fillColor: scheme.onSurface.withValues(alpha: 0.08),
+          ),
           cardTheme: base.cardTheme.copyWith(
             color: scheme.surfaceContainerLow,
             surfaceTintColor: Colors.transparent,

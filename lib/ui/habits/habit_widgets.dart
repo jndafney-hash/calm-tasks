@@ -267,15 +267,26 @@ class HabitStrip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final firstWeekday = firstWeekdayOf(context);
     final due = store.habits.dueList(day, firstWeekday: firstWeekday);
+    // Build 273: no water habit yet → one tap brings the water card back.
+    final offerWater =
+        waterCards &&
+        !dayOf(day).isAfter(dayOf(store.now)) &&
+        !store.habits.active.any(isWaterHabit);
+    final waterChip = ActionChip(
+      key: const ValueKey('add-water'),
+      avatar: const Text('💧'),
+      label: const Text('Add the water card'),
+      onPressed: () => addWaterHabit(store),
+    );
     if (due.isEmpty) {
       // No habits today: still offer the hygiene card on Today.
-      if (!waterCards || todayCardIds(store).isNotEmpty) {
+      if (!waterCards || (todayCardIds(store).isNotEmpty && !offerWater)) {
         return const SizedBox.shrink();
       }
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-        child: Align(
-          alignment: Alignment.centerLeft,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           child: Wrap(
             spacing: 8,
             children: [
@@ -295,6 +306,7 @@ class HabitStrip extends StatelessWidget {
                 label: const Text('Add fitness'),
                 onPressed: () => showFitnessSetup(context),
               ),
+              if (offerWater) waterChip,
             ],
           ),
         ),
@@ -303,7 +315,7 @@ class HabitStrip extends StatelessWidget {
     final done = due.where((h) => store.habits.doneOn(h, day)).length;
     final future = dayOf(day).isAfter(dayOf(store.now));
     final glasses = waterCards && !future
-        ? due.where((h) => h.glass && h.isAmount).toList()
+        ? due.where((h) => isWaterHabit(h)).toList()
         : const <Habit>[];
     // Categories with their own card (hygiene) on Today.
     final cardIds = waterCards && !future

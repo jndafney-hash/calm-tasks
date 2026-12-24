@@ -53,6 +53,7 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
+    await store.setPref('hobby.starter.hide', '1');
     await tester.pumpWidget(
       CalmTasksApp(
         store: store,
@@ -100,6 +101,7 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
+    await store.setPref('hobby.starter.hide', '1');
     await tester.pumpWidget(
       CalmTasksApp(
         store: store,
@@ -226,6 +228,7 @@ void main() {
         ).toJson(),
       ),
     );
+    await store.setPref('hobby.starter.hide', '1');
     await tester.pumpWidget(
       StoreScope(
         store: store,

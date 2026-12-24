@@ -8,7 +8,7 @@ import '../../data/backup.dart';
 import '../../platform/backups.dart';
 import '../store_scope.dart';
 
-/// Settings → Backup: back up now, restore, automatic weekly backup.
+/// Settings → Backup: back up now, restore, automatic daily backup.
 class BackupCard extends StatelessWidget {
   const BackupCard({super.key});
 
@@ -56,7 +56,7 @@ class BackupCard extends StatelessWidget {
           const Divider(indent: 16, endIndent: 16),
           SwitchListTile(
             secondary: Icon(Icons.event_repeat_rounded, color: scheme.primary),
-            title: const Text('Back up every week'),
+            title: const Text('Back up every day'),
             subtitle: Text(
               auto
                   ? b.autoError != null

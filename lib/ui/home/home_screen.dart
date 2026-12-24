@@ -57,6 +57,8 @@ import '../settings/test_run_link.dart';
 import '../habits/goals_ui.dart';
 import '../projects/gaming_today.dart';
 import '../projects/panel_home.dart';
+import '../settings/backup_ask.dart';
+import 'hobby_starter_ui.dart';
 import 'hobby_today.dart';
 import '../projects/vibe_hobby.dart';
 
@@ -93,6 +95,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ParcelTracker.of(StoreScope.read(context)).refresh();
       // Vibe code projects: GitHub news (at most every 15 minutes).
       VibeSync.of(StoreScope.read(context)).sync();
+      // Build 273: once, ask where daily backups go.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) askBackupFolderOnce(context);
+      });
     }
   }
 
@@ -796,8 +802,12 @@ class _HomeScreenState extends State<HomeScreen> {
         if (loose.isNotEmpty)
           const SliverToBoxAdapter(child: _AreaSection(area: null)),
       ],
-      TestRunLink.sliver('Today'),
-      const SliverToBoxAdapter(child: SizedBox(height: 72)),
+      // Build 273: one tap brings the hobbies with pages of their own
+      // (below your areas, so nothing you have moves).
+      if (kind == AreaKind.hobby) ...[
+        const SliverToBoxAdapter(child: HobbyStarterCard()),
+      ],
+      // The page's own Test Run link follows (it was shown twice).
     ];
   }
 }

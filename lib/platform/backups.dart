@@ -24,7 +24,8 @@ class Backups extends ChangeNotifier {
 
   static const _channel = MethodChannel('calm_tasks/backup');
   static const autoPrefix = 'CalmTasks-auto-';
-  static const _week = Duration(days: 7);
+  // Build 273: daily (was weekly), keeping the last 7.
+  static const _week = Duration(hours: 20);
 
   final SqliteTaskRepository _repo;
   final TaskStore _store;
@@ -144,7 +145,7 @@ class Backups extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// At start: a backup into the chosen folder if the last is a week old.
+  /// At start: a backup into the chosen folder if the last is a day old.
   Future<void> autoBackup({bool force = false}) async {
     final tree = _tree;
     if (tree == null || tree.isEmpty || busy != null) return;
@@ -160,7 +161,7 @@ class Backups extends ChangeNotifier {
         'path': f.path,
         'name': f.uri.pathSegments.last,
         'prefix': autoPrefix,
-        'keep': 4,
+        'keep': 7,
       });
       await _store.setPref('backup_last', '${now.millisecondsSinceEpoch}');
       await _store.setPref('backup_error', '');

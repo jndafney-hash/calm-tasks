@@ -1659,7 +1659,26 @@ run's branch and the branches pushed last. It turns the project yellow
 - **Planning rule:** at most 5 items per build in `.calm/status.json`
   `coming` (the user's limit).
 
-## Build 269: crash on start fixed
+## Build 273: starting fresh (after the data loss)
+
+- `data/hobby_starter.dart` + `ui/home/hobby_starter_ui.dart`: "✨ Your
+  hobbies, ready to go" below the areas on Projects › Hobbies; picks
+  Gaming / Clay / 3D printing / Plants / Vibe Coding (names give the pages).
+  Vibe Coding becomes `vibe.folder` and gathers linked apps; sync adds the
+  rest. Hidden when none are missing or with ✕ (`hobby.starter.hide`).
+- Water: `addWaterHabit` (habit_style.dart); "💧 Add the water card" chip in
+  HabitStrip's no-habits row when there's no glass habit.
+- Backups: daily (20 h gap, keep 7); `ui/settings/backup_ask.dart` asks
+  once (`backup.asked`) to pick a folder.
+- CI (build.yml, main only): x86_64 APK opened on an API 34 emulator before
+  "Publish"; a crash on start fails the run and nothing is published.
+- `isWaterHabit` (habit_style.dart): glass, or an amount habit named
+  "water", gets the water card. Themed pages give sheets/dialogs/menus a
+  solid color (`solid` in ThemedPage) so pale ink stays readable. Projects
+  mode no longer adds its own Test Run link (it showed twice).
+- Note: the crash fix shipped as build 271 (branch runs took 269/270).
+
+## Build 271: crash on start fixed
 
 - Builds 263-267 crashed before Flutter started: R8 stripped
   `WorkDatabase_Impl.<init>` (WorkManager, added for build bells), so

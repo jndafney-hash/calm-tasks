@@ -21,6 +21,7 @@ void main() {
     );
     await store.load(seed: false);
     await store.setPref('today_mode', 'projects');
+    await store.setPref('hobby.starter.hide', '1');
     await tester.pumpWidget(
       CalmTasksApp(
         store: store,
@@ -160,6 +161,7 @@ void main() {
       await store.addTask(title: 'Glaze mugs', listId: proj.id);
       await store.addTask(title: 'Oil change');
       await store.setPref('today_mode', 'tasks');
+      await store.setPref('hobby.starter.hide', '1');
       await tester.pumpWidget(
         CalmTasksApp(
           store: store,
