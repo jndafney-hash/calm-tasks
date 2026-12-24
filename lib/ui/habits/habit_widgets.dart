@@ -385,6 +385,20 @@ class HabitStrip extends StatelessWidget {
             ],
           ),
         ),
+        // Today: habits without a card of their own sit right under the
+        // HABITS heading, part of the section (build 213; not a card).
+        if (row.isNotEmpty && waterCards && !future && !folded)
+          SizedBox(
+            key: const ValueKey('other-habits'),
+            height: row.any((h) => h.isAmount) ? 124 : 110,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+              itemCount: row.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 2),
+              itemBuilder: (_, i) => HabitButton(habit: row[i], day: day),
+            ),
+          ),
         AnimatedSize(
           duration: const Duration(milliseconds: 260),
           curve: Curves.easeOutCubic,
@@ -430,11 +444,7 @@ class HabitStrip extends StatelessWidget {
               ),
             ),
           ),
-        // Today: habits without a card of their own get one (build 211),
-        // so they sit with the others, not loose under the cards.
-        if (row.isNotEmpty && waterCards && !future && !folded)
-          _OtherHabitsCard(habits: row, day: day)
-        else if (row.isNotEmpty)
+        if (row.isNotEmpty && !(waterCards && !future && !folded))
           SizedBox(
             height: row.any((h) => h.isAmount) ? 128 : 114,
             child: ListView.separated(
@@ -454,99 +464,6 @@ class HabitStrip extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// Today: the habits that aren't in a Hygiene/Fitness card, in a card
-/// like theirs (ring, "N / M today", the circles).
-class _OtherHabitsCard extends StatelessWidget {
-  const _OtherHabitsCard({required this.habits, required this.day});
-  final List<Habit> habits;
-  final DateTime day;
-
-  @override
-  Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    final done = habits.where((h) => store.habits.doneOn(h, day)).length;
-    final all = done == habits.length;
-    final color = scheme.primary;
-    return Card(
-      key: const ValueKey('other-habits'),
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              color.withValues(alpha: 0.10),
-              color.withValues(alpha: 0.02),
-            ],
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(18, 14, 12, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'HABITS',
-              style: text.labelMedium?.copyWith(
-                color: color,
-                letterSpacing: 1.2,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '$done',
-                    style: const TextStyle(
-                      fontFamily: 'Manrope',
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      height: 1.15,
-                    ),
-                  ),
-                  TextSpan(
-                    text: ' / ${habits.length} today',
-                    style: text.titleMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (all)
-                    TextSpan(
-                      text: '  ✓',
-                      style: TextStyle(color: color, fontSize: 20),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            LayoutBuilder(
-              builder: (context, box) {
-                final per = (box.maxWidth / 84).floor().clamp(1, 5);
-                return Wrap(
-                  runSpacing: 6,
-                  children: [
-                    for (final h in habits)
-                      SizedBox(
-                        width: box.maxWidth / per,
-                        child: Center(
-                          child: HabitButton(habit: h, day: day),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

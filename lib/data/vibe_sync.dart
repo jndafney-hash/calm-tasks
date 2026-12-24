@@ -316,6 +316,19 @@ class VibeSync {
         ig.add(e.key);
       }
     }
+    // This app's own repo goes on your "Calm" project, so it gets the
+    // same panel as your other apps (build 213; it had been matched by
+    // exact name only, and "Calm" isn't "Calm Tasks").
+    if (store.pref('vibe.own.linked') != '1' &&
+        repos.any((r) => r.fullName == ownRepo)) {
+      final mine = _sameName('calm-tasks');
+      if (mine != null && l[ownRepo] != mine) {
+        l.removeWhere((_, v) => v == mine);
+        l[ownRepo] = mine;
+        ig.remove(ownRepo);
+      }
+      if (mine != null) await store.setQuietPref('vibe.own.linked', '1');
+    }
     for (final r in repos) {
       if (l.containsKey(r.fullName) || ig.contains(r.fullName)) continue;
       l[r.fullName] = await _projectFor(r);
@@ -383,11 +396,27 @@ class VibeSync {
   }
 
   /// A project of yours with the same name, else a new one in Vibe code.
-  Future<int> _projectFor(VibeRepo r) async {
-    final key = nameKey(r.name);
-    for (final p in store.index.lists) {
-      if (p.isProject && nameKey(p.name) == key) return p.id;
+  /// A project named like the repo: the same name, else one whose name
+  /// starts the repo's ("Calm" for calm-tasks). Unarchived ones first.
+  int? _sameName(String repoName) {
+    final key = nameKey(repoName);
+    final projects = [
+      for (final p in store.index.lists)
+        if (p.isProject) p,
+    ]..sort((a, b) => (a.archived ? 1 : 0) - (b.archived ? 1 : 0));
+    for (final p in projects) {
+      if (nameKey(p.name) == key) return p.id;
     }
+    for (final p in projects) {
+      final k = nameKey(p.name);
+      if (k.length >= 4 && key.startsWith(k)) return p.id;
+    }
+    return null;
+  }
+
+  Future<int> _projectFor(VibeRepo r) async {
+    final same = _sameName(r.name);
+    if (same != null) return same;
     final folder = await _folder();
     final made = await store.addList(
       repoTitle(r.name),

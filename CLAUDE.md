@@ -1310,3 +1310,25 @@ run's branch and the branches pushed last. It turns the project yellow
   Suggestions, 2 = Testing (mapped to positions). Test Run home shows
   `VibePanel` for Calm Tasks too (its linked project, `links[ownRepo]`),
   else BuildTracker.
+
+## Build 213
+
+- Goals board (`ui/habits/goal_board.dart`: CorkBoard, PaperNote, PushPin,
+  TapeStrip, Polaroid, NoteBar, MilestoneDots, CorkLabel; `goalColor` /
+  `tiltOf` from the goal id). `GoalsSection` = "My board" (`goals-panel`),
+  `GoalCard` = the note (`goal-<id>`, Hero `goal-note-<id>`), hold + drop
+  on another note = `GoalStore.move`. `GoalScreen` = the goal's board
+  (`goal-hero`, milestone tags `milestone-<v>` → sheet with
+  `milestone-remove`). `goalGreen` is now the board brown.
+- `ProjectBuildBar`: builds oldest first; `builds-order-<id>` flips it
+  (pref `builds.newest_first`). Change lists stay newest first.
+- VibeSync links this app's repo to a project named like it ("Calm"
+  counts: `_sameName` = exact, else a 4+ letter prefix), once
+  (`vibe.own.linked`), if your account has the repo.
+- `UpdateControls` (`ui/widgets/update_controls.dart`): Settings and Test
+  Run Home (`testrun-update`, Calm Tasks only).
+- `MoveFigure` loops while any of it is on screen (status listener +
+  the Scrollable's position listener, `_onScreen`); rests once scrolled
+  fully past. `MoveFigure.loop` is off in tests.
+- Today: loose habits are a row right under the HABITS heading
+  (`other-habits`), not a card (`_OtherHabitsCard` removed).

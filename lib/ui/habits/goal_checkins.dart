@@ -10,6 +10,7 @@ import '../../data/goals.dart';
 import '../../platform/file_vault.dart';
 import '../store_scope.dart';
 import '../widgets/bubble_card.dart';
+import 'goal_board.dart';
 import 'goals_ui.dart';
 
 /// Tests swap this to skip the system file picker.
@@ -30,17 +31,18 @@ class GoalQuoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final q = quoteFor(name, StoreScope.of(context).now);
-    return BubbleCard(
+    // A cream slip taped to the cork (build 213).
+    return PaperNote(
       key: const ValueKey('goal-quote'),
-      tint: goalGreen,
-      strength: 0.45,
+      tape: true,
+      tilt: -0.016,
+      padding: EdgeInsets.zero,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          16,
-          compact ? 10 : 14,
-          16,
+          14,
+          compact ? 12 : 16,
+          14,
           compact ? 10 : 14,
         ),
         child: Row(
@@ -72,7 +74,7 @@ class GoalQuoteCard extends StatelessWidget {
                         '— ${q.by}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: scheme.onSurfaceVariant,
+                          color: faintInkOf(context),
                         ),
                       ),
                     ),

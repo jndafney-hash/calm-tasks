@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/build_progress.dart';
@@ -257,10 +258,12 @@ class _ProjectBuildBarState extends State<ProjectBuildBar> {
     final all = snap == null
         ? const <BuildProgress>[]
         : buildsInFlight(snap.runs, current: current, now: store.now);
+    // In build order: oldest first, unless you flipped it (build 213).
+    final newestFirst = buildsNewestFirst(store);
     final live = [
       for (final b in all)
         if (b.stage != BuildStage.ready) b,
-    ];
+    ]..sort((a, b) => newestFirst ? b.build - a.build : a.build - b.build);
     final moving = live.any(
       (b) => b.stage == BuildStage.checking || b.stage == BuildStage.building,
     );
@@ -427,6 +430,21 @@ class _ProjectBuildBarState extends State<ProjectBuildBar> {
                 child: barOf(top, 6),
               ),
               if (_open)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: BuildOrderToggle(
+                      key: ValueKey('builds-order-${widget.listId}'),
+                      newestFirst: newestFirst,
+                      onTap: () {
+                        setBuildsNewestFirst(store, !newestFirst);
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                ),
+              if (_open)
                 for (final b in live.skip(1))
                   Padding(
                     key: ValueKey('vibe-build-${b.build}'),
@@ -449,6 +467,77 @@ class _ProjectBuildBarState extends State<ProjectBuildBar> {
                       ],
                     ),
                   ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Build bars in build order: oldest first unless flipped (remembered
+/// for every project).
+bool buildsNewestFirst(TaskStore store) =>
+    store.pref('builds.newest_first') == '1';
+
+Future<void> setBuildsNewestFirst(TaskStore store, bool v) =>
+    store.setPref('builds.newest_first', v ? '1' : '');
+
+/// "↓ Oldest first": flips the order, the arrow does a little bouncy
+/// half-turn.
+class BuildOrderToggle extends StatelessWidget {
+  const BuildOrderToggle({
+    super.key,
+    required this.newestFirst,
+    required this.onTap,
+  });
+  final bool newestFirst;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const c = vibeColor;
+    return Material(
+      color: c.withValues(alpha: 0.14),
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedRotation(
+                turns: newestFirst ? 0.5 : 0,
+                duration: const Duration(milliseconds: 380),
+                curve: Curves.easeOutBack,
+                child: const Icon(
+                  Icons.arrow_downward_rounded,
+                  size: 14,
+                  color: c,
+                ),
+              ),
+              const SizedBox(width: 3),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                transitionBuilder: (child, a) => ScaleTransition(
+                  scale: a,
+                  child: FadeTransition(opacity: a, child: child),
+                ),
+                child: Text(
+                  newestFirst ? 'Newest first' : 'Oldest first',
+                  key: ValueKey(newestFirst),
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: c,
+                  ),
+                ),
+              ),
             ],
           ),
         ),

@@ -110,6 +110,17 @@ class GoalStore extends ChangeNotifier {
   Future<void> update(HabitGoal g) =>
       _save([for (final x in goals) x.id == g.id ? g : x]);
 
+  /// Moves a goal on the board to where [toId] is (held and dropped).
+  Future<void> move(String id, String toId) async {
+    if (id == toId) return;
+    final l = [...goals];
+    final from = l.indexWhere((g) => g.id == id);
+    final to = l.indexWhere((g) => g.id == toId);
+    if (from < 0 || to < 0) return;
+    l.insert(to, l.removeAt(from));
+    await _save(l);
+  }
+
   Future<void> remove(String id) => _save([
     for (final x in goals)
       if (x.id != id) x,

@@ -19,7 +19,7 @@ import '../projects/app_standards_ui.dart';
 import '../../data/vibe_sync.dart';
 import '../store_scope.dart';
 import 'build_verdict.dart';
-import '../widgets/update_card.dart';
+import '../widgets/update_controls.dart';
 
 const _ok = Color(0xFF3DA35D);
 const _bad = Color(0xFFD9534F);
@@ -335,11 +335,12 @@ class TestRunHome extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
       children: [
-        // A newer Calm Tasks: update right here (same card as Today).
+        // Calm Tasks: your build and the same update controls as
+        // Settings (build 213).
         if (run.projectId == null)
           const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: UpdateCard(inset: false),
+            padding: EdgeInsets.only(bottom: 10),
+            child: UpdateControls(key: ValueKey('testrun-update')),
           ),
         // The upcoming build and the checkout.
         BubbleCard(

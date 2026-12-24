@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
@@ -10,15 +12,15 @@ import '../../data/goals.dart';
 import '../../data/task_store.dart';
 import '../settings/test_run_link.dart';
 import '../store_scope.dart';
-import '../widgets/big_add_button.dart';
 import '../widgets/bubble_card.dart';
 import 'habit_detail_screen.dart';
 import 'habit_style.dart';
 import 'habit_widgets.dart';
+import 'goal_board.dart';
 import 'goal_checkins.dart';
 
-/// Goals: deep forest green, as before.
-const goalGreen = Color(0xFF2F6B4A);
+/// Goals' accent: the board's warm brown (build 213; was forest green).
+const goalGreen = Color(0xFF8A5A2B);
 
 String _num(double v) =>
     v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
@@ -27,7 +29,8 @@ List<({int id, String name, int color})> _cats(TaskStore store) => [
   for (final c in store.categories) (id: c.id, name: c.name, color: c.color),
 ];
 
-/// The Goals section at the top of Habits: a card per goal, and + Goal.
+/// The Goals tab: a cork board with a pinned note per goal, the goals'
+/// inspiration photos taped between them, and today's quote.
 class GoalsSection extends StatelessWidget {
   const GoalsSection({super.key});
 
@@ -35,249 +38,352 @@ class GoalsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final goals = GoalStore.of(store);
-    final scheme = Theme.of(context).colorScheme;
     return ListenableBuilder(
       listenable: goals,
       builder: (context, _) {
-        final list = goals.active;
+        final today = dayOf(store.now);
+        final active = goals.active;
+        final done = [
+          for (final g in goals.goals)
+            if (g.done) g,
+        ];
+        final due = active.where((g) => g.checkInDue(today)).length;
         final dark = Theme.of(context).brightness == Brightness.dark;
-        // Goals get their own green panel, so they read as the "why"
-        // above the habits, not as more habits.
-        return Container(
-          key: const ValueKey('goals-panel'),
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                goalGreen.withValues(alpha: dark ? 0.32 : 0.22),
-                goalGreen.withValues(alpha: dark ? 0.12 : 0.06),
-              ],
-            ),
-            border: Border.all(color: goalGreen.withValues(alpha: 0.45)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 0, 10),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: const BoxDecoration(
-                        color: goalGreen,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.flag_rounded,
-                        size: 22,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Your goals',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              height: 1.1,
-                            ),
-                          ),
-                          Text(
-                            list.isEmpty
-                                ? 'What your habits are building toward'
-                                : '${list.length} in progress · what your habits are for',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton.filledTonal(
-                      tooltip: 'New goal',
-                      style: IconButton.styleFrom(
-                        backgroundColor: goalGreen.withValues(alpha: 0.2),
-                      ),
-                      icon: const Icon(Icons.add_rounded, color: goalGreen),
-                      onPressed: () =>
-                          Navigator.of(context).push(GoalEditor.route()),
-                    ),
-                  ],
+        void add() => Navigator.of(context).push(GoalEditor.route());
+
+        // Lay the notes out two to a row; a goal with a trend line gets a
+        // whole row. A goal's first inspiration photo is taped after it.
+        final tiles = <(Widget, bool)>[];
+        for (final g in active) {
+          tiles.add((
+            _BoardNote(goal: g, today: today),
+            g.checkIns.length >= 2,
+          ));
+          final photo = g.inspiration.where(isImagePath).firstOrNull;
+          if (photo != null) {
+            tiles.add((
+              Polaroid(
+                key: ValueKey('board-photo-${g.id}'),
+                tilt: tiltOf('${g.id}-photo', max: 3),
+                caption: g.name,
+                onTap: () => Navigator.of(context).push(GoalScreen.route(g.id)),
+                child: Image.file(
+                  File(photo),
+                  fit: BoxFit.cover,
+                  cacheWidth: 400,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
-              if (list.isEmpty) ...[
-                BigAddButton(
-                  color: goalGreen,
-                  icon: Icons.flag_rounded,
-                  label: 'Set a goal (weigh 180 lb, run a 5K…)',
-                  onPressed: () =>
-                      Navigator.of(context).push(GoalEditor.route()),
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (list.isNotEmpty) ...[
-                GoalQuoteCard(name: list.first.name, compact: true),
-                const SizedBox(height: 10),
-              ],
-              for (final g in list) ...[
-                GoalCard(goal: g),
-                const SizedBox(height: 10),
-              ],
-            ],
+              false,
+            ));
+          }
+        }
+        tiles.add((
+          _AddNote(
+            label: active.isEmpty
+                ? 'Set a goal (weigh 180 lb, run a 5K…)'
+                : 'Pin a goal',
+            onTap: add,
           ),
+          active.isEmpty,
+        ));
+        for (final g in done) {
+          tiles.add((
+            Opacity(
+              opacity: 0.6,
+              child: _BoardNote(goal: g, today: today),
+            ),
+            false,
+          ));
+        }
+        final rows = <Widget>[];
+        var i = 0;
+        while (i < tiles.length) {
+          final (w, wide) = tiles[i];
+          if (wide || i + 1 >= tiles.length || tiles[i + 1].$2) {
+            rows.add(
+              wide
+                  ? w
+                  : Row(
+                      children: [
+                        Expanded(child: w),
+                        const Spacer(),
+                      ],
+                    ),
+            );
+            i++;
+          } else {
+            rows.add(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: w),
+                  const SizedBox(width: 16),
+                  Expanded(child: tiles[i + 1].$1),
+                ],
+              ),
+            );
+            i += 2;
+          }
+        }
+        return Column(
+          key: const ValueKey('goals-panel'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 0, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'My board',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            height: 1.1,
+                          ),
+                        ),
+                        Text(
+                          active.isEmpty
+                              ? 'What your habits are building toward'
+                              : [
+                                  '${active.length} in progress',
+                                  if (due > 0)
+                                    '$due check-in${due == 1 ? '' : 's'} due',
+                                ].join(' · '),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: dark ? const Color(0xFFE0C29A) : goalGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const ValueKey('goal-new'),
+                    style: TextButton.styleFrom(foregroundColor: goalGreen),
+                    onPressed: add,
+                    icon: const Icon(Icons.push_pin_rounded, size: 18),
+                    label: const Text('Pin a goal'),
+                  ),
+                ],
+              ),
+            ),
+            CorkBoard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final r in rows) ...[r, const SizedBox(height: 18)],
+                  if (active.isNotEmpty)
+                    GoalQuoteCard(name: active.first.name, compact: true),
+                ],
+              ),
+            ),
+          ],
         );
       },
     );
   }
 }
 
-/// Ring (check-ins), trend line, and this week's habits.
-class GoalCard extends StatelessWidget {
-  const GoalCard({super.key, required this.goal});
-  final HabitGoal goal;
+/// "+ Pin a goal": a dashed spot on the cork.
+class _AddNote extends StatelessWidget {
+  const _AddNote({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final g = goal;
-    final today = dayOf(store.now);
-    final week = weekSummary(
-      g,
-      store.habits,
-      _cats(store),
-      today,
-      firstWeekday: firstWeekdayOf(context),
-    );
-    return BubbleCard(
-      key: ValueKey('goal-${g.id}'),
-      tint: goalGreen,
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final c = dark ? const Color(0xFFF0E2C8) : const Color(0xFF5A4220);
+    return Material(
+      color: Colors.white.withValues(alpha: 0.18),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(color: c.withValues(alpha: 0.6), width: 1.6),
+      ),
       child: InkWell(
-        onTap: () => Navigator.of(context).push(GoalScreen.route(g.id)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 84),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  ProgressRing(
-                    value: g.progress,
-                    color: goalGreen,
-                    size: 52,
-                    stroke: 5,
+                  Icon(Icons.add_rounded, size: 18, color: c),
+                  const SizedBox(width: 4),
+                  Flexible(
                     child: Text(
-                      g.measurable ? '${(g.progress * 100).round()}%' : '–',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          g.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          goalLine(g, today),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (g.checkIns.length >= 2)
-                    SizedBox(
-                      width: 70,
-                      height: 34,
-                      child: TrendLine(goal: g, color: goalGreen),
-                    ),
-                ],
-              ),
-              if (g.measurable && g.milestones.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                MilestoneBar(goal: g),
-              ],
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _nextLine(g),
+                      label,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 12.5,
-                        color: scheme.onSurfaceVariant,
+                        color: c,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
                       ),
                     ),
                   ),
-                  if (g.measurable && !g.done)
-                    TextButton.icon(
-                      key: ValueKey('goal-update-${g.id}'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: goalGreen,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: () => checkInDialog(context, g),
-                      icon: const Icon(Icons.trending_up_rounded, size: 18),
-                      label: const Text('Update'),
-                    ),
                 ],
               ),
-              if (g.checkInDue(today))
-                Padding(
-                  padding: const EdgeInsets.only(top: 6, bottom: 4),
-                  child: ActionChip(
-                    key: ValueKey('goal-due-${g.id}'),
-                    shape: const StadiumBorder(),
-                    backgroundColor: goalGreen.withValues(alpha: 0.18),
-                    avatar: const Icon(
-                      Icons.event_available_rounded,
-                      size: 16,
-                      color: goalGreen,
-                    ),
-                    label: const Text('Check-in due'),
-                    onPressed: () => showGoalCheckIn(context, g),
-                  ),
-                ),
-              if (week.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [for (final w in week) _WeekPill(w)],
-                ),
-              ] else if (g.categoryIds.isEmpty && g.habitIds.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Tap to link the habits that get you there',
-                    style: TextStyle(fontSize: 12, color: scheme.primary),
-                  ),
-                ),
-            ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One goal's pinned note. Tap opens its board (the note zooms up); hold
+/// and drop it on another note to move it there.
+class _BoardNote extends StatelessWidget {
+  const _BoardNote({required this.goal, required this.today});
+  final HabitGoal goal;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = goal;
+    final goals = GoalStore.of(StoreScope.read(context));
+    final note = GoalCard(goal: g, today: today);
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) => d.data != g.id,
+      onAcceptWithDetails: (d) {
+        HapticFeedback.mediumImpact();
+        goals.move(d.data, g.id);
+      },
+      builder: (context, hover, _) => AnimatedScale(
+        scale: hover.isNotEmpty ? 1.05 : 1,
+        duration: const Duration(milliseconds: 160),
+        child: LongPressDraggable<String>(
+          data: g.id,
+          hapticFeedbackOnStart: true,
+          feedback: LayoutBuilder(
+            builder: (_, _) => Material(
+              type: MaterialType.transparency,
+              child: SizedBox(
+                width: 170,
+                child: Transform.scale(scale: 1.06, child: note),
+              ),
+            ),
+          ),
+          childWhenDragging: Opacity(opacity: 0.3, child: note),
+          child: note,
+        ),
+      ),
+    );
+  }
+}
+
+/// The note itself: name, where you are, milestone dots, progress bar,
+/// a trend line once there are check-ins, and the Check-in due tag.
+class GoalCard extends StatelessWidget {
+  const GoalCard({super.key, required this.goal, required this.today});
+  final HabitGoal goal;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = goal;
+    final c = g.done ? const Color(0xFF9E9E9E) : goalColor(g);
+    return Hero(
+      tag: 'goal-note-${g.id}',
+      flightShuttleBuilder: (_, _, _, _, _) => Material(
+        color: paperOf(context, c),
+        borderRadius: BorderRadius.circular(4),
+        elevation: 4,
+      ),
+      child: PaperNote(
+        key: ValueKey('goal-${g.id}'),
+        paper: paperOf(context, c),
+        pin: c,
+        tilt: tiltOf(g.id),
+        onTap: () => Navigator.of(context).push(GoalScreen.route(g.id)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    g.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
+                    ),
+                  ),
+                ),
+                if (g.measurable && !g.done)
+                  SizedBox(
+                    width: 28,
+                    height: 24,
+                    child: IconButton(
+                      key: ValueKey('goal-update-${g.id}'),
+                      tooltip: 'Update progress',
+                      padding: EdgeInsets.zero,
+                      iconSize: 18,
+                      color: c,
+                      onPressed: () => checkInDialog(context, g),
+                      icon: const Icon(Icons.trending_up_rounded),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            Text(
+              g.done ? '✓ Done' : goalLine(g, today),
+              style: TextStyle(color: faintInkOf(context)),
+            ),
+            if (g.milestones.isNotEmpty && g.measurable) ...[
+              const SizedBox(height: 6),
+              MilestoneDots(goal: g),
+            ],
+            if (g.checkIns.length >= 2 && !g.done) ...[
+              const SizedBox(height: 6),
+              SizedBox(
+                height: 26,
+                child: TrendLine(goal: g, color: c),
+              ),
+            ],
+            if (g.measurable) ...[
+              const SizedBox(height: 8),
+              NoteBar(value: g.progress, color: c),
+            ],
+            if (!g.done && g.checkInDue(today))
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Material(
+                  color: const Color(0xFFC96F4A),
+                  shape: const StadiumBorder(),
+                  child: InkWell(
+                    key: ValueKey('goal-due-${g.id}'),
+                    customBorder: const StadiumBorder(),
+                    onTap: () => showGoalCheckIn(context, g),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      child: Text(
+                        'Check-in due',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -702,13 +808,22 @@ class MilestoneBar extends StatelessWidget {
   }
 }
 
-/// A goal's page: big ring, trend, check-ins, its habits.
+/// A goal's own board: its note grown into the header with the ring,
+/// milestones as tags on a string, inspiration taped up, check-ins, the
+/// habits that feed it, and every progress update, all on cork.
 class GoalScreen extends StatelessWidget {
   const GoalScreen({super.key, required this.id});
   final String id;
 
-  static Route<void> route(String id) =>
-      MaterialPageRoute(builder: (_) => GoalScreen(id: id));
+  static Route<void> route(String id) => PageRouteBuilder<void>(
+    transitionDuration: const Duration(milliseconds: 420),
+    reverseTransitionDuration: const Duration(milliseconds: 320),
+    pageBuilder: (_, _, _) => GoalScreen(id: id),
+    transitionsBuilder: (_, a, _, child) => FadeTransition(
+      opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
+      child: child,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -721,8 +836,9 @@ class GoalScreen extends StatelessWidget {
         if (g == null) {
           return const Scaffold(body: Center(child: Text('Goal not found')));
         }
-        final scheme = Theme.of(context).colorScheme;
+        final dark = Theme.of(context).brightness == Brightness.dark;
         final today = dayOf(store.now);
+        final c = goalColor(g);
         final habits = g.habitsIn(store.habits);
         final week = weekSummary(
           g,
@@ -731,8 +847,15 @@ class GoalScreen extends StatelessWidget {
           today,
           firstWeekday: firstWeekdayOf(context),
         );
+        final ink = inkOf(context);
+        final faint = faintInkOf(context);
         return Scaffold(
+          backgroundColor: dark
+              ? const Color(0xFF1F1B16)
+              : const Color(0xFFF6F1E7),
           appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            foregroundColor: dark ? const Color(0xFFE0C29A) : goalGreen,
             title: const Text('Goal'),
             actions: [
               IconButton(
@@ -776,205 +899,250 @@ class GoalScreen extends StatelessWidget {
             label: const Text('Update progress'),
           ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 120),
             children: [
-              Center(
-                child: ProgressRing(
-                  value: g.progress,
-                  color: goalGreen,
-                  size: 132,
-                  stroke: 11,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        g.measurable ? '${(g.progress * 100).round()}%' : '–',
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
+              CorkBoard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // The note from the board, grown up.
+                    Hero(
+                      tag: 'goal-note-${g.id}',
+                      flightShuttleBuilder: (_, _, _, _, _) => Material(
+                        color: paperOf(context, c),
+                        borderRadius: BorderRadius.circular(4),
+                        elevation: 4,
+                      ),
+                      child: PaperNote(
+                        key: const ValueKey('goal-hero'),
+                        paper: paperOf(context, c),
+                        pin: c,
+                        tilt: -0.014,
+                        padding: const EdgeInsets.fromLTRB(16, 20, 14, 16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    g.name,
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                      color: ink,
+                                      height: 1.15,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    goalLine(g, today),
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      color: ink,
+                                    ),
+                                  ),
+                                  if (g.measurable) ...[
+                                    Text(
+                                      '${_num(g.start!)} → ${_num(g.target!)} ${g.unit}'
+                                          .trim(),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: faint,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    NoteBar(value: g.progress, color: c),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            ProgressRing(
+                              value: g.progress,
+                              color: c,
+                              size: 70,
+                              stroke: 7,
+                              child: Text(
+                                g.measurable
+                                    ? '${(g.progress * 100).round()}%'
+                                    : '–',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: ink,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      if (g.measurable)
-                        Text(
-                          '${_num(g.start!)} → ${_num(g.target!)}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: scheme.onSurfaceVariant,
+                    ),
+                    if (g.measurable) ...[
+                      CorkLabel(
+                        'Milestones',
+                        trailing: _CorkButton(
+                          key: const ValueKey('add-milestone'),
+                          icon: Icons.flag_rounded,
+                          label: 'Add',
+                          onTap: () async {
+                            final m = await milestoneDialog(context, g);
+                            if (m != null) {
+                              await goals.update(
+                                g.copyWith(milestones: [...g.milestones, m]),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                      if (g.milestones.isEmpty)
+                        PaperNote(
+                          child: Text(
+                            'Smaller wins on the way. Add one, like '
+                                    '${_num((g.start! + g.target!) / 2)} ${g.unit}'
+                                .trim(),
+                          ),
+                        )
+                      else ...[
+                        _MilestoneString(goal: g, color: c),
+                        if (_nextLine(g).isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8, left: 2),
+                            child: Text(
+                              _nextLine(g),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: dark
+                                    ? const Color(0xFFF0E2C8)
+                                    : const Color(0xFF4A3520),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ],
+                    const SizedBox(height: 8),
+                    _Slip(child: InspirationStrip(goal: g)),
+                    const SizedBox(height: 14),
+                    GoalQuoteCard(name: g.name),
+                    const CorkLabel('Feeds this goal'),
+                    _Slip(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'This week',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: ink,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          if (week.isEmpty)
+                            Text(
+                              'No habits linked yet. Tap Edit to pick the '
+                              'categories (Nutrition, Exercise…) that get you '
+                              'there.',
+                              style: TextStyle(color: faint),
+                            )
+                          else
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [for (final w in week) _WeekPill(w)],
+                            ),
+                          if (habits.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              'Habits · ${habits.length}',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: ink,
+                              ),
+                            ),
+                            for (final h in habits)
+                              ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                leading: BubbleIcon(
+                                  icon: habitIcon(h),
+                                  color: Color(h.color),
+                                  size: 32,
+                                ),
+                                title: Text(
+                                  h.name,
+                                  style: TextStyle(color: ink),
+                                ),
+                                subtitle: Text(
+                                  repeatLabel(h),
+                                  style: TextStyle(color: faint),
+                                ),
+                                trailing: Icon(
+                                  store.habits.doneOn(h, today)
+                                      ? Icons.check_circle_rounded
+                                      : Icons.radio_button_unchecked_rounded,
+                                  color: store.habits.doneOn(h, today)
+                                      ? Color(h.color)
+                                      : faint,
+                                ),
+                                onTap: () =>
+                                    Navigator.of(context)
+                                        .push(HabitDetailScreen.route(h.id)),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const CorkLabel('Check-ins'),
+                    _Slip(child: CheckInSection(goal: g)),
+                    if (g.checkIns.length >= 2) ...[
+                      const CorkLabel('Trend'),
+                      _Slip(
+                        child: SizedBox(
+                          height: 110,
+                          child: TrendLine(goal: g, color: c),
+                        ),
+                      ),
+                    ],
+                    if (g.checkIns.isNotEmpty) ...[
+                      const CorkLabel('Progress updates'),
+                      for (final u in g.checkIns.reversed)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: PaperNote(
+                            padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                            child: Row(
+                              children: [
+                                Text(
+                                  '${_num(u.value)} ${g.unit}'.trim(),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  '${weekdayShort(u.day)}, ${monthShort(u.day)} ${u.day.day}',
+                                  style: TextStyle(color: faint),
+                                ),
+                                IconButton(
+                                  tooltip: 'Remove check-in',
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                  ),
+                                  color: faint,
+                                  onPressed: () =>
+                                      goals.removeCheckIn(g.id, u.day),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                     ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                g.name,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                goalLine(g, today),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 16),
-              GoalQuoteCard(name: g.name),
-              const SizedBox(height: 18),
-              CheckInSection(goal: g),
-              const SizedBox(height: 18),
-              InspirationStrip(goal: g),
-              if (g.measurable) ...[
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Milestones',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    TextButton.icon(
-                      key: const ValueKey('add-milestone'),
-                      style: TextButton.styleFrom(foregroundColor: goalGreen),
-                      onPressed: () async {
-                        final m = await milestoneDialog(context, g);
-                        if (m != null) {
-                          await goals.update(
-                            g.copyWith(milestones: [...g.milestones, m]),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.flag_rounded, size: 18),
-                      label: const Text('Add'),
-                    ),
                   ],
                 ),
-                if (g.milestones.isEmpty)
-                  Text(
-                    'Smaller wins on the way. Add one, like '
-                            '${_num((g.start! + g.target!) / 2)} ${g.unit}'
-                        .trim(),
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  )
-                else ...[
-                  const SizedBox(height: 6),
-                  MilestoneBar(goal: g, height: 10),
-                  const SizedBox(height: 4),
-                  for (final m in g.sortedMilestones)
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                      leading: Icon(
-                        g.reached(m)
-                            ? Icons.emoji_events_rounded
-                            : Icons.flag_outlined,
-                        color: g.reached(m) ? goalGreen : scheme.outline,
-                      ),
-                      title: Text(
-                        [
-                          '${_num(m.value)} ${g.unit}'.trim(),
-                          if (m.name.isNotEmpty) m.name,
-                        ].join(' · '),
-                        style: TextStyle(
-                          fontWeight: g.reached(m)
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                      ),
-                      subtitle: Text(
-                        g.reached(m)
-                            ? _reachedLabel(g.reachedOn(m))
-                            : '${_num((m.value - (g.current ?? g.start!)).abs())} ${g.unit} to go'
-                                  .trim(),
-                      ),
-                      trailing: IconButton(
-                        tooltip: 'Remove milestone',
-                        icon: const Icon(Icons.close_rounded, size: 20),
-                        onPressed: () => goals.update(
-                          g.copyWith(milestones: [...g.milestones]..remove(m)),
-                        ),
-                      ),
-                    ),
-                ],
-              ],
-              if (g.checkIns.length >= 2) ...[
-                const SizedBox(height: 16),
-                BubbleCard(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: SizedBox(
-                      height: 120,
-                      child: TrendLine(goal: g, color: goalGreen),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 18),
-              Text('This week', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              if (week.isEmpty)
-                Text(
-                  'No habits linked yet. Tap Edit to pick the categories '
-                  '(Nutrition, Exercise…) that get you there.',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                )
-              else
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [for (final w in week) _WeekPill(w)],
-                ),
-              if (habits.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                Text(
-                  'Habits · ${habits.length}',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 6),
-                for (final h in habits)
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    leading: BubbleIcon(
-                      icon: habitIcon(h),
-                      color: Color(h.color),
-                      size: 36,
-                    ),
-                    title: Text(h.name),
-                    subtitle: Text(repeatLabel(h)),
-                    trailing: Icon(
-                      store.habits.doneOn(h, today)
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      color: store.habits.doneOn(h, today)
-                          ? Color(h.color)
-                          : scheme.outline,
-                    ),
-                    onTap: () =>
-                        Navigator.of(context)
-                            .push(HabitDetailScreen.route(h.id)),
-                  ),
-              ],
-              if (g.checkIns.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                Text(
-                  'Progress updates',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                for (final c in g.checkIns.reversed)
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    title: Text('${_num(c.value)} ${g.unit}'.trim()),
-                    subtitle: Text(
-                      '${weekdayShort(c.day)}, ${monthShort(c.day)} ${c.day.day}',
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Remove check-in',
-                      icon: const Icon(Icons.close_rounded, size: 20),
-                      onPressed: () => goals.removeCheckIn(g.id, c.day),
-                    ),
-                  ),
-              ],
+              ),
               TestRunLink(page: 'Habits · Goal'),
             ],
           ),
@@ -982,6 +1150,176 @@ class GoalScreen extends StatelessWidget {
       },
     );
   }
+}
+
+/// A flat cream slip that holds a whole section.
+class _Slip extends StatelessWidget {
+  const _Slip({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PaperNote(
+    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+    child: Theme(
+      data: Theme.of(context).copyWith(
+        textTheme: Theme.of(context).textTheme
+            .apply(bodyColor: inkOf(context), displayColor: inkOf(context)),
+      ),
+      child: child,
+    ),
+  );
+}
+
+/// A small text button on the cork ("+ Add").
+class _CorkButton extends StatelessWidget {
+  const _CorkButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => PaperNote(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    onTap: onTap,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: goalGreen),
+        const SizedBox(width: 4),
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      ],
+    ),
+  );
+}
+
+/// Milestones hung as paper tags on a dashed string; reached ones are
+/// filled in the goal's color. Tap a tag to see it or take it down.
+class _MilestoneString extends StatelessWidget {
+  const _MilestoneString({required this.goal, required this.color});
+  final HabitGoal goal;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = goal;
+    final goals = GoalStore.of(StoreScope.read(context));
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final string = dark ? const Color(0xFFBFA27A) : const Color(0xFF7A5A30);
+    final ms = g.sortedMilestones;
+    final last = ms.isEmpty ? null : ms.last;
+    Widget tag(Milestone m) {
+      final hit = g.reached(m);
+      final label = [
+        if (hit) '✓',
+        if (!hit && identical(m, last) && g.target == m.value) '🏁',
+        '${_num(m.value)} ${g.unit}'.trim(),
+      ].join(' ');
+      return PaperNote(
+        key: ValueKey('milestone-${_num(m.value)}'),
+        paper: hit ? color : null,
+        pin: string,
+        tilt: tiltOf('${g.id}-${m.value}', max: 3),
+        padding: const EdgeInsets.fromLTRB(9, 12, 9, 6),
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (sheet) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: Icon(
+                    hit ? Icons.emoji_events_rounded : Icons.flag_outlined,
+                    color: color,
+                  ),
+                  title: Text(
+                    [
+                      '${_num(m.value)} ${g.unit}'.trim(),
+                      if (m.name.isNotEmpty) m.name,
+                    ].join(' · '),
+                  ),
+                  subtitle: Text(
+                    hit
+                        ? _reachedLabel(g.reachedOn(m))
+                        : '${_num((m.value - (g.current ?? g.start!)).abs())} ${g.unit} to go'
+                              .trim(),
+                  ),
+                ),
+                ListTile(
+                  key: const ValueKey('milestone-remove'),
+                  leading: const Icon(Icons.close_rounded),
+                  title: const Text('Remove milestone'),
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    goals.update(
+                      g.copyWith(milestones: [...g.milestones]..remove(m)),
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        ),
+        child: Text(
+          m.name.isEmpty ? label : '$label\n${m.name}',
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: hit ? Colors.white : null,
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 6,
+          child: CustomPaint(
+            size: const Size(double.infinity, 2),
+            painter: _Dashes(string),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 14,
+            children: [for (final m in ms) tag(m)],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Dashes extends CustomPainter {
+  _Dashes(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 2;
+    for (var x = 0.0; x < size.width; x += 9) {
+      canvas.drawLine(Offset(x, 0), Offset(math.min(x + 5, size.width), 0), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Dashes old) => old.color != color;
 }
 
 /// New or edit: name, unit, start → target, by when, and its habits

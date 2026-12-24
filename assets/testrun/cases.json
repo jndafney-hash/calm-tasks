@@ -2,6 +2,114 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-fitness-figure-loop",
+   "build": 213,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Fitness figure keeps moving while you look",
+   "why": "It stopped after a few seconds even while you were looking at it.",
+   "steps": [
+    "Open Today and watch the Fitness card's figure",
+    "Scroll until the card is fully off screen, then back"
+   ],
+   "expect": "The figure keeps moving as long as any of it is on screen, rests once you've scrolled completely past it, and starts again when it comes back."
+  },
+  {
+   "id": "c-loose-habits-under-heading",
+   "build": 213,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Extra habits sit under the HABITS heading",
+   "why": "They belong to the habits section, not a card of their own.",
+   "steps": [
+    "Open Today with a habit outside Hygiene and Fitness (e.g. Meditate)"
+   ],
+   "expect": "Meditate and the others are a row of circles right under 'HABITS 2/13', above the water card. There's no separate 'HABITS 0/2 today' card anymore."
+  },
+  {
+   "id": "c-goal-board",
+   "build": 213,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Goals are a cork board",
+   "why": "Goals felt like a list; now they're a board you want to look at.",
+   "steps": [
+    "Open Tools > Habits > Goals"
+   ],
+   "expect": "My board: each goal is a pinned paper note in its own color, with a progress bar, milestone dots, a trend line once you have two check-ins, and a 'Check-in due' tag. A goal's first inspiration photo is taped up after it, today's quote is a taped slip, and finished goals stay faded. The trend arrow on a note updates progress."
+  },
+  {
+   "id": "c-goal-board-move",
+   "build": 213,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 2,
+   "title": "Hold a goal's note to move it",
+   "why": "Put the goals you care about most at the top.",
+   "steps": [
+    "Hold a goal's note",
+    "Drop it on another note"
+   ],
+   "expect": "The note lifts, the one under it grows a little, and when you drop it the goal takes that spot (kept after you leave)."
+  },
+  {
+   "id": "c-goal-own-board",
+   "build": 213,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Opening a goal: its own board",
+   "why": "Same look as the board, with every detail.",
+   "steps": [
+    "Tap a goal's note"
+   ],
+   "expect": "Its note zooms up into the header with the ring. Below, on cork: milestones as tags on a string (filled with a check when reached; tap one to see it or remove it; + Add), inspiration, the quote, Feeds this goal (this week and its habits), Check-ins, the trend and every progress update. Update progress is at the bottom. Goals use a warm brown accent now."
+  },
+  {
+   "id": "c-build-bars-order",
+   "build": 213,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Build bars in build order",
+   "why": "The stacked build bars were in a confusing order.",
+   "steps": [
+    "With two or more builds running, tap the build bar on a project",
+    "Tap 'Oldest first'"
+   ],
+   "expect": "The oldest build is on top and the newest at the bottom. The switch flips it to Newest first with a little bouncy arrow, and it's remembered for every project. Change lists stay newest first."
+  },
+  {
+   "id": "c-calm-project-linked",
+   "build": 213,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Your Calm project gets its GitHub panel",
+   "why": "Calm should look like your other apps on Today.",
+   "steps": [
+    "Open Today in Projects mode",
+    "Find your Calm project (wait for a GitHub refresh)"
+   ],
+   "expect": "Calm shows the same build bar, Update / How did build N go, Continue in Claude and change list as Steam DRM Check and App Shortcuts."
+  },
+  {
+   "id": "c-testrun-update",
+   "build": 213,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Update from Test Run",
+   "why": "Update without going to Settings.",
+   "steps": [
+    "Open Test Run's Home with Calm Tasks picked"
+   ],
+   "expect": "At the top: Calm Tasks, your build, and Check for updates (or Update with the download bar), same as Settings."
+  },
+  {
    "id": "c-testrun-tab-order",
    "build": 211,
    "added": "2026-12-23",
@@ -96,7 +204,7 @@
    "build": 211,
    "added": "2026-12-23",
    "area": "Today",
-   "priority": 1,
+   "priority": 2,
    "title": "Loose habits get their own Habits card",
    "why": "Meditate and the like sat loose under the Fitness card.",
    "steps": [

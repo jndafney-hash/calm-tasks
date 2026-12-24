@@ -86,6 +86,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('goal-quote')), findsOneWidget);
     expect(find.textContaining('Check-in due today'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('goal-checkin')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('goal-checkin')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('goal-tips')), findsOneWidget);
@@ -120,7 +122,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tool-habits')));
     await tester.pumpAndSettle();
     expect(find.text('Floss'), findsOneWidget);
-    expect(find.text('Your goals'), findsNothing);
+    expect(find.text('My board'), findsNothing);
     await tester.tap(find.byKey(ValueKey('habit-style-${h.id}')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('style-sheet')), findsOneWidget);
@@ -137,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('tab-goals')));
     await tester.pumpAndSettle();
-    expect(find.text('Your goals'), findsOneWidget);
+    expect(find.text('My board'), findsOneWidget);
     expect(find.text('Floss'), findsNothing);
   });
 

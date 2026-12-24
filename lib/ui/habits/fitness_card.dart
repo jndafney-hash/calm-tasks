@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -788,8 +789,9 @@ class _DayStats extends StatelessWidget {
       ?.copyWith(color: color, letterSpacing: 1.1, fontWeight: FontWeight.w800);
 }
 
-/// A little figure doing [move]: plays a few seconds when shown (or
-/// tapped), then rests. Never loops forever.
+/// A little figure doing [move]: keeps moving while any of it is on
+/// screen, and rests once you've scrolled completely past it (or the app
+/// is in the background), so it costs nothing when you can't see it.
 class MoveFigure extends StatefulWidget {
   const MoveFigure({
     super.key,
@@ -802,6 +804,9 @@ class MoveFigure extends StatefulWidget {
   final Color color;
   final bool done;
   final double height;
+
+  /// Off in tests, where a figure that keeps moving would never settle.
+  static bool loop = !Platform.environment.containsKey('FLUTTER_TEST');
 
   @override
   State<MoveFigure> createState() => _MoveFigureState();
@@ -823,10 +828,61 @@ class _MoveFigureState extends State<MoveFigure>
     _ => 1000,
   };
 
+  ScrollPosition? _scroll;
+
   @override
   void initState() {
     super.initState();
+    _c.addStatusListener((s) {
+      // Another round while you can still see it.
+      if (s == AnimationStatus.completed && MoveFigure.loop && _onScreen()) {
+        _c.forward(from: 0);
+      }
+    });
     _c.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final p = Scrollable.maybeOf(context)?.position;
+    if (p != _scroll) {
+      _scroll?.removeListener(_scrolled);
+      _scroll = p?..addListener(_scrolled);
+    }
+  }
+
+  /// Scrolled: start again when it comes back into view, stop (on its
+  /// calm pose) once it's fully out of view.
+  var _checking = false;
+  void _scrolled() {
+    if (!mounted || !MoveFigure.loop || _checking) return;
+    // The scroll is reported before the page moves: look after the frame.
+    _checking = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checking = false;
+      _check();
+    });
+  }
+
+  void _check() {
+    if (!mounted) return;
+    final seen = _onScreen();
+    if (seen && !_c.isAnimating) {
+      _c.forward(from: 0);
+    } else if (!seen && _c.isAnimating) {
+      _c.stop();
+      _c.value = 0;
+    }
+  }
+
+  /// Any part of it inside the screen.
+  bool _onScreen() {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final h = MediaQuery.sizeOf(context).height;
+    return top + box.size.height > 0 && top < h;
   }
 
   @override
@@ -838,6 +894,7 @@ class _MoveFigureState extends State<MoveFigure>
 
   @override
   void dispose() {
+    _scroll?.removeListener(_scrolled);
     _c.dispose();
     super.dispose();
   }

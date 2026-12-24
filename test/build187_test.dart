@@ -179,13 +179,20 @@ void main() {
     );
     await tester.pump();
     final top = find.byKey(ValueKey('vibe-build-top-${p.id}'));
-    expect(tester.widget<Text>(top).data, startsWith('Build 66 · Checking'));
+    // Oldest first (build 213).
+    expect(tester.widget<Text>(top).data, startsWith('Build 64 · Building'));
     expect(find.text('+1'), findsOneWidget);
-    expect(find.byKey(const ValueKey('vibe-build-64')), findsNothing);
+    expect(find.byKey(const ValueKey('vibe-build-66')), findsNothing);
     await tester.tap(find.byKey(ValueKey('vibe-builds-${p.id}')));
     await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const ValueKey('vibe-build-66')), findsOneWidget);
+    expect(find.textContaining('Build 66 · Checking'), findsOneWidget);
+    // Flip it: newest on top, remembered.
+    await tester.tap(find.byKey(ValueKey('builds-order-${p.id}')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.widget<Text>(top).data, startsWith('Build 66 · Checking'));
     expect(find.byKey(const ValueKey('vibe-build-64')), findsOneWidget);
-    expect(find.textContaining('Build 64 · Building'), findsOneWidget);
+    expect(store.pref('builds.newest_first'), '1');
     // Unmount: the 5 s ticker stops with it.
     await tester.pumpWidget(const SizedBox());
   });

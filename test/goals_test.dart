@@ -10,6 +10,7 @@ import 'package:calm_tasks/data/task_store.dart';
 import 'package:calm_tasks/platform/app_updater.dart';
 import 'package:calm_tasks/platform/home_widget_bridge.dart';
 import 'package:calm_tasks/ui/habits/goals_ui.dart';
+import 'package:calm_tasks/ui/habits/goal_board.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -162,10 +163,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tool-habits')));
     await tester.pumpAndSettle();
     // Goals have their own tab (build 153).
-    expect(find.text('Your goals'), findsNothing);
+    expect(find.text('My board'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('tab-goals')));
     await tester.pumpAndSettle();
-    expect(find.text('Your goals'), findsOneWidget);
+    expect(find.text('My board'), findsOneWidget);
     await tester.tap(find.text('Set a goal (weigh 180 lb, run a 5K…)'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -191,8 +192,9 @@ void main() {
     expect(find.text('Weigh 180'), findsOneWidget);
     expect(find.text('200 lb now · 20 lb to go'), findsOneWidget);
     // The card: next milestone and an Update button.
-    expect(find.textContaining('Next: 195 lb'), findsOneWidget);
-    expect(find.text('Update'), findsOneWidget);
+    // Build 213: a pinned note with milestone dots and an update button.
+    expect(find.byType(MilestoneDots), findsOneWidget);
+    expect(find.byTooltip('Update progress'), findsOneWidget);
 
     await tester.tap(find.text('Weigh 180'));
     await tester.pumpAndSettle();
@@ -212,9 +214,8 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Reached'), findsNWidgets(2));
+    // Reached milestones are filled-in tags with a ✓ (build 213).
+    expect(find.textContaining('✓ '), findsNWidgets(2));
     expect(GoalStore.of(store).goals.single.categoryIds, isNotEmpty);
   });
 }
