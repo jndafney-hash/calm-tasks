@@ -56,7 +56,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('✨ Theme ideas'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('theme-pick-leaves')));
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('theme-pick-leaves')),
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('theme-pick-leaves')));
     await tester.pumpAndSettle();

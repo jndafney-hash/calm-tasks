@@ -195,6 +195,19 @@ class ThemedPage extends StatelessWidget {
         surfaceContainerHigh: glass(0.7),
         surfaceContainerHighest: glass(0.78),
         outlineVariant: ink.withValues(alpha: 0.18),
+        primary: t.accent == null ? null : Color(t.accent!),
+        onPrimary: t.accent == null ? null : const Color(0xFF0B0B12),
+        primaryContainer: t.accent == null
+            ? null
+            : Color(t.accent!).withValues(alpha: 0.22),
+        onPrimaryContainer: t.accent == null ? null : ink,
+        secondary: t.accent2 == null ? null : Color(t.accent2!),
+        onSecondary: t.accent2 == null ? null : const Color(0xFF0B0B12),
+        secondaryContainer: t.accent2 == null
+            ? null
+            : Color(t.accent2!).withValues(alpha: 0.22),
+        onSecondaryContainer: t.accent2 == null ? null : ink,
+        tertiary: t.accent2 == null ? null : Color(t.accent2!),
       );
     });
   }
@@ -886,6 +899,23 @@ class _ThemeIdeas extends StatelessWidget {
                             ],
                           ),
                         ),
+                        for (final a in [t.accent, t.accent2])
+                          if (a != null)
+                            Container(
+                              width: 14,
+                              height: 14,
+                              margin: const EdgeInsets.only(left: 6),
+                              decoration: BoxDecoration(
+                                color: Color(a),
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Color(a).withValues(alpha: 0.6),
+                                    blurRadius: 8,
+                                  ),
+                                ],
+                              ),
+                            ),
                         if (now?.id == t.id)
                           Icon(Icons.check_circle_rounded, color: Color(t.ink)),
                       ],

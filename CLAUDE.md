@@ -1659,6 +1659,17 @@ run's branch and the branches pushed last. It turns the project yellow
 - **Planning rule:** at most 5 items per build in `.calm/status.json`
   `coming` (the user's limit).
 
+## Build 277
+
+- Cyberpunk page themes `neon`, `synthwave`, `acid` (code motif) with
+  `PageTheme.accent`/`accent2`: `ThemedPage.schemeFor` makes them
+  primary/secondary (dark text on them). Picked per project in ⋯ › ✨
+  Theme ideas (shows the accent dots). Render the user chose from:
+  claude.ai artifact "Vibe Coding: cyberpunk color render".
+- Builds box: a failed branch check with a newer main run is dropped
+  (`buildsInFlight`, `vibeState` `superseded`). Failed = "Didn't finish",
+  soft rose chip and bar.
+
 ## Build 273: starting fresh (after the data loss)
 
 - `data/hobby_starter.dart` + `ui/home/hobby_starter_ui.dart`: "✨ Your

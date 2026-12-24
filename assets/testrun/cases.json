@@ -74,6 +74,34 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-cyber-themes",
+   "build": 277,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Cyberpunk themes for any project",
+   "why": "Pick Neon Night, Synthwave Sunset or Acid Grid to change a whole project's look.",
+   "steps": [
+    "Open Vibe code (or any project)",
+    "Tap ⋯ › ✨ Theme ideas",
+    "Pick Neon Night, then try the other two"
+   ],
+   "expect": "The header, background, buttons and pills switch to the new colors; each choice shows two glowing accent dots."
+  },
+  {
+   "id": "c-builds-no-fake-fail",
+   "build": 277,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Claude's test runs don't show as failed builds",
+   "why": "A failed test run on Claude's branch showed as your next build failing.",
+   "steps": [
+    "Open Calm Tasks in Vibe code while a build runs"
+   ],
+   "expect": "Only real builds show. A real failure reads Didn't finish, in soft rose instead of red."
+  },
+  {
    "id": "c-themed-sheet-text",
    "build": 273,
    "added": "2026-12-24",

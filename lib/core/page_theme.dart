@@ -26,6 +26,8 @@ class PageTheme {
     required this.bottom,
     required this.ink,
     required this.blurb,
+    this.accent,
+    this.accent2,
   });
   final String id;
   final String label;
@@ -38,6 +40,11 @@ class PageTheme {
   /// Text and motif color on top of it.
   final int ink;
   final String blurb;
+
+  /// Neon accents (build 277): buttons, pills and bars glow in these
+  /// instead of colors made from the page's own.
+  final int? accent;
+  final int? accent2;
 }
 
 const pageThemes = <PageTheme>[
@@ -49,6 +56,40 @@ const pageThemes = <PageTheme>[
     bottom: 0xFF2E3A55,
     ink: 0xFFB9F6CA,
     blurb: 'Code drifting by, a blinking cursor',
+  ),
+  // Build 277: cyberpunk takes on Techy (the user's pick from a render).
+  PageTheme(
+    'neon',
+    'Neon Night',
+    PageMotif.code,
+    top: 0xFF0B0716,
+    bottom: 0xFF1F0E33,
+    ink: 0xFFF3ECFF,
+    accent: 0xFFFF2EA6,
+    accent2: 0xFF22E4FF,
+    blurb: 'Hot magenta and electric cyan on near-black',
+  ),
+  PageTheme(
+    'synthwave',
+    'Synthwave Sunset',
+    PageMotif.code,
+    top: 0xFF1A0B2E,
+    bottom: 0xFF4A1550,
+    ink: 0xFFFFE9F6,
+    accent: 0xFFFF6AD5,
+    accent2: 0xFFFFB347,
+    blurb: 'Deep purple, sunset pink and orange glow',
+  ),
+  PageTheme(
+    'acid',
+    'Acid Grid',
+    PageMotif.code,
+    top: 0xFF0A0D0B,
+    bottom: 0xFF0B1A18,
+    ink: 0xFFE9FFE0,
+    accent: 0xFFC6FF00,
+    accent2: 0xFF00E5C7,
+    blurb: 'Toxic lime and teal on graphite',
   ),
   PageTheme(
     'clay',
