@@ -1,27 +1,18 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T19:16:18Z",
+  "updated": "2026-12-24T19:25:36Z",
   "coming": [
-    {
-      "build": 288,
-      "stage": "building",
-      "eta": "~30 min",
-      "items": [
-        "Gaming page scrolls as one (nothing pinned)",
-        "Header tint matches the mode",
-        "Subtle color schemes only",
-        "Mode motion: coin pop, PRESS START / LIVE, shimmer, soft wipes"
-      ]
-    },
     {
       "build": 290,
       "stage": "planned",
-      "eta": "~3 h",
+      "eta": "~4 h",
       "items": [
-        "Gaming Today card: split screen with hopping \ud83c\udfae",
-        "Now Playing and Devices rows (sideways scroll)",
-        "Apps row (sideways scroll, +) at the end of every hobby Today card"
+        "Gaming Today card B: chomper eats consoles along the strip",
+        "Retro or Modern set per device (pixel or round font)",
+        "\"Emulation\" renamed \"Retro\" throughout Gaming",
+        "Now Playing, Devices and Apps rows (sideways, +) on every hobby Today card",
+        "cc: device health (battery, temps, RAM, disk health) on the device page"
       ]
     },
     {
