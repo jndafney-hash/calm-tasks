@@ -1659,7 +1659,16 @@ run's branch and the branches pushed last. It turns the project yellow
 - **Planning rule:** at most 5 items per build in `.calm/status.json`
   `coming` (the user's limit).
 
-## Build 275
+## Build 278
+
+- Companion on a hotspot: `reachCompanion` (companion_sync.dart) tries the
+  saved address, else `findCompanion` (platform/companion_client.dart)
+  knocks on the port across this phone's own private /24s
+  (`companionScanHosts`, gaming.dart) and keeps a host only if the report
+  accepts the token; the moved address is saved. Calm Companion build 3
+  adds "Trust this network" (firewall rule for the phone only).
+
+## Build 276
 
 - Cyberpunk page themes `neon`, `synthwave`, `acid` (code motif) with
   `PageTheme.accent`/`accent2`: `ThemedPage.schemeFor` makes them

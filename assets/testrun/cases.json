@@ -74,8 +74,23 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-companion-hotspot",
+   "build": 278,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Reach your PC on your phone's hotspot",
+   "why": "Calm Tasks finds the PC by itself when it moved to your hotspot.",
+   "steps": [
+    "Connect the PC to your phone's hotspot",
+    "In Calm Companion (build 3) tap Trust this network",
+    "In Calm Tasks: Gaming › your PC › check it"
+   ],
+   "expect": "It reads the PC over the hotspot and keeps the new address. Back home it finds it again."
+  },
+  {
    "id": "c-vibe-header-tap",
-   "build": 275,
+   "build": 276,
    "added": "2026-12-24",
    "area": "Vibe Coding",
    "priority": 1,
@@ -90,7 +105,7 @@
   },
   {
    "id": "c-cyber-themes",
-   "build": 275,
+   "build": 276,
    "added": "2026-12-24",
    "area": "Projects",
    "priority": 1,
@@ -105,7 +120,7 @@
   },
   {
    "id": "c-builds-no-fake-fail",
-   "build": 275,
+   "build": 276,
    "added": "2026-12-24",
    "area": "Vibe Coding",
    "priority": 1,
