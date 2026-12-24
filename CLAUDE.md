@@ -1486,3 +1486,13 @@ run's branch and the branches pushed last. It turns the project yellow
 - Speed (every build should check this): `TaskStore.prefJson` parses a pref
   once per value; `snapshotOf` cached; `setPref` with an unchanged value
   does nothing (no app-wide redraw); only BuildsBox fetches runs.
+
+## Build 241
+
+- `SelfUpdateButton` (ui/projects/self_update.dart): Calm Tasks' own
+  Download in the ready box downloads + installs via `AppUpdater` (progress
+  fill, "Try again" on failure); off Android it falls back to Settings.
+  BuildsBox adds `self-update-row-<id>` ("Build N is out · you have M") when
+  the release is newer than `appBuild` and the ready box isn't showing.
+- Projects tab: `_KindAddRow`, three buttons `kind-add-hobby|venture|home`
+  in their greens (outline on the shown kind); tap = switch + `newArea`.

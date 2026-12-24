@@ -60,8 +60,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('kind-pick-venture')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('kind-venture')), findsOneWidget);
-    // Build 233: no big New venture button; the heading's + adds one.
-    expect(find.byKey(const ValueKey('kind-add-venture')), findsNothing);
+    // Build 241: three green add buttons, one per kind.
+    for (final k in ['hobby', 'venture', 'home']) {
+      expect(find.byKey(ValueKey('kind-add-$k')), findsOneWidget);
+    }
     expect(find.text(shop.name), findsWidgets);
     expect(find.text(games.name), findsNothing);
   });

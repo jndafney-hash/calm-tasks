@@ -77,7 +77,7 @@ void main() {
     expect(find.text('Goal'), findsNothing);
     await tester.longPress(find.byIcon(Icons.work_outline_rounded));
     await tester.pumpAndSettle();
-    expect(find.text('Hobby'), findsOneWidget);
+    expect(find.text('Hobby'), findsWidgets);
     expect(find.text('Goal'), findsOneWidget);
     await tester.tap(find.text('Goal'));
     await tester.pumpAndSettle();

@@ -12,4 +12,8 @@ class UpdateScope extends InheritedNotifier<AppUpdater> {
 
   static AppUpdater of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<UpdateScope>()!.notifier!;
+
+  /// Null where there's no updater (tests, other screens).
+  static AppUpdater? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<UpdateScope>()?.notifier;
 }

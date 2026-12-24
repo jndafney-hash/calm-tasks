@@ -20,6 +20,7 @@ import 'app_standards_ui.dart';
 import '../widgets/copy_text.dart';
 import 'coming_up.dart';
 import 'project_extras_ui.dart';
+import 'self_update.dart';
 
 const vibeColor = Color(0xFF7E57C2);
 
@@ -545,14 +546,22 @@ List<Widget> readyButtons(BuildContext context, int listId, int build) {
   final repo = VibeSync.of(store).repoOf(listId);
   return [
     // Calm Tasks already on this build: nothing to download.
-    if (!(repo == ownRepo && appBuild >= build))
+    // Build 241: Calm Tasks downloads and installs itself right here.
+    if (repo == ownRepo && appBuild < build)
+      KeyedSubtree(
+        key: ValueKey('vibe-get-$listId'),
+        child: SelfUpdateButton(
+          number: build,
+          onElsewhere: () => Navigator.of(context).push(SettingsScreen.route()),
+        ),
+      )
+    else if (repo != ownRepo)
       FilledButton.tonalIcon(
         key: ValueKey('vibe-get-$listId'),
-        onPressed: () => repo == ownRepo
-            ? Navigator.of(context).push(SettingsScreen.route())
-            : Links.open(Uri.parse('https://github.com/$repo/releases/latest')),
+        onPressed: () =>
+            Links.open(Uri.parse('https://github.com/$repo/releases/latest')),
         icon: const Icon(Icons.download_rounded, size: 18),
-        label: Text(repo == ownRepo ? 'Update' : 'Download'),
+        label: const Text('Download'),
       ),
     // Build 239: Dismiss replaces Tested it. Gone at once, Undo for a
     // few seconds, and the Trash can can bring it back.

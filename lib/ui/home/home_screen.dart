@@ -705,7 +705,14 @@ class _HomeScreenState extends State<HomeScreen> {
           if (l.isProject && !l.archived) l,
     ];
     return [
-      // No big New hobby / ▾ button (build 233): the heading's ▾ and + do it.
+      // Build 241: three add buttons, one per kind, in its shade of green
+      // (like New task / New appointment on the other tabs).
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: _KindAddRow(shown: kind),
+        ),
+      ),
       // Two or more questions from Claude: one strip that leads to them.
       const SliverToBoxAdapter(child: _QuestionsStrip()),
       if (folders.isEmpty && loose.isEmpty && kind == AreaKind.hobby)
@@ -896,6 +903,63 @@ Future<void> pickShownKind(BuildContext context) async {
     ),
   );
   if (picked != null && picked != now) await setShownKind(store, picked);
+}
+
+/// New hobby · New venture · Home & Life: dark, medium and light green.
+/// Tapping one shows that kind and starts a new one there.
+class _KindAddRow extends StatelessWidget {
+  const _KindAddRow({required this.shown});
+  final AreaKind shown;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final (i, k) in const [
+        AreaKind.hobby,
+        AreaKind.venture,
+        AreaKind.home,
+      ].indexed) ...[
+        if (i > 0) const SizedBox(width: 8),
+        Expanded(
+          child: Bouncy(
+            child: FilledButton(
+              key: ValueKey('kind-add-${k.name}'),
+              style: FilledButton.styleFrom(
+                backgroundColor: k.color,
+                foregroundColor: k == AreaKind.home
+                    ? const Color(0xFF1F4A2A)
+                    : Colors.white,
+                minimumSize: const Size(0, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                shape: const StadiumBorder(),
+                side: k == shown
+                    ? const BorderSide(color: Color(0xFF1F4A2A), width: 2)
+                    : null,
+              ),
+              onPressed: () async {
+                if (k != shown) await setShownKind(StoreScope.read(context), k);
+                if (context.mounted) await newArea(context, kind: k);
+              },
+              child: FittedBox(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.add_rounded, size: 20),
+                    const SizedBox(width: 4),
+                    Text(switch (k) {
+                      AreaKind.hobby => 'Hobby',
+                      AreaKind.venture => 'Venture',
+                      AreaKind.home => 'Home & Life',
+                    }, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
 }
 
 class _EmptyKind extends StatelessWidget {

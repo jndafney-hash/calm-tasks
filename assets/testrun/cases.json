@@ -2,6 +2,35 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-self-download",
+   "build": 241,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Download Calm Tasks updates right on its card",
+   "why": "No trip to Settings: download a new build like App Shortcuts does.",
+   "steps": [
+    "When a new Calm Tasks build is out, find the Calm card on Today (Projects)",
+    "Tap Download (in the ready box, or the 'Build N is out' row)"
+   ],
+   "expect": "The teal button fills up as it downloads with a percent, then Android's installer opens."
+  },
+  {
+   "id": "c-kind-add-row",
+   "build": 241,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Three add buttons: Hobby, Venture, Home & Life",
+   "why": "Same as New task / New appointment on the other tabs, each in its shade of green.",
+   "steps": [
+    "Open the Projects tab",
+    "Look under the heading",
+    "Tap + Venture"
+   ],
+   "expect": "Three buttons: dark green Hobby, medium green Venture, light green Home & Life; the kind you're on has an outline. Tapping one switches to that kind and starts a new one."
+  },
+  {
    "id": "c-ready-start",
    "build": 239,
    "added": "2026-12-23",

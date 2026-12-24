@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/build_progress.dart';
 import '../../core/vibe.dart';
 import '../../data/vibe_sync.dart';
+import '../../core/update_info.dart' show appBuild;
 import '../store_scope.dart';
+import 'self_update.dart';
 import 'project_test_run.dart' show RefreshButton;
 import 'vibe_panel.dart';
 
@@ -122,6 +124,45 @@ class _BuildsBoxState extends State<BuildsBox> {
 
   @override
   Widget build(BuildContext context) {
+    final box = _box(context);
+    final store = StoreScope.of(context);
+    final id = widget.listId;
+    final sync = VibeSync.of(store);
+    final out = sync.snapshotOf(id)?.release ?? 0;
+    // Calm Tasks itself: a newer build is out and the ready box isn't
+    // showing it: download it right here (build 241).
+    if (sync.repoOf(id) != ownRepo ||
+        out <= appBuild ||
+        readyBoxShown(store, id)) {
+      return box;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        box,
+        Padding(
+          key: ValueKey('self-update-row-$id'),
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Build $out is out · you have $appBuild',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+              SelfUpdateButton(number: out),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _box(BuildContext context) {
     final store = StoreScope.of(context);
     final sync = VibeSync.of(store);
     final snap = sync.snapshotOf(widget.listId);
