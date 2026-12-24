@@ -1931,3 +1931,19 @@ run's branch and the branches pushed last. It turns the project yellow
   shows `wish-add-link`.
 - Not yet (302): share from store apps (Android intent), store connect
   UI polish, price history chart.
+
+## Build 302: the Game shelf as a bookcase
+
+- `GameShelf` (game_shelf.dart): Games (cases) and ROMs (carts, discs)
+  are switched, not stacked (`_roms`, keys `shelf-kind-games|roms`;
+  LB/RB via a HardwareKeyboard handler). Sorted by `shelfLetter` (# then
+  A–Z), laid out on full shelves (`_per` from the width), a yellow tab
+  `shelf-letter-<L>` on the first of each letter. Chips `shelf-chip-<k>`:
+  store (Games) or system (ROMs), by count.
+- `fill: true` (GameShelfPage): header stays, `ListView.builder` with a
+  fixed `itemExtent` (so A–Z can jump), the rail on the right: tall
+  switch + `shelf-az` (tap/drag → `_jump`, bubble `shelf-bubble` 0.7 s,
+  current letter follows the scroll). Device page card: flat switch, 10
+  shelves, then "Show more".
+- The All/Modern/Retro segment is gone (the switch replaces it); long
+  press still switches one game between Retro and Modern.

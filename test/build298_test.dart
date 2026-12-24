@@ -57,9 +57,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byKey(const ValueKey('shelf-page')), findsOneWidget);
     // Both devices' games and the ROM are all on it.
-    for (final t in ['Hades', 'Celeste', 'Chrono Trigger']) {
+    for (final t in ['Hades', 'Celeste']) {
       expect(find.byKey(ValueKey('library-card-$t')), findsOneWidget);
     }
+    // Build 302: ROMs are behind the side switch.
+    await tester.tap(find.byKey(const ValueKey('shelf-kind-roms')));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.byKey(const ValueKey('library-card-Chrono Trigger')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('shelf-kind-games')));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const ValueKey('library-card-Hades')));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 100));

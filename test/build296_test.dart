@@ -125,23 +125,24 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Game shelf'), findsOneWidget);
-    expect(find.text('GAMES · 1'), findsOneWidget);
-    expect(find.text('CARTRIDGES · 2'), findsOneWidget);
-    expect(find.text('DISCS · 1'), findsOneWidget);
+    // Build 302: Games and ROMs are switched, not stacked.
+    expect(find.byKey(const ValueKey('library-card-Hades')), findsOneWidget);
     await _shot(tester, 'shelf');
-    // Retro only.
-    await tester.tap(find.byKey(const ValueKey('shelf-era-retro')));
-    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('shelf-kind-roms')));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.byKey(const ValueKey('library-card-Hades')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('shelf-era-all')));
-    await tester.pump();
     // Long press switches a ROM to Modern (it becomes a case).
     await tester.longPress(
       find.byKey(const ValueKey('library-card-Chrono Trigger')),
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(GameShelf.overrides(store, l.id)['chrono trigger'], isFalse);
-    expect(find.text('GAMES · 2'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('shelf-kind-games')));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.byKey(const ValueKey('library-card-Chrono Trigger')),
+      findsOneWidget,
+    );
     // Open Hades: the case flies in, opens, and the disc comes out.
     await tester.tap(find.byKey(const ValueKey('library-card-Hades')));
     for (var i = 0; i < 30; i++) {

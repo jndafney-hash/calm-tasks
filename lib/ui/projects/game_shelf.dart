@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/game_media.dart';
@@ -8,6 +11,7 @@ import '../store_scope.dart';
 import 'device_sections.dart';
 import 'game_media.dart';
 import 'gaming_widgets.dart';
+import 'glow_icons.dart';
 
 /// Build 296: the Game shelf. Every game on the device as physical media
 /// on lit shelves: store games are cases, ROMs are carts, small carts or
@@ -20,8 +24,13 @@ class GameShelf extends StatefulWidget {
     required this.device,
     required this.marked,
     required this.onOpen,
+    this.fill = false,
   });
   final int listId;
+
+  /// Build 302: fills its space (the shelf page): the bookcase scrolls by
+  /// itself with the Games / ROMs switch and A–Z down the side.
+  final bool fill;
 
   /// Null: the whole shelf (every device and store).
   final Device? device;
@@ -60,12 +69,91 @@ class GameShelf extends StatefulWidget {
   State<GameShelf> createState() => _GameShelfState();
 }
 
-enum _Era { all, modern, retro }
+/// The letter a title files under: A–Z, else #.
+String shelfLetter(String title) {
+  final t = title.trim().toUpperCase();
+  final c = t.isEmpty ? '' : t[0];
+  return RegExp('[A-Z]').hasMatch(c) ? c : '#';
+}
+
+const _letters = [
+  '#', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', //
+  'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+];
 
 class _GameShelfState extends State<GameShelf> {
   String _q = '';
-  _Era _era = _Era.all;
-  int _shown = 30;
+  bool _roms = false;
+  String _chip = '';
+  int _rowsShown = 10;
+  final _scroll = ScrollController();
+  final _at = ValueNotifier<String>('#');
+  String? _bubble;
+  Timer? _bubbleOff;
+  // Kept from the last build for jumping and the letter under the thumb.
+  List<(LibraryEntry, MediaInfo)> _sorted = const [];
+  int _per = 3;
+  double _rowH = 180;
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_key);
+    _scroll.addListener(_track);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_key);
+    _scroll.dispose();
+    _at.dispose();
+    _bubbleOff?.cancel();
+    super.dispose();
+  }
+
+  // LB / RB flip between Games and ROMs (controller).
+  bool _key(KeyEvent e) {
+    if (e is! KeyDownEvent || !mounted) return false;
+    if (e.logicalKey == LogicalKeyboardKey.gameButtonLeft1 ||
+        e.logicalKey == LogicalKeyboardKey.gameButtonRight1) {
+      _setRoms(!_roms);
+      return true;
+    }
+    return false;
+  }
+
+  void _setRoms(bool v) {
+    if (v == _roms) return;
+    setState(() {
+      _roms = v;
+      _chip = '';
+      _rowsShown = 10;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _track() {
+    if (_sorted.isEmpty || !_scroll.hasClients) return;
+    final row = (_scroll.offset / _rowH).floor().clamp(0, 1 << 30);
+    final i = (row * _per).clamp(0, _sorted.length - 1);
+    _at.value = shelfLetter(_sorted[i].$1.title);
+  }
+
+  void _jump(String letter) {
+    final at = _letters.indexOf(letter);
+    final i = _sorted.indexWhere(
+      (x) => _letters.indexOf(shelfLetter(x.$1.title)) >= at,
+    );
+    setState(() => _bubble = letter);
+    _bubbleOff?.cancel();
+    _bubbleOff = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) setState(() => _bubble = null);
+    });
+    if (i < 0 || !_scroll.hasClients) return;
+    final to = (i ~/ _per) * _rowH;
+    _scroll.jumpTo(to.clamp(0, _scroll.position.maxScrollExtent));
+    _at.value = letter;
+  }
 
   static MediaInfo infoFor(LibraryEntry e, Map<String, bool> over, Game? g) {
     final retro = isRetro(
@@ -107,137 +195,240 @@ class _GameShelfState extends State<GameShelf> {
     );
   }
 
-  Widget _segment(BuildContext context) {
-    Widget seg(_Era e, String label, {bool retro = false}) {
-      final on = _era == e;
-      return Expanded(
-        child: GestureDetector(
-          key: ValueKey('shelf-era-${e.name}'),
-          onTap: () => setState(() {
-            _era = e;
-            _shown = 30;
-          }),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutBack,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              color: on
-                  ? Colors.white.withValues(alpha: 0.16)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(99),
-              boxShadow: on
-                  ? const [BoxShadow(color: Color(0x554FD8FF), blurRadius: 12)]
-                  : null,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: retro ? 'PressStart2P' : null,
-                fontSize: retro ? 8.5 : 12.5,
-                fontWeight: FontWeight.w800,
-                color: retro
-                    ? const Color(0xFFFF7A59)
-                    : Colors.white.withValues(alpha: on ? 1 : 0.7),
-              ),
+  /// Games / ROMs as a pill: tall on the side of the page, flat in a card.
+  Widget _kindSwitch({required bool tall}) {
+    Widget seg(bool roms, String label, GlowGlyph glyph) {
+      final on = _roms == roms;
+      final c = roms ? const Color(0xFFFF6F7A) : const Color(0xFF6AB0FF);
+      final child = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GlowIcon(
+            glyph,
+            size: 20,
+            color: on ? Colors.white : const Color(0xFFB9B2D4),
+            accent: on ? Colors.white : c,
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.5,
+              color: on ? Colors.white : const Color(0xFFB9B2D4),
             ),
           ),
+        ],
+      );
+      // Bounce lives in the scale; shadows can't overshoot.
+      final box = AnimatedContainer(
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        height: tall ? 64 : 48,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: on
+              ? LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: roms
+                      ? const [Color(0xFFFF9A5A), Color(0xFFFF5F8A)]
+                      : const [Color(0xFF6AD0FF), Color(0xFF7A8CFF)],
+                )
+              : null,
+          boxShadow: on
+              ? [BoxShadow(color: c.withValues(alpha: 0.55), blurRadius: 14)]
+              : null,
         ),
+        child: AnimatedScale(
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutBack,
+          scale: on ? 1.08 : 1,
+          child: child,
+        ),
+      );
+      return GestureDetector(
+        key: ValueKey('shelf-kind-${roms ? 'roms' : 'games'}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _setRoms(roms),
+        child: box,
       );
     }
 
+    final a = seg(false, 'GAMES', GlowGlyph.controller);
+    final b = seg(true, 'ROMS', GlowGlyph.disk);
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(99),
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
-      child: Row(
-        children: [
-          seg(_Era.all, 'All'),
-          seg(_Era.modern, 'Modern'),
-          seg(_Era.retro, 'RETRO', retro: true),
-        ],
-      ),
+      child: tall
+          ? Column(children: [a, const SizedBox(height: 4), b])
+          : Row(
+              children: [
+                Expanded(child: a),
+                const SizedBox(width: 4),
+                Expanded(child: b),
+              ],
+            ),
     );
   }
 
-  Widget _row(
-    BuildContext context,
-    String label,
-    List<(LibraryEntry, MediaInfo)> items,
-    double width,
-    double height,
-    Color glow, {
-    bool retro = false,
-  }) {
-    final store = StoreScope.read(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
-          child: Text(
-            '$label · ${items.length}',
-            style: TextStyle(
-              fontFamily: retro ? 'PressStart2P' : null,
-              fontSize: retro ? 8 : 11,
-              letterSpacing: retro ? 0 : 1.4,
-              fontWeight: FontWeight.w800,
-              color: retro
-                  ? const Color(0xFFFF7A59)
-                  : Colors.white.withValues(alpha: 0.7),
-            ),
-          ),
-        ),
-        SizedBox(
-          height: height + 10,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (_, i) {
-              final (e, info) = items[i];
-              return Align(
-                alignment: Alignment.bottomCenter,
-                child: _ShelfItem(
-                  key: ValueKey('library-card-${e.title}'),
-                  info: info,
-                  width: width,
-                  onTap: () => widget.onOpen(e, info),
-                  onLongPress: () => _switch(store, info),
+  Widget _az() => LayoutBuilder(
+    builder: (context, box) {
+      void at(double dy) {
+        final i = (dy / box.maxHeight * _letters.length).floor().clamp(
+          0,
+          _letters.length - 1,
+        );
+        if (_bubble != _letters[i]) _jump(_letters[i]);
+      }
+
+      return GestureDetector(
+        key: const ValueKey('shelf-az'),
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (d) => at(d.localPosition.dy),
+        onVerticalDragStart: (d) => at(d.localPosition.dy),
+        onVerticalDragUpdate: (d) => at(d.localPosition.dy),
+        child: ValueListenableBuilder<String>(
+          valueListenable: _at,
+          builder: (context, cur, _) => Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final l in _letters)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: l == cur ? const Color(0xFFFF6F7A) : null,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    l,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                      color: l == cur ? Colors.white : const Color(0xFF9A92BC),
+                    ),
+                  ),
                 ),
-              );
-            },
-          ),
-        ),
-        // The lit ledge the media stands on.
-        Container(
-          height: 12,
-          margin: const EdgeInsets.only(top: 2),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF5B3A7A), Color(0xFF241536)],
-            ),
-            boxShadow: [
-              const BoxShadow(
-                color: Color(0x99000000),
-                blurRadius: 14,
-                offset: Offset(0, 7),
-              ),
-              BoxShadow(
-                color: glow.withValues(alpha: 0.3),
-                blurRadius: 20,
-                offset: const Offset(0, -4),
-              ),
             ],
           ),
         ),
+      );
+    },
+  );
+
+  Widget _chips(List<(String, int)> chips) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      children: [
+        for (final (k, n) in [('', 0), ...chips])
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: ChoiceChip(
+              key: ValueKey('shelf-chip-${k.isEmpty ? 'all' : k}'),
+              label: Text(
+                k.isEmpty ? 'All' : '${_roms ? k : sourceLabel(k)} · $n',
+              ),
+              selected: _chip == k,
+              onSelected: (_) => setState(() {
+                _chip = k;
+                _rowsShown = 10;
+              }),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _plank(Color glow) => Container(
+    height: 12,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(4),
+      gradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF6A4EA8), Color(0xFF3E2C6E)],
+      ),
+      boxShadow: [
+        const BoxShadow(
+          color: Color(0x99000000),
+          blurRadius: 12,
+          offset: Offset(0, 7),
+        ),
+        BoxShadow(
+          color: glow.withValues(alpha: 0.28),
+          blurRadius: 18,
+          offset: const Offset(0, -4),
+        ),
+      ],
+    ),
+  );
+
+  /// One shelf: up to [_per] pieces standing on a plank, a letter tab on
+  /// the first of each letter.
+  Widget _shelf(BuildContext context, int row, double itemW, double pieceH) {
+    final store = StoreScope.read(context);
+    final from = row * _per;
+    final items = _sorted.sublist(from, (from + _per).clamp(0, _sorted.length));
+    final glow = _roms ? const Color(0xFFFF7A59) : const Color(0xFF4FD8FF);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: pieceH + 18,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final (k, (e, info)) in items.indexed) ...[
+                if (k > 0) const SizedBox(width: 8),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (from + k == 0 ||
+                        shelfLetter(_sorted[from + k - 1].$1.title) !=
+                            shelfLetter(e.title))
+                      Container(
+                        key: ValueKey('shelf-letter-${shelfLetter(e.title)}'),
+                        margin: const EdgeInsets.only(left: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFFFD166),
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(5),
+                          ),
+                        ),
+                        child: Text(
+                          shelfLetter(e.title),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF1A1030),
+                          ),
+                        ),
+                      ),
+                    _ShelfItem(
+                      key: ValueKey('library-card-${e.title}'),
+                      info: info,
+                      width: itemW,
+                      onTap: () => widget.onOpen(e, info),
+                      onLongPress: () => _switch(store, info),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        _plank(glow),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -257,102 +448,211 @@ class _GameShelfState extends State<GameShelf> {
         : deviceLibrary(owned, dev, widget.marked);
     final over = GameShelf.overrides(store, widget.listId);
     final games = {for (final g in widget.marked) g.title.toLowerCase(): g};
+    final pieces = [
+      for (final e in all) (e, infoFor(e, over, games[e.title.toLowerCase()])),
+    ];
+    final nGames = pieces.where((x) => x.$2.media == GameMedia.gameCase).length;
+    final nRoms = pieces.length - nGames;
+    String chipOf(LibraryEntry e) =>
+        _roms ? (e.system.isEmpty ? 'Other' : e.system) : e.source;
+    final mine = [
+      for (final x in pieces)
+        if ((x.$2.media != GameMedia.gameCase) == _roms) x,
+    ];
+    final counts = <String, int>{};
+    for (final x in mine) {
+      final k = chipOf(x.$1);
+      if (k.isNotEmpty) counts[k] = (counts[k] ?? 0) + 1;
+    }
+    final chips = [for (final e in counts.entries) (e.key, e.value)]
+      ..sort((a, b) => b.$2.compareTo(a.$2));
     final q = _q.trim().toLowerCase();
-    final list = <(LibraryEntry, MediaInfo)>[
-      for (final e in all)
-        if (q.isEmpty || e.title.toLowerCase().contains(q))
-          (e, infoFor(e, over, games[e.title.toLowerCase()])),
-    ];
-    final shown = list
-        .where(
-          (x) => switch (_era) {
-            _Era.all => true,
-            _Era.modern => x.$2.media == GameMedia.gameCase,
-            _Era.retro => x.$2.media != GameMedia.gameCase,
-          },
-        )
-        .take(_shown)
-        .toList();
-    List<(LibraryEntry, MediaInfo)> of(Set<GameMedia> m) => [
-      for (final x in shown)
-        if (m.contains(x.$2.media)) x,
-    ];
-    final cases = of({GameMedia.gameCase});
-    final carts = of({GameMedia.cart, GameMedia.miniCart});
-    final discs = of({GameMedia.disc});
-    final more = list.length - shown.length;
-    return Column(
-      key: const ValueKey('game-shelf'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          [
-            '${all.length} ${all.length == 1 ? 'game' : 'games'}',
-            if ((dev?.romCount ?? 0) > 0) '${dev!.romCount} ROMs',
-            'long press to switch Retro/Modern',
-          ].join(' · '),
-          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+    _sorted =
+        [
+          for (final x in mine)
+            if ((q.isEmpty || x.$1.title.toLowerCase().contains(q)) &&
+                (_chip.isEmpty || chipOf(x.$1) == _chip))
+              x,
+        ]..sort((a, b) {
+          final la = _letters.indexOf(shelfLetter(a.$1.title));
+          final lb = _letters.indexOf(shelfLetter(b.$1.title));
+          return la != lb
+              ? la - lb
+              : a.$1.title.toLowerCase().compareTo(b.$1.title.toLowerCase());
+        });
+    final itemW = _roms ? 74.0 : 96.0;
+    final pieceH = _roms ? itemW * 1.12 : itemW * 1.42;
+    _rowH = pieceH + 18 + 12 + 16;
+
+    final search = TextField(
+      key: const ValueKey('library-search'),
+      onChanged: (v) => setState(() {
+        _q = v;
+        _rowsShown = 10;
+      }),
+      decoration: InputDecoration(
+        isDense: true,
+        prefixIcon: const Icon(Icons.search_rounded),
+        hintText: _roms ? 'Search $nRoms ROMs' : 'Search $nGames games',
+        filled: true,
+        fillColor: Colors.white.withValues(alpha: 0.08),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(99),
+          borderSide: BorderSide.none,
         ),
-        const SizedBox(height: 8),
-        TextField(
-          key: const ValueKey('library-search'),
-          onChanged: (v) => setState(() {
-            _q = v;
-            _shown = 30;
-          }),
-          decoration: InputDecoration(
-            isDense: true,
-            prefixIcon: const Icon(Icons.search_rounded),
-            hintText: 'Search ${all.length} games',
-            filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.08),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(99),
-              borderSide: BorderSide.none,
+      ),
+    );
+    final line = Text(
+      [
+        '$nGames ${nGames == 1 ? 'game' : 'games'}',
+        if (nRoms > 0 || (dev?.romCount ?? 0) > 0)
+          '${nRoms > 0 ? nRoms : dev!.romCount} ROMs',
+        'long press to switch Retro/Modern',
+      ].join(' · '),
+      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+    );
+    final empty = Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Text(
+        all.isEmpty
+            ? 'Pair Calm Companion to see every game on this device.'
+            : mine.isEmpty
+            ? (_roms ? 'No ROMs yet.' : 'No games yet.')
+            : 'Nothing matches.',
+        style: TextStyle(color: scheme.onSurfaceVariant),
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final railW = widget.fill ? 54.0 : 0.0;
+        final w = box.maxWidth - railW;
+        _per = ((w + 8) / (itemW + 8)).floor().clamp(2, 12);
+        final rows = (_sorted.length / _per).ceil();
+        if (!widget.fill) {
+          final shownRows = rows.clamp(0, _rowsShown);
+          return Column(
+            key: const ValueKey('game-shelf'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              line,
+              const SizedBox(height: 8),
+              search,
+              const SizedBox(height: 8),
+              _kindSwitch(tall: false),
+              const SizedBox(height: 6),
+              _chips(chips),
+              const SizedBox(height: 16),
+              if (_sorted.isEmpty) empty,
+              for (var r = 0; r < shownRows; r++)
+                _shelf(context, r, itemW, pieceH),
+              if (rows > shownRows)
+                TextButton(
+                  key: const ValueKey('library-more'),
+                  onPressed: () => setState(() => _rowsShown += 10),
+                  child: Text(
+                    'Show more (${_sorted.length - shownRows * _per})',
+                  ),
+                ),
+            ],
+          );
+        }
+        return Column(
+          key: const ValueKey('game-shelf'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(right: railW),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  line,
+                  const SizedBox(height: 8),
+                  search,
+                  const SizedBox(height: 8),
+                  _chips(chips),
+                ],
+              ),
             ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        _segment(context),
-        if (shown.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Text(
-              all.isEmpty
-                  ? 'Pair Calm Companion to see every game on this device.'
-                  : 'No games match.',
-              style: TextStyle(color: scheme.onSurfaceVariant),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    right: railW,
+                    child: _sorted.isEmpty
+                        ? Align(alignment: Alignment.topLeft, child: empty)
+                        : AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 300),
+                            transitionBuilder: (c, a) => FadeTransition(
+                              opacity: a,
+                              child: SlideTransition(
+                                position: Tween(
+                                  begin: const Offset(0, 0.04),
+                                  end: Offset.zero,
+                                ).animate(a),
+                                child: c,
+                              ),
+                            ),
+                            child: ListView.builder(
+                              key: ValueKey('shelf-rows-$_roms'),
+                              controller: _scroll,
+                              padding: const EdgeInsets.only(
+                                top: 16,
+                                bottom: 24,
+                              ),
+                              itemExtent: _rowH,
+                              itemCount: rows,
+                              itemBuilder: (context, r) =>
+                                  _shelf(context, r, itemW, pieceH),
+                            ),
+                          ),
+                  ),
+                  // The rail: Games / ROMs, then A–Z.
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    bottom: 12,
+                    width: railW - 6,
+                    child: Column(
+                      children: [
+                        _kindSwitch(tall: true),
+                        const SizedBox(height: 8),
+                        Expanded(child: _az()),
+                      ],
+                    ),
+                  ),
+                  if (_bubble != null)
+                    Positioned(
+                      right: railW + 8,
+                      top: 120,
+                      child: Container(
+                        key: const ValueKey('shelf-bubble'),
+                        width: 56,
+                        height: 56,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF6F7A),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: const [
+                            BoxShadow(color: Color(0x88FF6F7A), blurRadius: 20),
+                          ],
+                        ),
+                        child: Text(
+                          _bubble!,
+                          style: const TextStyle(
+                            fontFamily: 'PressStart2P',
+                            fontSize: 20,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-        if (cases.isNotEmpty)
-          _row(context, 'GAMES', cases, 92, 92 * 1.42, const Color(0xFF4FD8FF)),
-        if (carts.isNotEmpty)
-          _row(
-            context,
-            'CARTRIDGES',
-            carts,
-            70,
-            76,
-            const Color(0xFFFF7A59),
-            retro: true,
-          ),
-        if (discs.isNotEmpty)
-          _row(
-            context,
-            'DISCS',
-            discs,
-            96,
-            86,
-            const Color(0xFFFF7A59),
-            retro: true,
-          ),
-        if (more > 0)
-          TextButton(
-            key: const ValueKey('library-more'),
-            onPressed: () => setState(() => _shown += 40),
-            child: Text('Show more ($more)'),
-          ),
-      ],
+          ],
+        );
+      },
     );
   }
 }

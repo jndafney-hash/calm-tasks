@@ -74,6 +74,78 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-shelf-bookcase",
+   "build": 302,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Game shelf is a tall bookcase you scroll down",
+   "why": "See all your games on full shelves instead of sideways rows",
+   "steps": [
+    "Gaming › tap the drifting games strip",
+    "Scroll down the shelf"
+   ],
+   "expect": "Shelf after shelf, full and in A–Z order, with a yellow letter tab where each letter starts"
+  },
+  {
+   "id": "c-shelf-side-switch",
+   "build": 302,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Games / ROMs switch on the side",
+   "why": "Flip between store games and ROMs without scrolling past one to get to the other",
+   "steps": [
+    "Open the Game shelf",
+    "Tap ROMS on the right edge",
+    "Tap GAMES"
+   ],
+   "expect": "The pill bounces over and the shelves swap: cases for games, cartridges for ROMs"
+  },
+  {
+   "id": "c-shelf-az",
+   "build": 302,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Drag the A–Z letters to fly through ROMs",
+   "why": "Get to any game in thousands of ROMs fast",
+   "steps": [
+    "Switch to ROMS",
+    "Drag your thumb down the letters under the switch"
+   ],
+   "expect": "A big letter pops up and the shelf jumps to that letter; the current letter is highlighted"
+  },
+  {
+   "id": "c-shelf-chips",
+   "build": 302,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Store and system chips filter the shelf",
+   "why": "Show only Steam games, or only SNES ROMs",
+   "steps": [
+    "On GAMES tap a store chip",
+    "On ROMS tap a system chip like SNES"
+   ],
+   "expect": "Only that store's or system's games stay on the shelves; All brings everything back"
+  },
+  {
+   "id": "c-shelf-bumpers",
+   "build": 302,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "LB / RB switch Games and ROMs",
+   "why": "Works with a controller too",
+   "steps": [
+    "Connect a controller",
+    "Open the Game shelf",
+    "Press LB or RB"
+   ],
+   "expect": "It flips between Games and ROMs"
+  },
+  {
    "id": "c-wish-top5",
    "build": 300,
    "added": "2026-12-24",

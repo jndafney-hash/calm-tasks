@@ -84,51 +84,57 @@ class GameShelfPage extends StatelessWidget {
           data: look.theme(Theme.of(context)),
           child: GamingBackdrop(
             part: BackdropPart.screen,
-            child: ListView(
+            // Build 302: the header stays; the bookcase scrolls below it.
+            child: Padding(
               padding: EdgeInsets.fromLTRB(
                 12,
                 MediaQuery.paddingOf(context).top + kToolbarHeight - 8,
-                12,
-                24,
+                8,
+                0,
               ),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      const Flexible(
-                        child: Text(
-                          '📚 Game shelf',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Manrope',
-                            fontWeight: FontWeight.w800,
-                            fontSize: 24,
-                            color: Colors.white,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Flexible(
+                          child: Text(
+                            '📚 Game shelf',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Manrope',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 24,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '$count ${count == 1 ? 'game' : 'games'}',
-                        style: const TextStyle(
-                          color: Color(0xFFAAB3C5),
-                          fontWeight: FontWeight.w700,
+                        const Spacer(),
+                        Text(
+                          '$count in all',
+                          style: const TextStyle(
+                            color: Color(0xFFAAB3C5),
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                GameShelf(
-                  key: const ValueKey('game-shelf'),
-                  listId: listId,
-                  device: null,
-                  marked: data.games,
-                  onOpen: (e, i) => openShelfEntry(context, listId, e, i),
-                ),
-              ],
+                  Expanded(
+                    child: GameShelf(
+                      listId: listId,
+                      device: null,
+                      marked: data.games,
+                      fill: true,
+                      onOpen: (e, i) => openShelfEntry(context, listId, e, i),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
