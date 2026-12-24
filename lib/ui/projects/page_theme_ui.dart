@@ -33,9 +33,18 @@ bool potteryMode(TaskStore store, int listId) =>
 /// A themed header: the gradient and its motif play for about 30 s when
 /// the page opens, then rest (battery). Reduced motion: no animation.
 class ThemedHeader extends StatefulWidget {
-  const ThemedHeader({super.key, required this.theme, required this.child});
+  const ThemedHeader({
+    super.key,
+    required this.theme,
+    required this.child,
+    this.onPage = false,
+  });
   final PageTheme theme;
   final Widget child;
+
+  /// The whole page wears the theme (build 247): no box of its own, the
+  /// motif plays over the page's gradient.
+  final bool onPage;
 
   @override
   State<ThemedHeader> createState() => _ThemedHeaderState();
@@ -83,16 +92,20 @@ class _ThemedHeaderState extends State<ThemedHeader>
         Brightness.dark;
     return Container(
       key: ValueKey('page-theme-${t.id}'),
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(t.top), Color(t.bottom)],
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
+      margin: widget.onPage
+          ? const EdgeInsets.only(bottom: 6)
+          : const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      decoration: widget.onPage
+          ? const BoxDecoration()
+          : BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(t.top), Color(t.bottom)],
+              ),
+            ),
+      clipBehavior: widget.onPage ? Clip.hardEdge : Clip.antiAlias,
       child: Stack(
         children: [
           Positioned.fill(
@@ -134,6 +147,94 @@ class _ThemedHeaderState extends State<ThemedHeader>
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The whole project page in its theme (build 247): the theme's
+/// gradient behind everything, cards see-through and tinted, words in
+/// the theme's ink. Wrap the page's Scaffold; it gets a clear background.
+class ThemedPage extends StatelessWidget {
+  const ThemedPage({super.key, required this.theme, required this.child});
+  final PageTheme? theme;
+  final Widget child;
+
+  /// The colors a themed page uses (cached per theme and brightness).
+  static final _schemes = <String, ColorScheme>{};
+
+  static ColorScheme schemeFor(PageTheme t) {
+    final dark =
+        ThemeData.estimateBrightnessForColor(Color(t.top)) == Brightness.dark;
+    return _schemes.putIfAbsent(t.id, () {
+      final ink = Color(t.ink);
+      final base = ColorScheme.fromSeed(
+        seedColor: Color(t.bottom),
+        brightness: dark ? Brightness.dark : Brightness.light,
+      );
+      Color glass(double a) =>
+          Color.lerp(base.surface, Color(t.top), 0.35)!.withValues(alpha: a);
+      return base.copyWith(
+        surface: glass(0.0),
+        onSurface: ink,
+        onSurfaceVariant: ink.withValues(alpha: 0.72),
+        surfaceContainerLowest: glass(0.45),
+        surfaceContainerLow: glass(0.55),
+        surfaceContainer: glass(0.62),
+        surfaceContainerHigh: glass(0.7),
+        surfaceContainerHighest: glass(0.78),
+        outlineVariant: ink.withValues(alpha: 0.18),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = theme;
+    if (t == null) return child;
+    final scheme = schemeFor(t);
+    final base = Theme.of(context);
+    final soft = scheme.brightness == Brightness.dark ? 0.0 : 0.25;
+    return DecoratedBox(
+      key: ValueKey('themed-page-${t.id}'),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          // The top stays the header's color so there's no seam.
+          colors: [
+            Color(t.top),
+            Color(t.top),
+            Color.lerp(Color(t.bottom), Colors.white, soft)!,
+            Color.lerp(Color(t.top), Color(t.bottom), 0.5)!,
+          ],
+          stops: const [0, 0.2, 0.6, 1],
+        ),
+      ),
+      child: Theme(
+        data: base.copyWith(
+          colorScheme: scheme,
+          scaffoldBackgroundColor: Colors.transparent,
+          canvasColor: Colors.transparent,
+          textTheme: base.textTheme.apply(
+            bodyColor: scheme.onSurface,
+            displayColor: scheme.onSurface,
+          ),
+          iconTheme: base.iconTheme.copyWith(color: scheme.onSurface),
+          cardTheme: base.cardTheme.copyWith(
+            color: scheme.surfaceContainerLow,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+          ),
+          appBarTheme: base.appBarTheme.copyWith(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            foregroundColor: scheme.onSurface,
+            iconTheme: IconThemeData(color: scheme.onSurface),
+            actionsIconTheme: IconThemeData(color: scheme.onSurface),
+          ),
+        ),
+        child: child,
       ),
     );
   }

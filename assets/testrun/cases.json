@@ -2,6 +2,34 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-whole-page-theme",
+   "build": 247,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Themes cover the whole project page",
+   "why": "A hobby's page feels like its own place, not just a colored header.",
+   "steps": [
+    "Open a project or hobby named like Vibe Coding, Clay, Crocheting or Video Games",
+    "Scroll down the page"
+   ],
+   "expect": "The theme's colors run behind the whole page; task and section cards are see-through and tinted; words use the theme's colors. The motif plays in the header for about 30 seconds, then rests."
+  },
+  {
+   "id": "c-whole-page-theme-off",
+   "build": 247,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Turning a theme off gives a plain page",
+   "why": "You can still choose a plain page.",
+   "steps": [
+    "On a themed project, tap ⋯ › Theme ideas",
+    "Pick the plain option"
+   ],
+   "expect": "The page goes back to the normal app colors everywhere."
+  },
+  {
    "id": "c-ready-opens-how",
    "build": 245,
    "added": "2026-12-24",

@@ -1519,3 +1519,12 @@ run's branch and the branches pushed last. It turns the project yellow
   `TestRun.deleteBuildReport` (pref `testrun_deleted_builds`, Trash kind
   `buildreport`, Undo `bv-undo-delete`); changelog DELETED section with
   Restore (`changelog-restore-<b>`).
+
+## Build 247
+
+- Whole-page themes: `ThemedPage` (page_theme_ui.dart) wraps the project
+  page (`ProjectScreen.build` → `Builder(_page)`): theme gradient behind
+  everything (top 20 % = header color, no seam), a cached
+  `schemeFor(theme)` with see-through surfaces (cards tinted), ink text,
+  clear Scaffold/AppBar. `ThemedHeader(onPage: true)`: no box of its
+  own, motif + left fade only. Key `themed-page-<id>`; `none` = plain.

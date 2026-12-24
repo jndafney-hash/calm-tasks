@@ -330,8 +330,18 @@ class _ProjectScreenState extends State<ProjectScreen> {
     ]);
   }
 
+  // Build 247: the theme covers the whole page, not just the header;
+  // the page builds inside it so cards and words pick up its colors.
   @override
   Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    return ThemedPage(
+      theme: pageThemeOf(store, widget.listId),
+      child: Builder(builder: _page),
+    );
+  }
+
+  Widget _page(BuildContext context) {
     final store = StoreScope.of(context);
     final index = store.index;
     final project = index.list(widget.listId);
@@ -813,8 +823,9 @@ int blockCount(TaskStore store, int projectId, ProjectBlock block) {
 
 /// The sections [projectId] shows, in order.
 /// The header, in the page's theme if it has one (build 237).
-Widget _themed(PageTheme? theme, Widget child) =>
-    theme == null ? child : ThemedHeader(theme: theme, child: child);
+Widget _themed(PageTheme? theme, Widget child) => theme == null
+    ? child
+    : ThemedHeader(theme: theme, onPage: true, child: child);
 
 List<ProjectBlock> blocksOf(TaskStore store, int projectId) => resolveBlocks(
   parseBlocks(store.pref('blocks.$projectId')),
