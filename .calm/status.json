@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T19:07:50Z",
+  "updated": "2026-12-24T19:12:54Z",
   "coming": [
     {
       "build": 286,
@@ -17,8 +17,8 @@
     },
     {
       "build": 288,
-      "stage": "testing",
-      "eta": "~40 min",
+      "stage": "building",
+      "eta": "~30 min",
       "items": [
         "Gaming page scrolls as one (nothing pinned)",
         "Header tint matches the mode",
