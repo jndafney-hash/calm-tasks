@@ -1,7 +1,7 @@
 {
- "state": "question",
+ "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T14:24:55Z",
+ "updated": "2026-12-24T14:36:02Z",
  "coming": [
   {
    "build": 263,
@@ -29,10 +29,10 @@
    "stage": "planned",
    "eta": "later",
    "items": [
-    "Store libraries via Calm Companion (waiting on your answer)",
+    "Store libraries via Calm Companion (GOG Galaxy, Epic, Xbox app)",
+    "Xbox full library with a free OpenXBL key",
     "Companion: auto refresh, update dots, transfers"
    ]
   }
- ],
- "question": "Store sign-ins: GOG, Epic and PlayStation have no public library sign-in for apps. OK to read your libraries through Calm Companion on your PC (GOG Galaxy, Epic, Xbox app) plus a free OpenXBL key for Xbox, in build 267?"
+ ]
 }
