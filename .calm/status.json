@@ -1,7 +1,7 @@
 {
- "state": "working",
+ "state": "question",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T14:37:54Z",
+ "updated": "2026-12-24T14:38:11Z",
  "coming": [
   {
    "build": 265,
@@ -23,5 +23,6 @@
     "Companion: auto refresh, update dots, transfers"
    ]
   }
- ]
+ ],
+ "question": "Wishlist prices and box art don't need store sign-ins. Still want in-app GOG/Epic sign-in (unofficial, like Heroic) on top of the companion in 267?"
 }
