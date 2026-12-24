@@ -1,38 +1,4 @@
-{
-  "state": "working",
-  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T13:04:34Z",
-  "coming": [
-    {
-      "build": 259,
-      "stage": "building",
-      "eta": "~15 min",
-      "items": [
-        "Gaming page: devices with vibe tags, Emulation | Modern, Playing now",
-        "Game page with Best way to play; device pages",
-        "Calm Companion pairing by QR",
-        "Fold hobbies on Today; project icons peek over cards"
-      ]
-    },
-    {
-      "build": 261,
-      "stage": "planned",
-      "eta": "next",
-      "items": [
-        "Shortcut dock on every project (bottom of Today card)",
-        "3D printing page, Plants (Terrarium / Houseplants)",
-        "More themed animations on hobby pages"
-      ]
-    },
-    {
-      "build": 263,
-      "stage": "planned",
-      "eta": "later",
-      "items": [
-        "Store sign-ins (GOG/Epic/Xbox/PS)",
-        "Wishlist prices across stores and key sites",
-        "AI hint chat with screenshots (your API key)"
-      ]
-    }
-  ]
-}
+{"state": "working", "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz", "updated": "2026-12-24T13:31:37Z", "coming": [
+ {"build": 261, "stage": "testing", "eta": "~25 min", "items": ["Hobby cards on Today (Gaming, Clay, 3D printing, Plants)", "Tap a hobby's name to open its page", "Shortcut dock on every project", "3D printing and Plants pages", "More animated hobby pictures"]},
+ {"build": 263, "stage": "planned", "eta": "later", "items": ["Vibe Coding hobby card + Building / Testing page", "Store sign-ins", "Wishlist prices", "AI hint chat"]}
+]}
