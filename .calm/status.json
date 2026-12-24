@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T20:51:18Z",
+  "updated": "2026-12-24T20:56:09Z",
   "coming": [
     {
       "build": 296,
-      "stage": "testing",
-      "eta": "~45 min",
+      "stage": "building",
+      "eta": "~30 min",
       "items": [
         "Game shelf: cases, carts, discs with cover art and logos",
         "Tap a case: it flies in, opens, disc comes out",
