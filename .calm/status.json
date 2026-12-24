@@ -1,4 +1,30 @@
-{"state": "working", "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz", "updated": "2026-12-24T13:31:37Z", "coming": [
- {"build": 261, "stage": "testing", "eta": "~25 min", "items": ["Hobby cards on Today (Gaming, Clay, 3D printing, Plants)", "Tap a hobby's name to open its page", "Shortcut dock on every project", "3D printing and Plants pages", "More animated hobby pictures"]},
- {"build": 263, "stage": "planned", "eta": "later", "items": ["Vibe Coding hobby card + Building / Testing page", "Store sign-ins", "Wishlist prices", "AI hint chat"]}
-]}
+{
+ "state": "working",
+ "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
+ "updated": "2026-12-24T13:36:03Z",
+ "coming": [
+  {
+   "build": 261,
+   "stage": "building",
+   "eta": "~12 min",
+   "items": [
+    "Hobby cards on Today (Gaming, Clay, 3D printing, Plants)",
+    "Tap a hobby's name to open its page",
+    "Shortcut dock on every project",
+    "3D printing and Plants pages",
+    "More animated hobby pictures"
+   ]
+  },
+  {
+   "build": 263,
+   "stage": "planned",
+   "eta": "later",
+   "items": [
+    "Vibe Coding hobby card + Building / Testing page",
+    "Store sign-ins",
+    "Wishlist prices",
+    "AI hint chat"
+   ]
+  }
+ ]
+}
