@@ -32,6 +32,7 @@ import '../projects/project_logo.dart';
 import '../../core/blocks.dart';
 import '../../data/project_extras.dart';
 import '../projects/project_extras_ui.dart';
+import '../projects/hold_refresh.dart';
 import '../projects/question_box.dart';
 import '../projects/project_screen.dart';
 import '../../data/task_store.dart';
@@ -1646,32 +1647,35 @@ class _ProjectCard extends StatelessWidget {
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        ProgressRing(
-                          value: summary.progress,
-                          color: color,
-                          size: 56,
-                          stroke: 4,
-                          child: ProjectLogo(
-                            path: l == null
-                                ? null
-                                : logoPathOf(StoreScope.of(context), l.id),
-                            size: 40,
-                            fallback: Icon(
-                              (l == null
-                                      ? null
-                                      : projectIconOf(
-                                          StoreScope.of(context),
-                                          l.id,
-                                        )) ??
-                                  (l == null
-                                      ? Icons.inbox_rounded
-                                      : l.isProject
-                                      ? Icons.work_outline_rounded
-                                      : l.isFolder
-                                      ? Icons.folder_rounded
-                                      : Icons.checklist_rounded),
-                              size: 20,
-                              color: color,
+                        HoldToRefresh(
+                          listId: l?.id ?? -1,
+                          child: ProgressRing(
+                            value: summary.progress,
+                            color: color,
+                            size: 56,
+                            stroke: 4,
+                            child: ProjectLogo(
+                              path: l == null
+                                  ? null
+                                  : logoPathOf(StoreScope.of(context), l.id),
+                              size: 40,
+                              fallback: Icon(
+                                (l == null
+                                        ? null
+                                        : projectIconOf(
+                                            StoreScope.of(context),
+                                            l.id,
+                                          )) ??
+                                    (l == null
+                                        ? Icons.inbox_rounded
+                                        : l.isProject
+                                        ? Icons.work_outline_rounded
+                                        : l.isFolder
+                                        ? Icons.folder_rounded
+                                        : Icons.checklist_rounded),
+                                size: 20,
+                                color: color,
+                              ),
                             ),
                           ),
                         ),

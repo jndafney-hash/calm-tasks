@@ -8,6 +8,7 @@ import '../../data/vibe_sync.dart';
 import 'project_board.dart';
 import 'vibe_panel.dart';
 import 'project_test_run.dart';
+import 'hold_refresh.dart';
 import 'question_box.dart';
 import '../../core/vibe.dart';
 
@@ -448,12 +449,15 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      _ProgressRing(
-                        done: done,
-                        total: total,
-                        color: color,
-                        logo: logoPathOf(store, project.id),
-                        icon: projectIconOf(store, project.id),
+                      HoldToRefresh(
+                        listId: project.id,
+                        child: _ProgressRing(
+                          done: done,
+                          total: total,
+                          color: color,
+                          logo: logoPathOf(store, project.id),
+                          icon: projectIconOf(store, project.id),
+                        ),
                       ),
                       if (asksYou(context, project.id))
                         Positioned(

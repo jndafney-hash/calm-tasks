@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +22,7 @@ bool asksYou(BuildContext context, int listId) =>
 /// question first if there's no chat link to open).
 Future<void> answerQuestion(BuildContext context, int listId) async {
   final sync = VibeSync.of(StoreScope.read(context));
+  watchForAnswer(sync, listId);
   final session = sync.sessionOf(listId);
   final q = sync.stateOf(listId)?.text ?? '';
   if (session.isEmpty) {
@@ -31,6 +34,26 @@ Future<void> answerQuestion(BuildContext context, int listId) async {
   if (!ok && context.mounted) {
     await copyText(context, session, what: 'the chat link');
   }
+}
+
+final _watching = <int, Timer>{};
+
+/// After you go to answer: check that project every 20 s for 5 min, so
+/// the blue hand goes back to its usual color soon after Claude carries
+/// on (instead of at the next 15-minute sync).
+void watchForAnswer(VibeSync sync, int listId) {
+  _watching.remove(listId)?.cancel();
+  var left = 15;
+  _watching[listId] = Timer.periodic(const Duration(seconds: 20), (t) async {
+    left--;
+    try {
+      await sync.refreshProject(listId);
+    } catch (_) {}
+    if (left <= 0 || sync.stateOf(listId)?.kind != VibeKind.question) {
+      t.cancel();
+      _watching.remove(listId);
+    }
+  });
 }
 
 /// A little hand that waves hello when it shows up (and when tapped),

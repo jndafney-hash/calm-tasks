@@ -2,6 +2,35 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-hold-logo-refresh",
+   "build": 227,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Hold a project's logo to refresh everything",
+   "why": "Check GitHub right now instead of waiting for the next sync.",
+   "steps": [
+    "Open Today in Projects",
+    "Press and hold a vibe project's logo"
+   ],
+   "expect": "A buzz, the logo spins while it checks, then 'Checked GitHub: all up to date'. Status, builds, the build to test and Coming up are all fresh. Works on the project page's logo too."
+  },
+  {
+   "id": "c-hand-goes-back",
+   "build": 227,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "The blue hand clears itself soon after you answer",
+   "why": "You see the project go back to its usual color without refreshing.",
+   "steps": [
+    "When a project shows the blue hand, tap Answer it",
+    "Answer Claude in the chat",
+    "Come back to Calm Tasks"
+   ],
+   "expect": "Within about a minute of Claude carrying on, the hand and blue ring go away and the dot goes back to its usual color (green when all is well, yellow if a build is still waiting for Tested it)."
+  },
+  {
    "id": "c-coming-up",
    "build": 225,
    "added": "2026-12-23",

@@ -1409,3 +1409,11 @@ run's branch and the branches pushed last. It turns the project yellow
   `comingBuilds(snapshot)` drops released or finished builds and takes
   the stage from live runs (main running = building/queued, branch check
   running for build-1 = testing). Folded, searchable, matches highlighted.
+
+## Build 227
+
+- `ui/projects/hold_refresh.dart` `HoldToRefresh`: long-press a project's
+  logo (Today card, project page) → `refreshProject` + `refetchLogo`,
+  logo spins, snackbar.
+- `answerQuestion` starts `watchForAnswer`: `refreshProject` every 20 s
+  for 5 min until the question is gone, so the hand clears quickly.
