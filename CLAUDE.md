@@ -1385,3 +1385,12 @@ run's branch and the branches pushed last. It turns the project yellow
   Tested it show; Update only if `appBuild` < the ready build. The
   "How did build N go?" button is gone. The build bar always shows, with
   "Claude is working on it" under it while working.
+
+## Build 223
+
+- Projects view shows one area kind at a time (`shownKind`, pref
+  `projects.kind`). The kind title has a ▾ (`kind-switch`) →
+  `pickShownKind` sheet. `_KindAddButton`: "New hobby / venture / Home &
+  Life" in the kind's color, plus a round ▾ menu to add another kind
+  (switches to it first). Loose projects show under Hobbies.
+- `buildsInFlight`: a passed branch run counts as on its way only for 10 min and only if no newer main run exists (App Shortcuts' stuck "Building" bars).

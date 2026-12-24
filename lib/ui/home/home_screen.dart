@@ -694,48 +694,42 @@ class _HomeScreenState extends State<HomeScreen> {
       for (final f in folders)
         if (areaKindOf(store, f.id) == k) f,
     ];
-    final areas = of(AreaKind.hobby);
+    // One kind at a time (build 223): pick it from the ▾ on the title;
+    // the add button follows it. Pref `projects.kind`.
+    final kind = shownKind(store);
+    final areas = of(kind);
     final loose = [
-      for (final l in index.subLists(null))
-        if (l.isProject && !l.archived) l,
+      if (kind == AreaKind.hobby)
+        for (final l in index.subLists(null))
+          if (l.isProject && !l.archived) l,
     ];
     return [
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              BigAddButton(
-                color: hobbyColor,
-                icon: Icons.palette_outlined,
-                label: 'New hobby',
-                onPressed: () => newArea(context),
-              ),
-            ],
-          ),
+          child: _KindAddButton(kind: kind),
         ),
       ),
       // Two or more questions from Claude: one strip that leads to them.
       const SliverToBoxAdapter(child: _QuestionsStrip()),
-      if (folders.isEmpty && loose.isEmpty)
+      if (folders.isEmpty && loose.isEmpty && kind == AreaKind.hobby)
         const SliverToBoxAdapter(child: _AreasIntro()),
-      // Hobbies (goals moved to Habits).
       if (folders.isNotEmpty || loose.isNotEmpty) ...[
         SliverToBoxAdapter(
           child: _KindHeading(
-            'Hobbies',
-            Icons.palette_outlined,
-            color: hobbyColor,
+            kind.label,
+            kind.icon,
+            key: ValueKey('kind-${kind.name}'),
+            color: kind.color,
             count: areas.length,
-            blurb: 'The fun stuff',
-            onAdd: () => newArea(context),
+            blurb: kind.blurb,
+            addLabel: kind.addLabel,
+            onAdd: () => newArea(context, kind: kind),
+            onSwitch: () => pickShownKind(context),
           ),
         ),
         if (areas.isEmpty && loose.isEmpty)
-          const SliverToBoxAdapter(
-            child: _EmptyKind('No hobbies yet: clay, video games, hikes…'),
-          ),
+          SliverToBoxAdapter(child: _EmptyKind(kind.empty)),
         for (final a in areas)
           SliverToBoxAdapter(
             child: _AreaSection(
@@ -747,30 +741,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         if (loose.isNotEmpty)
           const SliverToBoxAdapter(child: _AreaSection(area: null)),
-        for (final k in [AreaKind.home, AreaKind.venture]) ...[
-          SliverToBoxAdapter(
-            child: _KindHeading(
-              k.label,
-              k.icon,
-              key: ValueKey('kind-${k.name}'),
-              color: k.color,
-              count: of(k).length,
-              blurb: k.blurb,
-              addLabel: k.addLabel,
-              onAdd: () => newArea(context, kind: k),
-            ),
-          ),
-          if (of(k).isEmpty) SliverToBoxAdapter(child: _EmptyKind(k.empty)),
-          for (final a in of(k))
-            SliverToBoxAdapter(
-              child: _AreaSection(
-                area: a,
-                first: a == of(k).first,
-                last: a == of(k).last,
-                all: of(k),
-              ),
-            ),
-        ],
       ],
       TestRunLink.sliver('Today'),
       const SliverToBoxAdapter(child: SizedBox(height: 72)),
@@ -789,7 +759,9 @@ class _KindHeading extends StatelessWidget {
     required this.blurb,
     required this.onAdd,
     this.addLabel = 'Hobby',
+    this.onSwitch,
   });
+  final VoidCallback? onSwitch;
   final String addLabel;
   final String label;
   final IconData icon;
@@ -815,11 +787,30 @@ class _KindHeading extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  count == 0 ? label : '$label · $count',
-                  style: text.titleLarge?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w800,
+                // Tap the title (▾) to switch to Ventures, Home & Life…
+                InkWell(
+                  key: const ValueKey('kind-switch'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: onSwitch,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          count == 0 ? label : '$label · $count',
+                          style: text.titleLarge?.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      if (onSwitch != null)
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: color,
+                          size: 26,
+                        ),
+                    ],
                   ),
                 ),
                 Text(
@@ -839,6 +830,152 @@ class _KindHeading extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Which kind of area the Projects view shows (pref `projects.kind`).
+AreaKind shownKind(TaskStore store) => switch (store.pref('projects.kind')) {
+  'home' => AreaKind.home,
+  'venture' => AreaKind.venture,
+  _ => AreaKind.hobby,
+};
+
+Future<void> setShownKind(TaskStore store, AreaKind k) =>
+    store.setPref('projects.kind', k == AreaKind.hobby ? '' : k.name);
+
+/// The ▾ menu on the kind title: Hobbies, Ventures, Home & Life.
+Future<void> pickShownKind(BuildContext context) async {
+  final store = StoreScope.read(context);
+  final now = shownKind(store);
+  int count(AreaKind k) => [
+    for (final l in store.index.subLists(null))
+      if (l.isFolder && !l.archived && areaKindOf(store, l.id) == k) l,
+  ].length;
+  final picked = await showModalBottomSheet<AreaKind>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: Text(
+                'Show projects for',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            for (final k in AreaKind.values)
+              ListTile(
+                key: ValueKey('kind-pick-${k.name}'),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                selected: k == now,
+                selectedTileColor: k.color.withValues(alpha: 0.12),
+                selectedColor: k.color,
+                leading: CircleAvatar(
+                  backgroundColor: k.color.withValues(alpha: 0.16),
+                  child: Icon(k.icon, color: k.color),
+                ),
+                title: Text(
+                  k.label,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(k.blurb),
+                trailing: Text(
+                  k == now ? '${count(k)} ✓' : '${count(k)}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                onTap: () => Navigator.pop(context, k),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (picked != null && picked != now) await setShownKind(store, picked);
+}
+
+/// "New hobby" (or venture, Home & Life area) for the kind on screen,
+/// with a ▾ to add one of the other kinds.
+class _KindAddButton extends StatelessWidget {
+  const _KindAddButton({required this.kind});
+  final AreaKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = kind == AreaKind.hobby ? hobbyColor : kind.color;
+    final label = switch (kind) {
+      AreaKind.hobby => 'New hobby',
+      AreaKind.home => 'New Home & Life',
+      AreaKind.venture => 'New venture',
+    };
+    return Row(
+      children: [
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            child: BigAddButton(
+              key: ValueKey('kind-add-${kind.name}'),
+              color: c,
+              icon: kind.icon,
+              label: label,
+              onPressed: () => newArea(context, kind: kind),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        PopupMenuButton<AreaKind>(
+          key: const ValueKey('kind-add-more'),
+          tooltip: 'Add another kind',
+          // Switch to that kind too, so the new one shows up.
+          onSelected: (k) async {
+            await setShownKind(StoreScope.read(context), k);
+            if (context.mounted) await newArea(context, kind: k);
+          },
+          itemBuilder: (context) => [
+            for (final k in AreaKind.values)
+              if (k != kind)
+                PopupMenuItem(
+                  value: k,
+                  child: Row(
+                    children: [
+                      Icon(k.icon, color: k.color, size: 20),
+                      const SizedBox(width: 10),
+                      Text(
+                        switch (k) {
+                          AreaKind.hobby => 'New hobby',
+                          AreaKind.home => 'New Home & Life',
+                          AreaKind.venture => 'New venture',
+                        },
+                        style: TextStyle(
+                          color: k.color,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 260),
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+            child: const Icon(
+              Icons.arrow_drop_down_rounded,
+              color: Colors.white,
+              size: 30,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

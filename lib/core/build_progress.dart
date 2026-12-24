@@ -287,6 +287,19 @@ List<BuildProgress> buildsInFlight(
     final b = r.isMain ? r.number : r.number + 1;
     if (b <= current || out.containsKey(b)) continue;
     if (!r.isMain && mains.containsKey(b)) continue;
+    // A passed branch check is only "on its way" for a few minutes: some
+    // projects run checks that never go to main, or main takes another
+    // number (a newer main run means it already went). Else it would
+    // show "Building" for good.
+    if (!r.isMain &&
+        r.done &&
+        r.ok &&
+        (mains.keys.any((m) => m > r.number) ||
+            (r.updated ?? r.started) == null ||
+            now.difference((r.updated ?? r.started)!) >
+                const Duration(minutes: 10))) {
+      continue;
+    }
     final BuildProgress p;
     if (r.isMain) {
       p = !r.done

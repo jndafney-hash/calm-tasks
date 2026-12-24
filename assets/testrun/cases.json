@@ -2,6 +2,49 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-no-stuck-building",
+   "build": 223,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "No more stuck 'Building' bars",
+   "why": "App Shortcuts showed 'Build 33 · Building' forever with nothing running.",
+   "steps": [
+    "Open Today in Projects and look at App Shortcuts"
+   ],
+   "expect": "Only builds that are really on their way show a bar. A passed check that never went to a release drops off after about 10 minutes."
+  },
+  {
+   "id": "c-kind-switch",
+   "build": 223,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Switch between Hobbies, Ventures and Home & Life",
+   "why": "One kind at a time keeps Projects tidy, and switching is one tap.",
+   "steps": [
+    "Open Today in Projects",
+    "Tap the Hobbies ▾ title",
+    "Pick Ventures"
+   ],
+   "expect": "A sheet lists Hobbies, Ventures and Home & Life with their counts. Picking one shows only that kind, in its color. The app remembers your choice."
+  },
+  {
+   "id": "c-kind-add-button",
+   "build": 223,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "The big add button follows the kind",
+   "why": "Adding a venture or a home project is as quick as adding a hobby.",
+   "steps": [
+    "Switch to Ventures",
+    "Look at the big button",
+    "Tap the round ▾ next to it"
+   ],
+   "expect": "It turns blue and says New venture (orange New Home & Life on Home & Life). The ▾ adds one of the other kinds and switches to it."
+  },
+  {
    "id": "c-calm-like-others",
    "build": 221,
    "added": "2026-12-23",
