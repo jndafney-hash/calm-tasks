@@ -2,6 +2,20 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-changelog-since-mine",
+   "build": 207,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Change list sums up every build since yours, as short points",
+   "why": "When you're a few builds behind you see everything you skipped, quickly.",
+   "steps": [
+    "Today > Projects: find a project whose ready build is a few builds past the one you last tested",
+    "Read the 'New since N:' line, then tap ▾"
+   ],
+   "expect": "The closed line says 'New since N: …' with a few words per change. Opened, it lists 'Build N' headings (newest first), each with short points (asides in brackets and long explanations trimmed). With only one new build it looks as before."
+  },
+  {
    "id": "c-heb-check-button",
    "build": 205,
    "added": "2026-12-23",

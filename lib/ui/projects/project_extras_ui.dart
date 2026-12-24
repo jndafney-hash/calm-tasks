@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/vibe.dart';
+import '../../data/vibe_sync.dart';
 
 import '../../core/dates.dart';
 import '../../core/models.dart';
@@ -1216,7 +1217,11 @@ class _HoldupBannerState extends State<HoldupBanner> {
   ) {
     final listId = widget.listId;
     final dense = widget.dense;
-    final lines = run.changesIn(build);
+    // Everything since the build you're on (or tried last), newest first.
+    final since = VibeSync.of(StoreScope.read(context)).testedOf(listId);
+    final groups = changesSince(run, since, build);
+    final lines = [for (final g in groups) ...g.$2];
+    final behind = groups.length > 1;
     return Container(
       key: ValueKey('holdup-$listId'),
       width: double.infinity,
@@ -1246,7 +1251,8 @@ class _HoldupBannerState extends State<HoldupBanner> {
                     )
                   : !_open
                   ? Text(
-                      'New: ${lines.map(shortChange).join(', ')}',
+                      '${behind ? 'New since $since' : 'New'}: '
+                      '${lines.map(shortChange).join(', ')}',
                       key: ValueKey('ready-summary-$listId'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1259,22 +1265,37 @@ class _HoldupBannerState extends State<HoldupBanner> {
                       key: ValueKey('ready-list-$listId'),
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final l in lines)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 3),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('•  ', style: TextStyle(color: c)),
-                                Expanded(
-                                  child: Text(
-                                    l,
-                                    style: const TextStyle(fontSize: 13),
-                                  ),
+                        for (final g in groups) ...[
+                          if (behind)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(
+                                'Build ${g.$1}',
+                                key: ValueKey('ready-build-$listId-${g.$1}'),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color.lerp(c, Colors.black, 0.35),
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
+                          for (final l in g.$2)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('•  ', style: TextStyle(color: c)),
+                                  Expanded(
+                                    child: Text(
+                                      summarizeChange(l),
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
                       ],
                     ),
             ),
@@ -1418,6 +1439,31 @@ Future<void> flagTask(BuildContext context, int taskId) async {
 
 /// A change's title cut to a few words, for the one-line "New:" summary.
 String shortChange(String t) {
-  final w = t.split(RegExp(r'\s+'));
-  return w.length <= 4 ? t : '${w.take(4).join(' ')}…';
+  final w = summarizeChange(t).split(RegExp(r'\s+'));
+  return w.length <= 4 ? w.join(' ') : '${w.take(4).join(' ')}…';
+}
+
+/// A change as a short point: no "(…)" asides, nothing after a colon or
+/// dash explanation, at most 8 words.
+/// "Fitness card: the circles are the summary" → "Fitness card: the
+/// circles are the summary"; "Loading bar learns each game's launch time
+/// (launching unchanged)" → "Loading bar learns each game's launch time".
+String summarizeChange(String t) {
+  var s = t.replaceAll(RegExp(r'\s*\([^)]*\)'), '').trim();
+  s = s.split(RegExp(r'\s+[—–-]\s+')).first.trim();
+  final w = s.split(RegExp(r'\s+'));
+  return w.length <= 8 ? s : '${w.take(8).join(' ')}…';
+}
+
+/// Builds after [since] up to [build] that have changes, newest first,
+/// each with its change list (only [build] when [since] is unknown;
+/// at most 30 builds back).
+List<(int, List<String>)> changesSince(TestRun run, int since, int build) {
+  final from = since <= 0 || since >= build
+      ? build
+      : (since + 1).clamp(build - 30, build);
+  return [
+    for (var b = build; b >= from; b--)
+      if (run.changesIn(b) case final l when l.isNotEmpty) (b, l),
+  ];
 }

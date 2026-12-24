@@ -1271,3 +1271,11 @@ run's branch and the branches pushed last. It turns the project yellow
   `ShoppingList.setPrice` stores the date in pref `shop.checked`
   (`<store>:<name key>` → yyyy-mm-dd); `checkedAt`; rows show
   "· checked today / Dec 3" (`checkedLabel`).
+
+## Build 207
+
+- Ready banner ▾ (`_readyBox`): `changesSince(run, testedOf(id), build)`
+  = every build after the one you tested (≤ 30 back) with changes,
+  newest first; "New since N:" and `ready-build-<id>-<n>` headings when
+  more than one. Points go through `summarizeChange` (drops "(…)", text
+  after " — ", max 8 words); the closed line uses `shortChange` (4 words).
