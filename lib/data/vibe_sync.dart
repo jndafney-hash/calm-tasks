@@ -8,6 +8,7 @@ import '../core/build_progress.dart';
 import '../core/models.dart';
 import '../core/update_info.dart';
 import '../core/testrun.dart';
+import '../core/trash.dart';
 import '../core/vibe.dart';
 import '../platform/file_vault.dart';
 import '../platform/notifications.dart';
@@ -109,8 +110,17 @@ class VibeSync {
     if (repo == null) await store.setPref('vibe.snap.$listId', '');
   }
 
-  VibeSnapshot? snapshotOf(int listId) =>
-      VibeSnapshot.parse(store.pref('vibe.snap.$listId'));
+  /// Parsed once per saved value (it's read on every redraw).
+  VibeSnapshot? snapshotOf(int listId) {
+    final raw = store.pref('vibe.snap.$listId');
+    final hit = _snaps[listId];
+    if (hit != null && identical(hit.$1, raw)) return hit.$2;
+    final s = VibeSnapshot.parse(raw);
+    _snaps[listId] = (raw, s);
+    return s;
+  }
+
+  final _snaps = <int, (String?, VibeSnapshot?)>{};
 
   /// The newest build you tried (or, for this app, have installed).
   int testedOf(int listId) {
@@ -123,6 +133,51 @@ class VibeSync {
   Future<void> markTested(int listId, int build) async {
     await store.setPref('vibe.tested.$listId', '$build');
     await writeWidget();
+  }
+
+  /// Builds whose test you dismissed (build 239), pref
+  /// `vibe.dismissed.<id>`: shown as Dismissed in the changelog.
+  Set<int> dismissedOf(int listId) => {
+    for (final s in (store.pref('vibe.dismissed.$listId') ?? '').split(','))
+      ?int.tryParse(s),
+  };
+
+  /// Gets rid of a build's "ready to test" box: counts it as tried (so
+  /// the project goes back to its normal status) and puts it in the
+  /// Trash can, which can bring it back. Returns the build you were on
+  /// before, for Undo.
+  Future<int> dismissBuild(int listId, int build) async {
+    final before = testedOf(listId);
+    await markTested(listId, build);
+    await store.setPref(
+      'vibe.dismissed.$listId',
+      ({...dismissedOf(listId), build}.toList()..sort()).join(','),
+    );
+    await store.putInTrash(
+      TrashItem(
+        key: 'buildtest:$listId:$build',
+        kind: 'buildtest',
+        section: TrashSection.testRun,
+        title: 'Build $build test',
+        detail: store.index.list(listId)?.name ?? '',
+        at: store.now,
+        data: {'list': listId, 'build': build, 'before': before},
+      ),
+    );
+    return before;
+  }
+
+  /// Undo / Restore: the ready box comes back.
+  Future<void> undismissBuild(int listId, int build, int before) async {
+    if (testedOf(listId) == build) {
+      await store.setPref('vibe.tested.$listId', before > 0 ? '$before' : '');
+      await writeWidget();
+    }
+    await store.setPref(
+      'vibe.dismissed.$listId',
+      (dismissedOf(listId)..remove(build)).join(','),
+    );
+    await store.dropTrash('buildtest:$listId:$build');
   }
 
   /// Builds that came out, newest first: (project, build, when). Pref

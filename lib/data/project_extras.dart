@@ -307,7 +307,7 @@ class ProjectExtras {
 
   List<T> _read<T>(String key, T? Function(Object?) parse) {
     try {
-      final j = jsonDecode(_store.pref(key) ?? '[]');
+      final j = _store.prefJson(key);
       return [
         if (j is List)
           for (final x in j) ?parse(x),
@@ -616,12 +616,8 @@ int? projectOfTask(TaskStore store, int taskId) {
 }
 
 Map<String, Object?> _flags(TaskStore store) {
-  try {
-    final j = jsonDecode(store.pref('task.flags') ?? '{}');
-    return j is Map ? j.cast<String, Object?>() : {};
-  } catch (_) {
-    return {};
-  }
+  final j = store.prefJson('task.flags');
+  return j is Map ? j.cast<String, Object?>() : const {};
 }
 
 /// A project task marked as waiting (yellow) or blocked (red), with a note.

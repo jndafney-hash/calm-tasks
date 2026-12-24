@@ -6,6 +6,7 @@ import '../../data/task_store.dart';
 import '../../data/vibe_sync.dart';
 import '../../data/test_run.dart';
 import '../store_scope.dart';
+import '../projects/project_extras_ui.dart' show changesSince, summarizeChange;
 import 'test_run_screen.dart';
 
 const _ok = Color(0xFF3DA35D);
@@ -34,9 +35,17 @@ class BuildChangelog extends StatefulWidget {
     required this.run,
     this.builds = 3,
     this.readyBuild,
+    this.focusBuild,
+    this.listId,
   });
   final TestRun run;
   final int builds;
+
+  /// Opened from a "Build 79 ↗" link: shown, highlighted, scrolled to.
+  final int? focusBuild;
+
+  /// The project (for builds you dismissed).
+  final int? listId;
 
   /// A build that's out but not on your phone yet ("Ready to test").
   final int? readyBuild;
@@ -47,7 +56,26 @@ class BuildChangelog extends StatefulWidget {
 
 class _BuildChangelogState extends State<BuildChangelog> {
   var _show = ChangelogShow.all;
-  var _older = false;
+  late var _older = widget.focusBuild != null;
+  final _focusKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.focusBuild != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _focusKey.currentContext;
+        if (c != null && c.mounted) {
+          Scrollable.ensureVisible(
+            c,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+            alignment: 0.1,
+          );
+        }
+      });
+    }
+  }
 
   bool _keep(Verdict? v) => switch (_show) {
     ChangelogShow.all => true,
@@ -143,8 +171,21 @@ class _BuildChangelogState extends State<BuildChangelog> {
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
           ),
+        // A linked build with no test cases: its change list (build 239).
+        if (widget.focusBuild case final f? when !byBuild.containsKey(f))
+          _Plain(
+            key: _focusKey,
+            number: f,
+            label: _label(run, f),
+            lines: [
+              for (final g in changesSince(run, f - 1, f))
+                if (g.$1 == f) ...g.$2,
+            ],
+          ),
         for (final b in shown)
           _Build(
+            key: b == widget.focusBuild ? _focusKey : null,
+            focused: b == widget.focusBuild,
             number: b,
             label: _label(run, b),
             cases: [
@@ -169,6 +210,11 @@ class _BuildChangelogState extends State<BuildChangelog> {
   }
 
   String _label(TestRun run, int b) {
+    final id = widget.listId;
+    if (id != null &&
+        VibeSync.of(StoreScope.read(context)).dismissedOf(id).contains(b)) {
+      return 'Dismissed';
+    }
     final v = run.buildVerdict(b)?.verdict;
     if (v != null) {
       return switch (v) {
@@ -185,6 +231,8 @@ class _BuildChangelogState extends State<BuildChangelog> {
 
 class _Build extends StatelessWidget {
   const _Build({
+    super.key,
+    this.focused = false,
     required this.number,
     required this.label,
     required this.cases,
@@ -193,6 +241,7 @@ class _Build extends StatelessWidget {
     required this.results,
     required this.onCase,
   });
+  final bool focused;
   final int number;
   final String label;
   final List<TestCase> cases;
@@ -206,7 +255,7 @@ class _Build extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     // Most important first.
     final sorted = [...cases]..sort((a, b) => a.priority.compareTo(b.priority));
-    return Column(
+    final col = Column(
       key: ValueKey('changelog-build-$number'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -281,6 +330,7 @@ class _Build extends StatelessWidget {
           ),
       ],
     );
+    return focused ? _Highlight(child: col) : col;
   }
 
   Widget _mark(Verdict? v, ColorScheme scheme) {
@@ -291,6 +341,67 @@ class _Build extends StatelessWidget {
       null => (Icons.check_box_outline_blank_rounded, scheme.outline),
     };
     return Icon(icon, size: 20, color: color);
+  }
+}
+
+/// The build a link opened: a soft yellow outline.
+class _Highlight extends StatelessWidget {
+  const _Highlight({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('changelog-focus'),
+    margin: const EdgeInsets.only(top: 8),
+    padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFFE2C27A), width: 2),
+    ),
+    child: child,
+  );
+}
+
+/// A build with no test cases (from a link): its change list.
+class _Plain extends StatelessWidget {
+  const _Plain({
+    super.key,
+    required this.number,
+    required this.label,
+    required this.lines,
+  });
+  final int number;
+  final String label;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return _Highlight(
+      child: Column(
+        key: ValueKey('changelog-build-$number'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 12, 4, 4),
+            child: Text(
+              'Build $number · $label',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+          if (lines.isEmpty)
+            Text(
+              'No change list for this build.',
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          for (final l in lines)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('•  ${summarizeChange(l)}'),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -332,16 +443,30 @@ class ChangelogScreen extends StatelessWidget {
     required this.run,
     required this.title,
     this.readyBuild,
+    this.focusBuild,
+    this.listId,
   });
   final TestRun run;
   final String title;
   final int? readyBuild;
+  final int? focusBuild;
+  final int? listId;
 
-  static Route<void> route(TestRun run, String title, {int? readyBuild}) =>
-      MaterialPageRoute(
-        builder: (_) =>
-            ChangelogScreen(run: run, title: title, readyBuild: readyBuild),
-      );
+  static Route<void> route(
+    TestRun run,
+    String title, {
+    int? readyBuild,
+    int? focusBuild,
+    int? listId,
+  }) => MaterialPageRoute(
+    builder: (_) => ChangelogScreen(
+      run: run,
+      title: title,
+      readyBuild: readyBuild,
+      focusBuild: focusBuild,
+      listId: listId,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -350,7 +475,15 @@ class ChangelogScreen extends StatelessWidget {
       listenable: run,
       builder: (context, _) => ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [BuildChangelog(run: run, builds: 6, readyBuild: readyBuild)],
+        children: [
+          BuildChangelog(
+            run: run,
+            builds: 6,
+            readyBuild: readyBuild,
+            focusBuild: focusBuild,
+            listId: listId,
+          ),
+        ],
       ),
     ),
   );

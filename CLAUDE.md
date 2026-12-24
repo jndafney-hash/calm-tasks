@@ -1472,3 +1472,17 @@ run's branch and the branches pushed last. It turns the project yellow
   ideas = `showThemeIdeas`. AI-made themes need a Claude API key setting
   the app doesn't have yet (later). `clay.mode.<id>` = pottery switches
   clay to the wheel theme (239).
+
+## Build 239
+
+- Ready box (`HoldupBanner`): bold title + `ready-start-<id>` "Start test"
+  (plays the first unchecked case); `ready-build-<id>-<n>` links open
+  `ChangelogScreen(focusBuild:, listId:)` (scrolls, yellow `changelog-focus`
+  outline; no cases → change list). Change lines are checkboxes
+  (`ready-line-<id>-<b>-<i>`, pref `ready.lines.<id>.<b>`).
+- "Tested it" → `vibe-dismiss-<id>`: `VibeSync.dismissBuild` (marks tested,
+  pref `vibe.dismissed.<id>`, trash item `buildtest:<id>:<b>`), Undo /
+  Trash restore = `undismissBuild`. Changelog label "Dismissed".
+- Speed (every build should check this): `TaskStore.prefJson` parses a pref
+  once per value; `snapshotOf` cached; `setPref` with an unchanged value
+  does nothing (no app-wide redraw); only BuildsBox fetches runs.

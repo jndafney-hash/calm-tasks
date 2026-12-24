@@ -14,7 +14,6 @@ import '../../data/test_run.dart';
 import '../settings/settings_screen.dart';
 import '../../data/task_store.dart';
 import '../settings/build_changelog.dart';
-import '../settings/build_verdict.dart';
 import '../settings/test_run_screen.dart' show IdeaEditor;
 import '../store_scope.dart';
 import 'app_standards_ui.dart';
@@ -206,7 +205,6 @@ class ProjectBuildBar extends StatefulWidget {
 class _ProjectBuildBarState extends State<ProjectBuildBar> {
   var _open = false;
   Timer? _tick;
-  DateTime? _lastFetch;
 
   @override
   void dispose() {
@@ -220,15 +218,10 @@ class _ProjectBuildBarState extends State<ProjectBuildBar> {
       _tick = null;
       return;
     }
+    // The Builds box inside fetches new runs; this only moves the
+    // "so far" text (build 239: one fetch, not two).
     _tick ??= Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted) return;
-      final now = DateTime.now();
-      if (_lastFetch == null ||
-          now.difference(_lastFetch!) > const Duration(seconds: 90)) {
-        _lastFetch = now;
-        VibeSync.of(StoreScope.read(context)).refreshRuns(widget.listId);
-      }
-      setState(() {});
+      if (mounted) setState(() {});
     });
   }
 
@@ -561,20 +554,33 @@ List<Widget> readyButtons(BuildContext context, int listId, int build) {
         icon: const Icon(Icons.download_rounded, size: 18),
         label: Text(repo == ownRepo ? 'Update' : 'Download'),
       ),
+    // Build 239: Dismiss replaces Tested it. Gone at once, Undo for a
+    // few seconds, and the Trash can can bring it back.
     OutlinedButton.icon(
-      key: ValueKey('vibe-tested-$listId'),
+      key: ValueKey('vibe-dismiss-$listId'),
       style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFF3D7F50),
-        side: const BorderSide(color: Color(0xFF4F9A62), width: 1.5),
+        foregroundColor: const Color(0xFF6B5A3E),
+        side: const BorderSide(color: Color(0xFFB9A98E), width: 1.5),
       ),
-      onPressed: () => showBuildVerdict(
-        context,
-        run: runFor(store, listId),
-        build: build,
-        listId: listId,
-      ),
-      icon: const Icon(Icons.check_rounded, size: 18),
-      label: const Text('Tested it'),
+      onPressed: () async {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        final sync = VibeSync.of(store);
+        final before = await sync.dismissBuild(listId, build);
+        messenger
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('Build $build test dismissed'),
+              action: SnackBarAction(
+                key: const ValueKey('dismiss-undo'),
+                label: 'Undo',
+                onPressed: () => sync.undismissBuild(listId, build, before),
+              ),
+            ),
+          );
+      },
+      icon: const Icon(Icons.close_rounded, size: 18),
+      label: const Text('Dismiss'),
     ),
   ];
 }

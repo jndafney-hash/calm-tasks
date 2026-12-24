@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/dates.dart';
@@ -195,6 +197,27 @@ class TaskStore extends ChangeNotifier {
 
   String? pref(String key) => _prefs['pref.$key'];
 
+  /// [pref] read as JSON, parsed once per value (build 239: screens read
+  /// the same settings on every redraw, which made scrolling stutter).
+  /// Treat the result as read-only. Null when missing or not JSON.
+  Object? prefJson(String key) {
+    final raw = pref(key);
+    if (raw == null || raw.isEmpty) return null;
+    final hit = _jsonMemo[key];
+    if (hit != null && identical(hit.$1, raw)) return hit.$2;
+    Object? v;
+    try {
+      v = jsonDecode(raw);
+    } catch (_) {
+      v = null;
+    }
+    if (_jsonMemo.length > 400) _jsonMemo.clear();
+    _jsonMemo[key] = (raw, v);
+    return v;
+  }
+
+  final _jsonMemo = <String, (String, Object?)>{};
+
   /// Like [setPref] but redraws nothing: for things saved while you
   /// scroll or type (your place on a page, unsent text).
   Future<void> setQuietPref(String key, String value) async {
@@ -204,6 +227,8 @@ class TaskStore extends ChangeNotifier {
   }
 
   Future<void> setPref(String key, String value) async {
+    // Same value: no save, no app-wide redraw (build 239).
+    if (_prefs['pref.$key'] == value) return;
     _prefs = {..._prefs, 'pref.$key': value};
     await _repo.saveSettings({'pref.$key': value});
     notifyListeners();

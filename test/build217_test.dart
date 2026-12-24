@@ -100,7 +100,7 @@ void main() {
     expect(find.byKey(ValueKey('ready-checklist-$id')), findsOneWidget);
     expect(find.text('2 to check'), findsOneWidget);
     expect(find.byKey(ValueKey('vibe-get-$id')), findsOneWidget);
-    expect(find.byKey(ValueKey('vibe-tested-$id')), findsOneWidget);
+    expect(find.byKey(ValueKey('vibe-dismiss-$id')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('ready-case-c-launch')));
     await tester.pumpAndSettle();
     final run = TestRun.forProject(store, id);
@@ -108,7 +108,7 @@ void main() {
     expect(find.text('1 to check'), findsOneWidget);
     // The Today card's panel doesn't repeat the buttons.
     await _pump(tester, store, VibePanel(listId: id, dense: true));
-    expect(find.byKey(ValueKey('vibe-tested-$id')), findsNothing);
+    expect(find.byKey(ValueKey('vibe-dismiss-$id')), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

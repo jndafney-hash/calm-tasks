@@ -14,6 +14,7 @@ import 'question_box.dart';
 import 'vibe_panel.dart' show runFor, readyButtons;
 import '../../core/testrun.dart';
 import '../../data/test_run.dart';
+import '../settings/build_changelog.dart' show ChangelogScreen;
 
 /// Asks for a research link / finding. Returns (title, url, note).
 Future<(String, String, String)?> askResearch(
@@ -1239,9 +1240,33 @@ class _HoldupBannerState extends State<HoldupBanner> {
             what.isEmpty ? statusLabel(h.status) : what,
             maxLines: dense ? 2 : null,
             overflow: dense ? TextOverflow.ellipsis : null,
-            style: TextStyle(fontSize: dense ? 12.5 : 14),
+            style: TextStyle(
+              fontSize: ready ? 14.5 : (dense ? 12.5 : 14),
+              fontWeight: ready ? FontWeight.w800 : null,
+            ),
           ),
         ),
+        // Build 239: ▶ Start test right next to the title.
+        if (ready)
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: FilledButton.icon(
+              key: ValueKey('ready-start-$listId'),
+              style: FilledButton.styleFrom(
+                backgroundColor: Color.lerp(c, Colors.black, 0.12),
+                foregroundColor: Colors.white,
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                textStyle: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12.5,
+                ),
+              ),
+              onPressed: () => _startTest(run!, h.auto!.build),
+              icon: const Icon(Icons.play_arrow_rounded, size: 18),
+              label: const Text('Start test'),
+            ),
+          ),
         if (ready && _toCheck(store, run!, h.auto!.build) > 0)
           Container(
             key: ValueKey('ready-tocheck-$listId'),
@@ -1390,7 +1415,10 @@ class _HoldupBannerState extends State<HoldupBanner> {
             if (checklist != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(2, 6, 4, 0),
-                child: checklist,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [_buildLink(context, run, build, c), checklist],
+                ),
               )
             else
               Padding(
@@ -1420,33 +1448,36 @@ class _HoldupBannerState extends State<HoldupBanner> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           for (final g in groups) ...[
-                            if (behind)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Text(
-                                  'Build ${g.$1}',
-                                  key: ValueKey('ready-build-$listId-${g.$1}'),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color.lerp(c, Colors.black, 0.35),
+                            _buildLink(context, run, g.$1, c),
+                            // Checkboxes, not dots (build 239).
+                            for (final (i, l) in g.$2.indexed)
+                              InkWell(
+                                key: ValueKey('ready-line-$listId-${g.$1}-$i'),
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () => _toggleLine(g.$1, i),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 3,
                                   ),
-                                ),
-                              ),
-                            for (final l in g.$2)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 3),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('•  ', style: TextStyle(color: c)),
-                                    Expanded(
-                                      child: Text(
-                                        summarizeChange(l),
-                                        style: const TextStyle(fontSize: 13),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      _ReadyCheck(
+                                        v: _lineChecked(g.$1, i)
+                                            ? Verdict.works
+                                            : null,
+                                        color: c,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          summarizeChange(l),
+                                          style: const TextStyle(fontSize: 13),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                           ],
@@ -1458,6 +1489,80 @@ class _HoldupBannerState extends State<HoldupBanner> {
         ),
       ),
     );
+  }
+
+  /// "Build 79 ↗": opens that build in the changelog.
+  Widget _buildLink(BuildContext context, TestRun run, int b, Color c) {
+    final store = StoreScope.read(context);
+    final color = Color.lerp(c, Colors.black, 0.45)!;
+    return InkWell(
+      key: ValueKey('ready-build-${widget.listId}-$b'),
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => Navigator.of(context).push(
+        ChangelogScreen.route(
+          run,
+          store.index.list(widget.listId)?.name ?? 'Project',
+          focusBuild: b,
+          listId: widget.listId,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Build $b',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: color,
+                decoration: TextDecoration.underline,
+                decorationColor: color,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.north_east_rounded, size: 14, color: color),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Change lines you checked off (no test cases for the build), pref
+  /// `ready.lines.<id>.<build>` = line numbers.
+  Set<int> _lines(int b) => {
+    for (final x
+        in (StoreScope.read(context).pref('ready.lines.${widget.listId}.$b') ??
+                '')
+            .split(','))
+      ?int.tryParse(x),
+  };
+
+  bool _lineChecked(int b, int i) => _lines(b).contains(i);
+
+  Future<void> _toggleLine(int b, int i) async {
+    final l = _lines(b);
+    if (!l.remove(i)) l.add(i);
+    await StoreScope.read(context)
+        .setPref('ready.lines.${widget.listId}.$b', l.join(','));
+  }
+
+  /// ▶ Start test: the mini Test Run player at the first case left to
+  /// check; no cases, the box opens on its checklist.
+  Future<void> _startTest(TestRun run, int build) async {
+    final store = StoreScope.read(context);
+    final results = run.results;
+    final cases = _casesFor(store, run, build);
+    final next =
+        cases.where((c) => results[c.id]?.verdict == null).firstOrNull ??
+        cases.firstOrNull;
+    if (next == null) {
+      setState(() => _open = true);
+      return;
+    }
+    await TestRun.setActive(store, run.projectId);
+    await run.play(next.id);
   }
 
   /// Cases of the builds since the one you tested, most important first.

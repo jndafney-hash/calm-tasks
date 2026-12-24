@@ -7,6 +7,7 @@ import '../../data/plants.dart';
 import '../../data/shopping_list.dart';
 import '../../data/task_store.dart';
 import '../../data/test_run.dart';
+import '../../data/vibe_sync.dart';
 import '../../platform/file_vault.dart';
 import '../../platform/parcel_tracker.dart';
 import '../drafts/drafts.dart';
@@ -217,6 +218,12 @@ class _TrashCanScreenState extends State<TrashCanScreen> {
         await ShoppingList.of(store).restoreFromTrash(t);
       case 'parcel':
         await ParcelTracker.of(store).restoreFromTrash(t);
+      case 'buildtest':
+        await VibeSync.of(store).undismissBuild(
+          (t.data['list'] as num?)?.toInt() ?? 0,
+          (t.data['build'] as num?)?.toInt() ?? 0,
+          (t.data['before'] as num?)?.toInt() ?? 0,
+        );
       default:
         await store.dropTrash(t.key);
     }

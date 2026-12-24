@@ -2,6 +2,78 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-ready-start",
+   "build": 239,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Ready box: bold title with ▶ Start test",
+   "why": "Start testing a new build in one tap.",
+   "steps": [
+    "Wait for a project build to be ready (yellow box on Today or the project page)",
+    "Tap ▶ Start test"
+   ],
+   "expect": "The title reads in bold. The small Test Run player opens on the first case you haven't checked."
+  },
+  {
+   "id": "c-ready-link",
+   "build": 239,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Build numbers link to the changelog",
+   "why": "Jump straight to what changed in that build.",
+   "steps": [
+    "Open the ready box",
+    "Tap 'Build N ↗' (underlined)"
+   ],
+   "expect": "The changelog opens scrolled to that build, outlined in yellow. A build with no test cases shows its change list."
+  },
+  {
+   "id": "c-ready-checks",
+   "build": 239,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Change lines are checkboxes, not dots",
+   "why": "Tick things off as you look at them.",
+   "steps": [
+    "Open the ready box of a build without test cases",
+    "Tap a change line, then tap it again"
+   ],
+   "expect": "A check appears, then clears. It's remembered if you leave and come back."
+  },
+  {
+   "id": "c-ready-dismiss",
+   "build": 239,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "✕ Dismiss gets rid of the test box (with Undo and Trash)",
+   "why": "Skip testing a build you don't care about.",
+   "steps": [
+    "Tap ✕ Dismiss on a ready box",
+    "Tap Undo",
+    "Dismiss again, then open the Trash can (Test Run) and Restore it",
+    "Dismiss once more and open the changelog"
+   ],
+   "expect": "The box goes away and the project turns back to its usual status. Undo and Restore bring it back. The changelog labels the build Dismissed."
+  },
+  {
+   "id": "c-speed-239",
+   "build": 239,
+   "added": "2026-12-23",
+   "area": "App",
+   "priority": 1,
+   "title": "Snappier: less redrawing",
+   "why": "The app was getting laggy.",
+   "steps": [
+    "Scroll Today and a big project page",
+    "Open a project with a build running and leave it for a minute"
+   ],
+   "expect": "Scrolling feels smoother; nothing stutters while a build bar is moving."
+  },
+  {
    "id": "c-hobby-themes",
    "build": 237,
    "added": "2026-12-23",
