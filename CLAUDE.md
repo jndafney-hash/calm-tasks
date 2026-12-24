@@ -1613,3 +1613,20 @@ run's branch and the branches pushed last. It turns the project yellow
   Playing now art). Project card icons now peek over the card's top edge
   (`_PeekTile`, user picked option B). Hobby sections fold (pref
   `home.fold.<areaId|0>`) to a row of project icons (`_FoldedProjects`).
+
+## Build 261
+
+- Hobby pages: `ui/projects/panel_home.dart`. `panelHome` = topmost list in
+  the path wearing a panel motif (pixels, clay, wheel, printer, terrarium).
+  The Gaming/Clay/Kit panel shows only there; child projects show
+  `_PanelLink`. Data is saved per hobby (`gaming.<home>`, `clay.<home>`,
+  `kit.<home>`); `panelJson` falls back to a child's older data.
+- Today: a hobby that is its own panel home shows one `HobbyTodayCard`
+  (`ui/home/hobby_today.dart`): animated motif (`ThemedHeader onPage`),
+  3 stats, items moving, projects as icons, MiniDock. Due reminders hop
+  (`_Bounce`, 3 hops then rest). Tap = hobby page.
+- Shortcut dock (`ui/widgets/shortcut_dock.dart`, pref `proj.dock.<id>`,
+  migrates `proj.apps.<id>`) on every project; MiniDock on Today cards.
+- `core/hobby_kit.dart` + `ui/projects/hobby_kit_ui.dart`: shared engine
+  for 3D printing and Plants. Themes `printer`, `terrarium`.
+- Header animations play ~30 s, then rest; reduced motion = still.

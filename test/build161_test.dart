@@ -120,7 +120,11 @@ void main() {
     final card = find.byKey(const ValueKey('board-card-tasks:'));
     // Build 251: the Clay panel sits above the board; bring the card
     // to the middle of the screen.
-    await tester.scrollUntilVisible(card, 300);
+    await tester.scrollUntilVisible(
+      card,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.drag(
       find.byType(CustomScrollView).first,
       const Offset(0, -200),

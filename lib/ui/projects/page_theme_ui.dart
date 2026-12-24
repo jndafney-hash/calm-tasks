@@ -268,6 +268,10 @@ class _MotifPainter extends CustomPainter {
         _leaves(canvas, size);
       case PageMotif.stars:
         _stars(canvas, size);
+      case PageMotif.printer:
+        _printer(canvas, size);
+      case PageMotif.terrarium:
+        _terrarium(canvas, size);
     }
   }
 
@@ -461,6 +465,8 @@ class _MotifPainter extends CustomPainter {
     );
   }
 
+  TextPainter? _score;
+
   void _pixels(Canvas c, Size z) {
     final rnd = math.Random(7);
     const cols = [Color(0xFFFF6B9A), Color(0xFF6BD5FF), Color(0xFFFFE082)];
@@ -473,6 +479,235 @@ class _MotifPainter extends CustomPainter {
         Paint()..color = cols[i % 3].withValues(alpha: 0.55),
       );
     }
+    // Build 261: a little pixel invader bobbing on the right.
+    const art = [
+      '..X.....X..',
+      '...X...X...',
+      '..XXXXXXX..',
+      '.XX.XXX.XX.',
+      'XXXXXXXXXXX',
+      'X.XXXXXXX.X',
+      'X.X.....X.X',
+      '...XX.XX...',
+    ];
+    // Pixel stars twinkle.
+    final tw = math.Random(21);
+    for (var i = 0; i < 10; i++) {
+      final o = Offset(
+        z.width * 0.35 + tw.nextDouble() * z.width * 0.6,
+        tw.nextDouble() * z.height,
+      );
+      final on = 0.15 + 0.85 * (0.5 + 0.5 * math.sin(s * 3.9 + i * 1.7));
+      c.drawRect(
+        Rect.fromCenter(center: o, width: 4, height: 4),
+        Paint()..color = Colors.white.withValues(alpha: on * 0.8),
+      );
+    }
+    // The high score ticks up while the show plays.
+    final score = 1250 + (s.clamp(0, 30) * 50).round() ~/ 250 * 250;
+    (_score ??= TextPainter(textDirection: TextDirection.ltr))
+      ..text = TextSpan(
+        text: score.toString().padLeft(6, '0'),
+        style: TextStyle(
+          fontFamily: 'monospace',
+          fontWeight: FontWeight.w900,
+          fontSize: 11,
+          color: ink.withValues(alpha: 0.85),
+          letterSpacing: 1,
+        ),
+      )
+      ..layout()
+      ..paint(c, Offset(z.width - 70, z.height - 22));
+    const px = 4.0;
+    // Two-step bob, like an arcade sprite.
+    final bob = a.value >= 1 ? 0.0 : ((s * 1.7).floor().isEven ? 0.0 : -5.0);
+    final ox = z.width - 64.0;
+    final oy = 18 + bob;
+    final paint = Paint()..color = ink.withValues(alpha: 0.8);
+    for (var r = 0; r < art.length; r++) {
+      for (var k = 0; k < art[r].length; k++) {
+        if (art[r][k] == 'X') {
+          c.drawRect(Rect.fromLTWH(ox + k * px, oy + r * px, px, px), paint);
+        }
+      }
+    }
+  }
+
+  /// Build 261: a nozzle sweeps side to side laying colored layers until
+  /// a little cube is printed (about 20 s), then rests.
+  TextPainter? _layer;
+
+  void _printer(Canvas c, Size z) {
+    const layers = 14;
+    const lh = 4.0;
+    const w = 56.0;
+    final cx = z.width - 70;
+    final base = z.height - 18;
+    final t = (s / 20).clamp(0.0, 1.0);
+    final done = t * layers;
+    const cols = [Color(0xFFE8743B), Color(0xFF4FB3A9), Color(0xFFF2C14E)];
+    // Bed.
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - w * 0.8, base, w * 1.6, 5),
+        const Radius.circular(3),
+      ),
+      Paint()..color = ink.withValues(alpha: 0.35),
+    );
+    for (var i = 0; i < done.ceil() && i < layers; i++) {
+      final part = (done - i).clamp(0.0, 1.0);
+      final y = base - (i + 1) * lh;
+      c.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(cx - w / 2, y, w * part, lh - 0.6),
+          const Radius.circular(1.5),
+        ),
+        Paint()..color = cols[i ~/ 5 % 3].withValues(alpha: 0.85),
+      );
+    }
+    // Nozzle: follows the layer being printed, rests above when done.
+    final i = done.floor().clamp(0, layers - 1);
+    // The nozzle zips side to side (about 2.5 passes a second).
+    final zip = 0.5 + 0.5 * math.sin(s * 15.7);
+    final nx = t >= 1 ? cx : cx - w / 2 + w * zip;
+    final layerNo = 100 + (done * 11).floor();
+    (_layer ??= TextPainter(textDirection: TextDirection.ltr))
+      ..text = TextSpan(
+        text: t >= 1 ? 'done ✓' : 'layer $layerNo',
+        style: TextStyle(
+          fontFamily: 'monospace',
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          color: ink.withValues(alpha: 0.7),
+        ),
+      )
+      ..layout()
+      ..paint(c, Offset(cx - w / 2 - 70, base - 14));
+    final ny = t >= 1 ? base - layers * lh - 22 : base - (i + 1) * lh - 1;
+    final p = Path()
+      ..moveTo(nx - 9, ny - 14)
+      ..lineTo(nx + 9, ny - 14)
+      ..lineTo(nx + 3, ny - 4)
+      ..lineTo(nx, ny)
+      ..lineTo(nx - 3, ny - 4)
+      ..close();
+    c.drawPath(p, Paint()..color = ink.withValues(alpha: 0.75));
+    c.drawRect(
+      Rect.fromLTWH(nx - 26, ny - 20, 52, 6),
+      Paint()..color = ink.withValues(alpha: 0.25),
+    );
+  }
+
+  /// Build 261: a jar; a sprout grows, leaves unfold, a mushroom pops up.
+  void _terrarium(Canvas c, Size z) {
+    final cx = z.width - 66;
+    final base = z.height - 14;
+    const jw = 70.0, jh = 78.0;
+    final jar = RRect.fromRectAndCorners(
+      Rect.fromLTWH(cx - jw / 2, base - jh, jw, jh),
+      topLeft: const Radius.circular(14),
+      topRight: const Radius.circular(14),
+      bottomLeft: const Radius.circular(18),
+      bottomRight: const Radius.circular(18),
+    );
+    c.drawRRect(jar, Paint()..color = Colors.white.withValues(alpha: 0.25));
+    // Soil and moss.
+    c.drawRect(
+      Rect.fromLTWH(cx - jw / 2 + 4, base - 18, jw - 8, 14),
+      Paint()..color = const Color(0xFF7A5536).withValues(alpha: 0.7),
+    );
+    c.drawRect(
+      Rect.fromLTWH(cx - jw / 2 + 4, base - 22, jw - 8, 5),
+      Paint()..color = const Color(0xFF6DAE5A).withValues(alpha: 0.85),
+    );
+    // Mist inside the glass, breathing in and out.
+    final mist = 0.25 + 0.35 * (0.5 + 0.5 * math.sin(s * 2.1));
+    c.drawRRect(
+      jar,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.4, -0.3),
+          colors: [
+            Colors.white.withValues(alpha: a.value >= 1 ? 0.2 : mist),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ).createShader(jar.outerRect),
+    );
+    // Drops fall from the lid while it plays.
+    if (a.value < 1) {
+      for (var k = 0; k < 3; k++) {
+        final f = (s * 0.7 + k * 0.33) % 1;
+        final dy = base - jh + 8 + f * (jh - 34);
+        c.drawOval(
+          Rect.fromCenter(
+            center: Offset(cx - 20 + k * 18, dy),
+            width: 4,
+            height: 6,
+          ),
+          Paint()
+            ..color = const Color(0xFF9EE0FF).withValues(alpha: (1 - f) * 0.9),
+        );
+      }
+    }
+    final grow = Curves.easeOut.transform((s / 14).clamp(0.0, 1.0));
+    final stem = 40 * grow;
+    final sway = a.value >= 1 ? 0.0 : math.sin(s * 1.6) * 4;
+    final top = Offset(cx - 8 + sway, base - 22 - stem);
+    c.drawLine(
+      Offset(cx - 8, base - 22),
+      top,
+      Paint()
+        ..color = const Color(0xFF3E8E41)
+        ..strokeWidth = 2.5
+        ..strokeCap = StrokeCap.round,
+    );
+    final leaf = Paint()..color = const Color(0xFF4CAF50);
+    for (final (k, side) in [(0.45, -1.0), (0.75, 1.0), (1.0, -1.0)]) {
+      final open = ((grow - k + 0.35) / 0.35).clamp(0.0, 1.0);
+      if (open <= 0) continue;
+      final at = Offset(cx - 8 + sway * k, base - 22 - stem * k);
+      c.save();
+      c.translate(at.dx, at.dy);
+      c.rotate(side * 0.7);
+      c.drawOval(
+        Rect.fromCenter(
+          center: Offset(side * 7 * open, 0),
+          width: 14 * open,
+          height: 7 * open,
+        ),
+        leaf,
+      );
+      c.restore();
+    }
+    // Mushroom pops up after the sprout.
+    final pop = Curves.easeOutBack.transform(((s - 12) / 3).clamp(0.0, 1.0));
+    if (pop > 0) {
+      final m = Offset(cx + 16, base - 22);
+      c.drawRect(
+        Rect.fromLTWH(m.dx - 2.5, m.dy - 10 * pop, 5, 10 * pop),
+        Paint()..color = const Color(0xFFF4EBDD),
+      );
+      c.drawArc(
+        Rect.fromCenter(
+          center: Offset(m.dx, m.dy - 10 * pop),
+          width: 18 * pop,
+          height: 14 * pop,
+        ),
+        math.pi,
+        math.pi,
+        true,
+        Paint()..color = const Color(0xFFE0533D),
+      );
+    }
+    // Glass shine.
+    c.drawLine(
+      Offset(cx + jw / 2 - 10, base - jh + 14),
+      Offset(cx + jw / 2 - 10, base - jh + 34),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.6)
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round,
+    );
   }
 
   void _leaves(Canvas c, Size z) {

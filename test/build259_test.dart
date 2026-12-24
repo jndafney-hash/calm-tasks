@@ -203,9 +203,9 @@ void main() {
       clock: () => DateTime(2026, 12, 24, 9),
     );
     await store.load(seed: false);
-    final hobby = await store.addList('Games', kind: ListKind.folder);
+    final hobby = await store.addList('Home', kind: ListKind.folder);
     final p = await store.addList(
-      'Retro',
+      'Kitchen',
       kind: ListKind.project,
       parentId: hobby.id,
     );

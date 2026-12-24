@@ -5,9 +5,9 @@ import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
 import 'package:calm_tasks/platform/app_updater.dart';
 import 'package:calm_tasks/platform/home_widget_bridge.dart';
-import 'package:calm_tasks/ui/app_shortcuts.dart';
 import 'package:calm_tasks/ui/projects/project_screen.dart';
 import 'package:calm_tasks/ui/task/task_detail_screen.dart';
+import 'package:calm_tasks/ui/widgets/shortcut_dock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,9 +108,7 @@ void main() {
     expect(opened, ['com.walmart.android']);
   });
 
-  testWidgets('a project: add an app shortcut under its status', (
-    tester,
-  ) async {
+  testWidgets('a project: add an app to its shortcut dock', (tester) async {
     final opened = _fakePhone(tester);
     final store = await _store();
     final p = await store.addList('Clay', kind: ListKind.project);
@@ -120,15 +118,14 @@ void main() {
       MaterialPageRoute<void>(builder: (_) => ProjectScreen(listId: p.id)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey('add-app-proj.apps.${p.id}')));
+    await tester.tap(find.byKey(ValueKey('dock-add-${p.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('dock-add-app')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('app-com.procreate')));
     await tester.pumpAndSettle();
-    expect(
-      PrefAppShortcuts.read(store, 'proj.apps.${p.id}').single.label,
-      'Procreate',
-    );
-    await tester.tap(find.text('Open Procreate'));
+    expect(dockOf(store, p.id).single.label, 'Procreate');
+    await tester.tap(find.byKey(const ValueKey('dock-item-0')));
     await tester.pumpAndSettle();
     expect(opened, ['com.procreate']);
   });

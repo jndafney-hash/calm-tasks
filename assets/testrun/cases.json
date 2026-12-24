@@ -74,6 +74,139 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-hobby-today-card",
+   "build": 261,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Hobbies show one card on Today",
+   "why": "Gaming, Clay, 3D printing and Plants each get one card with quick info instead of a card per project.",
+   "steps": [
+    "Open Today and switch to Projects",
+    "Find Gaming (or Clay, 3D printing, Plants)",
+    "Look at its card"
+   ],
+   "expect": "One card: its animated picture behind the name, three quick numbers, what's moving, its projects as small icons, and your shortcuts at the bottom."
+  },
+  {
+   "id": "c-hobby-open-page",
+   "build": 261,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Tap the hobby's name to open its page",
+   "why": "The hobby's page has the devices and the mode switch (Emulation / Modern, Pottery / Molding, ...).",
+   "steps": [
+    "On Today, tap \"Gaming\" (or tap the card)",
+    "Look at the page"
+   ],
+   "expect": "The Gaming page opens with My devices and the Emulation | Modern switch. Clay opens with Pottery / Molding."
+  },
+  {
+   "id": "c-hobby-shared-data",
+   "build": 261,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Hobby data moves up to the hobby page",
+   "why": "Devices, games, pieces and prints you added on a project before now live on the hobby's page.",
+   "steps": [
+    "Open the Emulation project under Gaming",
+    "Tap \"Gaming page\"",
+    "Check your devices and games"
+   ],
+   "expect": "The projects show a link to the hobby page; everything you set up before is there, nothing lost."
+  },
+  {
+   "id": "c-hobby-due-bounce",
+   "build": 261,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 2,
+   "title": "Due care and maintenance hop on the card",
+   "why": "Watering or bed cleaning that's due catches your eye, then rests.",
+   "steps": [
+    "Have a care reminder due in Plants or 3D printing",
+    "Open Today"
+   ],
+   "expect": "The 💧 or 🧽 icon hops a few times and stops. Tapping the row marks it done."
+  },
+  {
+   "id": "c-dock",
+   "build": 261,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Shortcut dock at the top of every project",
+   "why": "Open the apps and websites you use for a project in one tap.",
+   "steps": [
+    "Open any project",
+    "Tap + in the dock at the top",
+    "Add an app, then a website",
+    "Hold an icon to move, rename or remove it"
+   ],
+   "expect": "Icons show in a row; websites get a colored letter and a 🌐 badge. Tapping opens the app or site."
+  },
+  {
+   "id": "c-mini-dock",
+   "build": 261,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 2,
+   "title": "Shortcuts on the Today card",
+   "why": "The same shortcuts are at the bottom of the project's Today card.",
+   "steps": [
+    "Add shortcuts to a project",
+    "Open Today, Projects"
+   ],
+   "expect": "The project's card shows small shortcut icons at the bottom that open them."
+  },
+  {
+   "id": "c-printing-page",
+   "build": 261,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "3D printing page",
+   "why": "Track prints, filament, settings and printer care in one place.",
+   "steps": [
+    "Make a hobby or project named 3D printing",
+    "Open it",
+    "Switch between Prints and Printer",
+    "Add a print and a filament spool"
+   ],
+   "expect": "Prints move through Idea → Sliced → Printing → Cleanup → Done; low spools turn red."
+  },
+  {
+   "id": "c-plants-page",
+   "build": 261,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Plants page (Terrarium / Houseplants)",
+   "why": "Care reminders, layers and supplies for your plants.",
+   "steps": [
+    "Open your Plants hobby",
+    "Switch Terrarium / Houseplants",
+    "Add a care reminder"
+   ],
+   "expect": "Reminders show when they're due; terrarium builds move through stages."
+  },
+  {
+   "id": "c-more-animated",
+   "build": 261,
+   "added": "2026-12-24",
+   "area": "Themes",
+   "priority": 2,
+   "title": "More animated hobby pictures",
+   "why": "Each hobby's picture is livelier and fits it, then rests to save battery.",
+   "steps": [
+    "Open Gaming, 3D printing and Plants pages",
+    "Watch the picture at the top for 30 seconds"
+   ],
+   "expect": "Gaming: twinkling pixels, hopping invader, score ticking up. 3D printing: nozzle zips, layers stack, layer counter. Plants: mist breathes, drops fall, leaves sway. Then everything stops."
+  },
+  {
    "id": "c-hobby-fold",
    "build": 259,
    "added": "2026-12-24",

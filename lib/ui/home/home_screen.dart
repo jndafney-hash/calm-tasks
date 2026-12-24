@@ -56,6 +56,10 @@ import '../widgets/drag_bar.dart';
 import '../settings/test_run_link.dart';
 import '../habits/goals_ui.dart';
 import '../projects/gaming_today.dart';
+import '../projects/panel_home.dart';
+import 'hobby_today.dart';
+
+import '../widgets/shortcut_dock.dart';
 
 /// "Today": greeting, list filter chips, and tasks grouped into
 /// Overdue / Today / Tomorrow / Upcoming / Anytime (grouped by project / list).
@@ -1117,6 +1121,9 @@ class _AreaSection extends StatelessWidget {
               if (!l.archived) l,
           ];
     final folded = store.pref(_foldKey(a)) == '1';
+    // Build 261: a hobby with its own page (Gaming, Clay, 3D printing,
+    // Plants) shows one hobby card instead of a card per project.
+    final hobbyCard = a != null && panelHome(store, a.id) == a.id;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Column(
@@ -1163,7 +1170,7 @@ class _AreaSection extends StatelessWidget {
                 ),
               ),
               // Build 259: fold a hobby to one row of its project icons.
-              if (projects.isNotEmpty)
+              if (projects.isNotEmpty || hobbyCard)
                 IconButton(
                   key: ValueKey('hobby-fold-${a?.id ?? 0}'),
                   tooltip: folded ? 'Show projects' : 'Fold',
@@ -1234,6 +1241,14 @@ class _AreaSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
+          if (hobbyCard && !folded)
+            HobbyTodayCard(
+              key: ValueKey('hobby-today-${a.id}'),
+              area: a,
+              projects: projects.isEmpty
+                  ? null
+                  : _FoldedProjects(projects: stuckFirst(store, projects)),
+            ),
           if (projects.isNotEmpty && folded)
             _FoldedProjects(
               key: ValueKey('hobby-folded-${a?.id ?? 0}'),
@@ -1241,7 +1256,7 @@ class _AreaSection extends StatelessWidget {
             ),
           // Stuck projects first (red, then waiting on you), until you put
           // them in your own order with the drag bar.
-          if (projects.isNotEmpty && !folded)
+          if (projects.isNotEmpty && !folded && !hobbyCard)
             Builder(
               builder: (context) {
                 final manual = store.pref(_manualKey(a)) == '1';
@@ -1288,7 +1303,7 @@ class _AreaSection extends StatelessWidget {
                 );
               },
             ),
-          if (projects.isEmpty && a != null)
+          if (projects.isEmpty && a != null && !hobbyCard)
             OutlinedButton.icon(
               onPressed: () => newProject(context, area: a),
               style: OutlinedButton.styleFrom(
@@ -1958,6 +1973,8 @@ class _ProjectCard extends StatelessWidget {
                     ],
                   ),
                 ],
+                // Build 261: the project's shortcuts, at the bottom.
+                if (isProject) MiniDock(store: store, listId: l.id),
               ],
             ),
           ),

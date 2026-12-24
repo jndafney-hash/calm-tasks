@@ -9,8 +9,12 @@ import 'project_board.dart';
 import 'vibe_panel.dart';
 import 'project_test_run.dart';
 import 'hold_refresh.dart';
+import '../widgets/shortcut_dock.dart';
 import 'clay_ui.dart';
+
 import 'gaming_ui.dart';
+import 'hobby_kit_ui.dart';
+import 'panel_home.dart';
 
 import 'page_theme_ui.dart';
 import 'question_box.dart';
@@ -27,7 +31,6 @@ import '../lists/edit_list_sheet.dart';
 import '../lists/lists_screen.dart';
 import '../home/home_screen.dart' show newProject;
 import '../store_scope.dart';
-import '../app_shortcuts.dart';
 import '../widgets/drag_bar.dart';
 import '../widgets/task_tile.dart';
 import '../notes/note_editor_screen.dart';
@@ -582,6 +585,16 @@ class _ProjectScreenState extends State<ProjectScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Build 261: apps and websites for this project, on top.
+                  ShortcutDock(
+                    store: store,
+                    listId: project.id,
+                    suggest: [
+                      for (final r in extras.research)
+                        if (r.url.isNotEmpty) r.url,
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   // A hobby's page: its projects, one tap away.
                   if (project.isFolder) ...[
                     Text('Projects in ${project.name}', style: text.titleSmall),
@@ -632,23 +645,24 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     const SizedBox(height: 8),
                     ProjectTestRunCard(listId: project.id),
                   ],
-                  const SizedBox(height: 10),
-                  // Apps this project uses (Procreate, a store's app…).
-                  PrefAppShortcuts(
-                    store: StoreScope.of(context),
-                    prefKey: 'proj.apps.${project.id}',
-                  ),
                 ],
               ),
             ),
           ),
-          // Build 251: clay pages get their own Molding / Pottery cards.
-          if (showsClay(store, project.id))
-            SliverToBoxAdapter(child: ClayPanel(listId: project.id)),
-          // Build 259: gaming pages get devices, Emulation / Modern.
-          if (showsGaming(store, project.id))
-            SliverToBoxAdapter(child: GamingPanel(listId: project.id)),
-
+          // Build 261: a hobby page (Gaming, Clay, 3D printing, Plants)
+          // lives on the topmost list wearing it; its projects link there.
+          if (panelHome(store, project.id) case final home?) ...[
+            if (home != project.id)
+              SliverToBoxAdapter(child: _PanelLink(home: home))
+            else if (showsClay(store, project.id))
+              SliverToBoxAdapter(child: ClayPanel(listId: project.id))
+            else if (showsGaming(store, project.id))
+              SliverToBoxAdapter(child: GamingPanel(listId: project.id))
+            else if (kitFor(store, project.id) case final kit?)
+              SliverToBoxAdapter(
+                child: HobbyKitPanel(listId: project.id, kit: kit),
+              ),
+          ],
           if (blocks.isEmpty)
             SliverToBoxAdapter(
               child: Padding(
@@ -1602,4 +1616,50 @@ Future<void> addToProject(BuildContext context, TaskList project) {
       ),
     ],
   );
+}
+
+/// On a project inside a hobby with its own page: a link to that page
+/// (build 261), e.g. "🎮 Gaming · devices, Emulation and Modern".
+class _PanelLink extends StatelessWidget {
+  const _PanelLink({required this.home});
+  final int home;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final l = store.index.list(home);
+    if (l == null) return const SizedBox.shrink();
+    final what = switch (pageThemeOf(store, home)?.motif) {
+      PageMotif.pixels => '🎮 devices, Emulation and Modern',
+      PageMotif.clay || PageMotif.wheel => '🧸 Molding and Pottery',
+      PageMotif.printer => '🖨️ prints, filament and printer',
+      PageMotif.terrarium => '🌿 terrariums and houseplants',
+      _ => '',
+    };
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Material(
+        color: Color(l.color).withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+        child: ListTile(
+          key: ValueKey('panel-link-$home'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(
+            '${l.name} page',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          subtitle: Text(what),
+          trailing: Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 16,
+            color: scheme.onSurfaceVariant,
+          ),
+          onTap: () => Navigator.of(context).push(ProjectScreen.route(home)),
+        ),
+      ),
+    );
+  }
 }

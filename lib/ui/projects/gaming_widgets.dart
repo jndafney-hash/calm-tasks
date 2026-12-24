@@ -6,6 +6,7 @@ import '../../core/gaming.dart';
 import '../../core/page_theme.dart';
 import '../../data/task_store.dart';
 import 'page_theme_ui.dart';
+import 'panel_home.dart';
 
 /// Gaming pages: any page wearing the Arcade theme (a project or hobby
 /// named "Gaming", "Games"…, or picked by hand).
@@ -15,7 +16,7 @@ bool showsGaming(TaskStore store, int listId) =>
 /// Built once per saved value (a big library shouldn't be rebuilt on
 /// every redraw).
 GamingData gamingOf(TaskStore store, int listId) {
-  final j = store.prefJson('gaming.$listId');
+  final j = panelJson(store, 'gaming', listId);
   if (j == null) return const GamingData();
   return _gamingMemo[j] ??= GamingData.fromJson(j);
 }

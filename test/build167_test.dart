@@ -275,6 +275,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('supply-find-materials')),
       300,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.byKey(const ValueKey('supply-find-materials')));
     await tester.pumpAndSettle();

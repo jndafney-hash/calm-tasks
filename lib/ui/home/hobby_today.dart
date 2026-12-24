@@ -1,0 +1,653 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/gaming.dart';
+import '../../core/hobby_kit.dart';
+import '../../core/models.dart';
+import '../../core/page_theme.dart';
+import '../../data/task_store.dart';
+import '../projects/clay_ui.dart' show clayOf;
+import '../projects/gaming_ui.dart' show openGame, openDevice;
+import '../projects/gaming_widgets.dart'
+    show GameArt, gamingOf, modernMode, stateColor;
+import '../projects/hobby_kit_ui.dart';
+import '../projects/page_theme_ui.dart';
+import '../projects/project_screen.dart';
+import '../store_scope.dart';
+import '../widgets/shortcut_dock.dart';
+
+/// One card on Today for a hobby with its own page (build 261): Gaming,
+/// Clay, 3D printing, Plants. Quick info, what's moving, its projects as
+/// small icons ([projects]), then its shortcuts. Tap to open its page.
+class HobbyTodayCard extends StatelessWidget {
+  const HobbyTodayCard({super.key, required this.area, required this.projects});
+  final TaskList area;
+  final Widget? projects;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final theme = pageThemeOf(store, area.id);
+    if (theme == null) return const SizedBox.shrink();
+    final ink = Color(theme.ink);
+    final dark =
+        ThemeData.estimateBrightnessForColor(Color(theme.bottom)) ==
+        Brightness.dark;
+    final info = _info(context, store, theme.motif);
+    final cardText = dark ? Colors.white : const Color(0xFF1D1F27);
+    final body = Material(
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      color: Colors.transparent,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(theme.top), Color(theme.bottom)],
+          ),
+        ),
+        child: InkWell(
+          key: ValueKey('hobby-card-${area.id}'),
+          onTap: () => Navigator.of(context).push(ProjectScreen.route(area.id)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: cardText),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The hobby's own animated motif plays behind its name,
+                  // like the Vibe Coding card (plays a while, then rests).
+                  ThemedHeader(
+                    theme: theme,
+                    onPage: true,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 90, bottom: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            area.name,
+                            style: TextStyle(
+                              fontFamily: 'Manrope',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 17,
+                              color: dark ? ink : cardText,
+                            ),
+                          ),
+                          if (info.subtitle.isNotEmpty)
+                            Text(
+                              info.subtitle,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: cardText.withValues(alpha: 0.7),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (info.stats.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        for (final (i, (big, small, warn))
+                            in info.stats.indexed) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          Expanded(
+                            child: _Tile(
+                              dark: dark,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    big,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Manrope',
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                      color: warn
+                                          ? const Color(0xFFD94A3A)
+                                          : null,
+                                    ),
+                                  ),
+                                  Text(
+                                    small,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: cardText.withValues(alpha: 0.65),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                  if (info.items.isNotEmpty) ...[
+                    _Label(info.itemsLabel, cardText),
+                    ...info.items,
+                  ],
+                  if (projects != null) ...[
+                    _Label('PROJECTS', cardText),
+                    projects!,
+                  ],
+                  MiniDock(store: store, listId: area.id),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Padding(padding: const EdgeInsets.only(top: 22), child: body),
+        Positioned(
+          left: 14,
+          top: 0,
+          child: Container(
+            width: 54,
+            height: 54,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Color.alphaBlend(
+                Color(theme.bottom).withValues(alpha: 0.5),
+                Colors.white,
+              ),
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.surface,
+                width: 3,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Text(
+              _emoji(store, area.id, theme.motif),
+              style: const TextStyle(fontSize: 27),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  _Info _info(BuildContext context, TaskStore store, PageMotif m) =>
+      switch (m) {
+        PageMotif.pixels => _gaming(context, store),
+        PageMotif.clay || PageMotif.wheel => _clay(context, store),
+        _ => switch (kitFor(store, area.id)) {
+          final kit? => _kit(context, store, kit),
+          null => const _Info(),
+        },
+      };
+
+  _Info _gaming(BuildContext context, TaskStore store) {
+    final d = gamingOf(store, area.id);
+    final playing = d.allPlaying;
+    final needs = [
+      for (final x in d.devices)
+        if (x.state != DeviceState.ok) x,
+    ];
+    final modern = modernMode(store, area.id);
+    return _Info(
+      subtitle: modern
+          ? '🎮 Modern · 🕹️ Emulation'
+          : '🕹️ Emulation · 🎮 Modern',
+      stats: [
+        ('${playing.length}', 'playing now', false),
+        ('${d.devices.length}', 'devices', false),
+        (
+          '${needs.length}',
+          needs.length == 1 ? 'needs an update' : 'need updates',
+          needs.isNotEmpty,
+        ),
+      ],
+      itemsLabel: 'PLAYING NOW',
+      items: [
+        if (playing.isNotEmpty)
+          SizedBox(
+            height: 74,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final g in playing)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: SizedBox(
+                      width: 124,
+                      child: GestureDetector(
+                        key: ValueKey('hobby-game-${g.id}'),
+                        onTap: () => openGame(context, area.id, g.id),
+                        child: GameArt(
+                          game: g,
+                          height: 74,
+                          radius: 12,
+                          subtitle: g.emulated
+                              ? '🕹️ ${g.system}'
+                              : '🎮 ${g.system}',
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        for (final x in needs.take(2))
+          _Row(
+            key: ValueKey('hobby-device-${x.id}'),
+            lead: Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: stateColor(x.state),
+                shape: BoxShape.circle,
+              ),
+            ),
+            title: x.name,
+            sub: x.stateNote.isEmpty ? 'Update ready' : x.stateNote,
+            onTap: () => openDevice(context, area.id, x.id),
+          ),
+      ],
+    );
+  }
+
+  _Info _clay(BuildContext context, TaskStore store) {
+    final d = clayOf(store, area.id);
+    final pottery = potteryMode(store, area.id);
+    final going = [
+      for (final p in d.pieces)
+        if (p.pottery == pottery && !p.finished) p,
+    ];
+    final now = store.now;
+    final next = ([
+      for (final c in d.classes)
+        if (c.when.isAfter(now)) c,
+    ]..sort((a, b) => a.when.compareTo(b.when))).firstOrNull;
+    final low = [
+      for (final c in pottery ? d.glazes : d.stash)
+        if (c.low) c.name,
+    ];
+    final bake = d.bake;
+    return _Info(
+      subtitle: pottery ? '🏺 Pottery · 🧸 Molding' : '🧸 Molding · 🏺 Pottery',
+      stats: [
+        ('${going.length}', 'pieces going', false),
+        if (!pottery && bake != null)
+          (
+            _mmss(bake.remaining(now)),
+            bake.running ? 'bake left' : 'bake paused',
+            false,
+          )
+        else if (next != null)
+          (_when(next.when, now), next.title, false)
+        else
+          ('${d.pieces.where((p) => p.finished).length}', 'finished', false),
+        (
+          '${low.length}',
+          low.length == 1 ? 'running low' : 'running low',
+          low.isNotEmpty,
+        ),
+      ],
+      itemsLabel: 'MOVING ALONG',
+      items: [
+        for (final p in going.take(3))
+          _Row(
+            key: ValueKey('hobby-piece-${p.id}'),
+            lead: Text(p.emoji, style: const TextStyle(fontSize: 21)),
+            title: p.name,
+            dots: (p.stage, p.stages.length),
+            pill: p.stageLabel,
+          ),
+        if (low.isNotEmpty)
+          _Row(
+            lead: const Text('🎨', style: TextStyle(fontSize: 21)),
+            title: pottery ? 'Glazes' : 'Clay stash',
+            sub: '${low.join(', ')} · low',
+            warn: true,
+          ),
+      ],
+    );
+  }
+
+  _Info _kit(BuildContext context, TaskStore store, HobbyKit kit) {
+    final d = kitDataOf(store, area.id);
+    final now = store.now;
+    final stageCard = kit.modes.first.cards.firstWhere(
+      (c) => c.kind == CardKind.stages,
+    );
+    final active = [
+      for (final i in d.of(stageCard.id))
+        if (i.stage > 0 && i.stage < stageCard.stages.length - 1) i,
+    ];
+    final queued = [
+      for (final i in d.of(stageCard.id))
+        if (i.stage == 0) i,
+    ];
+    final lowNames = <String>[
+      for (final m in kit.modes)
+        for (final c in m.cards)
+          for (final i in d.of(c.id))
+            if ((c.kind == CardKind.amounts && i.amount <= c.lowBelow) ||
+                (c.kind == CardKind.chips && i.low))
+              i.name,
+    ];
+    final due = d.dueNow(kit, now);
+    final printer = kit.id == 'printer';
+    Future<void> markDone(KitItem it) async {
+      var next = d;
+      for (final m in kit.modes) {
+        for (final c in m.cards) {
+          if (d.of(c.id).any((x) => x.id == it.id)) {
+            next = next.upsert(c.id, it.copyWith(lastDone: now));
+          }
+        }
+      }
+      await saveKitData(store, area.id, next);
+    }
+
+    return _Info(
+      subtitle: kit.modes.map((m) => m.label).join(' · '),
+      stats: [
+        ('${active.length}', printer ? 'in progress' : 'growing', false),
+        if (printer)
+          ('${queued.length}', 'in the queue', false)
+        else
+          ('${due.length}', 'care due', due.isNotEmpty),
+        ('${lowNames.length}', 'running low', lowNames.isNotEmpty),
+      ],
+      itemsLabel: 'NOW',
+      items: [
+        for (final i in active.take(2))
+          _Row(
+            key: ValueKey('hobby-kit-${i.id}'),
+            lead: Text(
+              printer ? '🧩' : '🫙',
+              style: const TextStyle(fontSize: 21),
+            ),
+            title: i.name,
+            dots: (i.stage, stageCard.stages.length),
+            pill: stageCard.stages[i.stage],
+          ),
+        for (final i in due.take(3))
+          _Row(
+            key: ValueKey('hobby-due-${i.id}'),
+            lead: Text(
+              printer ? '🧽' : '💧',
+              style: const TextStyle(fontSize: 21),
+            ),
+            title: i.name,
+            sub: 'every ${i.every} days · tap when done',
+            pill: i.dueIn(now) < 0 ? '${-i.dueIn(now)} d late' : 'Today',
+            strong: true,
+            onTap: () => markDone(i),
+          ),
+        if (lowNames.isNotEmpty)
+          _Row(
+            lead: Text(
+              printer ? '🧵' : '🪴',
+              style: const TextStyle(fontSize: 21),
+            ),
+            title: printer ? 'Filament & parts' : 'Supplies',
+            sub: '${lowNames.take(3).join(', ')} · low',
+            warn: true,
+          ),
+      ],
+    );
+  }
+}
+
+String _emoji(TaskStore store, int id, PageMotif m) => switch (m) {
+  PageMotif.pixels => '🎮',
+  PageMotif.wheel => '🏺',
+  PageMotif.clay => potteryMode(store, id) ? '🏺' : '🧸',
+  PageMotif.printer => '🖨️',
+  PageMotif.terrarium => '🌿',
+  _ => '✨',
+};
+
+String _mmss(Duration d) =>
+    '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+String _when(DateTime t, DateTime now) {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final m = t.minute == 0 ? '' : ':${t.minute.toString().padLeft(2, '0')}';
+  final ap = t.hour < 12 ? 'am' : 'pm';
+  final day = t.difference(now).inDays < 6
+      ? days[t.weekday - 1]
+      : '${t.month}/${t.day}';
+  return '$day $h$m $ap';
+}
+
+class _Info {
+  const _Info({
+    this.subtitle = '',
+    this.stats = const [],
+    this.itemsLabel = '',
+    this.items = const [],
+  });
+  final String subtitle;
+  final List<(String, String, bool)> stats;
+  final String itemsLabel;
+  final List<Widget> items;
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.child, required this.dark});
+  final Widget child;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
+    decoration: BoxDecoration(
+      color: (dark ? Colors.black : Colors.white).withValues(
+        alpha: dark ? 0.22 : 0.7,
+      ),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: child,
+  );
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text, this.color);
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 12, 0, 6),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.7,
+        color: color.withValues(alpha: 0.6),
+      ),
+    ),
+  );
+}
+
+class _Row extends StatelessWidget {
+  const _Row({
+    super.key,
+    required this.lead,
+    required this.title,
+    this.sub,
+    this.pill,
+    this.dots,
+    this.warn = false,
+    this.strong = false,
+    this.onTap,
+  });
+  final Widget lead;
+  final String title;
+  final String? sub;
+  final String? pill;
+  final (int, int)? dots;
+  final bool warn;
+  final bool strong;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    const red = Color(0xFFD94A3A);
+    final dark =
+        ThemeData.estimateBrightnessForColor(
+          DefaultTextStyle.of(context).style.color ?? Colors.black,
+        ) ==
+        Brightness.light;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: (dark ? Colors.black : Colors.white).withValues(
+          alpha: dark ? 0.22 : 0.7,
+        ),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            child: Row(
+              children: [
+                SizedBox(width: 28, child: Center(child: lead)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      if (sub != null)
+                        Text(
+                          sub!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: warn ? red : null,
+                          ),
+                        ),
+                      if (dots case (final at, final n))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            children: [
+                              for (var k = 0; k < n; k++)
+                                Container(
+                                  width: 14,
+                                  height: 4,
+                                  margin: const EdgeInsets.only(right: 3),
+                                  decoration: BoxDecoration(
+                                    color: k <= at
+                                        ? scheme.primary
+                                        : scheme.outlineVariant,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (pill != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: strong ? scheme.primary : scheme.surface,
+                      borderRadius: BorderRadius.circular(99),
+                      border: strong
+                          ? null
+                          : Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Text(
+                      pill!,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: strong ? scheme.onPrimary : scheme.onSurface,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A due care/maintenance icon hops a few times, then rests (battery).
+class _Bounce extends StatefulWidget {
+  const _Bounce({required this.child});
+  final Widget child;
+
+  @override
+  State<_Bounce> createState() => _BounceState();
+}
+
+class _BounceState extends State<_Bounce> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!MediaQuery.disableAnimationsOf(context) && _c.value == 0) {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (context, child) {
+      // Three soft hops that get smaller.
+      final t = _c.value * 3;
+      final hop = (1 - (2 * (t % 1) - 1) * (2 * (t % 1) - 1)) * (6 - t * 1.6);
+      return Transform.translate(
+        offset: Offset(0, _c.isCompleted ? 0 : -hop),
+        child: child,
+      );
+    },
+    child: widget.child,
+  );
+}

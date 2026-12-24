@@ -3,11 +3,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/task_store.dart';
 import '../store_scope.dart';
 import 'gaming_ui.dart';
+import 'panel_home.dart';
+
 import 'gaming_widgets.dart' show GameArt;
 
 /// A gaming project with something in Playing now.
+/// Only on the gaming page's own card (build 261: a Gaming hobby shows a
+/// hobby card instead).
 bool showsGamingToday(TaskStore store, int listId) =>
-    showsGaming(store, listId) && gamingOf(store, listId).allPlaying.isNotEmpty;
+    panelHome(store, listId) == listId &&
+    showsGaming(store, listId) &&
+    gamingOf(store, listId).allPlaying.isNotEmpty;
 
 /// Today card (build 259): both modes' Playing now games with their art.
 /// Tap one to open its game page.

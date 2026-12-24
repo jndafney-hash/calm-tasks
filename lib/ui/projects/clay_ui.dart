@@ -10,6 +10,7 @@ import '../../data/shopping_list.dart';
 import '../../data/task_store.dart';
 import '../store_scope.dart';
 import 'page_theme_ui.dart';
+import 'panel_home.dart';
 
 /// Whether [listId]'s page gets the Clay panel: it wears the clay or
 /// pottery-wheel theme (its own, its name's or its hobby's).
@@ -19,7 +20,7 @@ bool showsClay(TaskStore store, int listId) {
 }
 
 ClayData clayOf(TaskStore store, int listId) =>
-    ClayData.fromJson(store.prefJson('clay.$listId'));
+    ClayData.fromJson(panelJson(store, 'clay', listId));
 
 Future<void> saveClay(TaskStore store, int listId, ClayData d) =>
     store.setPref('clay.$listId', jsonEncode(d.toJson()));

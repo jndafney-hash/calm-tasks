@@ -225,6 +225,9 @@ void main() {
         ),
       ]),
     );
+    // Build 261: "3D prints" gets the 3D printing page; this test is
+    // about supplies, so the page goes plain.
+    await store.setPref('theme.${p.id}', 'none');
     final nav = await _app(tester, store);
     nav.push(ProjectScreen.route(p.id));
     await tester.pumpAndSettle();

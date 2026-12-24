@@ -5,7 +5,17 @@
 /// overrides (a theme id, or `none`).
 library;
 
-enum PageMotif { code, clay, wheel, yarn, pixels, leaves, stars }
+enum PageMotif {
+  code,
+  clay,
+  wheel,
+  yarn,
+  pixels,
+  leaves,
+  stars,
+  printer,
+  terrarium,
+}
 
 class PageTheme {
   const PageTheme(
@@ -94,6 +104,24 @@ const pageThemes = <PageTheme>[
     ink: 0xFFFFF3C4,
     blurb: 'Stars twinkling',
   ),
+  PageTheme(
+    'printer',
+    '3D printing',
+    PageMotif.printer,
+    top: 0xFFE3F1FA,
+    bottom: 0xFFA9CFE6,
+    ink: 0xFF1F4E6B,
+    blurb: 'A nozzle prints a little cube, layer by layer',
+  ),
+  PageTheme(
+    'terrarium',
+    'Plants',
+    PageMotif.terrarium,
+    top: 0xFFE6F3E1,
+    bottom: 0xFFA8D19A,
+    ink: 0xFF24552F,
+    blurb: 'A sprout grows in a jar, a mushroom pops up',
+  ),
 ];
 
 PageTheme? pageThemeById(String? id) =>
@@ -117,6 +145,12 @@ PageTheme? themeForName(String name, {bool pottery = false}) {
   }
   if (has(['game', 'gaming', 'arcade', 'steam', 'xbox', 'nintendo'])) {
     return pageThemeById('pixels');
+  }
+  if (has(['3d', 'printing', 'printer', 'filament', 'resin', 'bambu'])) {
+    return pageThemeById('printer');
+  }
+  if (has(['terrarium', 'plants', 'houseplant', 'moss', 'vivarium'])) {
+    return pageThemeById('terrarium');
   }
   if (has(['garden', 'plant', 'grow', 'hike', 'outdoor'])) {
     return pageThemeById('leaves');

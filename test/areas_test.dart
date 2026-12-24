@@ -50,19 +50,20 @@ void main() {
     expect(area.isFolder, isTrue);
 
     // Its first project.
+    // Build 261: Video games shows one hobby card; add from its header.
     await tester.scrollUntilVisible(
-      find.text('First project in Video games'),
+      find.byKey(ValueKey('hobby-today-${area.id}')),
       200,
       scrollable: main,
     );
-    await tester.tap(find.text('First project in Video games'));
+    await tester.tap(find.byTooltip('New project in Video games'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Emulation setup');
     await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
     final project = store.index.childLists(area.id).single;
     expect(project.name, 'Emulation setup');
-        expect(project.isProject, isTrue);
+    expect(project.isProject, isTrue);
     // A games hobby gets the Gaming panel (build 259); this test is
     // about blocks, so the page goes plain.
     await store.setPref('theme.${project.id}', 'none');
