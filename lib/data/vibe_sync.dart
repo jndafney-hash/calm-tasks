@@ -10,6 +10,7 @@ import '../core/update_info.dart';
 import '../core/testrun.dart';
 import '../core/vibe.dart';
 import '../platform/file_vault.dart';
+import '../platform/notifications.dart';
 import 'project_extras.dart';
 import 'task_store.dart';
 
@@ -265,6 +266,33 @@ class VibeSync {
     );
   }
 
+  /// A notification once per new question from Claude (pref
+  /// `vibe.asked.<id>` = the question it was about).
+  Future<void> noticeQuestions({
+    Future<bool> Function(String, String)? notify,
+  }) async {
+    for (final id in links.values) {
+      final l = store.index.list(id);
+      if (l == null || l.archived) continue;
+      final st = stateOf(id);
+      final k = 'vibe.asked.$id';
+      if (st?.kind != VibeKind.question) {
+        if (store.pref(k) != null) await store.setQuietPref(k, '');
+        continue;
+      }
+      if (store.pref(k) == st!.text) continue;
+      await store.setQuietPref(k, st.text);
+      // Not awaited: a sync never waits on the notification service.
+      // No notifications here: the blue hand on Today still shows.
+      unawaited(
+        (notify ?? Notifications.post)(
+          '${l.name} needs you',
+          'Claude asked: ${st.text}',
+        ).then<void>((_) {}, onError: (_) {}),
+      );
+    }
+  }
+
   /// What the project needs now; null if it isn't a vibe project.
   VibeState? stateOf(int listId) {
     final s = snapshotOf(listId);
@@ -346,6 +374,7 @@ class VibeSync {
       await _refresh(id, r);
     }
     await writeWidget();
+    await noticeQuestions();
   }
 
   /// Just the CI runs (one request), for the live build bar. False if
@@ -392,6 +421,7 @@ class VibeSync {
       await store.setPref('proj.summary.$listId', r.description.trim());
     }
     await writeWidget();
+    await noticeQuestions();
     return true;
   }
 

@@ -1364,3 +1364,16 @@ run's branch and the branches pushed last. It turns the project yellow
   hold fights the drag). Today projects reorder by it (sets
   `projects.manual.<areaId>`, which turns off stuck-first sorting), plus
   Reorder lists and Rearrange sections.
+
+## Build 219
+
+- `ui/projects/question_box.dart`: Claude's question as its own blue
+  status (`askColor`). `QuestionBox` (Today: in `HoldupBanner` dense;
+  project page: pinned sliver under the header), `WavingHand` (waves once
+  on show, no loop), `HandBadge` (on the logo), `answerQuestion` opens
+  `sessionOf` (copies the question if there's no link).
+- `StatusDot(question:)`: blue with a hand; tap answers, hold sets status.
+  Today card gets a blue ring; `stuckFirst` ranks questions above red;
+  `_QuestionsStrip` when ≥ 2 wait.
+- `VibeSync.noticeQuestions` after sync/refresh: one notification per new
+  question (pref `vibe.asked.<id>`), cleared once it's answered.

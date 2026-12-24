@@ -8,6 +8,8 @@ import '../../data/vibe_sync.dart';
 import 'project_board.dart';
 import 'vibe_panel.dart';
 import 'project_test_run.dart';
+import 'question_box.dart';
+import '../../core/vibe.dart';
 
 import '../../core/dates.dart';
 import '../../core/models.dart';
@@ -443,12 +445,26 @@ class _ProjectScreenState extends State<ProjectScreen> {
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Row(
                 children: [
-                  _ProgressRing(
-                    done: done,
-                    total: total,
-                    color: color,
-                    logo: logoPathOf(store, project.id),
-                    icon: projectIconOf(store, project.id),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      _ProgressRing(
+                        done: done,
+                        total: total,
+                        color: color,
+                        logo: logoPathOf(store, project.id),
+                        icon: projectIconOf(store, project.id),
+                      ),
+                      if (asksYou(context, project.id))
+                        Positioned(
+                          right: -6,
+                          top: -6,
+                          child: GestureDetector(
+                            onTap: () => answerQuestion(context, project.id),
+                            child: const HandBadge(size: 30),
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -505,6 +521,14 @@ class _ProjectScreenState extends State<ProjectScreen> {
               ),
             ),
           ),
+          // Claude's question, pinned above everything until answered.
+          if (asksYou(context, project.id))
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+                child: QuestionBox(listId: project.id),
+              ),
+            ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
@@ -545,8 +569,9 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     const SizedBox(height: 12),
                   ],
                   StatusPill(listId: project.id),
-                  if (extras.status.status != ProjectStatus.green ||
-                      extras.status.reason.isNotEmpty) ...[
+                  if (extras.status.auto?.kind != VibeKind.question &&
+                      (extras.status.status != ProjectStatus.green ||
+                          extras.status.reason.isNotEmpty)) ...[
                     const SizedBox(height: 8),
                     InkWell(
                       borderRadius: BorderRadius.circular(14),

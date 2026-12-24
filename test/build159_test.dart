@@ -242,7 +242,9 @@ void main() {
         .push(ProjectScreen.route(ts.id));
     await tester.pumpAndSettle();
     expect(find.text('Waiting on me'), findsOneWidget);
-    expect(find.text('Claude asks: Mute trailers by default?'), findsOneWidget);
+    // Build 219: the question is pinned in its own blue box.
+    expect(find.text('Claude asked'), findsOneWidget);
+    expect(find.text('Mute trailers by default?'), findsWidgets);
     expect(find.byKey(ValueKey('vibe-panel-${ts.id}')), findsOneWidget);
     expect(find.byKey(ValueKey('vibe-continue-${ts.id}')), findsOneWidget);
     expect(find.byKey(ValueKey('status-history-${ts.id}')), findsOneWidget);

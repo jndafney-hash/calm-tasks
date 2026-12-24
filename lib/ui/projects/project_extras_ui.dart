@@ -10,6 +10,7 @@ import '../../data/project_extras.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import 'idea_page.dart';
+import 'question_box.dart';
 import 'vibe_panel.dart' show runFor, readyButtons;
 import '../../core/testrun.dart';
 import '../../data/test_run.dart';
@@ -1101,24 +1102,37 @@ class StatusPill extends StatelessWidget {
 /// A project's status dot: big enough to tap (44 px), with a soft halo,
 /// and a little pop when its color changes.
 class StatusDot extends StatelessWidget {
-  const StatusDot({super.key, required this.status, required this.onTap});
+  const StatusDot({
+    super.key,
+    required this.status,
+    required this.onTap,
+    this.question = false,
+    this.onLongPress,
+  });
   final ProjectStatus status;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  /// Claude is waiting on an answer: blue, with a waving hand.
+  final bool question;
 
   @override
   Widget build(BuildContext context) {
-    final c = statusColor(status);
+    final c = question ? askColor : statusColor(status);
     return Tooltip(
-      message: '${statusLabel(status)} · tap to change',
+      message: question
+          ? 'Claude has a question · tap to answer'
+          : '${statusLabel(status)} · tap to change',
       child: InkResponse(
         onTap: onTap,
+        onLongPress: onLongPress,
         radius: 22,
         child: SizedBox(
           width: 40,
           height: 40,
           child: Center(
             child: TweenAnimationBuilder<double>(
-              key: ValueKey(status),
+              key: ValueKey((status, question)),
               tween: Tween(begin: 0.6, end: 1),
               duration: const Duration(milliseconds: 420),
               curve: Curves.elasticOut,
@@ -1126,8 +1140,9 @@ class StatusDot extends StatelessWidget {
                   Transform.scale(scale: k, child: child),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 260),
-                width: 16,
-                height: 16,
+                width: question ? 22 : 16,
+                height: question ? 22 : 16,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: c,
                   shape: BoxShape.circle,
@@ -1138,6 +1153,9 @@ class StatusDot extends StatelessWidget {
                     ),
                   ],
                 ),
+                child: question
+                    ? const WavingHand(size: 13, color: Colors.white)
+                    : null,
               ),
             ),
           ),
@@ -1169,6 +1187,12 @@ class _HoldupBannerState extends State<HoldupBanner> {
     final h = ProjectExtras(store, listId).status;
     if (h.status == ProjectStatus.green && h.reason.isEmpty) {
       return const SizedBox.shrink();
+    }
+    // Claude's question: its own blue box (the page pins it at the top).
+    if (h.auto?.kind == VibeKind.question) {
+      return dense
+          ? QuestionBox(listId: listId, dense: true)
+          : const SizedBox.shrink();
     }
     final c = statusColor(h.status);
     final task = h.taskId == null ? null : store.index.task(h.taskId!);

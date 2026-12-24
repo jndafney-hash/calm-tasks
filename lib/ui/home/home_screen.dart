@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'daily_card.dart';
 
+import '../../core/vibe.dart';
 import '../../data/vibe_sync.dart';
 import '../projects/vibe_panel.dart';
 
@@ -31,6 +32,7 @@ import '../projects/project_logo.dart';
 import '../../core/blocks.dart';
 import '../../data/project_extras.dart';
 import '../projects/project_extras_ui.dart';
+import '../projects/question_box.dart';
 import '../projects/project_screen.dart';
 import '../../data/task_store.dart';
 import '../widgets/big_add_button.dart';
@@ -714,6 +716,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+      // Two or more questions from Claude: one strip that leads to them.
+      const SliverToBoxAdapter(child: _QuestionsStrip()),
       if (folders.isEmpty && loose.isEmpty)
         const SliverToBoxAdapter(child: _AreasIntro()),
       // Hobbies (goals moved to Habits).
@@ -1486,8 +1490,9 @@ class _ProjectCard extends StatelessWidget {
       if (summary.open == 0 && summary.done > 0)
         (Icons.celebration_outlined, 'All done', scheme.primary),
     ];
+    final asks = isProject && asksYou(context, l.id);
 
-    return Bouncy(
+    final card = Bouncy(
       child: BubbleCard(
         tint: color,
         margin: EdgeInsets.zero,
@@ -1501,34 +1506,49 @@ class _ProjectCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    ProgressRing(
-                      value: summary.progress,
-                      color: color,
-                      size: 56,
-                      stroke: 4,
-                      child: ProjectLogo(
-                        path: l == null
-                            ? null
-                            : logoPathOf(StoreScope.of(context), l.id),
-                        size: 40,
-                        fallback: Icon(
-                          (l == null
-                                  ? null
-                                  : projectIconOf(
-                                      StoreScope.of(context),
-                                      l.id,
-                                    )) ??
-                              (l == null
-                                  ? Icons.inbox_rounded
-                                  : l.isProject
-                                  ? Icons.work_outline_rounded
-                                  : l.isFolder
-                                  ? Icons.folder_rounded
-                                  : Icons.checklist_rounded),
-                          size: 20,
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        ProgressRing(
+                          value: summary.progress,
                           color: color,
+                          size: 56,
+                          stroke: 4,
+                          child: ProjectLogo(
+                            path: l == null
+                                ? null
+                                : logoPathOf(StoreScope.of(context), l.id),
+                            size: 40,
+                            fallback: Icon(
+                              (l == null
+                                      ? null
+                                      : projectIconOf(
+                                          StoreScope.of(context),
+                                          l.id,
+                                        )) ??
+                                  (l == null
+                                      ? Icons.inbox_rounded
+                                      : l.isProject
+                                      ? Icons.work_outline_rounded
+                                      : l.isFolder
+                                      ? Icons.folder_rounded
+                                      : Icons.checklist_rounded),
+                              size: 20,
+                              color: color,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (asks)
+                          Positioned(
+                            right: -6,
+                            top: -6,
+                            child: GestureDetector(
+                              key: ValueKey('asks-hand-${l.id}'),
+                              onTap: () => answerQuestion(context, l.id),
+                              child: const HandBadge(size: 26),
+                            ),
+                          ),
+                      ],
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -1548,11 +1568,18 @@ class _ProjectCard extends StatelessWidget {
                                 ),
                               ),
                               if (hold != null)
-                                // Bigger, with a halo; tap to change it.
+                                // Bigger, with a halo; tap to change it. Blue
+                                // with a hand when Claude has a question: tap
+                                // goes straight to it, hold to set a status.
                                 StatusDot(
                                   key: ValueKey('status-dot-${l!.id}'),
                                   status: hold.status,
-                                  onTap: () => editProjectStatus(context, l.id),
+                                  question: asks,
+                                  onTap: asks
+                                      ? () => answerQuestion(context, l.id)
+                                      : () => editProjectStatus(context, l.id),
+                                  onLongPress: () =>
+                                      editProjectStatus(context, l.id),
                                 ),
                             ],
                           ),
@@ -1761,6 +1788,19 @@ class _ProjectCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (!asks) return card;
+    // Claude's waiting on you: a soft blue ring around the card.
+    return DecoratedBox(
+      key: ValueKey('asks-ring-${l.id}'),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: askColor, width: 2),
+        boxShadow: [
+          BoxShadow(color: askColor.withValues(alpha: 0.2), blurRadius: 14),
+        ],
+      ),
+      child: card,
     );
   }
 }
@@ -2037,15 +2077,88 @@ class _Empty extends StatelessWidget {
 }
 
 /// Red projects first, then yellow, then green, keeping your order.
+/// "2 projects need your answer": shown when more than one is waiting on
+/// you; Go opens the first question.
+class _QuestionsStrip extends StatelessWidget {
+  const _QuestionsStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final sync = VibeSync.of(store);
+    final waiting = [
+      for (final id in sync.links.values)
+        if (store.index.list(id) case final l? when !l.archived)
+          if (sync.stateOf(id)?.kind == VibeKind.question) l,
+    ];
+    if (waiting.length < 2) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Material(
+        key: const ValueKey('questions-strip'),
+        color: askColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => answerQuestion(context, waiting.first.id),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            child: Row(
+              children: [
+                const WavingHand(size: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${waiting.length} projects need your answer',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                      Text(
+                        waiting.map((l) => l.name).join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Text(
+                  'Go ›',
+                  style: TextStyle(
+                    color: Color(0xFF2B62B5),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Set once you've dragged projects into your own order in an area.
 String _manualKey(TaskList? area) => 'projects.manual.${area?.id ?? 0}';
 
 List<TaskList> stuckFirst(TaskStore store, List<TaskList> projects) {
-  int rank(TaskList l) => switch (ProjectExtras(store, l.id).status.status) {
-    ProjectStatus.red => 0,
-    ProjectStatus.yellow => 1,
-    ProjectStatus.green => 2,
-  };
+  // Claude waiting on an answer comes first of all.
+  int rank(TaskList l) =>
+      VibeSync.of(store).stateOf(l.id)?.kind == VibeKind.question
+      ? -1
+      : switch (ProjectExtras(store, l.id).status.status) {
+          ProjectStatus.red => 0,
+          ProjectStatus.yellow => 1,
+          ProjectStatus.green => 2,
+        };
   final ranks = {for (final l in projects) l.id: rank(l)};
   final order = {for (final (i, l) in projects.indexed) l.id: i};
   return [...projects]..sort((a, b) {

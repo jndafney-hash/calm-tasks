@@ -2,6 +2,73 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-question-hand-card",
+   "build": 219,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Blue hand when Claude has a question",
+   "why": "You see right away when a project is stuck waiting on your answer.",
+   "steps": [
+    "Have Claude ask a question in one of your projects (its status note says question)",
+    "Open Today in Projects"
+   ],
+   "expect": "That project jumps to the top with a soft blue ring, a blue hand badge on its logo that waves hello, and a blue status dot with a hand. A blue box shows the question, how long ago it was asked, Answer it and Copy."
+  },
+  {
+   "id": "c-question-straight-there",
+   "build": 219,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Tapping the hand goes straight to the question",
+   "why": "One tap to answer, no hunting for the chat.",
+   "steps": [
+    "Tap Answer it (or the hand on the logo, or the blue dot)"
+   ],
+   "expect": "The project's Claude chat opens where the question is. Holding the dot still lets you set a status by hand."
+  },
+  {
+   "id": "c-question-page",
+   "build": 219,
+   "added": "2026-12-23",
+   "area": "Projects",
+   "priority": 1,
+   "title": "The question is pinned on the project page",
+   "why": "The page leads with what's needed from you.",
+   "steps": [
+    "Open the project that has a question"
+   ],
+   "expect": "A hand badge sits on the logo and 'Claude asked' with the question and Answer in Claude is pinned at the top, above everything else. Once you've answered (and Claude updates its status), it all goes back to normal."
+  },
+  {
+   "id": "c-question-notify",
+   "build": 219,
+   "added": "2026-12-23",
+   "area": "Notifications",
+   "priority": 2,
+   "title": "A notification when Claude asks",
+   "why": "You hear about it even with the app closed.",
+   "steps": [
+    "Wait for the projects to sync after Claude asks something"
+   ],
+   "expect": "One notification: '<Project> needs you · Claude asked: …'. No repeats for the same question; a new question notifies again."
+  },
+  {
+   "id": "c-question-strip",
+   "build": 219,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 2,
+   "title": "Several questions at once",
+   "why": "One spot when more than one project needs you.",
+   "steps": [
+    "Have two projects with questions",
+    "Open Today in Projects"
+   ],
+   "expect": "A strip at the top says '2 projects need your answer' with their names; Go opens the first question."
+  },
+  {
    "id": "c-ready-box-tested",
    "build": 217,
    "added": "2026-12-23",

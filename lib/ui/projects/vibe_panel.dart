@@ -59,7 +59,8 @@ class VibePanel extends StatelessWidget {
     );
 
     final actions = <Widget>[
-      if (st?.kind == VibeKind.question) continueBtn,
+      // The Today card's question box has its own Answer button.
+      if (st?.kind == VibeKind.question && !dense) continueBtn,
       if (st?.kind == VibeKind.failed)
         TextButton.icon(
           key: ValueKey('vibe-tell-$listId'),
