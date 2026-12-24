@@ -339,8 +339,8 @@ class AllAppointmentsScreen extends StatelessWidget {
             padding: const EdgeInsets.only(top: 8),
             child: BigAddButton(
               color: todayModeColor('appointments'),
-              icon: Icons.event_available_rounded,
-              label: 'New appointment',
+              icon: Icons.add_rounded,
+              label: 'Appointment',
               onPressed: () => showAppointmentSheet(context),
             ),
           ),

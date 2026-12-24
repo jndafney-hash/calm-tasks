@@ -118,7 +118,14 @@ void main() {
     expect(find.text('• Glaze test tiles'), findsOneWidget);
     // Hold a card: make it wide.
     final card = find.byKey(const ValueKey('board-card-tasks:'));
-    await tester.ensureVisible(card);
+    // Build 251: the Clay panel sits above the board; bring the card
+    // to the middle of the screen.
+    await tester.scrollUntilVisible(card, 300);
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
     await tester.longPress(card);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('board-size')));

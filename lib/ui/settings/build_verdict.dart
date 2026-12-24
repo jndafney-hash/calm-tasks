@@ -108,6 +108,72 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
       );
   }
 
+  /// No test cases: the build's change lines as a checklist (build 251),
+  /// the same check marks as the ready box (`ready.lines.<id>.<build>`).
+  Widget _changeChecklist(BuildContext context, List<String> changes) {
+    final store = StoreScope.of(context);
+    final key = 'ready.lines.${widget.listId}.${widget.build}';
+    final done = {
+      for (final x in (store.pref(key) ?? '').split(',')) ?int.tryParse(x),
+    };
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('bv-changes'),
+      padding: const EdgeInsets.fromLTRB(8, 10, 12, 8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 6, bottom: 4),
+            child: Text(
+              'IN THIS BUILD · ${done.where((i) => i < changes.length).length} '
+              'of ${changes.length} checked',
+              style: TextStyle(
+                fontSize: 12,
+                letterSpacing: 0.8,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          for (final (i, c) in changes.indexed)
+            InkWell(
+              key: ValueKey('bv-change-$i'),
+              borderRadius: BorderRadius.circular(10),
+              onTap: () {
+                final n = {...done};
+                if (!n.remove(i)) n.add(i);
+                store.setPref(key, (n.toList()..sort()).join(','));
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      done.contains(i)
+                          ? Icons.check_box_rounded
+                          : Icons.check_box_outline_blank_rounded,
+                      size: 21,
+                      color: done.contains(i) ? _pass : scheme.outline,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(c, style: const TextStyle(fontSize: 14)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   /// "In this build": every change as a checklist with how it went.
   Widget _summary(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -563,14 +629,8 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
                 const SizedBox(height: 10),
                 _summary(context),
               ] else if (changes.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(
-                  'In this build: ${changes.take(4).join(' · ')}'
-                  '${changes.length > 4 ? ' · +${changes.length - 4} more' : ''}',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                const SizedBox(height: 10),
+                _changeChecklist(context, changes),
               ],
               const SizedBox(height: 14),
               Row(

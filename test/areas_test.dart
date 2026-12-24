@@ -175,7 +175,7 @@ void main() {
       await tester.pumpAndSettle();
       // Goals moved to Habits: Projects is hobbies only.
       expect(find.text('New goal'), findsNothing);
-      expect(find.textContaining('Hobbies ·'), findsOneWidget);
+      expect(find.byKey(const ValueKey('kind-hobby')), findsOneWidget);
       expect(find.textContaining('Goals ·'), findsNothing);
     },
   );

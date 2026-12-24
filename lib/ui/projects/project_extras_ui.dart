@@ -1453,15 +1453,37 @@ class _HoldupBannerState extends State<HoldupBanner> {
                         ),
                       )
                     : !_open
-                    ? Text(
-                        '${behind ? 'New since $since' : 'New'}: '
-                        '${lines.map(shortChange).join(', ')}',
+                    // Build 251: tap the line to read every change.
+                    ? InkWell(
                         key: ValueKey('ready-summary-$listId'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: Color.lerp(c, Colors.black, 0.35),
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => setState(() => _open = true),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${behind ? 'New since $since' : 'New'}: '
+                                  '${lines.map(shortChange).join(', ')}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: Color.lerp(c, Colors.black, 0.35),
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                ' Read all ▾',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color.lerp(c, Colors.black, 0.35),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       )
                     : Column(
@@ -1502,6 +1524,22 @@ class _HoldupBannerState extends State<HoldupBanner> {
                                 ),
                               ),
                           ],
+                          InkWell(
+                            key: ValueKey('ready-less-$listId'),
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => setState(() => _open = false),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Text(
+                                'Show less ▴',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color.lerp(c, Colors.black, 0.35),
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
               ),

@@ -576,11 +576,34 @@ class _HomeScreenState extends State<HomeScreen> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                      child: BigAddButton(
-                        color: todayModeColor('tasks'),
-                        icon: Icons.add_task_rounded,
-                        label: 'New task',
-                        onPressed: () => newTask(context, listId: _filter),
+                      // Build 251: Today is the title, in the same spot as
+                      // Hobbies and Coming up; tap it to fold the list.
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TabTitle(
+                            key: const ValueKey('section-today'),
+                            title: 'Today',
+                            subtitle: () {
+                              final now = StoreScope.read(context).now;
+                              final n = (groups[Bucket.today] ?? const [])
+                                  .where((t) => !t.isDone)
+                                  .length;
+                              return '${weekdayShort(now)}, ${monthShort(now)} '
+                                  '${now.day}${n > 0 ? ' · $n task${n == 1 ? '' : 's'}' : ''}';
+                            }(),
+                            color: todayModeColor('tasks'),
+                            dropdown: true,
+                            onTap: () => _toggle(Bucket.today),
+                          ),
+                          BigAddButton(
+                            key: const ValueKey('add-task'),
+                            color: todayModeColor('tasks'),
+                            icon: Icons.add_rounded,
+                            label: 'Task',
+                            onPressed: () => newTask(context, listId: _filter),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -621,14 +644,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   else
                     for (final MapEntry(key: bucket, value: tasks)
                         in groups.entries) ...[
-                      SliverToBoxAdapter(
-                        child: _SectionHeader(
-                          bucket: bucket,
-                          count: tasks.where((t) => !t.isDone).length,
-                          collapsed: _isFolded(bucket),
-                          onTap: () => _toggle(bucket),
+                      if (bucket == Bucket.today)
+                        const SliverToBoxAdapter(child: SizedBox(height: 10))
+                      else
+                        SliverToBoxAdapter(
+                          child: _SectionHeader(
+                            bucket: bucket,
+                            count: tasks.where((t) => !t.isDone).length,
+                            collapsed: _isFolded(bucket),
+                            onTap: () => _toggle(bucket),
+                          ),
                         ),
-                      ),
                       if (!_isFolded(bucket) && bucket == Bucket.someday)
                         ..._byHome(context, tasks)
                       else if (!_isFolded(bucket) && bucket == Bucket.today)
@@ -723,10 +749,24 @@ class _HomeScreenState extends State<HomeScreen> {
     return [
       // Build 241: three add buttons, one per kind, in its shade of green
       // (like New task / New appointment on the other tabs).
+      // Build 251: the kind is the title (tap to switch), then its buttons.
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: _KindAddRow(shown: kind),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TabTitle(
+                key: ValueKey('kind-${kind.name}'),
+                title: kind.label,
+                subtitle: '${areas.length} · ${kind.blurb}',
+                dropdown: true,
+                color: kind.color,
+                onTap: () => pickShownKind(context),
+              ),
+              _KindAddRow(shown: kind),
+            ],
+          ),
         ),
       ),
       // Two or more questions from Claude: one strip that leads to them.
@@ -734,19 +774,6 @@ class _HomeScreenState extends State<HomeScreen> {
       if (folders.isEmpty && loose.isEmpty && kind == AreaKind.hobby)
         const SliverToBoxAdapter(child: _AreasIntro()),
       if (folders.isNotEmpty || loose.isNotEmpty) ...[
-        SliverToBoxAdapter(
-          child: _KindHeading(
-            kind.label,
-            kind.icon,
-            key: ValueKey('kind-${kind.name}'),
-            color: kind.color,
-            count: areas.length,
-            blurb: kind.blurb,
-            addLabel: kind.addLabel,
-            onAdd: () => newArea(context, kind: kind),
-            onSwitch: () => pickShownKind(context),
-          ),
-        ),
         if (areas.isEmpty && loose.isEmpty)
           SliverToBoxAdapter(child: _EmptyKind(kind.empty)),
         for (final a in areas)
@@ -764,92 +791,6 @@ class _HomeScreenState extends State<HomeScreen> {
       TestRunLink.sliver('Today'),
       const SliverToBoxAdapter(child: SizedBox(height: 72)),
     ];
-  }
-}
-
-/// "Hobbies" / "Goals": the two sections of the Projects view.
-class _KindHeading extends StatelessWidget {
-  const _KindHeading(
-    this.label,
-    this.icon, {
-    super.key,
-    required this.color,
-    required this.count,
-    required this.blurb,
-    required this.onAdd,
-    this.addLabel = 'Hobby',
-    this.onSwitch,
-  });
-  final VoidCallback? onSwitch;
-  final String addLabel;
-  final String label;
-  final IconData icon;
-  final Color color;
-  final int count;
-  final String blurb;
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 26, 12, 2),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: color.withValues(alpha: 0.16),
-            child: Icon(icon, size: 20, color: color),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Tap the title (▾) to switch to Ventures, Home & Life…
-                InkWell(
-                  key: const ValueKey('kind-switch'),
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: onSwitch,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          count == 0 ? label : '$label · $count',
-                          style: text.titleLarge?.copyWith(
-                            color: color,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      if (onSwitch != null)
-                        Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: color,
-                          size: 26,
-                        ),
-                    ],
-                  ),
-                ),
-                Text(
-                  blurb,
-                  style: text.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          TextButton.icon(
-            onPressed: onAdd,
-            style: TextButton.styleFrom(foregroundColor: color),
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: Text(addLabel),
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -948,7 +889,7 @@ class _KindAddRow extends StatelessWidget {
             key: ValueKey('kind-add-${k.name}'),
             color: k.color,
             foreground: k == AreaKind.home ? const Color(0xFF1F4A2A) : null,
-            icon: k.icon,
+            icon: Icons.add_rounded,
             label: switch (k) {
               AreaKind.hobby => 'Hobby',
               AreaKind.venture => 'Venture',

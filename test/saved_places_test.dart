@@ -55,7 +55,7 @@ void main() {
     tester,
   ) async {
     final store = await _open(tester);
-    await tester.tap(find.text('New appointment'));
+    await tester.tap(find.byKey(const ValueKey('add-appointment')));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'What'), 'Dinner');
     FocusManager.instance.primaryFocus?.unfocus();

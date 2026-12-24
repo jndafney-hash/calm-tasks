@@ -271,6 +271,11 @@ void main() {
     final nav = await _app(tester, store);
     nav.push(ProjectScreen.route(p.id));
     await tester.pumpAndSettle();
+    // Build 251: the Clay panel sits above the supplies.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('supply-find-materials')),
+      300,
+    );
     await tester.tap(find.byKey(const ValueKey('supply-find-materials')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('serp-banner')), findsOneWidget);

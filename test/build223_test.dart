@@ -55,7 +55,8 @@ void main() {
     expect(find.text(games.name), findsWidgets);
     expect(find.text(shop.name), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('kind-switch')));
+    // Build 251: the kind title itself switches.
+    await tester.tap(find.byKey(const ValueKey('kind-hobby')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('kind-pick-venture')));
     await tester.pumpAndSettle();

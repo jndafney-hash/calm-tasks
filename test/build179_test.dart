@@ -167,9 +167,11 @@ void main() {
     for (final t in ['PLAN', 'LIFE', 'GET', 'MAKE']) {
       expect(find.text(t), findsOneWidget);
     }
-    for (final t in ['Task', 'Goal', 'Package', 'Plant', 'Test Run idea']) {
+    for (final t in ['Goal', 'Package', 'Plant', 'Test Run idea']) {
       expect(find.text(t), findsOneWidget);
     }
+    // "+ Task" is also the Tasks tab's button (build 251).
+    expect(find.text('Task'), findsWidgets);
     await tester.tapAt(const Offset(20, 40));
     await tester.pumpAndSettle();
     await tester.longPress(find.byType(FloatingActionButton));
@@ -266,10 +268,10 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('New task'), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-task')), findsOneWidget);
     await tester.tap(fold);
     await tester.pumpAndSettle();
-    expect(find.text('New task'), findsNothing);
+    expect(find.byKey(const ValueKey('add-task')), findsNothing);
     expect(find.text('Appointments'), findsNothing);
     await tester.tap(fold);
     await tester.pumpAndSettle();

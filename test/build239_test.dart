@@ -149,6 +149,14 @@ void main() {
     await tester.tap(line);
     await tester.pumpAndSettle();
     expect(store.pref('ready.lines.$id.62'), '0');
+    // Build 251: Show less folds it; the "New since" line opens it again.
+    await tester.tap(find.byKey(ValueKey('ready-less-$id')));
+    await tester.pumpAndSettle();
+    expect(line, findsNothing);
+    final summary = find.byKey(ValueKey('ready-summary-$id'));
+    (tester.widget(summary) as InkWell).onTap!();
+    await tester.pumpAndSettle();
+    expect(line, findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

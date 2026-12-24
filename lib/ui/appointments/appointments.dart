@@ -145,10 +145,22 @@ class _AppointmentsState extends State<_Appointments> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          BigAddButton(
+          TabTitle(
+            key: const ValueKey('appt-title'),
+            title: 'Coming up',
+            subtitle: switch (upcoming
+                .where((t) => t.due != null && daysBetween(now, t.due!) < 7)
+                .length) {
+              0 => 'Nothing this week',
+              final n => '$n this week',
+            },
             color: todayModeColor('appointments'),
-            icon: Icons.event_available_rounded,
-            label: 'New appointment',
+          ),
+          BigAddButton(
+            key: const ValueKey('add-appointment'),
+            color: todayModeColor('appointments'),
+            icon: Icons.add_rounded,
+            label: 'Appointment',
             onPressed: () => showAppointmentSheet(context),
           ),
           if (upcoming.isEmpty)

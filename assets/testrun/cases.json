@@ -2,6 +2,106 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-clay-page",
+   "build": 251,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Clay page: Molding and Pottery",
+   "why": "Your clay hobby keeps track of clay things.",
+   "steps": [
+    "Open a project or hobby named Clay (or Pottery)",
+    "Switch between Molding and Pottery at the top"
+   ],
+   "expect": "Molding shows Pieces, Bake timer, Clay stash, Color recipes and Molds & cutters. Pottery switches to the wheel theme and shows Pieces, Wheel skills, Classes and Glazes. Your tasks, notes and files stay below."
+  },
+  {
+   "id": "c-clay-pieces",
+   "build": 251,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Clay pieces move through stages",
+   "why": "See where every piece is at a glance.",
+   "steps": [
+    "On the Clay page tap + Piece and name it",
+    "Tap its stage chip a few times",
+    "Tap the piece to pick a stage or remove it"
+   ],
+   "expect": "A stage bar fills as it moves along (Idea → Shaped → Baking → Sanding → Glazed; pottery: Thrown → Drying → Bisque → Glazed → Fired)."
+  },
+  {
+   "id": "c-clay-bake",
+   "build": 251,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Bake timer",
+   "why": "Never over-bake a piece.",
+   "steps": [
+    "Molding: tap Start a bake, pick a thickness",
+    "Try Pause, Resume and +5 min",
+    "Let a short one run out with the page open"
+   ],
+   "expect": "A ring counts down. When it reaches zero you hear a ding, feel a buzz and see a 'done' message. (It only rings while the page is open for now.)"
+  },
+  {
+   "id": "c-clay-stash",
+   "build": 251,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Clay stash, recipes, molds, skills, classes, glazes",
+   "why": "Everything for the hobby in one place.",
+   "steps": [
+    "Add a clay color; tap it for Running low and Add to Shopping",
+    "Add a color recipe and a mold",
+    "Pottery: tap a wheel skill, add a class and a glaze note"
+   ],
+   "expect": "Low colors get a red ring; Add to Shopping puts it on your list. Skill bars fill as you tap. Classes show day, date, time and what to bring."
+  },
+  {
+   "id": "c-tab-titles",
+   "build": 251,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "One style on all three tabs",
+   "why": "Tasks, Projects and Appointments look the same.",
+   "steps": [
+    "Open Home and switch between Tasks, Projects and Appointments"
+   ],
+   "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
+  },
+  {
+   "id": "c-ready-read-all",
+   "build": 251,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Tap 'New since' to read every change",
+   "why": "Read what's in a build without leaving the card.",
+   "steps": [
+    "Find a project's 'Build N ready to test' box",
+    "Tap the 'New since …  Read all' line",
+    "Tap Show less"
+   ],
+   "expect": "It opens every change in full, grouped by build with check boxes; Show less folds it back. +N more still opens the extra test cases."
+  },
+  {
+   "id": "c-how-change-checklist",
+   "build": 251,
+   "added": "2026-12-24",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "How did it go: changes as a checklist",
+   "why": "Builds with no test cases still get a checklist.",
+   "steps": [
+    "Open How did it go for a build that has no test cases (e.g. a TrailerSaver build)"
+   ],
+   "expect": "'IN THIS BUILD · N of M checked' with each change and a check box, the same checks as the ready box."
+  },
+  {
    "id": "c-kind-buttons-match",
    "build": 249,
    "added": "2026-12-24",

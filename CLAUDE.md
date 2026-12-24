@@ -1535,3 +1535,21 @@ run's branch and the branches pushed last. It turns the project yellow
   as New task / New appointment): kind icon, regular label, flex 10/11/14
   so "Home & Life" fits. `BigAddButton` gained `foreground`, 12 px side
   padding and a FittedBox label.
+
+## Build 251
+
+- Clay page: `core/clay.dart` (`ClayData` in pref `clay.<listId>`:
+  pieces with molding/pottery stages, stash, recipes, molds, skills,
+  classes, glazes, `BakeTimer`) + `ui/projects/clay_ui.dart` `ClayPanel`,
+  shown on pages wearing the clay/wheel theme (`showsClay`), above the
+  blocks. Molding / Pottery switch = `clay.mode.<id>`. The bake timer
+  ticks only while running and rings in-app only (no OS notification).
+- Home tabs share one look: `TabTitle` (big title in Today's style) +
+  `BigAddButton` (17 pt, "+ Task" `add-task`, "+ Appointment"
+  `add-appointment`, "+ Hobby/Venture/Home & Life"). Today's title moved
+  above + Task (key `section-today`, tap folds Today); Projects' kind is
+  the title (`kind-<name>`, tap = switch); `_KindHeading` removed.
+- Ready box: the "New since" line (`ready-summary-<id>`, "Read all") opens
+  every change; `ready-less-<id>` folds it.
+- How did it go, builds without cases: changes as a checklist
+  (`bv-changes`), shared with the ready box's `ready.lines.<id>.<b>`.

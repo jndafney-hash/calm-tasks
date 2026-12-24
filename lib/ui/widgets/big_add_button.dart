@@ -68,10 +68,83 @@ class BigAddButton extends StatelessWidget {
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           shape: const StadiumBorder(),
+          // Build 251: bigger words, the same on every tab.
+          textStyle: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(fontSize: 17, fontWeight: FontWeight.w600),
+          iconSize: 22,
         ),
         icon: Icon(icon),
         // Fits narrow spaces (three in a row) without wrapping.
         label: FittedBox(child: Text(label, maxLines: 1)),
+      ),
+    );
+  }
+}
+
+/// A tab's big title above its add button(s), in the Today heading's
+/// style (build 251): "Coming up · 3 this week", "Hobbies · 5 · …".
+class TabTitle extends StatelessWidget {
+  const TabTitle({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    this.onTap,
+    this.dropdown = false,
+  });
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback? onTap;
+
+  /// Shows a ▾ after the subtitle (tap to switch).
+  final bool dropdown;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final ink = Color.lerp(color, scheme.onSurface, 0.35)!;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 6, 4, 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              title,
+              style: text.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w900,
+                color: ink,
+                height: 1,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        subtitle,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleSmall?.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (dropdown)
+                      Icon(Icons.expand_more_rounded, size: 20, color: color),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

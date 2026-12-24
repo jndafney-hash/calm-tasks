@@ -72,7 +72,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New appointment'));
+    await tester.tap(find.byKey(const ValueKey('add-appointment')));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'What'), 'Dentist');
     await tester.enterText(
@@ -135,7 +135,7 @@ void main() {
     await tester.tap(find.text('Appointments'));
     await tester.pumpAndSettle();
     expect(find.text('No appointments coming up'), findsOneWidget);
-    await tester.tap(find.text('New appointment'));
+    await tester.tap(find.byKey(const ValueKey('add-appointment')));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'What'), 'Dentist');
     await tester.enterText(
@@ -183,7 +183,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New appointment'));
+    await tester.tap(find.byKey(const ValueKey('add-appointment')));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'What'), 'Therapy');
     FocusManager.instance.primaryFocus?.unfocus();
@@ -275,8 +275,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('New appointment'));
-    await tester.tap(find.text('New appointment'));
+    await tester.ensureVisible(find.byKey(const ValueKey('add-appointment')));
+    await tester.tap(find.byKey(const ValueKey('add-appointment')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Next week'));
     await tester.pumpAndSettle();
@@ -294,7 +294,7 @@ void main() {
     expect(t.dueMinutes, 7 * 60 + 30);
 
     // Picked day in the calendar + Repeat (replaces typing a date).
-    await tester.tap(find.text('New appointment'));
+    await tester.tap(find.byKey(const ValueKey('add-appointment')));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'What'), 'Therapy');
     await tester.pumpAndSettle();
