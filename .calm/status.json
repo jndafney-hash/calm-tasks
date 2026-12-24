@@ -1,22 +1,20 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T20:56:09Z",
+  "updated": "2026-12-24T21:06:21Z",
   "coming": [
     {
-      "build": 296,
-      "stage": "building",
-      "eta": "~30 min",
+      "build": 298,
+      "stage": "testing",
+      "eta": "~45 min",
       "items": [
-        "Game shelf: cases, carts, discs with cover art and logos",
-        "Tap a case: it flies in, opens, disc comes out",
-        "Game page in the device page look",
-        "ROMs auto Retro, store games Modern, switchable",
-        "Build bar back when nothing is building"
+        "Game shelf page with every game and ROM",
+        "Games drifting by at the bottom of Gaming",
+        "Now Playing \u21c4 Back on shelf on the game page"
       ]
     },
     {
-      "build": 298,
+      "build": 300,
       "stage": "planned",
       "eta": "~8 h",
       "items": [
@@ -26,7 +24,7 @@
       ]
     },
     {
-      "build": 300,
+      "build": 302,
       "stage": "planned",
       "eta": "~10 h",
       "items": [
