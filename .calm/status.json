@@ -1,48 +1,50 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T06:20:05Z",
+ "updated": "2026-12-24T06:40:09Z",
  "coming": [
   {
-   "build": 239,
-   "stage": "building",
-   "eta": "~10 min",
-   "items": [
-    "Ready box: Start test, build links, checkboxes, Dismiss",
-    "Speed: less redrawing"
-   ]
-  },
-  {
-   "build": 241,
-   "stage": "queued",
-   "eta": "~25 min",
-   "items": [
-    "Download Calm updates right on its card",
-    "Three green add buttons: Hobby, Venture, Home & Life"
-   ]
-  },
-  {
    "build": 243,
-   "stage": "planned",
-   "eta": "~3.5 h",
+   "stage": "queued",
+   "eta": "~15 min",
    "items": [
-    "Clay page: Molding / Pottery switch, polymer tools, wheel skills"
+    "Overdue folded with a big red dot",
+    "Big Today heading",
+    "Smaller two-line tool pills",
+    "Build status no longer gets stuck"
    ]
   },
   {
    "build": 245,
    "stage": "planned",
-   "eta": "~5 h",
+   "eta": "~1.5 h",
    "items": [
-    "How did it go: checklist summary, Delete in What next, Deleted in the changelog"
+    "Themes fill the whole page (all 7 themes)"
    ]
   },
   {
    "build": 247,
    "stage": "planned",
-   "eta": "~6 h",
+   "eta": "~2.5 h",
    "items": [
-    "Tools page: compact live cards grouped Plan / Home / You"
+    "Clay page: Molding / Pottery switch, polymer tools, wheel skills"
+   ]
+  },
+  {
+   "build": 249,
+   "stage": "planned",
+   "eta": "~3.5 h",
+   "items": [
+    "How did it go: checklist summary, Delete to trash",
+    "Ready box title / Start test open How did it go"
+   ]
+  },
+  {
+   "build": 251,
+   "stage": "planned",
+   "eta": "~4.5 h",
+   "items": [
+    "Tools page redesign"
    ]
   }
  ]
