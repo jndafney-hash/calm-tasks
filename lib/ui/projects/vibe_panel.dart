@@ -125,7 +125,7 @@ class VibePanel extends StatelessWidget {
           )
         : null;
 
-    final bar = st?.kind == VibeKind.building
+    final bar = st?.kind != VibeKind.working
         ? ProjectBuildBar(listId: listId)
         : st?.kind == VibeKind.working
         ? Text(
@@ -145,7 +145,6 @@ class VibePanel extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ?bar,
-                  if (st?.kind == VibeKind.ready) ?whatsNew,
                   if (actions.isNotEmpty) Wrap(spacing: 4, children: actions),
                 ],
               ),
@@ -268,7 +267,80 @@ class _ProjectBuildBarState extends State<ProjectBuildBar> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _keepLive(moving);
     });
-    if (live.isEmpty) return const SizedBox.shrink();
+    if (live.isEmpty) {
+      // Everything built: a green bar and a ✓ (for a day after).
+      final runs = snap?.runs ?? const <RunInfo>[];
+      final last = runs.isEmpty ? null : runs.first;
+      if (last == null ||
+          !last.done ||
+          !last.ok ||
+          last.updated == null ||
+          store.now.difference(last.updated!) > const Duration(hours: 24)) {
+        return const SizedBox.shrink();
+      }
+      final took = last.took;
+      String mmss(Duration d) =>
+          '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+      const green = Color(0xFF2F8F5B);
+      return Padding(
+        key: ValueKey('vibe-builds-done-${widget.listId}'),
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.3, end: 1),
+                  duration: const Duration(milliseconds: 520),
+                  curve: Curves.elasticOut,
+                  builder: (_, v, child) =>
+                      Transform.scale(scale: v, child: child),
+                  child: const Icon(
+                    Icons.check_circle_rounded,
+                    size: 16,
+                    color: green,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                const Expanded(
+                  child: Text(
+                    'All builds done',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: green,
+                    ),
+                  ),
+                ),
+                Text(
+                  'build ${last.number}${took == null ? '' : ' · took ${mmss(took)}'}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.6, end: 1),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, _) => LinearProgressIndicator(
+                  value: v,
+                  minHeight: 6,
+                  color: green,
+                  backgroundColor: green.withValues(alpha: 0.15),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final top = live.first;
     String label(BuildProgress b) => switch (b.stage) {
       BuildStage.checking => 'Checking',
@@ -317,7 +389,9 @@ class _ProjectBuildBarState extends State<ProjectBuildBar> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Build ${top.build} · ${label(top)}${eta(top)}',
+                      'Build ${top.build} · ${label(top)}'
+                      '${top.stage == BuildStage.building || top.stage == BuildStage.checking ? _soFar(snap, top.build, store.now) : ''}'
+                      '${eta(top)}',
                       key: ValueKey('vibe-build-top-${widget.listId}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -381,6 +455,15 @@ class _ProjectBuildBarState extends State<ProjectBuildBar> {
       ),
     );
   }
+}
+
+/// " · 4:10 so far" for a run that's going.
+String _soFar(VibeSnapshot? snap, int build, DateTime now) {
+  final r = snap?.runs.where((x) => x.number == build && !x.done).firstOrNull;
+  if (r?.started == null) return '';
+  final d = now.difference(r!.started!);
+  if (d.isNegative) return '';
+  return ' · ${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')} so far';
 }
 
 /// The Test Run a project's panel uses: this app's own, or the project's.

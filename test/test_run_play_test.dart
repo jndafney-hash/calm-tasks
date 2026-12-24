@@ -68,11 +68,10 @@ void main() {
     expect(find.byType(TestRunScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('1. Open Food'), findsOneWidget);
-    expect(find.text('Good'), findsNothing);
     await tester.tap(find.text('1. Open Food'));
     await tester.tap(find.text('2. Type milk'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Good'));
+    await tester.tap(find.byKey(const ValueKey('mini-pass')));
     await tester.pumpAndSettle();
     // Pass files it in the Trash can › Finished.
     expect(t.resultOf('x1').verdict, Verdict.works);
@@ -80,6 +79,8 @@ void main() {
     // Its message has an × and closes by itself after 10 s.
     expect(find.textContaining('Passed ✓'), findsOneWidget);
     expect(find.byIcon(Icons.close), findsOneWidget);
+    // ✓ moves straight on to the next case.
+    expect(t.playing?.id, 'x2');
     await tester.pump(const Duration(seconds: 11));
     await tester.pumpAndSettle();
     expect(find.textContaining('Passed ✓'), findsNothing);
@@ -90,16 +91,27 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('1. d'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Fail'));
+    await tester.tap(find.byKey(const ValueKey('mini-fail')));
     await tester.pumpAndSettle();
-    expect(find.byType(TestRunScreen), findsOneWidget);
-    expect(find.text('Failed: say what went wrong'), findsOneWidget);
-    expect(find.byKey(const ValueKey('case-note')), findsOneWidget);
+    // Fail: what went wrong + where it goes, right in the popup.
+    await tester.tap(find.byKey(const ValueKey('mini-bad-note')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('mini-bad-text')),
+      'Nothing found',
+    );
+    await tester.tap(find.byKey(const ValueKey('mini-bad-ok')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('mini-to-later')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('mini-bad-done')));
+    await tester.pumpAndSettle();
+    expect(t.resultOf('x2').verdict, Verdict.problem);
+    expect(t.resultOf('x2').note, 'Nothing found');
+    expect(t.suggestions.any((s) => s.text.contains('Nothing found')), isTrue);
     expect(t.playing, isNull);
 
     // × just stops.
-    await tester.pageBack();
-    await tester.pumpAndSettle();
     await t.mark('x2', null);
     await t.play('x2');
     await tester.pumpAndSettle();

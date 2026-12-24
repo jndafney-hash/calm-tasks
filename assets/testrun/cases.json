@@ -2,6 +2,94 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-ready-changelog-arrow",
+   "build": 195,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "▾ on 'Build N ready to test' shows what changed",
+   "why": "Know what to test at a glance.",
+   "steps": [
+    "On Today, find a project card with 'Build N ready to test'",
+    "Read the 'New:' line under it",
+    "Tap the ▾ on the right of the banner, then ▴"
+   ],
+   "expect": "'New:' sums up the build's changes in a few words. ▾ opens one line per change; ▴ folds it back. If the project hasn't published its changes yet, it says 'No change list for this build yet'."
+  },
+  {
+   "id": "c-live-build-bar-today",
+   "build": 195,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Live build bar on Today's project cards",
+   "why": "See how long the current build has taken and roughly when it's done.",
+   "steps": [
+    "Send a change to a project so a new build starts",
+    "Watch its card on Today"
+   ],
+   "expect": "Under the project's name: 'Build N · Building · m:ss so far · ~x min' with a bar that fills as it goes. A build you haven't tested stays shown underneath. Tap it to see more queued builds."
+  },
+  {
+   "id": "c-all-builds-done",
+   "build": 195,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Green ✓ when every build is done",
+   "why": "Know nothing is still building.",
+   "steps": [
+    "Wait for a project's builds to finish",
+    "Look at its card on Today"
+   ],
+   "expect": "The bar fills green and a ✓ pops in: 'All builds done · build N · took m:ss'. It shows for a day, until the next build starts."
+  },
+  {
+   "id": "c-tested-it-checklist",
+   "build": 195,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "'Tested it' checks off each change",
+   "why": "Log exactly what worked in a build, not just one verdict.",
+   "steps": [
+    "On a project card tap 'Tested it' (or 'How did build N go?' for Calm Tasks)",
+    "Tap ✓ / ✗ / – on each change (tap a change's name for its steps)",
+    "On ✗ type what went wrong, then Next ›"
+   ],
+   "expect": "A colored bar counts them (2 of 4). Next › shows the result already set from your marks (any ✗ = Problem), your notes and the 'What next?' choices."
+  },
+  {
+   "id": "c-what-next-choices",
+   "build": 195,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "What next: next build, send now, or later",
+   "why": "Decide where a result goes without leaving the sheet.",
+   "steps": [
+    "Finish 'Tested it' (or ✗/− a case in the popup)",
+    "Pick Add to next build, Send now, or Save for later, then Save / Done"
+   ],
+   "expect": "Next build: the failed changes join that project's cart (Suggestions › next build). Send now: its Claude chat opens with the report copied. Save for later: it's in Test Run › Suggestions."
+  },
+  {
+   "id": "c-popup-new-style",
+   "build": 195,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Test case popup: ✓ − ✗ always there, notes inside",
+   "why": "Judge a case without being thrown out to the full page.",
+   "steps": [
+    "Start testing a case",
+    "Tap ✓: the next case opens in the popup",
+    "On another case tap ✗, tap the note box and type, pick where it goes, Done",
+    "Drag the popup by its top somewhere else"
+   ],
+   "expect": "The popup shows the project's icon and a colored bar for the build's cases. ✗ / − ask what went wrong and 'What next?' right there; 'Add screenshot or voice' opens the full case. The popup still drags anywhere and stays where you left it."
+  },
+  {
    "id": "c-fitness-card-shows",
    "build": 193,
    "added": "2026-12-23",

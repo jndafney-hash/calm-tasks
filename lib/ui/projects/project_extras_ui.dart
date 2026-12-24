@@ -9,6 +9,8 @@ import '../../data/project_extras.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import 'idea_page.dart';
+import 'vibe_panel.dart' show runFor;
+import '../../data/test_run.dart';
 
 /// Asks for a research link / finding. Returns (title, url, note).
 Future<(String, String, String)?> askResearch(
@@ -1096,13 +1098,22 @@ class StatusPill extends StatelessWidget {
 
 /// Yellow / red: what it's waiting on, in a soft colored box. Nothing
 /// when green.
-class HoldupBanner extends StatelessWidget {
+class HoldupBanner extends StatefulWidget {
   const HoldupBanner({super.key, required this.listId, this.dense = false});
   final int listId;
   final bool dense;
 
   @override
+  State<HoldupBanner> createState() => _HoldupBannerState();
+}
+
+class _HoldupBannerState extends State<HoldupBanner> {
+  var _open = false;
+
+  @override
   Widget build(BuildContext context) {
+    final listId = widget.listId;
+    final dense = widget.dense;
     final store = StoreScope.of(context);
     final h = ProjectExtras(store, listId).status;
     if (h.status == ProjectStatus.green && h.reason.isEmpty) {
@@ -1126,7 +1137,58 @@ class HoldupBanner extends StatelessWidget {
             ? 'Still blocked? Tap to update'
             : 'Check back ${h.back!.month}/${h.back!.day}',
     ].join(' · ');
-    return Container(
+    // A build to test: ▾ opens what changed in it.
+    final ready =
+        dense &&
+        h.status != ProjectStatus.red &&
+        h.auto?.kind == VibeKind.ready &&
+        (h.auto?.build ?? 0) > 0;
+    final run = ready ? runFor(store, listId) : null;
+    final row = Row(
+      children: [
+        Icon(
+          h.status == ProjectStatus.red
+              ? Icons.front_hand_outlined
+              : switch (h.auto?.kind) {
+                  VibeKind.question => Icons.chat_bubble_outline_rounded,
+                  VibeKind.failed => Icons.error_outline_rounded,
+                  VibeKind.ready => Icons.system_update_rounded,
+                  _ => Icons.hourglass_top_rounded,
+                },
+          size: dense ? 16 : 18,
+          color: c,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            what.isEmpty ? statusLabel(h.status) : what,
+            maxLines: dense ? 2 : null,
+            overflow: dense ? TextOverflow.ellipsis : null,
+            style: TextStyle(fontSize: dense ? 12.5 : 14),
+          ),
+        ),
+        if (ready)
+          InkResponse(
+            key: ValueKey('ready-changes-$listId'),
+            radius: 20,
+            onTap: () => setState(() => _open = !_open),
+            child: Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: c.withValues(alpha: 0.18),
+                shape: BoxShape.circle,
+              ),
+              child: AnimatedRotation(
+                turns: _open ? 0.5 : 0,
+                duration: const Duration(milliseconds: 220),
+                child: Icon(Icons.expand_more_rounded, size: 20, color: c),
+              ),
+            ),
+          ),
+      ],
+    );
+    final box = Container(
       key: ValueKey('holdup-$listId'),
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 12, vertical: dense ? 7 : 10),
@@ -1135,30 +1197,89 @@ class HoldupBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: c.withValues(alpha: 0.45)),
       ),
-      child: Row(
-        children: [
-          Icon(
-            h.status == ProjectStatus.red
-                ? Icons.front_hand_outlined
-                : switch (h.auto?.kind) {
-                    VibeKind.question => Icons.chat_bubble_outline_rounded,
-                    VibeKind.failed => Icons.error_outline_rounded,
-                    VibeKind.ready => Icons.system_update_rounded,
-                    _ => Icons.hourglass_top_rounded,
-                  },
-            size: dense ? 16 : 18,
-            color: c,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              what.isEmpty ? statusLabel(h.status) : what,
-              maxLines: dense ? 2 : null,
-              overflow: dense ? TextOverflow.ellipsis : null,
-              style: TextStyle(fontSize: dense ? 12.5 : 14),
+      child: row,
+    );
+    if (!ready) return box;
+    // The project's cases load in the background: redraw when they do.
+    return ListenableBuilder(
+      listenable: run!,
+      builder: (context, _) => _readyBox(context, c, row, run, h.auto!.build),
+    );
+  }
+
+  Widget _readyBox(
+    BuildContext context,
+    Color c,
+    Widget row,
+    TestRun run,
+    int build,
+  ) {
+    final listId = widget.listId;
+    final dense = widget.dense;
+    final lines = run.changesIn(build);
+    return Container(
+      key: ValueKey('holdup-$listId'),
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(12, dense ? 7 : 10, 8, dense ? 8 : 10),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.withValues(alpha: 0.45)),
+      ),
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topLeft,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            row,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(26, 3, 4, 0),
+              child: lines.isEmpty
+                  ? Text(
+                      'No change list for this build yet',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    )
+                  : !_open
+                  ? Text(
+                      'New: ${lines.map(shortChange).join(', ')}',
+                      key: ValueKey('ready-summary-$listId'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Color.lerp(c, Colors.black, 0.35),
+                      ),
+                    )
+                  : Column(
+                      key: ValueKey('ready-list-$listId'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final l in lines)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('•  ', style: TextStyle(color: c)),
+                                Expanded(
+                                  child: Text(
+                                    l,
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1293,4 +1414,10 @@ Future<void> flagTask(BuildContext context, int taskId) async {
   final note = c.text;
   Future<void>.delayed(const Duration(seconds: 1), c.dispose);
   if (ok == true) await setTaskFlag(store, taskId, pick, note: note);
+}
+
+/// A change's title cut to a few words, for the one-line "New:" summary.
+String shortChange(String t) {
+  final w = t.split(RegExp(r'\s+'));
+  return w.length <= 4 ? t : '${w.take(4).join(' ')}…';
 }

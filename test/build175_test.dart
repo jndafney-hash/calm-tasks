@@ -163,8 +163,12 @@ void testPlayer() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('mini-partly')));
     await tester.pumpAndSettle();
+    // Asks right in the popup now: note, where it goes, Done.
+    expect(find.byKey(const ValueKey('mini-bad-note')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mini-to-later')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('mini-bad-done')));
+    await tester.pumpAndSettle();
     expect(t.resultOf(last.id).verdict, Verdict.partly);
-    expect(find.text('Failed: say what went wrong'), findsOneWidget);
     expect(
       caseReport(t.active, t.results),
       contains('− Not quite: Food › ${last.title}: Button felt slow'),

@@ -4,7 +4,7 @@ import '../../core/testrun.dart';
 import '../../data/test_run.dart';
 import '../../data/vibe_sync.dart';
 import '../store_scope.dart';
-import 'test_run_screen.dart' show sendToClaude;
+import 'report_route.dart';
 
 const _pass = Color(0xFF2F8F5B);
 const _meh = Color(0xFFE0A21E);
@@ -44,6 +44,66 @@ class _BuildVerdictSheet extends StatefulWidget {
 class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
   late final BuildVerdict? _was = widget.run.buildVerdict(widget.build);
   late Verdict? _v = _was?.verdict;
+
+  /// The build's changes (its test cases), checked one by one first.
+  late final List<TestCase> _cases = [
+    for (final c in widget.run.cases)
+      if (c.build == widget.build) c,
+  ];
+
+  /// Page 0 = the checklist, 1 = the result (straight to 1 if no cases).
+  late int _page = _cases.isEmpty ? 1 : 0;
+  String? _open;
+  final Set<String> _skipped = {};
+  final Map<String, TextEditingController> _notes = {};
+  ReportRoute? _route;
+
+  TextEditingController _noteFor(TestCase c) => _notes[c.id] ??=
+      TextEditingController(text: widget.run.resultOf(c.id).note);
+
+  List<Verdict?> get _verdicts => [
+    for (final c in _cases)
+      if (!_skipped.contains(c.id)) widget.run.resultOf(c.id).verdict,
+  ];
+
+  Future<void> _toResult() async {
+    for (final c in _cases) {
+      final t = _notes[c.id]?.text.trim();
+      if (t != null && t != widget.run.resultOf(c.id).note) {
+        await widget.run.note(c.id, t);
+      }
+    }
+    final vs = _verdicts.whereType<Verdict>().toList();
+    setState(() {
+      _page = 1;
+      _v ??= vs.isEmpty
+          ? null
+          : vs.contains(Verdict.problem)
+          ? Verdict.problem
+          : vs.every((v) => v == Verdict.works)
+          ? Verdict.works
+          : Verdict.partly;
+    });
+  }
+
+  String _report(BuildVerdict v) {
+    final b = StringBuffer(
+      buildVerdictReport(widget.run.appName, widget.build, v),
+    );
+    final lines = [
+      for (final c in _cases)
+        if (widget.run.resultOf(c.id).verdict case final cv?)
+          '${switch (cv) {
+                Verdict.works => '✓',
+                Verdict.partly => '− Not quite:',
+                Verdict.problem => '✗',
+              }} ${c.title}'
+              '${widget.run.resultOf(c.id).note.isEmpty || cv == Verdict.works ? '' : ': “${widget.run.resultOf(c.id).note}”'}',
+    ];
+    if (lines.isNotEmpty) b.write('\n\nChanges checked:\n${lines.join('\n')}');
+    return b.toString();
+  }
+
   late final _note = TextEditingController(text: _was?.note ?? '');
   late final _expected = TextEditingController(text: _was?.expected ?? '');
   late final _happened = TextEditingController(text: _was?.happened ?? '');
@@ -51,6 +111,9 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
 
   @override
   void dispose() {
+    for (final t in _notes.values) {
+      t.dispose();
+    }
     _note.dispose();
     _expected.dispose();
     _happened.dispose();
@@ -77,11 +140,19 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
     if (widget.listId != null) {
       await VibeSync.of(store).markTested(widget.listId!, widget.build);
     }
-    if (send && mounted) {
-      await sendToClaude(
-        run: widget.run,
+    final route = send ? ReportRoute.sendNow : _route;
+    if (route != null && mounted) {
+      final bad = [
+        for (final c in _cases)
+          if (widget.run.resultOf(c.id).verdict?.bad == true) c.id,
+      ];
+      await routeReport(
         context,
-        buildVerdictReport(widget.run.appName, widget.build, v),
+        widget.run,
+        route,
+        text: _report(v),
+        keys: bad,
+        page: 'Build ${widget.build}',
       );
     }
     nav.pop(true);
@@ -123,9 +194,216 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
     );
   }
 
+  Widget _caseRow(TestCase c) {
+    final scheme = Theme.of(context).colorScheme;
+    final r = widget.run.resultOf(c.id);
+    final skip = _skipped.contains(c.id);
+    final open = _open == c.id || r.verdict?.bad == true;
+    final steps = c.checklist;
+    Future<void> set(Verdict? v) async {
+      _skipped.remove(c.id);
+      await widget.run.mark(c.id, r.verdict == v ? null : v);
+      setState(() {});
+    }
+
+    return Card(
+      key: ValueKey('bvc-${c.id}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      key: ValueKey('bvc-open-${c.id}'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () =>
+                          setState(() => _open = _open == c.id ? null : c.id),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text(
+                          c.title,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: skip ? scheme.onSurfaceVariant : null,
+                            decoration: skip
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  VerdictDot(
+                    key: ValueKey('bvc-ok-${c.id}'),
+                    icon: Icons.check_rounded,
+                    color: _pass,
+                    label: 'Worked',
+                    on: r.verdict == Verdict.works,
+                    onTap: () => set(Verdict.works),
+                  ),
+                  const SizedBox(width: 6),
+                  VerdictDot(
+                    key: ValueKey('bvc-no-${c.id}'),
+                    icon: Icons.close_rounded,
+                    color: scheme.error,
+                    label: 'Didn’t work',
+                    on: r.verdict == Verdict.problem,
+                    onTap: () => set(Verdict.problem),
+                  ),
+                  const SizedBox(width: 6),
+                  VerdictDot(
+                    key: ValueKey('bvc-skip-${c.id}'),
+                    icon: Icons.remove_rounded,
+                    color: _meh,
+                    label: 'Skip',
+                    on: skip,
+                    onTap: () async {
+                      if (r.verdict != null) await widget.run.mark(c.id, null);
+                      setState(
+                        () => skip ? _skipped.remove(c.id) : _skipped.add(c.id),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              if (_open == c.id) ...[
+                for (final (i, st) in steps.indexed)
+                  InkWell(
+                    onTap: () async {
+                      await widget.run.tickStep(c.id, i, !r.ticked.contains(i));
+                      final now = widget.run.resultOf(c.id);
+                      // Every step ticked = it worked.
+                      if (now.ticked.length >= steps.length &&
+                          now.verdict == null) {
+                        await widget.run.mark(c.id, Verdict.works);
+                      }
+                      setState(() {});
+                    },
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          key: ValueKey('bvc-step-${c.id}-$i'),
+                          value: r.ticked.contains(i),
+                          activeColor: _pass,
+                          onChanged: null,
+                        ),
+                        Expanded(child: Text(st)),
+                      ],
+                    ),
+                  ),
+                if (c.expect.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+                    child: Text(
+                      'Expect: ${c.expect}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+              ],
+              if (open)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, right: 4),
+                  child: TextField(
+                    key: ValueKey('bvc-note-${c.id}'),
+                    controller: _noteFor(c),
+                    minLines: 1,
+                    maxLines: 4,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: r.verdict?.bad == true
+                          ? 'What went wrong?'
+                          : 'Notes (optional)',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _checklist(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final total = _cases.length - _skipped.length;
+    final done = _verdicts.whereType<Verdict>().length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'How did ${widget.run.appName} build ${widget.build} go?',
+          style: text.titleLarge,
+        ),
+        Text(
+          '${_cases.length} change${_cases.length == 1 ? '' : 's'} to check',
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: VerdictBar(verdicts: _verdicts, total: total),
+            ),
+            const SizedBox(width: 10),
+            Text('$done of $total', key: const ValueKey('bvc-count')),
+          ],
+        ),
+        const SizedBox(height: 10),
+        for (final c in _cases) _caseRow(c),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                key: const ValueKey('bv-later'),
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Later'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton(
+                key: const ValueKey('bv-next'),
+                onPressed: _toResult,
+                child: const Text('Next ›'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    if (_page == 0) {
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: _checklist(context),
+          ),
+        ),
+      );
+    }
     final changes = widget.run.changesIn(widget.build);
     final bad = _v != null && _v != Verdict.works;
     return Padding(
@@ -224,26 +502,24 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
                 maxLines: 5,
                 decoration: const InputDecoration(labelText: 'Notes'),
               ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const ValueKey('bv-save'),
-                      onPressed: _v == null ? null : _save,
-                      child: const Text('Save'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton.icon(
-                      key: const ValueKey('bv-send'),
-                      onPressed: _v == null ? null : () => _save(send: true),
-                      icon: const Icon(Icons.send_rounded, size: 18),
-                      label: const Text('Save & send'),
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 12),
+              ReportRoutePicker(
+                key: const ValueKey('bv-route'),
+                app: widget.run.appName,
+                value: _route,
+                keyPrefix: 'bv-to',
+                onChanged: (r) => setState(() => _route = r),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                key: const ValueKey('bv-save'),
+                onPressed: _v == null ? null : _save,
+                child: Text(switch (_route) {
+                  null => 'Save',
+                  ReportRoute.nextBuild => 'Save + add to next build',
+                  ReportRoute.sendNow => 'Save + send now',
+                  ReportRoute.later => 'Save + keep for later',
+                }),
               ),
             ],
           ),

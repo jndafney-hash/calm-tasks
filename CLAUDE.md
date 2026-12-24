@@ -1193,3 +1193,29 @@ run's branch and the branches pushed last. It turns the project yellow
   it has due habits (not only via `today_cards`). Today offers
   `offer-fitness` chip ("Add the Fitness card", x = pref `fitness.offer`
   no) whenever no Fitness card is showing.
+
+## Build 195
+
+- `vibeState`: ready (untested release) now wins over building; the
+  live bar shows separately. `ProjectBuildBar` always sits in VibePanel
+  (hides itself); "m:ss so far" on the top build; when nothing's live and
+  the newest run succeeded < 24 h ago: `vibe-builds-done-<id>` green bar +
+  bouncing ✓ "All builds done".
+- HoldupBanner (now stateful): a ready banner on Today has
+  `ready-changes-<id>` ▾, `ready-summary-<id>` "New: …" (`shortChange`),
+  `ready-list-<id>`; listens to the project's TestRun (cases load async).
+  The dense VibePanel no longer shows its own Changelog.
+- `report_route.dart`: `ReportRoute` (nextBuild = cart via addToBatch, or
+  a bug idea added to the cart; sendNow = sendToClaude; later = bug idea in
+  Suggestions), `routeReport`, `ReportRoutePicker`, `VerdictDot`,
+  `VerdictBar`.
+- showBuildVerdict: page 0 = the build's cases (`bvc-ok/no/skip-<id>`,
+  `bvc-open-<id>` steps, `bvc-note-<id>`, `bv-later`, `bv-next`); page 1 =
+  verdict (prefilled from marks), tags, notes, `bv-to-<route>`, `bv-save`.
+  No cases → straight to page 1.
+- TestRunPlayer: ✓ (`mini-pass`) marks and plays the next case; − / ✗
+  (`mini-partly`/`mini-fail`) open in-popup note (`mini-bad-note` opens a
+  dialog, `mini-bad-text`/`mini-bad-ok`: no TextField in the popup, it
+  floats outside the Navigator's Overlay), `mini-to-<route>`,
+  `mini-bad-done`. The popup hides (`_away`) while its dialogs are open.
+  Still draggable (`mini-drag`, pref `testrun_mini_pos`).

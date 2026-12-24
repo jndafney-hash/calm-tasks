@@ -4,6 +4,7 @@ import '../../core/testrun.dart';
 import '../../data/test_run.dart';
 import '../app_nav.dart';
 import '../store_scope.dart';
+import 'report_route.dart';
 import 'test_run_bits.dart';
 import 'test_run_screen.dart';
 
@@ -31,6 +32,21 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
   var _folded = false;
   String? _was;
 
+  /// − or ✗ picked: the note, where it goes, then Done (stays in the
+  /// popup instead of jumping to the full case).
+  Verdict? _bad;
+
+  /// A dialog is open (the popup floats above pages, so it steps aside).
+  var _away = false;
+  ReportRoute? _route;
+  final _badNote = TextEditingController();
+
+  @override
+  void dispose() {
+    _badNote.dispose();
+    super.dispose();
+  }
+
   /// Where you dragged it (from its usual spot), kept in pref
   /// `testrun_mini_pos` as "dx,dy".
   Offset? _shift;
@@ -57,10 +73,71 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
     nav.push(TestRunScreen.route(tab: 2, focus: c.id, failed: failed));
   }
 
+  /// ✓: marks it and moves straight on to the next case (Undo brings
+  /// this one back).
   Future<void> _passed(TestRun run, TestCase c) async {
-    await run.play(null);
+    final next = nextAfter(run, c);
     await run.mark(c.id, Verdict.works);
-    _after(run, c, 'Passed ✓ ${c.title}', () => run.mark(c.id, null));
+    await run.play(next?.id);
+    _after(
+      run,
+      c,
+      next == null ? 'Passed ✓ ${c.title} · all tested' : 'Passed ✓ ${c.title}',
+      () async {
+        await run.mark(c.id, null);
+        await run.play(c.id);
+      },
+      offerNext: false,
+    );
+  }
+
+  /// Done after − / ✗: saves the note, sends the report where you
+  /// picked, and moves on.
+  Future<void> _badDone(TestRun run, TestCase c) async {
+    final v = _bad!;
+    final note = _badNote.text.trim();
+    final route = _route;
+    final next = nextAfter(run, c);
+    await run.mark(c.id, v);
+    if (note.isNotEmpty) await run.note(c.id, note);
+    final ctx = appNavigator.currentContext;
+    if (route != null && ctx != null && ctx.mounted) {
+      await routeReport(
+        ctx,
+        run,
+        route,
+        text: caseReport(
+          [c],
+          {c.id: run.resultOf(c.id)},
+          build: run.currentBuild,
+          app: run.appName,
+        ),
+        keys: [c.id],
+        page: c.area,
+      );
+    }
+    setState(() {
+      _bad = null;
+      _route = null;
+      _badNote.clear();
+    });
+    await run.play(next?.id);
+    _after(
+      run,
+      c,
+      switch (route) {
+        ReportRoute.nextBuild => 'Added to the next build',
+        ReportRoute.sendNow => 'Sent',
+        ReportRoute.later => 'Saved in Suggestions',
+        null =>
+          v == Verdict.problem ? 'Marked ✗ ${c.title}' : 'Marked − ${c.title}',
+      },
+      () async {
+        await run.mark(c.id, null);
+        await run.play(c.id);
+      },
+      offerNext: false,
+    );
   }
 
   /// The case after [c] still to test, if any.
@@ -75,8 +152,14 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
 
   /// The note after the popup closes: Undo, and Next case (opens that
   /// project's Test Run on it).
-  void _after(TestRun run, TestCase c, String what, VoidCallback undo) {
-    final next = nextAfter(run, c);
+  void _after(
+    TestRun run,
+    TestCase c,
+    String what,
+    VoidCallback undo, {
+    bool offerNext = true,
+  }) {
+    final next = offerNext ? nextAfter(run, c) : null;
     final m = appMessenger.currentState;
     if (m == null) return;
     m
@@ -113,11 +196,60 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
       );
   }
 
-  /// Not quite (yellow −) or Fail (red ×): opens the case with its note
-  /// box ready for what went wrong.
-  Future<void> _failed(TestRun run, TestCase c, Verdict v) async {
-    await run.mark(c.id, v);
-    await _full(run, c, failed: true);
+  /// Not quite (yellow −) or Fail (red ×): asks what went wrong and
+  /// where it goes, right in the popup.
+  void _failed(TestRun run, TestCase c, Verdict v) {
+    setState(() {
+      if (_bad == v) {
+        _bad = null;
+        return;
+      }
+      if (_bad == null) _badNote.text = run.resultOf(c.id).note;
+      _bad = v;
+      _folded = false;
+    });
+  }
+
+  Future<void> _typeBadNote(TestCase c) async {
+    final ctx = appNavigator.currentContext;
+    if (ctx == null) return;
+    final t = TextEditingController(text: _badNote.text);
+    setState(() => _away = true);
+    final v = await showDialog<String>(
+      context: ctx,
+      builder: (d) => AlertDialog(
+        title: Text(
+          _bad == Verdict.problem ? 'What went wrong?' : 'What wasn’t right?',
+        ),
+        content: TextField(
+          key: const ValueKey('mini-bad-text'),
+          controller: t,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 6,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(border: OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('mini-bad-ok'),
+            onPressed: () => Navigator.pop(d, t.text.trim()),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+    Future<void>.delayed(const Duration(seconds: 1), t.dispose);
+    if (mounted) {
+      setState(() {
+        _away = false;
+        if (v != null) _badNote.text = v;
+      });
+    }
   }
 
   /// Notes any time while testing (saved on the case).
@@ -125,6 +257,7 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
     final ctx = appNavigator.currentContext;
     if (ctx == null) return;
     final t = TextEditingController(text: run.resultOf(c.id).note);
+    setState(() => _away = true);
     final v = await showDialog<String>(
       context: ctx,
       builder: (d) => AlertDialog(
@@ -155,6 +288,7 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
       ),
     );
     Future<void>.delayed(const Duration(seconds: 1), t.dispose);
+    if (mounted) setState(() => _away = false);
     if (v != null) await run.note(c.id, v);
   }
 
@@ -169,9 +303,14 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
         if (c?.id != _was) {
           _was = c?.id;
           _folded = false;
+          _bad = null;
+          _route = null;
         }
         final screen = MediaQuery.sizeOf(context);
-        final bottom = MediaQuery.paddingOf(context).bottom + 92;
+        final bottom =
+            MediaQuery.paddingOf(context).bottom +
+            92 +
+            MediaQuery.viewInsetsOf(context).bottom;
         final shift = _clamp(_shift ??= _saved(run), screen, bottom);
         return Positioned(
           left: 12 + shift.dx,
@@ -203,7 +342,7 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
                     ),
                 child: FadeTransition(opacity: a, child: child),
               ),
-              child: c == null
+              child: c == null || _away
                   ? const SizedBox.shrink(key: ValueKey('none'))
                   : _card(context, run, c),
             ),
@@ -237,26 +376,6 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
             ),
           ),
         );
-    Widget verdict(
-      String key,
-      IconData icon,
-      String label,
-      Color color,
-      VoidCallback onTap,
-    ) => Expanded(
-      child: FilledButton.icon(
-        key: ValueKey(key),
-        style: FilledButton.styleFrom(
-          backgroundColor: color,
-          foregroundColor: Colors.white,
-          shape: const StadiumBorder(),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-        ),
-        onPressed: onTap,
-        icon: Icon(icon, size: 20),
-        label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
-      ),
-    );
     return KeyedSubtree(
       key: ValueKey('play-${c.id}'),
       child: Material(
@@ -291,6 +410,8 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
                         color: scheme.outline,
                       ),
                       const SizedBox(width: 2),
+                      runIcon(StoreScope.of(context), run.projectId, size: 20),
+                      const SizedBox(width: 6),
                       PriorityDot(run.priorityOf(c), size: 11),
                       const SizedBox(width: 8),
                       Expanded(
@@ -339,9 +460,22 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
                   ),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                child: VerdictBar(
+                  key: const ValueKey('mini-bar'),
+                  verdicts: [
+                    for (final x in run.cases)
+                      if (x.build == c.build) run.resultOf(x.id).verdict,
+                  ],
+                  total: run.cases.where((x) => x.build == c.build).length,
+                ),
+              ),
               if (!_folded) ...[
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 220),
+                  constraints: BoxConstraints(
+                    maxHeight: _bad == null ? 220 : 110,
+                  ),
                   child: ListView(
                     shrinkWrap: true,
                     padding: const EdgeInsets.fromLTRB(6, 0, 12, 4),
@@ -398,41 +532,133 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
                       ),
                     ),
                   ),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  child: !all
-                      ? const SizedBox(height: 8)
-                      : Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                          child: Row(
-                            children: [
-                              verdict(
-                                'mini-pass',
-                                Icons.check_rounded,
-                                'Good',
-                                _pass,
-                                () => _passed(run, c),
-                              ),
-                              const SizedBox(width: 8),
-                              verdict(
-                                'mini-partly',
-                                Icons.remove_rounded,
-                                'Not quite',
-                                _meh,
-                                () => _failed(run, c, Verdict.partly),
-                              ),
-                              const SizedBox(width: 8),
-                              verdict(
-                                'mini-fail',
-                                Icons.close_rounded,
-                                'Fail',
-                                scheme.error,
-                                () => _failed(run, c, Verdict.problem),
-                              ),
-                            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 12, 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          all
+                              ? 'How did it go?'
+                              : 'Tick steps, or judge it now',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
+                      ),
+                      VerdictDot(
+                        key: const ValueKey('mini-pass'),
+                        icon: Icons.check_rounded,
+                        color: _pass,
+                        label: 'Good',
+                        on: r.verdict == Verdict.works,
+                        onTap: () => _passed(run, c),
+                      ),
+                      const SizedBox(width: 8),
+                      VerdictDot(
+                        key: const ValueKey('mini-partly'),
+                        icon: Icons.remove_rounded,
+                        color: _meh,
+                        label: 'Not quite',
+                        on: _bad == Verdict.partly,
+                        onTap: () => _failed(run, c, Verdict.partly),
+                      ),
+                      const SizedBox(width: 8),
+                      VerdictDot(
+                        key: const ValueKey('mini-fail'),
+                        icon: Icons.close_rounded,
+                        color: scheme.error,
+                        label: 'Fail',
+                        on: _bad == Verdict.problem,
+                        onTap: () => _failed(run, c, Verdict.problem),
+                      ),
+                    ],
+                  ),
                 ),
+                if (_bad != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // A tap-to-type box: the popup floats outside the
+                        // pages, so typing happens in a small dialog.
+                        InkWell(
+                          key: const ValueKey('mini-bad-note'),
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => _typeBadNote(c),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color:
+                                    (_bad == Verdict.problem
+                                            ? scheme.error
+                                            : _meh)
+                                        .withValues(alpha: 0.6),
+                              ),
+                            ),
+                            child: Text(
+                              _badNote.text.isNotEmpty
+                                  ? _badNote.text
+                                  : _bad == Verdict.problem
+                                  ? 'What went wrong? (tap to type)'
+                                  : 'What wasn’t quite right? (tap to type)',
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: _badNote.text.isEmpty
+                                    ? scheme.onSurfaceVariant
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            key: const ValueKey('mini-screenshot'),
+                            onPressed: () async {
+                              await run.mark(c.id, _bad);
+                              if (_badNote.text.trim().isNotEmpty) {
+                                await run.note(c.id, _badNote.text.trim());
+                              }
+                              await _full(run, c, failed: true);
+                            },
+                            icon: const Icon(
+                              Icons.add_photo_alternate_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Add screenshot or voice'),
+                          ),
+                        ),
+                        ReportRoutePicker(
+                          app: run.appName,
+                          value: _route,
+                          dense: true,
+                          keyPrefix: 'mini-to',
+                          onChanged: (v) => setState(() => _route = v),
+                        ),
+                        FilledButton(
+                          key: const ValueKey('mini-bad-done'),
+                          onPressed: () => _badDone(run, c),
+                          child: Text(switch (_route) {
+                            null => 'Done',
+                            ReportRoute.nextBuild => 'Done · next build',
+                            ReportRoute.sendNow => 'Done · send now',
+                            ReportRoute.later => 'Done · save for later',
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ],
           ),

@@ -183,6 +183,11 @@ void main() {
     // How did build 60 go? Not quite, with what happened.
     await tester.tap(find.byKey(const ValueKey('project-build-verdict')));
     await tester.pumpAndSettle();
+    // The build's checklist first (when it has cases), then the result.
+    if (find.byKey(const ValueKey('bv-next')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const ValueKey('bv-next')));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.byKey(const ValueKey('bv-partly')));
     await tester.pumpAndSettle();
     await tester.enterText(

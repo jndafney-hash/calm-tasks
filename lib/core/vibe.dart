@@ -289,6 +289,14 @@ VibeState vibeState(VibeSnapshot s, {required int tested, DateTime? now}) {
       build: latest.number,
     );
   }
+  // A build to test comes first; its live bar shows beside it.
+  if (s.release > 0 && s.release > tested) {
+    return VibeState(
+      VibeKind.ready,
+      text: 'Build ${s.release} ready to test',
+      build: s.release,
+    );
+  }
   final running = runs.where((r) => !r.done).toList();
   if (running.isNotEmpty) {
     final r = running.last;
@@ -311,13 +319,6 @@ VibeState vibeState(VibeSnapshot s, {required int tested, DateTime? now}) {
       build: r.number,
       fraction: f.toDouble(),
       left: left.isNegative ? Duration.zero : left,
-    );
-  }
-  if (s.release > 0 && s.release > tested) {
-    return VibeState(
-      VibeKind.ready,
-      text: 'Build ${s.release} ready to test',
-      build: s.release,
     );
   }
   if (note != null && note.state == 'working') {
