@@ -145,3 +145,62 @@ Future<bool> refreshVibeProject(BuildContext context, int listId) async {
   if (ok) await runFor(store, listId).refreshCases();
   return ok;
 }
+
+/// Brings a Vibe code project up to date from GitHub now (spins while it
+/// works).
+class RefreshButton extends StatefulWidget {
+  const RefreshButton({super.key, required this.listId, this.small = false});
+  final int listId;
+
+  /// The Today card's compact one.
+  final bool small;
+
+  @override
+  State<RefreshButton> createState() => _RefreshButtonState();
+}
+
+class _RefreshButtonState extends State<RefreshButton>
+    with SingleTickerProviderStateMixin {
+  late final _spin = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  );
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go() async {
+    if (_spin.isAnimating) return;
+    final messenger = ScaffoldMessenger.of(context);
+    _spin.repeat();
+    final ok = await refreshVibeProject(context, widget.listId);
+    if (!mounted) return;
+    // Finish the turn it's on, then stop (no endless spinning).
+    await _spin.animateTo(1);
+    _spin.reset();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(ok ? 'Up to date' : "Couldn't reach GitHub"),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    key: ValueKey(
+      widget.small ? 'today-refresh-${widget.listId}' : 'project-refresh',
+    ),
+    visualDensity: widget.small ? VisualDensity.compact : null,
+    iconSize: widget.small ? 20 : null,
+    tooltip: 'Refresh from GitHub',
+    onPressed: _go,
+    icon: RotationTransition(
+      turns: _spin,
+      child: const Icon(Icons.refresh_rounded),
+    ),
+  );
+}

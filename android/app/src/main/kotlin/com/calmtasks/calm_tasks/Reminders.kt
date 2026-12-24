@@ -100,17 +100,27 @@ object Reminders {
         val set = mutableSetOf<String>()
         for (h in HabitDb.withReminders(app)) {
             val minutes = h.reminderMinutes ?: continue
+            // More times in the day (pref habit.reminders.<id>: "480,1200"):
+            // one alarm for the next of them; firing schedules the next.
+            val more = WidgetStyle.readSetting(app, "pref.habit.reminders.${h.id}")
+                ?.split(',')?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
+            val times = (listOf(minutes) + more).filter { it in 0 until 24 * 60 }.distinct().sorted()
+            var placed = false
             for (d in 0..7) {
+                if (placed) break
                 val day = Dates.addDays(today, d)
                 val key = Dates.key(day)
                 if (!h.dueOn(day) || h.doneOn(key)) continue
-                val at = (day.clone() as java.util.Calendar)
-                    .apply { add(java.util.Calendar.MINUTE, minutes) }.timeInMillis
-                if (at <= now) continue
-                val pi = habitIntent(app, h.id, PendingIntent.FLAG_UPDATE_CURRENT, key) ?: break
-                setAlarm(am, at, pi)
-                set += h.id.toString()
-                break
+                for (m in times) {
+                    val at = (day.clone() as java.util.Calendar)
+                        .apply { add(java.util.Calendar.MINUTE, m) }.timeInMillis
+                    if (at <= now) continue
+                    val pi = habitIntent(app, h.id, PendingIntent.FLAG_UPDATE_CURRENT, key) ?: break
+                    setAlarm(am, at, pi)
+                    set += h.id.toString()
+                    placed = true
+                    break
+                }
             }
         }
         prefs.edit().putStringSet(KEY_HABITS, set).apply()

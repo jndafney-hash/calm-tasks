@@ -108,6 +108,7 @@ class Habit {
     int? times,
     Object? reminderMinutes = _keep,
     int? sortOrder,
+    DateTime? createdAt,
     bool? archived,
     Object? categoryId = _keep,
     List<Measure>? measures,
@@ -129,7 +130,7 @@ class Habit {
         : reminderMinutes as int?,
     sortOrder: sortOrder ?? this.sortOrder,
     archived: archived ?? this.archived,
-    createdAt: createdAt,
+    createdAt: createdAt ?? this.createdAt,
     categoryId: identical(categoryId, _keep)
         ? this.categoryId
         : categoryId as int?,

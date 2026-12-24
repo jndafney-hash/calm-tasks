@@ -5,6 +5,7 @@ import '../settings/test_run_link.dart';
 import '../../core/dates.dart';
 import '../../core/habit_log.dart';
 import '../../core/habits.dart';
+import '../../data/task_store.dart';
 import '../store_scope.dart';
 import '../widgets/reminder_permission.dart';
 import 'categories_screen.dart';
@@ -54,6 +55,15 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
   late int _weekdays = _h?.weekdays ?? 0x7F;
   late int _times = _h?.times ?? 3;
   late int? _reminder = _h?.reminderMinutes;
+
+  /// More reminder times in the day (pref `habit.reminders.<id>`).
+  late final List<int> _more = _h == null
+      ? []
+      : moreHabitReminders(StoreScope.read(context), _h.id);
+
+  /// The day it starts (its first due day); later = set it up now, start
+  /// then.
+  late DateTime _start = dayOf(_h?.createdAt ?? StoreScope.read(context).now);
   late final _step = TextEditingController(text: formatAmount(_h?.step ?? 1));
   late bool _glass = _h?.glass ?? widget.idea?.glass ?? false;
   late int? _category = _h?.categoryId;
@@ -148,6 +158,7 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
         _h ??
         Habit(id: 0, name: '', color: _color, createdAt: dayOf(store.now));
     final h = base.copyWith(
+      createdAt: _start,
       name: _name.text.trim(),
       icon: _icon,
       color: _color,
@@ -165,9 +176,16 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
       step: _kind == HabitKind.amount ? parseLooseNumber(_step.text) ?? 1 : 1,
       glass: _kind == HabitKind.amount && _glass,
     );
+    final more = _reminder == null ? <int>[] : (_more.toSet().toList()..sort());
     if (_h == null) {
-      await store.addHabit(h);
+      final made = await store.addHabit(h);
+      if (more.isNotEmpty) {
+        await store.setPref('habit.reminders.${made.id}', more.join(','));
+        // Again, so the reminders are scheduled with the extra times.
+        await store.updateHabit(made);
+      }
     } else {
+      await store.setPref('habit.reminders.${h.id}', more.join(','));
       await store.updateHabit(h);
     }
     if (_reminder != null && _h?.reminderMinutes == null && mounted) {
@@ -178,6 +196,21 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
     }
     nav.pop();
   }
+
+  String _startLabel(DateTime now) {
+    final d = daysBetween(dayOf(now), _start);
+    if (d == 0) return 'Starts today';
+    if (d == 1) return 'Starts tomorrow';
+    if (d > 1) return 'Starts in $d days · ${_start.month}/${_start.day}';
+    return 'Started ${_start.month}/${_start.day}/${_start.year}';
+  }
+
+  static String _ordinal(int n) => switch (n) {
+    1 => '1st',
+    2 => '2nd',
+    3 => '3rd',
+    _ => '${n}th',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -505,6 +538,114 @@ class _EditHabitScreenState extends State<EditHabitScreen> {
                 child: const Text('Change time'),
               ),
             ),
+          if (_reminder != null) ...[
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final (i, m) in _more.indexed)
+                  InputChip(
+                    key: ValueKey('habit-more-$i'),
+                    shape: const StadiumBorder(),
+                    avatar: const Icon(Icons.alarm_rounded, size: 18),
+                    label: Text(
+                      '${_ordinal(i + 2)} · ${formatMinutes(m, use24h: use24h)}',
+                    ),
+                    onPressed: () async {
+                      final t = await showTimePicker(
+                        context: context,
+                        initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
+                      );
+                      if (t != null) {
+                        setState(() => _more[i] = t.hour * 60 + t.minute);
+                      }
+                    },
+                    onDeleted: () => setState(() => _more.removeAt(i)),
+                  ),
+                ActionChip(
+                  key: const ValueKey('habit-add-reminder'),
+                  shape: const StadiumBorder(),
+                  avatar: const Icon(Icons.add_alarm_rounded, size: 18),
+                  label: const Text('Another time'),
+                  onPressed: () async {
+                    final last = _more.isEmpty ? _reminder! : _more.last;
+                    final t = await showTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay(
+                        hour: (last ~/ 60 + 4) % 24,
+                        minute: last % 60,
+                      ),
+                    );
+                    if (t != null) {
+                      setState(() => _more.add(t.hour * 60 + t.minute));
+                    }
+                  },
+                ),
+              ],
+            ),
+            if (_more.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+                child: Text(
+                  'Each time reminds you only if it isn’t done enough yet '
+                  '(e.g. washed once by 8 am, the 8 pm one still comes).',
+                  style: text.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
+          label('Starts'),
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              key: const ValueKey('habit-start'),
+              leading: const Icon(Icons.event_rounded),
+              title: Text(_startLabel(StoreScope.of(context).now)),
+              subtitle: const Text(
+                'Set it up now; it shows on Today from this day',
+              ),
+              trailing: const Icon(Icons.edit_calendar_rounded),
+              onTap: () async {
+                final now = StoreScope.read(context).now;
+                final d = await showDatePicker(
+                  context: context,
+                  initialDate: _start,
+                  firstDate: _h == null ? dayOf(now) : DateTime(2000),
+                  lastDate: dayOf(now).add(const Duration(days: 366)),
+                );
+                if (d != null) setState(() => _start = dayOf(d));
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Wrap(
+              spacing: 6,
+              children: [
+                for (final (k, n) in [
+                  ('Today', 0),
+                  ('Tomorrow', 1),
+                  ('In 2 days', 2),
+                  ('Next week', 7),
+                ])
+                  ChoiceChip(
+                    key: ValueKey('habit-start-$n'),
+                    shape: const StadiumBorder(),
+                    label: Text(k),
+                    selected:
+                        _start ==
+                        dayOf(StoreScope.of(context).now)
+                            .add(Duration(days: n)),
+                    onSelected: (_) => setState(
+                      () =>
+                          _start = dayOf(StoreScope.read(context).now)
+                              .add(Duration(days: n)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           TestRunLink(
             page: _h == null ? 'Habits · New habit' : 'Habits · Edit habit',
           ),
@@ -547,3 +688,9 @@ class _CategoryChip extends StatelessWidget {
     );
   }
 }
+
+/// A habit's extra reminder times (minutes after midnight).
+List<int> moreHabitReminders(TaskStore store, int habitId) => [
+  for (final x in (store.pref('habit.reminders.$habitId') ?? '').split(','))
+    ?int.tryParse(x.trim()),
+];

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/build_progress.dart';
+import '../../core/update_info.dart' show appBuild;
 import '../../core/vibe.dart';
 import '../../data/project_extras.dart';
 import '../../data/vibe_sync.dart';
@@ -17,6 +18,7 @@ import '../settings/test_run_home.dart' show clockTime;
 import '../store_scope.dart';
 import '../widgets/copy_text.dart';
 import 'project_extras_ui.dart';
+import 'project_test_run.dart' show RefreshButton;
 
 const vibeColor = Color(0xFF7E57C2);
 
@@ -93,6 +95,23 @@ class VibePanel extends StatelessWidget {
           child: const Text('Tested it'),
         ),
       ],
+      // Calm Tasks updates itself, so there's no "Tested it": once the
+      // new build is in, ask how it went until you answer.
+      if (repo == ownRepo &&
+          st?.kind != VibeKind.ready &&
+          appBuild > 0 &&
+          TestRun.of(store).buildVerdict(appBuild) == null)
+        FilledButton.tonalIcon(
+          key: ValueKey('vibe-howd-$listId'),
+          onPressed: () => showBuildVerdict(
+            context,
+            run: TestRun.of(store),
+            build: appBuild,
+            listId: listId,
+          ),
+          icon: const Icon(Icons.rate_review_outlined, size: 18),
+          label: Text('How did build $appBuild go?'),
+        ),
     ];
     final run = runFor(store, listId);
     final lastBuild = st?.kind == VibeKind.ready
@@ -116,15 +135,22 @@ class VibePanel extends StatelessWidget {
         : null;
 
     if (dense) {
-      if (bar == null && actions.isEmpty) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ?bar,
-            if (st?.kind == VibeKind.ready) ?whatsNew,
-            if (actions.isNotEmpty) Wrap(spacing: 4, children: actions),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ?bar,
+                  if (st?.kind == VibeKind.ready) ?whatsNew,
+                  if (actions.isNotEmpty) Wrap(spacing: 4, children: actions),
+                ],
+              ),
+            ),
+            RefreshButton(listId: listId, small: true),
           ],
         ),
       );

@@ -60,17 +60,55 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
   Future<void> _passed(TestRun run, TestCase c) async {
     await run.play(null);
     await run.mark(c.id, Verdict.works);
-    appMessenger.currentState
-      ?..hideCurrentSnackBar()
+    _after(run, c, 'Passed ✓ ${c.title}', () => run.mark(c.id, null));
+  }
+
+  /// The case after [c] still to test, if any.
+  static TestCase? nextAfter(TestRun run, TestCase c) {
+    final l = run.toTest.where((x) => x.id != c.id).toList();
+    if (l.isEmpty) return null;
+    final all = run.toTest;
+    final i = all.indexWhere((x) => x.id == c.id);
+    if (i >= 0 && i + 1 < all.length) return all[i + 1];
+    return l.first;
+  }
+
+  /// The note after the popup closes: Undo, and Next case (opens that
+  /// project's Test Run on it).
+  void _after(TestRun run, TestCase c, String what, VoidCallback undo) {
+    final next = nextAfter(run, c);
+    final m = appMessenger.currentState;
+    if (m == null) return;
+    m
+      ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           persist: false,
           duration: const Duration(seconds: 10),
-          content: Text('Passed ✓ ${c.title}'),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => run.mark(c.id, null),
+          content: Row(
+            children: [
+              Expanded(
+                child: Text(what, maxLines: 2, overflow: TextOverflow.ellipsis),
+              ),
+              if (next != null)
+                TextButton(
+                  key: const ValueKey('mini-next-case'),
+                  onPressed: () async {
+                    m.hideCurrentSnackBar();
+                    final nav = appNavigator.currentState;
+                    if (nav == null) return;
+                    await TestRun.setActive(
+                      StoreScope.read(nav.context),
+                      run.projectId,
+                    );
+                    nav.popUntil((r) => r.isFirst);
+                    nav.push(TestRunScreen.route(tab: 2, focus: next.id));
+                  },
+                  child: const Text('Next case'),
+                ),
+            ],
           ),
+          action: SnackBarAction(label: 'Undo', onPressed: undo),
         ),
       );
   }
@@ -123,7 +161,7 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
-    final run = TestRun.shown(store);
+    final run = TestRun.player(store);
     return ListenableBuilder(
       listenable: run,
       builder: (context, _) {
@@ -293,11 +331,10 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
                         () => _full(run, c),
                         key: const ValueKey('mini-open'),
                       ),
-                      small(
-                        Icons.close_rounded,
-                        'Stop testing',
-                        () => run.play(null),
-                      ),
+                      small(Icons.close_rounded, 'Stop testing', () async {
+                        await run.play(null);
+                        _after(run, c, 'Stopped testing', () => run.play(c.id));
+                      }),
                     ],
                   ),
                 ),

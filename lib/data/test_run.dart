@@ -592,7 +592,22 @@ class TestRun extends ChangeNotifier {
     return null;
   }
 
-  Future<void> play(String? id) => _setPref('testrun_playing', id ?? '');
+  Future<void> play(String? id) async {
+    // The popup stays with the run it was started from, whichever Test
+    // Run you switch to (pref `testrun.player`: project id, '' = Calm).
+    if (id != null && id.isNotEmpty) {
+      await _store.setQuietPref('testrun.player', '${projectId ?? ''}');
+    }
+    await _setPref('testrun_playing', id ?? '');
+  }
+
+  /// The run whose test case popup is showing (it doesn't follow the
+  /// project switcher).
+  static TestRun player(TaskStore store) {
+    final p = int.tryParse(store.pref('testrun.player') ?? '');
+    return p == null ? of(store) : forProject(store, p);
+  }
+
   String ideaSection(Suggestion s) => meta(s.key).section ?? sectionOf(s.from);
 
   List<String> tagsOf(String key) => meta(key).tags;

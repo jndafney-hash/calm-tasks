@@ -1167,3 +1167,22 @@ run's branch and the branches pushed last. It turns the project yellow
 - Sync stores Calm's newest `assets/testrun/cases.json` in
   `testrun_cases_latest`, so the ready banner's `Changelog` has lines.
 - Test Run Home (Calm only) shows `UpdateCard(inset: false)`.
+
+## Build 191
+
+- Popup run: `TestRun.play` saves pref `testrun.player` (project id or
+  ''); `TestRun.player(store)` feeds TestRunPlayer (not `shown`).
+  `_after` snackbar: Undo + `mini-next-case` (opens that run's Testing tab
+  on `nextAfter`).
+- VibePanel: Calm (ownRepo) shows `vibe-howd-<id>` "How did build
+  $appBuild go?" until `TestRun.of.buildVerdict(appBuild)` exists. Dense
+  panel has `RefreshButton(small:)` (`today-refresh-<id>`); RefreshButton
+  lives in project_test_run.dart.
+- `runIcon(store, projectId)` (test_run_screen.dart) = project logo
+  (Calm = its linked project), used in ProjectSwitcher (`testrun-icon`),
+  the picker, and the For: chip.
+- Habits: start date = `createdAt` (editable, `habit-start-<n>` chips);
+  extra reminder times in pref `habit.reminders.<id>` ("480,1200", needs the
+  main reminder); Reminders.kt schedules the next upcoming of all times.
+- Shopping: `storeSectionOf(name)` / `compareWalk` (shop_options.dart);
+  rows show the section when no aisle (`shop-section-<id>`).

@@ -120,7 +120,9 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
         // At a store: in aisle order, so you can walk it.
         if (mode != null) {
           String aisleOf(ShopItem i) => list.optionOf(i)?.aisle(mode) ?? '';
-          open.sort((a, b) => compareAisles(aisleOf(a), aisleOf(b)));
+          open.sort(
+            (a, b) => compareWalk(aisleOf(a), a.name, aisleOf(b), b.name),
+          );
         }
         final priced = [for (final i in open) (list.optionOf(i), i.qty)];
         final heb = storeTotal(priced, ShopStore.heb);
@@ -914,6 +916,21 @@ class _Row extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          if (!item.done &&
+                              (option == null ||
+                                  ShopStore.values.every(
+                                    (st) => option.aisle(st).isEmpty,
+                                  )) &&
+                              storeSectionOf(item.name).isNotEmpty)
+                            Text(
+                              storeSectionOf(item.name),
+                              key: ValueKey('shop-section-${item.id}'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                                fontStyle: FontStyle.italic,
                               ),
                             ),
                           if (option != null && !item.done) ...[

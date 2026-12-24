@@ -269,3 +269,206 @@ int compareAisles(String a, String b) {
   }
   return (total: total, priced: priced);
 }
+
+/// Store sections in the order most stores are walked (H-E-B and Walmart
+/// both put produce first and frozen near the end).
+const storeSections = [
+  'Produce',
+  'Bakery',
+  'Deli',
+  'Meat & seafood',
+  'Dairy & eggs',
+  'Pantry',
+  'Snacks',
+  'Drinks',
+  'Frozen',
+  'Household',
+  'Health & beauty',
+  'Baby & pets',
+];
+
+const _sectionWords = <String, List<String>>{
+  'Produce': [
+    'apple',
+    'banana',
+    'lettuce',
+    'spinach',
+    'tomato',
+    'onion',
+    'potato',
+    'avocado',
+    'lime',
+    'lemon',
+    'berr',
+    'grape',
+    'carrot',
+    'pepper',
+    'cilantro',
+    'garlic',
+    'fruit',
+    'veg',
+    'celery',
+    'cucumber',
+    'broccoli',
+    'orange',
+    'mango',
+    'herb',
+    'salad',
+    'kale',
+    'jalape',
+  ],
+  'Bakery': [
+    'bread',
+    'bagel',
+    'tortilla',
+    'bun',
+    'roll',
+    'muffin',
+    'croissant',
+    'cake',
+    'donut',
+  ],
+  'Deli': ['deli', 'sliced turkey', 'ham', 'salami', 'hummus', 'rotisserie'],
+  'Meat & seafood': [
+    'chicken',
+    'beef',
+    'pork',
+    'steak',
+    'ground',
+    'bacon',
+    'sausage',
+    'fish',
+    'salmon',
+    'shrimp',
+    'turkey',
+    'tuna steak',
+  ],
+  'Dairy & eggs': [
+    'milk',
+    'cheese',
+    'yogurt',
+    'butter',
+    'egg',
+    'cream',
+    'sour cream',
+    'creamer',
+  ],
+  'Frozen': ['frozen', 'ice cream', 'pizza', 'waffle', 'popsicle'],
+  'Drinks': [
+    'water',
+    'soda',
+    'juice',
+    'coffee',
+    'tea',
+    'beer',
+    'wine',
+    'sparkling',
+    'gatorade',
+    'drink',
+  ],
+  'Snacks': [
+    'chip',
+    'cracker',
+    'cookie',
+    'candy',
+    'popcorn',
+    'pretzel',
+    'nuts',
+    'granola bar',
+    'snack',
+  ],
+  'Pantry': [
+    'rice',
+    'pasta',
+    'bean',
+    'flour',
+    'sugar',
+    'oil',
+    'sauce',
+    'cereal',
+    'oat',
+    'soup',
+    'spice',
+    'salt',
+    'peanut butter',
+    'can',
+    'vinegar',
+    'honey',
+    'syrup',
+    'salsa',
+    'ketchup',
+    'mustard',
+    'mayo',
+  ],
+  'Household': [
+    'paper towel',
+    'toilet paper',
+    'detergent',
+    'soap',
+    'trash',
+    'bag',
+    'foil',
+    'wrap',
+    'cleaner',
+    'sponge',
+    'battery',
+    'bulb',
+    'napkin',
+  ],
+  'Health & beauty': [
+    'shampoo',
+    'conditioner',
+    'toothpaste',
+    'toothbrush',
+    'deodorant',
+    'lotion',
+    'vitamin',
+    'medicine',
+    'floss',
+    'razor',
+    'sunscreen',
+    'tylenol',
+    'advil',
+    'bandage',
+  ],
+  'Baby & pets': ['diaper', 'wipes', 'formula', 'dog', 'cat', 'pet', 'litter'],
+};
+
+/// The store section an item most likely sits in, from its name ('' if
+/// no idea). Used when no aisle is known.
+String storeSectionOf(String name) {
+  final n = name.toLowerCase();
+  // Most specific first: "frozen pizza" is Frozen, "ice cream" not Dairy.
+  for (final s in [
+    'Frozen',
+    'Household',
+    'Health & beauty',
+    'Baby & pets',
+    'Snacks',
+    'Drinks',
+    'Deli',
+    'Bakery',
+    'Meat & seafood',
+    'Dairy & eggs',
+    'Produce',
+    'Pantry',
+  ]) {
+    if (_sectionWords[s]!.any(n.contains)) return s;
+  }
+  return '';
+}
+
+/// Walking order for an item: its aisle if known, else its section.
+int compareWalk(String aisleA, String nameA, String aisleB, String nameB) {
+  if (aisleA.isNotEmpty && aisleB.isNotEmpty) {
+    return compareAisles(aisleA, aisleB);
+  }
+  int rank(String a, String name) {
+    if (a.isNotEmpty) return -1;
+    final i = storeSections.indexOf(storeSectionOf(name));
+    return i < 0 ? 99 : i;
+  }
+
+  final c = rank(aisleA, nameA).compareTo(rank(aisleB, nameB));
+  return c != 0 ? c : compareAisles(aisleA, aisleB);
+}

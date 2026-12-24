@@ -16,6 +16,7 @@ import '../../platform/links.dart';
 import '../../core/models.dart';
 import '../../data/task_store.dart';
 import '../../data/vibe_sync.dart';
+import '../projects/project_logo.dart';
 import '../store_scope.dart';
 import '../widgets/big_add_button.dart';
 import '../widgets/bubble_card.dart';
@@ -143,7 +144,18 @@ class ProjectSwitcher extends StatelessWidget {
         ),
       ],
     );
-    if (projects.isEmpty) return title;
+    final withIcon = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        KeyedSubtree(
+          key: const ValueKey('testrun-icon'),
+          child: runIcon(store, run.projectId, size: 30),
+        ),
+        const SizedBox(width: 10),
+        Flexible(child: title),
+      ],
+    );
+    if (projects.isEmpty) return withIcon;
     return InkWell(
       key: const ValueKey('testrun-switch'),
       borderRadius: BorderRadius.circular(12),
@@ -154,10 +166,25 @@ class ProjectSwitcher extends StatelessWidget {
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-        child: title,
+        child: withIcon,
       ),
     );
   }
+}
+
+/// A Test Run's project icon (Calm Tasks: its own project's logo).
+Widget runIcon(TaskStore store, int? projectId, {double size = 22}) {
+  final id = projectId ?? VibeSync.of(store).links[ownRepo];
+  final l = id == null ? null : store.index.list(id);
+  return ProjectLogo(
+    path: id == null ? null : logoPathOf(store, id),
+    size: size,
+    fallback: Icon(
+      projectId == null ? Icons.spa_rounded : Icons.code_rounded,
+      size: size * 0.8,
+      color: l == null ? null : Color(l.color),
+    ),
+  );
 }
 
 /// Your Vibe code projects that have their own Test Run (not this app).
@@ -188,7 +215,7 @@ Future<int?> pickTestRunProject(
           Text(title, style: Theme.of(c).textTheme.titleMedium),
           ListTile(
             key: const ValueKey('pick-run-calm'),
-            leading: const Icon(Icons.spa_rounded),
+            leading: runIcon(store, null, size: 28),
             title: const Text('Calm Tasks'),
             trailing: current == null ? const Icon(Icons.check_rounded) : null,
             onTap: () => Navigator.pop(c, -1),
@@ -196,7 +223,7 @@ Future<int?> pickTestRunProject(
           for (final l in projects)
             ListTile(
               key: ValueKey('pick-run-${l.id}'),
-              leading: Icon(Icons.code_rounded, color: Color(l.color)),
+              leading: runIcon(store, l.id, size: 28),
               title: Text(l.name),
               trailing: current == l.id
                   ? const Icon(Icons.check_rounded)
@@ -2758,10 +2785,9 @@ class _IdeaEditorState extends State<IdeaEditor> {
                 child: ActionChip(
                   key: const ValueKey('idea-for'),
                   shape: const StadiumBorder(),
-                  avatar: Icon(
-                    _run.projectId == null
-                        ? Icons.spa_rounded
-                        : Icons.code_rounded,
+                  avatar: runIcon(
+                    StoreScope.of(context),
+                    _run.projectId,
                     size: 18,
                   ),
                   label: Text('For: ${_run.appName}'),

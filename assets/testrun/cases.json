@@ -2,6 +2,129 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-popup-stays",
+   "build": 191,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Test case popup stays while you switch projects",
+   "why": "Testing isn't interrupted by looking at another project's Test Run.",
+   "steps": [
+    "Start testing a Calm Tasks case (the popup shows)",
+    "Open a project page, tap its Test Run card (or switch projects in Test Run)",
+    "Go back"
+   ],
+   "expect": "The popup stays on screen the whole time, still on the same Calm Tasks case, until you pass/fail it, tap Stop testing, or close the app."
+  },
+  {
+   "id": "c-popup-next-case",
+   "build": 191,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "After the popup closes: Undo or Next case",
+   "why": "Keep testing without hunting for the next case.",
+   "steps": [
+    "Pass a case in the popup (green check), or tap Stop testing",
+    "In the note at the bottom tap Next case"
+   ],
+   "expect": "The note says 'Passed ✓ …' (or 'Stopped testing') with Next case and Undo. Next case opens that project's Test Run on the Testing tab with the next case to test open. Undo brings the case back.",
+   "idea": "1798070914907874"
+  },
+  {
+   "id": "c-today-howd-it-go",
+   "build": 191,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "How did build N go? on Today's Calm Tasks card",
+   "why": "Calm Tasks updates itself, so there was nowhere to say how a build went.",
+   "steps": [
+    "Update to 191, open Today",
+    "Find the Calm Tasks project card, tap 'How did build 191 go?'",
+    "Pick ✓ / − / ✗ and save"
+   ],
+   "expect": "The button sits on the card until you answer; after saving it goes away. Your verdict also shows in Test Run (Home) and on the project's Test Run card. For other projects, 'Tested it' opens the same popup."
+  },
+  {
+   "id": "c-today-project-refresh",
+   "build": 191,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Refresh button on Today's project cards",
+   "why": "Update a GitHub project without opening it.",
+   "steps": [
+    "On Today find a Vibe code project card",
+    "Tap the small refresh arrow on it"
+   ],
+   "expect": "The arrow spins briefly, 'Up to date' shows, and the build line / ready banner update.",
+   "idea": "1798069820387771"
+  },
+  {
+   "id": "c-testrun-project-icons",
+   "build": 191,
+   "added": "2026-12-23",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "Project icons in Test Run's switcher",
+   "why": "Recognize each project instantly.",
+   "steps": [
+    "Open Test Run, look at the title",
+    "Tap it to switch projects",
+    "Open New idea from a page and look at the For: chip"
+   ],
+   "expect": "The title shows the project's own icon next to its name; the picker lists each project with its icon; the For: chip uses it too. Projects without an icon show a code symbol.",
+   "idea": "1798070224107183"
+  },
+  {
+   "id": "c-habit-more-reminders",
+   "build": 191,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "More than one reminder a day",
+   "why": "Things you do twice (wash face 8 am and 8 pm) get a reminder each time.",
+   "steps": [
+    "Edit a habit, turn Reminder on (e.g. 8:00 AM)",
+    "Tap 'Another time', pick 8:00 PM, Save",
+    "Wait for 8 PM without logging it twice"
+   ],
+   "expect": "The 2nd · 8:00 PM chip shows (tap to change, x to remove). Each time reminds you only if it isn't done enough yet: log once by morning and the 8 PM reminder still comes; log twice and it doesn't.",
+   "idea": "1798046440755039"
+  },
+  {
+   "id": "c-habit-start-date",
+   "build": 191,
+   "added": "2026-12-23",
+   "area": "Habits",
+   "priority": 1,
+   "title": "Habits can start later",
+   "why": "Set things up now, start in a couple of days.",
+   "steps": [
+    "New habit (or edit one), find Starts",
+    "Tap In 2 days (or pick a date), Save",
+    "Look at Today"
+   ],
+   "expect": "It reads 'Starts in 2 days · 12/26'. The habit doesn't show on Today (or remind you) until that day, and streaks count from it.",
+   "idea": "1798071334164243"
+  },
+  {
+   "id": "c-shop-sections",
+   "build": 191,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 2,
+   "title": "Store sections when there's no aisle",
+   "why": "The list still follows the store even before you've added aisles.",
+   "steps": [
+    "Add Bananas, Whole milk, Frozen pizza, Paper towels",
+    "Look under each item, then switch to H-E-B (or Walmart) mode"
+   ],
+   "expect": "Each item shows its section in italics (Produce, Dairy & eggs, Frozen, Household). In store mode items with an aisle come first, then by section in walking order: produce first, frozen and household last.",
+   "idea": "1797998566697266"
+  },
+  {
    "id": "c-ready-changelog-today",
    "build": 189,
    "added": "2026-12-23",
@@ -1497,7 +1620,7 @@
    "idea": "idea:1798034188285415"
   },
   {
-   "id": "c-shop-sections",
+   "id": "c-shop-sections-old",
    "build": 145,
    "added": "2026-12-23",
    "area": "Shopping",
