@@ -1,18 +1,18 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T19:34:43Z",
+  "updated": "2026-12-24T19:52:59Z",
   "coming": [
     {
       "build": 290,
-      "stage": "planned",
-      "eta": "~4 h",
+      "stage": "building",
+      "eta": "~30 min",
       "items": [
-        "Gaming Today card B: chomper eats consoles, Glow line icons (Gaming, Now Playing, Devices, Apps)",
-        "Retro or Modern set per device (pixel or round font)",
-        "\"Emulation\" renamed \"Retro\" throughout Gaming",
-        "Now Playing, Devices and Apps rows (sideways, +) on every hobby Today card",
-        "cc: device health (battery, temps, RAM, disk health) on the device page"
+        "Gaming Today card: chomper eats consoles, Glow icons, apps row",
+        "Retro or Modern set per device",
+        "Device page full screen (no white bar, no box)",
+        "Device health from cc (temps, battery, RAM, disks)",
+        "Glow icons on every Gaming heading; Emulation renamed Retro"
       ]
     },
     {
