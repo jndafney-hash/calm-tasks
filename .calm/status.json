@@ -1,19 +1,8 @@
 {
  "state": "idle",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T16:51:58Z",
+ "updated": "2026-12-24T17:05:30Z",
  "coming": [
-  {
-   "build": 276,
-   "stage": "building",
-   "eta": "~25 min",
-   "items": [
-    "Cyberpunk themes: Neon Night, Synthwave Sunset, Acid Grid",
-    "Tap an app's header to open it; bell is a pill",
-    "Claude's test runs no longer show as failed",
-    "Softer 'Didn't finish' colors"
-   ]
-  },
   {
    "build": 279,
    "stage": "planned",
