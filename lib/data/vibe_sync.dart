@@ -115,7 +115,9 @@ class VibeSync {
   /// The newest build you tried (or, for this app, have installed).
   int testedOf(int listId) {
     final t = int.tryParse(store.pref('vibe.tested.$listId') ?? '') ?? 0;
-    return repoOf(listId) == ownRepo && build > t ? build : t;
+    // Calm Tasks too (build 221): a build counts as tried once you say
+    // how it went, same as any project, not just because it's installed.
+    return t;
   }
 
   Future<void> markTested(int listId, int build) async {

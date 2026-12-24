@@ -2,6 +2,20 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-calm-like-others",
+   "build": 221,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Calm's card works like every other project",
+   "why": "Same features everywhere: Calm looks and acts like App Shortcuts.",
+   "steps": [
+    "Open Today in Projects",
+    "Look at the Calm card next to App Shortcuts"
+   ],
+   "expect": "Calm shows the yellow 'Build N ready to test' box with its checklist, the build bar, and Tested it (Update too if a newer build isn't on your phone yet). No more separate 'How did build N go?' button. While Claude works, the build bar stays with 'Claude is working on it' under it."
+  },
+  {
    "id": "c-question-hand-card",
    "build": 219,
    "added": "2026-12-23",

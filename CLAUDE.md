@@ -1377,3 +1377,11 @@ run's branch and the branches pushed last. It turns the project yellow
   `_QuestionsStrip` when ≥ 2 wait.
 - `VibeSync.noticeQuestions` after sync/refresh: one notification per new
   question (pref `vibe.asked.<id>`), cleared once it's answered.
+
+## Build 221
+
+- Calm Tasks' own project behaves like any other: `testedOf` is only what
+  you marked (no longer "installed = tried"), so its ready box and
+  Tested it show; Update only if `appBuild` < the ready build. The
+  "How did build N go?" button is gone. The build bar always shows, with
+  "Claude is working on it" under it while working.

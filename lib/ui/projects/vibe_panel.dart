@@ -80,23 +80,6 @@ class VibePanel extends StatelessWidget {
       if (st?.kind == VibeKind.ready &&
           !(dense && readyBoxShown(store, listId)))
         ...readyButtons(context, listId, st!.build),
-      // Calm Tasks updates itself, so there's no "Tested it": once the
-      // new build is in, ask how it went until you answer.
-      if (repo == ownRepo &&
-          st?.kind != VibeKind.ready &&
-          appBuild > 0 &&
-          TestRun.of(store).buildVerdict(appBuild) == null)
-        FilledButton.tonalIcon(
-          key: ValueKey('vibe-howd-$listId'),
-          onPressed: () => showBuildVerdict(
-            context,
-            run: TestRun.of(store),
-            build: appBuild,
-            listId: listId,
-          ),
-          icon: const Icon(Icons.rate_review_outlined, size: 18),
-          label: Text('How did build $appBuild go?'),
-        ),
     ];
     final run = runFor(store, listId);
     final lastBuild = st?.kind == VibeKind.ready
@@ -118,14 +101,23 @@ class VibePanel extends StatelessWidget {
           )
         : null;
 
-    final bar = st?.kind != VibeKind.working
-        ? ProjectBuildBar(listId: listId)
-        : st?.kind == VibeKind.working
-        ? Text(
-            st!.text,
-            style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+    // Every project the same (build 221): the build bar always shows,
+    // with "Claude is working on it" under it while it is.
+    final Widget bar = st?.kind == VibeKind.working
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProjectBuildBar(listId: listId),
+              Text(
+                st!.text,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           )
-        : null;
+        : ProjectBuildBar(listId: listId);
 
     if (dense) {
       return Padding(
@@ -137,7 +129,7 @@ class VibePanel extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ?bar,
+                  bar,
                   if (actions.isNotEmpty) Wrap(spacing: 4, children: actions),
                 ],
               ),
@@ -181,7 +173,8 @@ class VibePanel extends StatelessWidget {
               ),
             ],
           ),
-          if (bar != null) ...[bar, const SizedBox(height: 6)],
+          bar,
+          const SizedBox(height: 6),
           ?whatsNew,
           Wrap(
             spacing: 4,
@@ -559,14 +552,16 @@ List<Widget> readyButtons(BuildContext context, int listId, int build) {
   final store = StoreScope.read(context);
   final repo = VibeSync.of(store).repoOf(listId);
   return [
-    FilledButton.tonalIcon(
-      key: ValueKey('vibe-get-$listId'),
-      onPressed: () => repo == ownRepo
-          ? Navigator.of(context).push(SettingsScreen.route())
-          : Links.open(Uri.parse('https://github.com/$repo/releases/latest')),
-      icon: const Icon(Icons.download_rounded, size: 18),
-      label: Text(repo == ownRepo ? 'Update' : 'Download'),
-    ),
+    // Calm Tasks already on this build: nothing to download.
+    if (!(repo == ownRepo && appBuild >= build))
+      FilledButton.tonalIcon(
+        key: ValueKey('vibe-get-$listId'),
+        onPressed: () => repo == ownRepo
+            ? Navigator.of(context).push(SettingsScreen.route())
+            : Links.open(Uri.parse('https://github.com/$repo/releases/latest')),
+        icon: const Icon(Icons.download_rounded, size: 18),
+        label: Text(repo == ownRepo ? 'Update' : 'Download'),
+      ),
     OutlinedButton.icon(
       key: ValueKey('vibe-tested-$listId'),
       style: OutlinedButton.styleFrom(

@@ -126,4 +126,15 @@ void main() {
     ]);
     expect(order.first.id, id);
   });
+
+  test('Calm Tasks counts a build as tried only after Tested it', () async {
+    final store = TaskStore(MemoryTaskRepository(), clock: () => _now);
+    await store.load();
+    final p = await store.addList('Calm', kind: ListKind.project);
+    final sync = VibeSync.of(store);
+    await sync.link(p.id, ownRepo);
+    expect(sync.testedOf(p.id), 0);
+    await sync.markTested(p.id, 217);
+    expect(sync.testedOf(p.id), 217);
+  });
 }
