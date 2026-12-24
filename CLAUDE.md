@@ -1766,6 +1766,17 @@ run's branch and the branches pushed last. It turns the project yellow
 - Store sign-ins (GOG/Epic/Xbox/PS) moved to 267 pending the user's answer
   (no public library sign-in; proposal: read via Calm Companion + OpenXBL).
 
+## Build 292
+
+- Hobbies with their own Today card (hobby card or Vibe card) have no header
+  row on Today any more (no name, fold arrow, + or ⋯): the card is the header.
+  `_HobbyOptions` wraps the card: long press → New project
+  (`hobby-opt-new`), Rename, Move up/down, Move to…, Delete. Projects without
+  a card keep the header.
+- New hobby asks only for the name (`_askNameAndColor(showColors: false)`);
+  Home & Life and ventures still pick a color.
+- Gaming looks sheet: Retro/Modern segments use Glow icons too.
+
 ## Build 290
 
 - Gaming Today card (`ui/home/gaming_today.dart`, `GamingTodayCard`): plum→indigo

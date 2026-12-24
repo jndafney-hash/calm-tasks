@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'glow_icons.dart';
+
 import '../../data/task_store.dart';
 import 'gaming_widgets.dart';
 
@@ -648,8 +650,20 @@ class _GamingLooksScreenState extends State<GamingLooksScreen> {
               key: const ValueKey('looks-mode'),
               showSelectedIcon: false,
               segments: const [
-                ButtonSegment(value: true, label: Text('🕹️ Retro')),
-                ButtonSegment(value: false, label: Text('🎮 Modern')),
+                ButtonSegment(
+                  value: true,
+                  icon: GlowIcon(
+                    GlowGlyph.joystick,
+                    size: 18,
+                    color: Color(0xFFFF7A59),
+                  ),
+                  label: Text('Retro'),
+                ),
+                ButtonSegment(
+                  value: false,
+                  icon: GlowIcon(GlowGlyph.controller, size: 18),
+                  label: Text('Modern'),
+                ),
               ],
               selected: {_retro},
               onSelectionChanged: (s) => setState(() => _retro = s.first),

@@ -52,7 +52,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('kind-hobby')), findsOneWidget);
-    expect(find.text(titleCase(games.name)), findsWidgets);
+    expect(find.text(games.name), findsWidgets);
     expect(find.text(titleCase(shop.name)), findsNothing);
 
     // Build 251: the kind title itself switches.

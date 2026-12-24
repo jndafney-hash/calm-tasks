@@ -1163,134 +1163,164 @@ class _AreaSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 10),
-              // Build 286: the name opens the hobby's page; the arrow
-              // right next to it folds the hobby (no side arrow).
-              Flexible(
-                child: InkWell(
-                  key: ValueKey('hobby-open-${a?.id}'),
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: a == null
-                      ? null
-                      : () =>
-                            Navigator.of(context)
-                                .push(ProjectScreen.route(a.id)),
-                  child: Text(
-                    titleCase(a?.name ?? 'No hobby'),
-                    style: text.titleLarge?.copyWith(
-                      fontFamily: 'Manrope',
-                      fontWeight: FontWeight.w800,
-                      fontSize: (text.titleLarge?.fontSize ?? 22) + 2,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+          // Build 292: a hobby with its own card has no header row (the
+          // card is the header); its options are a long press on the card.
+          if (!hobbyCard) ...[
+            Row(
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
                   ),
                 ),
-              ),
-              if (projects.isNotEmpty || hobbyCard)
-                Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: Material(
-                    color: color.withValues(alpha: 0.14),
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      key: ValueKey('hobby-fold-${a?.id ?? 0}'),
-                      customBorder: const CircleBorder(),
-                      onTap: () =>
-                          store.setPref(_foldKey(a), folded ? '' : '1'),
-                      child: Tooltip(
-                        message: folded ? 'Show projects' : 'Fold',
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: AnimatedRotation(
-                            turns: folded ? -0.25 : 0,
-                            duration: const Duration(milliseconds: 380),
-                            curve: Curves.easeOutBack,
-                            child: Icon(
-                              Icons.expand_more_rounded,
-                              size: 22,
-                              color: color,
+                const SizedBox(width: 10),
+                // Build 286: the name opens the hobby's page; the arrow
+                // right next to it folds the hobby (no side arrow).
+                Flexible(
+                  child: InkWell(
+                    key: ValueKey('hobby-open-${a?.id}'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: a == null
+                        ? null
+                        : () =>
+                              Navigator.of(context)
+                                  .push(ProjectScreen.route(a.id)),
+                    child: Text(
+                      titleCase(a?.name ?? 'No hobby'),
+                      style: text.titleLarge?.copyWith(
+                        fontFamily: 'Manrope',
+                        fontWeight: FontWeight.w800,
+                        fontSize: (text.titleLarge?.fontSize ?? 22) + 2,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                if (projects.isNotEmpty || hobbyCard)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Material(
+                      color: color.withValues(alpha: 0.14),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        key: ValueKey('hobby-fold-${a?.id ?? 0}'),
+                        customBorder: const CircleBorder(),
+                        onTap: () =>
+                            store.setPref(_foldKey(a), folded ? '' : '1'),
+                        child: Tooltip(
+                          message: folded ? 'Show projects' : 'Fold',
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: AnimatedRotation(
+                              turns: folded ? -0.25 : 0,
+                              duration: const Duration(milliseconds: 380),
+                              curve: Curves.easeOutBack,
+                              child: Icon(
+                                Icons.expand_more_rounded,
+                                size: 22,
+                                color: color,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'New project in ${a?.name ?? 'No hobby'}',
+                  onPressed: () => newProject(context, area: a),
+                  icon: Icon(Icons.add_rounded, color: color),
                 ),
-              const Spacer(),
-              IconButton(
-                tooltip: 'New project in ${a?.name ?? 'No hobby'}',
-                onPressed: () => newProject(context, area: a),
-                icon: Icon(Icons.add_rounded, color: color),
-              ),
-              if (a != null)
-                PopupMenuButton<String>(
-                  tooltip: '${a.name} options',
-                  icon: Icon(
-                    Icons.more_horiz_rounded,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  onSelected: (v) {
-                    switch (v) {
-                      case 'edit':
-                        showEditList(context, list: a);
-                      case 'up':
-                        _move(context, -1);
-                      case 'down':
-                        _move(context, 1);
-                      case 'delete':
-                        _delete(context);
-                      case 'kind-hobby':
-                      case 'kind-home':
-                      case 'kind-venture':
-                        setAreaKind(
-                          store,
-                          a.id,
-                          AreaKind.values.byName(v.substring(5)),
-                        );
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(
-                      value: 'edit',
-                      child: Text('Name and color'),
+                if (a != null)
+                  PopupMenuButton<String>(
+                    tooltip: '${a.name} options',
+                    icon: Icon(
+                      Icons.more_horiz_rounded,
+                      color: scheme.onSurfaceVariant,
                     ),
-                    if (!first)
-                      const PopupMenuItem(value: 'up', child: Text('Move up')),
-                    if (!last)
+                    onSelected: (v) {
+                      switch (v) {
+                        case 'edit':
+                          showEditList(context, list: a);
+                        case 'up':
+                          _move(context, -1);
+                        case 'down':
+                          _move(context, 1);
+                        case 'delete':
+                          _delete(context);
+                        case 'kind-hobby':
+                        case 'kind-home':
+                        case 'kind-venture':
+                          setAreaKind(
+                            store,
+                            a.id,
+                            AreaKind.values.byName(v.substring(5)),
+                          );
+                      }
+                    },
+                    itemBuilder: (_) => [
                       const PopupMenuItem(
-                        value: 'down',
-                        child: Text('Move down'),
+                        value: 'edit',
+                        child: Text('Name and color'),
                       ),
-                    for (final k in AreaKind.values)
-                      if (k != areaKindOf(store, a.id))
-                        PopupMenuItem(
-                          value: 'kind-${k.name}',
-                          child: Text('Move to ${k.label}'),
+                      if (!first)
+                        const PopupMenuItem(
+                          value: 'up',
+                          child: Text('Move up'),
                         ),
-                    const PopupMenuItem(value: 'delete', child: Text('Delete')),
-                  ],
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (vibeCard && !folded)
-            VibeTodayCard(key: ValueKey('vibe-today-${a.id}'), area: a)
-          else if (hobbyCard && !folded)
-            HobbyTodayCard(
-              key: ValueKey('hobby-today-${a.id}'),
-              area: a,
-              projects: projects.isEmpty
-                  ? null
-                  : _FoldedProjects(projects: stuckFirst(store, projects)),
+                      if (!last)
+                        const PopupMenuItem(
+                          value: 'down',
+                          child: Text('Move down'),
+                        ),
+                      for (final k in AreaKind.values)
+                        if (k != areaKindOf(store, a.id))
+                          PopupMenuItem(
+                            value: 'kind-${k.name}',
+                            child: Text('Move to ${k.label}'),
+                          ),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Delete'),
+                      ),
+                    ],
+                  ),
+              ],
             ),
-          if (projects.isNotEmpty && folded)
+            const SizedBox(height: 8),
+          ],
+          if (vibeCard)
+            _HobbyOptions(
+              area: a,
+              first: first,
+              last: last,
+              onMove: (d) => _move(context, d),
+              onDelete: () => _delete(context),
+              child: VibeTodayCard(
+                key: ValueKey('vibe-today-${a.id}'),
+                area: a,
+              ),
+            )
+          else if (hobbyCard)
+            _HobbyOptions(
+              area: a,
+              first: first,
+              last: last,
+              onMove: (d) => _move(context, d),
+              onDelete: () => _delete(context),
+              child: HobbyTodayCard(
+                key: ValueKey('hobby-today-${a.id}'),
+                area: a,
+                projects: projects.isEmpty
+                    ? null
+                    : _FoldedProjects(projects: stuckFirst(store, projects)),
+              ),
+            ),
+          if (projects.isNotEmpty && folded && !hobbyCard)
             _FoldedProjects(
               key: ValueKey('hobby-folded-${a?.id ?? 0}'),
               projects: stuckFirst(store, projects),
@@ -1472,6 +1502,8 @@ Future<void> newArea(
             areaPicks.length],
     colors: areaPicks,
     custom: true,
+    // Build 292: hobbies get their look from their own card.
+    showColors: kind != AreaKind.hobby,
   );
   if (r == null) return;
   final l = await store.addList(r.$1, color: r.$2, kind: ListKind.folder);
@@ -1513,6 +1545,7 @@ Future<(String, int)?> _askNameAndColor(
   int? color,
   List<int> colors = listColors,
   bool custom = false,
+  bool showColors = true,
 }) => showDialog<(String, int)>(
   context: context,
   builder: (_) => _NameColorDialog(
@@ -1520,6 +1553,7 @@ Future<(String, int)?> _askNameAndColor(
     hint: hint,
     color: color ?? colors.first,
     colors: colors,
+    showColors: showColors,
     custom: custom,
   ),
 );
@@ -1530,6 +1564,7 @@ class _NameColorDialog extends StatefulWidget {
     required this.hint,
     required this.color,
     this.colors = listColors,
+    this.showColors = true,
     this.custom = false,
   });
 
@@ -1537,6 +1572,9 @@ class _NameColorDialog extends StatefulWidget {
   final String hint;
   final int color;
   final List<int> colors;
+
+  /// Build 292: off for a new hobby (its own card sets its look).
+  final bool showColors;
 
   /// A color wheel after the swatches: any color at all.
   final bool custom;
@@ -1573,61 +1611,63 @@ class _NameColorDialogState extends State<_NameColorDialog> {
           decoration: InputDecoration(hintText: widget.hint),
           onSubmitted: (_) => _done(),
         ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final col in [
-              ...widget.colors.take(13),
-              if (widget.custom && !widget.colors.contains(_picked)) _picked,
-            ])
-              GestureDetector(
-                onTap: () => setState(() => _picked = col),
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: Color(col),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      width: 3,
-                      color: _picked == col
-                          ? Theme.of(context).colorScheme.onSurface
-                          : Colors.transparent,
+        if (widget.showColors) ...[
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final col in [
+                ...widget.colors.take(13),
+                if (widget.custom && !widget.colors.contains(_picked)) _picked,
+              ])
+                GestureDetector(
+                  onTap: () => setState(() => _picked = col),
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: Color(col),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        width: 3,
+                        color: _picked == col
+                            ? Theme.of(context).colorScheme.onSurface
+                            : Colors.transparent,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            if (widget.custom)
-              GestureDetector(
-                key: const ValueKey('color-wheel'),
-                onTap: () async {
-                  final c = await pickCustomColor(context, _picked);
-                  if (c != null && mounted) setState(() => _picked = c);
-                },
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: SweepGradient(
-                      colors: [
-                        Colors.red,
-                        Colors.yellow,
-                        Colors.green,
-                        Colors.cyan,
-                        Colors.blue,
-                        Colors.purple,
-                        Colors.red,
-                      ],
+              if (widget.custom)
+                GestureDetector(
+                  key: const ValueKey('color-wheel'),
+                  onTap: () async {
+                    final c = await pickCustomColor(context, _picked);
+                    if (c != null && mounted) setState(() => _picked = c);
+                  },
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: SweepGradient(
+                        colors: [
+                          Colors.red,
+                          Colors.yellow,
+                          Colors.green,
+                          Colors.cyan,
+                          Colors.blue,
+                          Colors.purple,
+                          Colors.red,
+                        ],
+                      ),
                     ),
+                    child: const Icon(Icons.add, size: 18, color: Colors.white),
                   ),
-                  child: const Icon(Icons.add, size: 18, color: Colors.white),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ],
     ),
     actions: [
@@ -2652,3 +2692,102 @@ String titleCase(String s) => s
     .split(' ')
     .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
     .join(' ');
+
+/// Build 292: a hobby card's options (no header row any more): long
+/// press the card.
+class _HobbyOptions extends StatelessWidget {
+  const _HobbyOptions({
+    required this.area,
+    required this.first,
+    required this.last,
+    required this.onMove,
+    required this.onDelete,
+    required this.child,
+  });
+  final TaskList area;
+  final bool first;
+  final bool last;
+  final void Function(int) onMove;
+  final VoidCallback onDelete;
+  final Widget child;
+
+  Future<void> _sheet(BuildContext context) async {
+    final store = StoreScope.of(context);
+    final a = area;
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (s) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(a.name, style: Theme.of(s).textTheme.titleMedium),
+            ListTile(
+              key: const ValueKey('hobby-opt-new'),
+              leading: const Icon(Icons.add_rounded),
+              title: const Text('New project'),
+              onTap: () => Navigator.pop(s, 'new'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_rounded),
+              title: const Text('Rename'),
+              onTap: () => Navigator.pop(s, 'edit'),
+            ),
+            if (!first)
+              ListTile(
+                leading: const Icon(Icons.arrow_upward_rounded),
+                title: const Text('Move up'),
+                onTap: () => Navigator.pop(s, 'up'),
+              ),
+            if (!last)
+              ListTile(
+                leading: const Icon(Icons.arrow_downward_rounded),
+                title: const Text('Move down'),
+                onTap: () => Navigator.pop(s, 'down'),
+              ),
+            for (final k in AreaKind.values)
+              if (k != areaKindOf(store, a.id))
+                ListTile(
+                  leading: const Icon(Icons.drive_file_move_rounded),
+                  title: Text('Move to ${k.label}'),
+                  onTap: () => Navigator.pop(s, 'kind-${k.name}'),
+                ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded),
+              title: const Text('Delete'),
+              onTap: () => Navigator.pop(s, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (pick == null || !context.mounted) return;
+    switch (pick) {
+      case 'new':
+        await newProject(context, area: a);
+      case 'edit':
+        await showEditList(context, list: a);
+      case 'up':
+        onMove(-1);
+      case 'down':
+        onMove(1);
+      case 'delete':
+        onDelete();
+      default:
+        if (pick.startsWith('kind-')) {
+          await setAreaKind(
+            store,
+            a.id,
+            AreaKind.values.byName(pick.substring(5)),
+          );
+        }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    key: ValueKey('hobby-options-${area.id}'),
+    onLongPress: () => _sheet(context),
+    child: child,
+  );
+}

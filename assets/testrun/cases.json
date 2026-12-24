@@ -74,6 +74,35 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-hobby-no-header",
+   "build": 292,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Hobby cards without the header",
+   "why": "The custom card is the header: less clutter on Today",
+   "steps": [
+    "Switch Today to Projects",
+    "Look at Gaming, Clay and your other hobbies",
+    "Long press a hobby card"
+   ],
+   "expect": "No name, arrow, + or ... row above the hobby cards; a long press opens New project, Rename, Move and Delete"
+  },
+  {
+   "id": "c-new-hobby-no-color",
+   "build": 292,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 2,
+   "title": "No color to pick for a new hobby",
+   "why": "Hobbies get their look from their own card",
+   "steps": [
+    "Tap New hobby",
+    "Type a name"
+   ],
+   "expect": "Only the name box and Create: no color dots"
+  },
+  {
    "id": "c-gaming-today-chomper",
    "build": 290,
    "added": "2026-12-24",

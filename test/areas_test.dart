@@ -57,7 +57,10 @@ void main() {
       200,
       scrollable: main,
     );
-    await tester.tap(find.byTooltip('New project in Video games'));
+    // Build 292: a hobby card has no header; long press it for options.
+    await tester.longPress(find.byKey(ValueKey('hobby-today-${area.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('hobby-opt-new')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Emulation setup');
     await tester.tap(find.text('Create'));
