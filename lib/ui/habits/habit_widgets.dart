@@ -309,7 +309,9 @@ class HabitStrip extends StatelessWidget {
         : const <int>{};
     final cards = [
       for (final c in store.categories)
-        if (cardIds.contains(c.id) &&
+        if ((cardIds.contains(c.id) ||
+                // A Fitness category always gets its card (build 193).
+                (waterCards && !future && isFitnessCategory(c))) &&
             due.any((h) => h.categoryId == c.id && !glasses.contains(h)))
           c,
     ];
@@ -405,6 +407,29 @@ class HabitStrip extends StatelessWidget {
                   ],
                 ),
         ),
+        if (waterCards &&
+            !future &&
+            !folded &&
+            !cards.any(isFitnessCategory) &&
+            store.pref('fitness.offer') != 'no')
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InputChip(
+                key: const ValueKey('offer-fitness'),
+                shape: const StadiumBorder(),
+                avatar: Icon(
+                  Icons.directions_run_rounded,
+                  color: scheme.primary,
+                ),
+                label: const Text('Add the Fitness card'),
+                onPressed: () => showFitnessSetup(context),
+                onDeleted: () => store.setPref('fitness.offer', 'no'),
+                deleteButtonTooltipMessage: 'Hide this',
+              ),
+            ),
+          ),
         if (row.isNotEmpty)
           SizedBox(
             height: row.any((h) => h.isAmount) ? 128 : 114,

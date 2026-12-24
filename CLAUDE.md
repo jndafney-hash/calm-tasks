@@ -1186,3 +1186,10 @@ run's branch and the branches pushed last. It turns the project yellow
   main reminder); Reminders.kt schedules the next upcoming of all times.
 - Shopping: `storeSectionOf(name)` / `compareWalk` (shop_options.dart);
   rows show the section when no aisle (`shop-section-<id>`).
+
+## Build 193
+
+- Fitness card: a category named Fitness always gets its Today card when
+  it has due habits (not only via `today_cards`). Today offers
+  `offer-fitness` chip ("Add the Fitness card", x = pref `fitness.offer`
+  no) whenever no Fitness card is showing.

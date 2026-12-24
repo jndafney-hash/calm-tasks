@@ -2,6 +2,21 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-fitness-card-shows",
+   "build": 193,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Fitness card shows on Today",
+   "why": "The card was hidden whenever you had other habits due.",
+   "steps": [
+    "Update to 193, open Today",
+    "Under Habits, tap 'Add the Fitness card' (if you have no fitness habits yet)",
+    "Pick your activities, tap Add to Today"
+   ],
+   "expect": "The Fitness card appears: summary first, swipe left for the habit circles, tap one for its stats. If you already have habits in a Fitness category, the card shows right away. The x on the chip hides the offer."
+  },
+  {
    "id": "c-popup-stays",
    "build": 191,
    "added": "2026-12-23",
