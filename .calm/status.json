@@ -1,14 +1,14 @@
 {
-  "state": "question",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T20:43:27Z",
+  "updated": "2026-12-24T20:44:21Z",
   "coming": [
     {
       "build": 296,
       "stage": "planned",
       "eta": "~4 h",
       "items": [
-        "Game shelf: cases, carts, discs with logos",
+        "Game shelf: cases, carts, discs with cover art and logos",
         "Tap a case: it flies up, opens, disc comes out",
         "Game page in the device page look",
         "ROMs auto Retro, store games Modern, switchable"
@@ -33,6 +33,5 @@
         "General fields"
       ]
     }
-  ],
-  "question": "Game shelf animation: build it like the video?"
+  ]
 }
