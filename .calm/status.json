@@ -1,32 +1,25 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T10:35:09Z",
+  "updated": "2026-12-24T11:04:27Z",
   "coming": [
     {
-      "build": 249,
-      "stage": "queued",
-      "eta": "~15 min",
-      "items": [
-        "Hobby / Venture / Home & Life buttons match New task"
-      ]
-    },
-    {
       "build": 251,
-      "stage": "planned",
-      "eta": "~2 h",
+      "stage": "building",
+      "eta": "~12 min",
       "items": [
-        "Clay page: Molding / Pottery (waiting on your OK of the render)"
+        "Clay page (Molding / Pottery)",
+        "Same title + bigger + buttons on Tasks, Projects, Appointments",
+        "Changes as a checklist in How did it go; tap New since to read all"
       ]
     },
     {
       "build": 253,
       "stage": "planned",
-      "eta": "~4 h",
+      "eta": "~2 h",
       "items": [
         "Tools page redesign",
-        "Today + menu: add list, tool pills by your thumb (no search, no Appointment)",
-        "Drag bar moves the pinned section above or below the add list"
+        "New + menu with pinned tools by your thumb"
       ]
     }
   ]
