@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T12:09:39Z",
+  "updated": "2026-12-24T12:18:29Z",
   "coming": [
     {
       "build": 257,
@@ -26,8 +26,9 @@
       "stage": "planned",
       "eta": "after 259",
       "items": [
-        "Gaming page: Emulation / Modern, one shared device list + device pages",
-        "Game page, Playing now from backlog, Steam library sync",
+        "Gaming page: Emulation / Modern with Playing now on top, shared devices",
+        "Game page: art & media, controls/manual, button setup per device, Shelve",
+        "Today Gaming card with both Playing now lists",
         "3D printing and Plants pages, themed animations"
       ]
     },
@@ -37,7 +38,8 @@
       "eta": "after 261",
       "items": [
         "Sign in to GOG, Epic, Xbox, PlayStation for the backlog",
-        "Wishlist price comparison: stores + key sites"
+        "Wishlist price comparison: stores + key sites",
+        "In-app AI hint chat (your API key)"
       ]
     }
   ]
