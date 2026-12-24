@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T18:33:58Z",
+  "updated": "2026-12-24T18:41:02Z",
   "coming": [
     {
       "build": 284,
@@ -15,12 +15,13 @@
     {
       "build": 286,
       "stage": "planned",
-      "eta": "~3 h",
+      "eta": "~4 h",
       "items": [
-        "Device page: storage from cc",
-        "Emulators / Gaming tools / Gaming platforms icons",
+        "Gaming look: warm Retro vs cool Modern, bubbly",
+        "Device page: storage from cc + 3 icon sections",
         "Library of game cards with search",
-        "Reorder sections, icons and cards"
+        "Reorder sections, icons and cards",
+        "Mode animations (8-bit steps vs smooth glow)"
       ]
     },
     {
