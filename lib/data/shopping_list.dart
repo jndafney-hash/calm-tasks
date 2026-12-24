@@ -458,7 +458,27 @@ class ShoppingList extends ChangeNotifier {
     o = o.withPrice(storeId, price);
     await saveOption(i.name, o);
     if (i.optionId != o.id) await choose(i.id, o.id);
+    if (price != null) {
+      final m = _checked();
+      m['$storeId:${knownKey(i.name)}'] = _store.now
+          .toIso8601String()
+          .substring(0, 10);
+      await _store.setQuietPref('shop.checked', jsonEncode(m));
+      notifyListeners();
+    }
   }
+
+  Map<String, Object?> _checked() {
+    try {
+      final j = jsonDecode(_store.pref('shop.checked') ?? '');
+      if (j is Map<String, Object?>) return {...j};
+    } catch (_) {}
+    return {};
+  }
+
+  /// When you last typed in [i]'s price at [storeId] (null = never).
+  DateTime? checkedAt(ShopItem i, String storeId) =>
+      DateTime.tryParse('${_checked()['$storeId:${knownKey(i.name)}'] ?? ''}');
 
   // ---------------------------------------------------------- usuals
 

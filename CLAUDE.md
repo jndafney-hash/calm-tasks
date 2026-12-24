@@ -1260,3 +1260,14 @@ run's branch and the branches pushed last. It turns the project yellow
   (drops "Build N:", splits on `;` / `, `; merges and status notes give
   nothing). `TestRun.changesFallback` (set by `makeProject`) is used by
   `changesIn` when no case has that build.
+
+## Build 205
+
+- H-E-B has no price API and blocks scraping: `ui/tools/heb_check.dart`.
+  `HebCheckButton` (`heb-check-<id>`, hidden in "At Walmart" and on done
+  items) → `checkOnHeb`: opens `list.linkFor(item, heb)`; an
+  `AppLifecycleListener` asks `askHebPrice` (`heb-price-field`,
+  `heb-price-save`) when you come back (right away if it couldn't open).
+  `ShoppingList.setPrice` stores the date in pref `shop.checked`
+  (`<store>:<name key>` → yyyy-mm-dd); `checkedAt`; rows show
+  "· checked today / Dec 3" (`checkedLabel`).

@@ -2,6 +2,35 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-heb-check-button",
+   "build": 205,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "Check on H-E-B button on each item",
+   "why": "H-E-B has no price API, so this gets you there in one tap.",
+   "steps": [
+    "Tools > Shopping: add 'milk'",
+    "Tap the red 'H-E-B' button on its row",
+    "Look at the price in the H-E-B app or site, then come back to Calm Tasks"
+   ],
+   "expect": "H-E-B opens on your saved product (or a search for it, with the brand you picked). When you come back, a box asks 'H-E-B price for milk?'."
+  },
+  {
+   "id": "c-heb-price-remembered",
+   "build": 205,
+   "added": "2026-12-23",
+   "area": "Shopping",
+   "priority": 1,
+   "title": "H-E-B prices you type are remembered with a date",
+   "why": "Next time you see the price without checking again.",
+   "steps": [
+    "Type 3.48 in the H-E-B price box and tap Save",
+    "Look at the row, then tap the H-E-B button again"
+   ],
+   "expect": "The row shows 'H-E-B $3.48 · checked today' (later 'checked yesterday', 'checked 4 days ago', 'checked Dec 3'). The box opens with 3.48 filled in and 'Last time: $3.48 · checked …'. The H-E-B total at the top counts it. No stray 'Option' line."
+  },
+  {
    "id": "c-changelog-every-project",
    "build": 203,
    "added": "2026-12-23",

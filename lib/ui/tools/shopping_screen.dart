@@ -17,6 +17,7 @@ import '../../platform/links.dart';
 import '../store_scope.dart';
 import '../task/task_detail_screen.dart';
 import 'link_import_screen.dart';
+import 'heb_check.dart';
 import 'shop_extras.dart';
 import 'shop_tabs.dart';
 import '../tags/tag_text.dart';
@@ -780,7 +781,9 @@ class _StorePrice extends StatelessWidget {
     required this.option,
     required this.store,
     required this.qty,
+    this.checked,
   });
+  final DateTime? checked;
   final ShopOption option;
   final ShopStore store;
   final int qty;
@@ -814,6 +817,11 @@ class _StorePrice extends StatelessWidget {
           if (a.isNotEmpty)
             TextSpan(
               text: '${total.isEmpty ? '' : ' · '}aisle $a',
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          if (checked != null && p != null)
+            TextSpan(
+              text: ' · ${checkedLabel(checked!, DateTime.now())}',
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
         ],
@@ -934,19 +942,22 @@ class _Row extends StatelessWidget {
                               ),
                             ),
                           if (option != null && !item.done) ...[
-                            Text(
-                              option.label,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: scheme.onSurfaceVariant,
+                            if (option.brand.isNotEmpty ||
+                                option.size.isNotEmpty)
+                              Text(
+                                option.label,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: scheme.onSurfaceVariant,
+                                ),
                               ),
-                            ),
                             for (final st in ShopStore.values)
                               if (mode == null || mode == st)
                                 _StorePrice(
                                   option: option,
                                   store: st,
                                   qty: item.qty,
+                                  checked: list.checkedAt(item, st.name),
                                 ),
                           ],
                         ],
@@ -972,6 +983,10 @@ class _Row extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (!item.done && mode != ShopStore.walmart) ...[
+                    const SizedBox(width: 6),
+                    HebCheckButton(list: list, item: item),
+                  ],
                   const SizedBox(width: 6),
                   Icon(
                     item.sentAt != null && !item.done
