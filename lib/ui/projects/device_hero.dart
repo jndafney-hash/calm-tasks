@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/gaming.dart';
 import '../../platform/device_photo_fetch.dart';
 import '../widgets/bouncy.dart';
+import 'gaming_look.dart';
 import 'gaming_widgets.dart';
 
 /// The top of a device's page (build 280): its real photo (looked up by
@@ -35,11 +36,38 @@ class DeviceHero extends StatefulWidget {
   State<DeviceHero> createState() => _DeviceHeroState();
 }
 
-const _pink = Color(0xFFFF4FD8);
-const _cyan = Color(0xFF4FD8FF);
-const _lime = Color(0xFF8CFF6A);
-const _gold = Color(0xFFF2B544);
-const _ink = Color(0xFFC9C3EA);
+/// Build 286: the hero takes the Gaming look's colors (warm Retro / cool
+/// Modern); set at the start of each build, read by the parts below.
+class _Hue {
+  static Color a = const Color(0xFFFF4FD8);
+  static Color b = const Color(0xFF4FD8FF);
+  static Color c = const Color(0xFF8CFF6A);
+  static Color d = const Color(0xFFF2B544);
+  static Color ink = const Color(0xFFC9C3EA);
+  static Color top = _Hue.top;
+  static Color bottom = _Hue.bottom;
+  static Color chip = _Hue.chip;
+  static GamingLook? look;
+
+  static void from(GamingLook? l) {
+    look = l;
+    if (l == null) return;
+    a = l.a;
+    b = l.b;
+    c = l.c;
+    d = l.hud.end;
+    ink = l.sub;
+    top = l.panel2;
+    bottom = l.bg;
+    chip = Color.alphaBlend(Colors.white.withValues(alpha: 0.07), l.panel);
+  }
+}
+
+Color get _pink => _Hue.a;
+Color get _cyan => _Hue.b;
+Color get _lime => _Hue.c;
+Color get _gold => _Hue.d;
+Color get _ink => _Hue.ink;
 
 class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
   late final _loop = AnimationController(
@@ -221,7 +249,9 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
   Widget _stat(String value, String label, Color c, {bool jiggle = false}) {
     Widget v = Text(
       value,
-      style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 19),
+      style:
+          _Hue.look?.title(size: _Hue.look!.retro ? 12 : 19, color: c) ??
+          TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 19),
     );
     if (jiggle) {
       v = AnimatedBuilder(
@@ -237,13 +267,13 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
       margin: const EdgeInsets.symmetric(horizontal: 3),
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2250),
+        color: _Hue.chip,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         children: [
           v,
-          Text(label, style: const TextStyle(color: _ink, fontSize: 11.5)),
+          Text(label, style: TextStyle(color: _ink, fontSize: 11.5)),
         ],
       ),
     );
@@ -251,6 +281,7 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    _Hue.from(GamingLook.of(context));
     final d = widget.device;
     final tint = Color(d.vibeColor != 0 ? d.vibeColor : 0xFF6C5CE7);
     final updates = d.software.where((s) => s.update).length;
@@ -281,10 +312,10 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
-        gradient: const RadialGradient(
+        gradient: RadialGradient(
           center: Alignment(0, -0.6),
           radius: 1.2,
-          colors: [Color(0xFF3A2B6B), Color(0xFF1B1733)],
+          colors: [_Hue.top, _Hue.bottom],
         ),
       ),
       child: Stack(
@@ -383,7 +414,7 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                               _pill(
                                 'Battery ${d.batteryHealth}%',
                                 Colors.white,
-                                const Color(0xFF3A2B6B),
+                                _Hue.top,
                               ),
                             ),
                           ),
@@ -406,17 +437,22 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                     key: const ValueKey('device-photo-credit'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: _ink, fontSize: 10.5),
+                    style: TextStyle(color: _ink, fontSize: 10.5),
                   ),
                 const SizedBox(height: 6),
                 Text(
                   d.name,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style:
+                      _Hue.look?.title(
+                        size: _Hue.look!.retro ? 15 : 24,
+                        color: Colors.white,
+                      ) ??
+                      const TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                      ),
                 ),
                 Text(
                   [
@@ -424,7 +460,7 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                     if (d.year != 0) '${d.year}',
                     if (d.os.isNotEmpty) d.os,
                   ].join(' · '),
-                  style: const TextStyle(color: _ink),
+                  style: TextStyle(color: _ink),
                 ),
                 const SizedBox(height: 8),
                 InkWell(
@@ -432,7 +468,7 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                   borderRadius: BorderRadius.circular(99),
                   onTap: widget.onVibe,
                   child: d.vibe.isEmpty
-                      ? const Padding(
+                      ? Padding(
                           padding: EdgeInsets.all(4),
                           child: Text(
                             '+ Add a vibe',
@@ -526,7 +562,7 @@ class _StorageBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2250),
+        color: _Hue.chip,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -542,7 +578,7 @@ class _StorageBar extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              Text(label, style: const TextStyle(color: _ink, fontSize: 12)),
+              Text(label, style: TextStyle(color: _ink, fontSize: 12)),
             ],
           ),
           const SizedBox(height: 8),
@@ -550,14 +586,14 @@ class _StorageBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(99),
             child: Container(
               height: 11,
-              color: const Color(0xFF1B1733),
+              color: _Hue.bottom,
               alignment: Alignment.centerLeft,
               child: AnimatedBuilder(
                 animation: grow,
                 builder: (_, _) => FractionallySizedBox(
                   widthFactor: (used * grow.value).clamp(0.0, 1.0),
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       borderRadius: BorderRadius.all(Radius.circular(99)),
                       gradient: LinearGradient(colors: [_cyan, _pink]),
                     ),
@@ -576,7 +612,7 @@ class _Pixels extends CustomPainter {
   _Pixels(this.t);
   final double t;
 
-  static const _dots = [
+  static List<(double, double, double, Color, double)> get _dots => [
     (0.06, 0.55, 9.0, _lime, 0.0),
     (0.92, 0.40, 7.0, _pink, 0.3),
     (0.18, 0.18, 6.0, _cyan, 0.6),

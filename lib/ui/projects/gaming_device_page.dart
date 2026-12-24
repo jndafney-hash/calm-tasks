@@ -5,6 +5,9 @@ import '../../data/companion_sync.dart';
 import '../store_scope.dart';
 import '../widgets/scanner.dart';
 import 'device_hero.dart';
+import 'device_sections.dart';
+import 'gaming_ui.dart' show openGame;
+import 'gaming_look.dart';
 import 'gaming_widgets.dart';
 
 /// One device's page (build 259): picture, vibe, what it's for, specs
@@ -32,7 +35,7 @@ class _DevicePageState extends State<DevicePage> {
     }
     Future<void> save(Device n) =>
         saveGaming(store, widget.listId, data.withDevice(n));
-    final scheme = Theme.of(context).colorScheme;
+    final look = GamingLook.forList(store, widget.listId, const SizedBox());
     final games = [
       for (final g in data.games)
         if (g.installedOn.contains(d.id)) g,
@@ -42,6 +45,12 @@ class _DevicePageState extends State<DevicePage> {
       appBar: AppBar(
         title: Text(d.name),
         actions: [
+          IconButton(
+            key: const ValueKey('device-reorder-open'),
+            tooltip: 'Reorder sections',
+            icon: const Icon(Icons.swap_vert_rounded),
+            onPressed: () => reorderDeviceSections(context, d, save),
+          ),
           PopupMenuButton<String>(
             key: const ValueKey('device-menu'),
             onSelected: (v) async {
@@ -108,324 +117,300 @@ class _DevicePageState extends State<DevicePage> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 4, 14, 32),
-        children: [
-          DeviceHero(
-            device: d,
-            games: games.length,
-            save: save,
-            onVibe: () => _pickVibe(context, d, save),
-          ),
-          _companion(context, d, save),
-          GamingCard(
-            id: 'specs',
-            title: 'Specs',
-            trailing: d.power > 0
-                ? Text(
-                    'Power ${d.power}  ',
-                    style: TextStyle(fontSize: 12, color: scheme.outline),
-                  )
-                : null,
-            child: Column(
-              children: [
-                _spec(
-                  context,
-                  'Chip',
-                  d.chip,
-                  (v) => d.copyWith(chip: v),
-                  save,
+      body: GamingLook(
+        retro: look.retro,
+        hud: look.hud,
+        pattern: look.pattern,
+        child: Theme(
+          data: look.theme(Theme.of(context)),
+          child: Builder(
+            builder: (context) {
+              final scheme = Theme.of(context).colorScheme;
+              Widget section(String id) => switch (id) {
+                'companion' => _companion(context, d, save),
+                'storage' => GamingCard(
+                  id: 'storage',
+                  title: '💾 Storage',
+                  child: d.drives.isNotEmpty
+                      ? DriveBars(device: d)
+                      : _manualStorage(context, d, save),
                 ),
-                _spec(
-                  context,
-                  'Graphics',
-                  d.graphics,
-                  (v) => d.copyWith(graphics: v),
-                  save,
+                'emulators' => _apps(context, d, save, AppKind.emulator),
+                'tools' => _apps(context, d, save, AppKind.tool),
+                'platforms' => _apps(context, d, save, AppKind.platform),
+                'library' => GamingCard(
+                  id: 'device-games',
+                  title: '📚 Library',
+                  child: DeviceLibrary(
+                    listId: widget.listId,
+                    device: d,
+                    marked: games,
+                    onOpen: (e) => _openEntry(context, data, e),
+                  ),
                 ),
-                _spec(
-                  context,
-                  'Memory',
-                  d.ramGb == 0 ? '' : '${d.ramGb} GB',
-                  (v) => d.copyWith(
-                    ramGb: int.tryParse(v.replaceAll(RegExp(r'\D'), '')) ?? 0,
-                  ),
-                  save,
-                ),
-                _spec(
-                  context,
-                  'Screen',
-                  d.screen,
-                  (v) => d.copyWith(screen: v),
-                  save,
-                ),
-                _spec(
-                  context,
-                  'Battery',
-                  [
-                    d.battery,
-                    if (d.batteryHealth >= 0) '${d.batteryHealth}% health',
-                  ].where((s) => s.isNotEmpty).join(' · '),
-                  (v) => d.copyWith(battery: v),
-                  save,
-                ),
-                _spec(context, 'System', d.os, (v) => d.copyWith(os: v), save),
-                if (sweetSpot(d).isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      'Sweet spot: ${sweetSpot(d).join(', ')}',
-                      style: const TextStyle(
-                        color: gamingPurple,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (d.storageGb > 0)
-            GamingCard(
-              id: 'storage',
-              title: 'Storage',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      minHeight: 10,
-                      value: d.freeGb < 0
-                          ? 0
-                          : 1 - d.freeGb / d.storageGb.clamp(1, 1 << 20),
-                      color: gamingPurple,
-                      backgroundColor: scheme.surfaceContainerHighest,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  InkWell(
-                    onTap: () async {
-                      final s = await askGaming(
-                        context,
-                        'Free space (GB)',
-                        initial: d.freeGb < 0 ? '' : '${d.freeGb}',
-                        keyboard: TextInputType.number,
-                      );
-                      final v = int.tryParse(s ?? '');
-                      if (v != null) await save(d.copyWith(freeGb: v));
-                    },
-                    child: Text(
-                      d.freeGb < 0
-                          ? '${_gb(d.storageGb)} · tap to add free space'
-                          : '${_gb(d.freeGb)} free of ${_gb(d.storageGb)}',
-                      style: TextStyle(fontSize: 12.5, color: scheme.outline),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          GamingCard(
-            id: 'software',
-            title: 'Software',
-            trailing: gamingAdd('software', 'App', () async {
-              final n = await askGaming(
-                context,
-                'App or emulator',
-                hint: 'RetroArch, EmuDeck, Decky…',
-              );
-              if (n == null || n.isEmpty || !context.mounted) return;
-              final v = await askGaming(context, 'Version (optional)');
-              await save(
-                d.copyWith(
-                  software: [
-                    ...d.software,
-                    SoftwareItem(n, version: v ?? ''),
-                  ],
-                ),
-              );
-            }),
-            child: d.software.isEmpty
-                ? Text(
-                    'Emulators, launchers and tools on it.',
-                    style: TextStyle(color: scheme.outline),
-                  )
-                : Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final (i, s) in d.software.indexed)
-                        InputChip(
-                          key: ValueKey('sw-$i'),
-                          label: Text(
-                            s.version.isEmpty
-                                ? s.name
-                                : '${s.name} ${s.version}',
-                          ),
-                          avatar: s.update
-                              ? const Icon(
-                                  Icons.arrow_circle_up_rounded,
-                                  color: Color(0xFFF0A04B),
-                                  size: 18,
-                                )
-                              : null,
-                          onPressed: () async {
-                            final c = await chooseGaming(context, s.name, [
-                              s.update ? 'Updated it' : 'Has an update',
-                              'Remove',
-                            ]);
-                            if (c == null) return;
-                            final list = [...d.software];
-                            if (c == 0) {
-                              list[i] = SoftwareItem(
-                                s.name,
-                                version: s.version,
-                                update: !s.update,
-                              );
-                            } else {
-                              list.removeAt(i);
-                            }
-                            await save(
-                              d.copyWith(
-                                software: list,
-                                state: list.any((x) => x.update)
-                                    ? DeviceState.update
-                                    : DeviceState.ok,
-                              ),
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-          ),
-          GamingCard(
-            id: 'device-games',
-            title: 'Games on it',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (games.isEmpty && d.reportedGames.isEmpty && d.romCount == 0)
-                  Text(
-                    'Mark games as downloaded here from their game pages.',
-                    style: TextStyle(color: scheme.outline),
-                  ),
-                for (final g in games)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(
-                      children: [
-                        TierBadge(tierFor(g, d), size: 22),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(g.title)),
-                        Text(
-                          g.system,
+                'specs' => GamingCard(
+                  id: 'specs',
+                  title: 'Specs',
+                  trailing: d.power > 0
+                      ? Text(
+                          'Power ${d.power}  ',
                           style: TextStyle(fontSize: 12, color: scheme.outline),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (d.reportedGames.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      'Steam says installed: '
-                      '${d.reportedGames.take(12).join(', ')}'
-                      '${d.reportedGames.length > 12 ? ' +${d.reportedGames.length - 12} more' : ''}',
-                      style: TextStyle(fontSize: 12.5, color: scheme.outline),
-                    ),
-                  ),
-                if (d.romCount > 0)
-                  Text(
-                    '${d.romCount} ROMs',
-                    style: TextStyle(fontSize: 12.5, color: scheme.outline),
-                  ),
-              ],
-            ),
-          ),
-          GamingCard(
-            id: 'status',
-            title: 'Update status',
-            child: Wrap(
-              spacing: 6,
-              children: [
-                for (final s in DeviceState.values)
-                  ChoiceChip(
-                    key: ValueKey('state-${s.name}'),
-                    avatar: CircleAvatar(
-                      radius: 5,
-                      backgroundColor: stateColor(s),
-                    ),
-                    label: Text(stateLabel(s)),
-                    selected: d.state == s,
-                    onSelected: (_) => save(d.copyWith(state: s)),
-                  ),
-              ],
-            ),
-          ),
-          GamingCard(
-            id: 'accessories',
-            title: 'Accessories',
-            trailing: gamingAdd('accessory', 'Add', () async {
-              final a = await askGaming(
-                context,
-                'Accessory',
-                hint: 'Dock, case, grip, 1 TB microSD…',
-              );
-              if (a != null && a.isNotEmpty) {
-                await save(d.copyWith(accessories: [...d.accessories, a]));
-              }
-            }),
-            child: d.accessories.isEmpty
-                ? Text(
-                    'Docks, cases, cards, chargers.',
-                    style: TextStyle(color: scheme.outline),
-                  )
-                : Wrap(
-                    spacing: 6,
+                        )
+                      : null,
+                  child: Column(
                     children: [
-                      for (final (i, a) in d.accessories.indexed)
-                        InputChip(
-                          label: Text(a),
-                          onDeleted: () => save(
-                            d.copyWith(
-                              accessories: [...d.accessories]..removeAt(i),
+                      _spec(
+                        context,
+                        'Chip',
+                        d.chip,
+                        (v) => d.copyWith(chip: v),
+                        save,
+                      ),
+                      _spec(
+                        context,
+                        'Graphics',
+                        d.graphics,
+                        (v) => d.copyWith(graphics: v),
+                        save,
+                      ),
+                      _spec(
+                        context,
+                        'Memory',
+                        d.ramGb == 0 ? '' : '${d.ramGb} GB',
+                        (v) => d.copyWith(
+                          ramGb:
+                              int.tryParse(v.replaceAll(RegExp(r'\D'), '')) ??
+                              0,
+                        ),
+                        save,
+                      ),
+                      _spec(
+                        context,
+                        'Screen',
+                        d.screen,
+                        (v) => d.copyWith(screen: v),
+                        save,
+                      ),
+                      _spec(
+                        context,
+                        'Battery',
+                        [
+                          d.battery,
+                          if (d.batteryHealth >= 0)
+                            '${d.batteryHealth}% health',
+                        ].where((s) => s.isNotEmpty).join(' · '),
+                        (v) => d.copyWith(battery: v),
+                        save,
+                      ),
+                      _spec(
+                        context,
+                        'System',
+                        d.os,
+                        (v) => d.copyWith(os: v),
+                        save,
+                      ),
+                      if (sweetSpot(d).isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Sweet spot: ${sweetSpot(d).join(', ')}',
+                            style: const TextStyle(
+                              color: gamingPurple,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5,
                             ),
                           ),
                         ),
                     ],
                   ),
-          ),
-          GamingCard(
-            id: 'notes',
-            title: 'Notes',
-            child: InkWell(
-              key: const ValueKey('device-notes'),
-              onTap: () async {
-                final n = await askGaming(
-                  context,
-                  'Notes',
-                  initial: d.notes,
-                  hint: 'Warranty, performance profiles, fixes…',
-                  multiline: true,
-                );
-                if (n != null) await save(d.copyWith(notes: n));
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(
-                  d.notes.isEmpty
-                      ? 'Warranty, performance profiles, fixes…'
-                      : d.notes,
-                  style: TextStyle(
-                    color: d.notes.isEmpty ? scheme.outline : null,
+                ),
+                'status' => GamingCard(
+                  id: 'status',
+                  title: 'Update status',
+                  child: Wrap(
+                    spacing: 6,
+                    children: [
+                      for (final s in DeviceState.values)
+                        ChoiceChip(
+                          key: ValueKey('state-${s.name}'),
+                          avatar: CircleAvatar(
+                            radius: 5,
+                            backgroundColor: stateColor(s),
+                          ),
+                          label: Text(stateLabel(s)),
+                          selected: d.state == s,
+                          onSelected: (_) => save(d.copyWith(state: s)),
+                        ),
+                    ],
                   ),
                 ),
-              ),
-            ),
+                'accessories' => GamingCard(
+                  id: 'accessories',
+                  title: 'Accessories',
+                  trailing: gamingAdd('accessory', 'Add', () async {
+                    final a = await askGaming(
+                      context,
+                      'Accessory',
+                      hint: 'Dock, case, grip, 1 TB microSD…',
+                    );
+                    if (a != null && a.isNotEmpty) {
+                      await save(
+                        d.copyWith(accessories: [...d.accessories, a]),
+                      );
+                    }
+                  }),
+                  child: d.accessories.isEmpty
+                      ? Text(
+                          'Docks, cases, cards, chargers.',
+                          style: TextStyle(color: scheme.outline),
+                        )
+                      : Wrap(
+                          spacing: 6,
+                          children: [
+                            for (final (i, a) in d.accessories.indexed)
+                              InputChip(
+                                label: Text(a),
+                                onDeleted: () => save(
+                                  d.copyWith(
+                                    accessories: [...d.accessories]
+                                      ..removeAt(i),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+                _ => GamingCard(
+                  id: 'notes',
+                  title: 'Notes',
+                  child: InkWell(
+                    key: const ValueKey('device-notes'),
+                    onTap: () async {
+                      final n = await askGaming(
+                        context,
+                        'Notes',
+                        initial: d.notes,
+                        hint: 'Warranty, performance profiles, fixes…',
+                        multiline: true,
+                      );
+                      if (n != null) await save(d.copyWith(notes: n));
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        d.notes.isEmpty
+                            ? 'Warranty, performance profiles, fixes…'
+                            : d.notes,
+                        style: TextStyle(
+                          color: d.notes.isEmpty ? scheme.outline : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              };
+              return GamingBackdrop(
+                part: BackdropPart.whole,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 32),
+                  children: [
+                    DeviceHero(
+                      device: d,
+                      games: games.length + d.reportedGames.length,
+                      save: save,
+                      onVibe: () => _pickVibe(context, d, save),
+                    ),
+                    const SizedBox(height: 10),
+                    for (final id in deviceSectionOrder(d))
+                      KeyedSubtree(
+                        key: ValueKey('section-$id'),
+                        child: section(id),
+                      ),
+                  ],
+                ),
+              );
+            },
           ),
-        ],
+        ),
       ),
     );
+  }
+
+  Widget _manualStorage(
+    BuildContext context,
+    Device d,
+    Future<void> Function(Device) save,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: () async {
+        final s = await askGaming(
+          context,
+          'Free space (GB)',
+          initial: d.freeGb < 0 ? '' : '${d.freeGb}',
+          keyboard: TextInputType.number,
+        );
+        final v = int.tryParse(s ?? '');
+        if (v != null) await save(d.copyWith(freeGb: v));
+      },
+      child: Text(
+        d.storageGb <= 0
+            ? 'Pair Calm Companion to see each drive, or tap to type free space.'
+            : d.freeGb < 0
+            ? '${_gb(d.storageGb)} · tap to add free space'
+            : '${_gb(d.freeGb)} free of ${_gb(d.storageGb)}',
+        style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+      ),
+    );
+  }
+
+  Widget _apps(
+    BuildContext context,
+    Device d,
+    Future<void> Function(Device) save,
+    AppKind kind,
+  ) {
+    final (id, title, hint) = switch (kind) {
+      AppKind.emulator => ('emulators', '🕹️ Emulators', 'RetroArch, PCSX2…'),
+      AppKind.tool => ('tools', '🧰 Gaming tools', 'RTSS, Steam ROM Manager…'),
+      AppKind.platform => ('platforms', '🎮 Gaming platforms', 'Steam, GOG…'),
+    };
+    return GamingCard(
+      id: id,
+      title: title,
+      trailing: gamingAdd(id, 'App', () async {
+        final n = await askGaming(context, 'App name', hint: hint);
+        if (n == null || n.isEmpty || !context.mounted) return;
+        await save(d.copyWith(software: [...d.software, SoftwareItem(n)]));
+      }),
+      child: AppIconSection(device: d, kind: kind, save: save),
+    );
+  }
+
+  Future<void> _openEntry(
+    BuildContext context,
+    GamingData data,
+    LibraryEntry e,
+  ) async {
+    final store = StoreScope.read(context);
+    final hit = data.games
+        .where((g) => g.title.toLowerCase() == e.title.toLowerCase())
+        .firstOrNull;
+    if (hit != null) {
+      openGame(context, widget.listId, hit.id);
+      return;
+    }
+    final g = Game(
+      id: newGamingId(),
+      title: e.title,
+      emulated: e.source == 'emulators' || e.source == 'rom',
+      steamId: e.source == 'steam' ? e.id : '',
+      art: e.art,
+      installedOn: {widget.deviceId},
+      addedAt: DateTime.now(),
+    );
+    await saveGaming(store, widget.listId, data.withGame(g));
+    if (context.mounted) openGame(context, widget.listId, g.id);
   }
 
   Widget _companion(

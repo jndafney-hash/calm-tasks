@@ -74,6 +74,124 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-hobby-header-fold",
+   "build": 286,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Hobby headers: name opens, arrow folds",
+   "why": "Fold Vibe Code with the arrow by its name, open its page by tapping the name",
+   "steps": [
+    "Open Today on the Projects tab",
+    "Tap the round arrow next to Vibe Code",
+    "Tap it again",
+    "Tap the words Vibe Code"
+   ],
+   "expect": "The name is in Title Case and a little bigger, same color; the arrow spins sideways and folds the card, then opens it again; tapping the name opens the Vibe Code page; no side arrow"
+  },
+  {
+   "id": "c-gaming-warm-cool",
+   "build": 286,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Gaming look: warm Retro, cool Modern",
+   "why": "One bubbly style, with a subtle difference between the two modes",
+   "steps": [
+    "Open your Gaming project",
+    "Switch between Emulation and Modern"
+   ],
+   "expect": "Emulation is warm plum with pixel headings and faint pixel dots; Modern is cool indigo with round headings and a faint grid; corners rounder in Modern"
+  },
+  {
+   "id": "c-device-drives",
+   "build": 286,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Storage per drive from cc",
+   "why": "See each drive's free space without typing it",
+   "steps": [
+    "Open a device paired with Calm Companion",
+    "Let it check in",
+    "Look at Storage"
+   ],
+   "expect": "One bar per drive with free and total; bars fill in blocks (Retro) or glide (Modern)"
+  },
+  {
+   "id": "c-device-app-icons",
+   "build": 286,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Emulators, Gaming tools, Gaming platforms",
+   "why": "See what's on the device at a glance, as icons",
+   "steps": [
+    "Open a paired device",
+    "Look at the three app sections",
+    "Tap an icon"
+   ],
+   "expect": "RetroArch and other emulators, tools and platforms show as colored icons; a yellow dot means an update; tapping lets you move it, mark an update or remove it"
+  },
+  {
+   "id": "c-device-library",
+   "build": 286,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Library of game cards with search",
+   "why": "Scroll and search every game on the device",
+   "steps": [
+    "Open a paired device",
+    "Scroll to Library",
+    "Type part of a game's name",
+    "Tap a filter pill, then a card"
+   ],
+   "expect": "Game cards with art and a store badge; search and pills narrow them; a card opens that game's page"
+  },
+  {
+   "id": "c-device-reorder",
+   "build": 286,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Reorder the device page",
+   "why": "Put the sections you use most at the top",
+   "steps": [
+    "Open a device",
+    "Tap the up/down arrows icon at the top",
+    "Drag a section or use the arrows",
+    "Close the sheet"
+   ],
+   "expect": "The page shows sections in your order, and it stays that way next time"
+  },
+  {
+   "id": "c-today-all-tasks-row",
+   "build": 286,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 2,
+   "title": "All tasks sits on Today's row",
+   "why": "Less empty space above + Task",
+   "steps": [
+    "Open Today on the Tasks tab"
+   ],
+   "expect": "Today and its date on the left, All tasks on the right of the same line, + Task right under"
+  },
+  {
+   "id": "c-now-playing-name",
+   "build": 286,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Now Playing",
+   "why": "The name you prefer",
+   "steps": [
+    "Open your Gaming project"
+   ],
+   "expect": "The section reads Now Playing"
+  },
+  {
    "id": "c-playing-now-cards",
    "build": 284,
    "added": "2026-12-24",

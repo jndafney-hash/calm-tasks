@@ -92,6 +92,133 @@ class CompanionLink {
   }
 }
 
+/// One drive on a device (from Calm Companion).
+class DriveInfo {
+  const DriveInfo(this.mount, this.totalMb, this.freeMb);
+  final String mount;
+  final int totalMb;
+  final int freeMb;
+
+  double get usedShare =>
+      totalMb <= 0 ? 0 : (1 - freeMb / totalMb).clamp(0.0, 1.0);
+
+  Map<String, Object?> toJson() => {'m': mount, 't': totalMb, 'f': freeMb};
+
+  static DriveInfo? fromJson(Object? j) => j is Map && j['m'] is String
+      ? DriveInfo(
+          j['m'] as String,
+          (j['t'] as num?)?.toInt() ?? 0,
+          (j['f'] as num?)?.toInt() ?? 0,
+        )
+      : null;
+}
+
+/// Build 286: what a gaming app is, for the device page's three sections.
+enum AppKind { emulator, tool, platform }
+
+class KnownApp {
+  const KnownApp(this.match, this.label, this.short, this.color, this.kind);
+  final String match;
+  final String label;
+  final String short;
+  final int color;
+  final AppKind kind;
+}
+
+const knownApps = [
+  KnownApp('retroarch', 'RetroArch', 'RA', 0xFF3A3A3A, AppKind.emulator),
+  KnownApp('duckstation', 'DuckStation', 'DS', 0xFF2B2B6B, AppKind.emulator),
+  KnownApp('pcsx2', 'PCSX2', 'P2', 0xFF1C3F94, AppKind.emulator),
+  KnownApp('aethersx2', 'AetherSX2', 'AX', 0xFF3B2F7A, AppKind.emulator),
+  KnownApp('nethersx2', 'NetherSX2', 'NX', 0xFF3B2F7A, AppKind.emulator),
+  KnownApp('dolphin', 'Dolphin', 'D', 0xFF1F7FD1, AppKind.emulator),
+  KnownApp('ryujinx', 'Ryujinx', 'Ry', 0xFFE04848, AppKind.emulator),
+  KnownApp('yuzu', 'yuzu', 'yz', 0xFFE8A33A, AppKind.emulator),
+  KnownApp('citron', 'Citron', 'Ci', 0xFF2EA36B, AppKind.emulator),
+  KnownApp('eden', 'Eden', 'Ed', 0xFF6B4BD6, AppKind.emulator),
+  KnownApp('sudachi', 'Sudachi', 'Su', 0xFF2E7BD6, AppKind.emulator),
+  KnownApp('ppsspp', 'PPSSPP', 'PS', 0xFF2E7BD6, AppKind.emulator),
+  KnownApp('cemu', 'Cemu', 'Ce', 0xFF2A9D8F, AppKind.emulator),
+  KnownApp('xenia', 'Xenia', 'Xe', 0xFF6AA121, AppKind.emulator),
+  KnownApp('rpcs3', 'RPCS3', 'R3', 0xFF2B2B2B, AppKind.emulator),
+  KnownApp('lime3ds', 'Lime3DS', 'L3', 0xFF7CB342, AppKind.emulator),
+  KnownApp('azahar', 'Azahar', 'Az', 0xFFE07A2E, AppKind.emulator),
+  KnownApp('citra', 'Citra', 'C3', 0xFFF4B400, AppKind.emulator),
+  KnownApp('vita3k', 'Vita3K', 'V3', 0xFF2B4BA0, AppKind.emulator),
+  KnownApp('melonds', 'melonDS', 'mD', 0xFFE05A8A, AppKind.emulator),
+  KnownApp('mgba', 'mGBA', 'mG', 0xFF6B4BD6, AppKind.emulator),
+  KnownApp('flycast', 'Flycast', 'Fc', 0xFFE84A3A, AppKind.emulator),
+  KnownApp('es-de', 'ES-DE', 'ES', 0xFFD8432E, AppKind.tool),
+  KnownApp(
+    'emulationstation',
+    'EmulationStation',
+    'ES',
+    0xFFD8432E,
+    AppKind.tool,
+  ),
+  KnownApp('emudeck', 'EmuDeck', 'ED', 0xFF6A3FD6, AppKind.tool),
+  KnownApp(
+    'steam rom manager',
+    'Steam ROM Manager',
+    'SR',
+    0xFF30415E,
+    AppKind.tool,
+  ),
+  KnownApp('decky', 'Decky', 'Dk', 0xFF2B2B2B, AppKind.tool),
+  KnownApp(
+    'handheld companion',
+    'Handheld Companion',
+    'HC',
+    0xFF2E7BD6,
+    AppKind.tool,
+  ),
+  KnownApp('legion space', 'Legion Space', 'L', 0xFFE23B3B, AppKind.tool),
+  KnownApp('armoury crate', 'Armoury Crate', 'AC', 0xFFB0001E, AppKind.tool),
+  KnownApp('rtss', 'RTSS', 'R', 0xFF5A5A5A, AppKind.tool),
+  KnownApp('rivatuner', 'RivaTuner', 'R', 0xFF5A5A5A, AppKind.tool),
+  KnownApp('ds4windows', 'DS4Windows', 'D4', 0xFF1E3A5F, AppKind.tool),
+  KnownApp('moonlight', 'Moonlight', 'Mo', 0xFF3F51B5, AppKind.tool),
+  KnownApp('sunshine', 'Sunshine', 'Sn', 0xFFF2A33A, AppKind.tool),
+  KnownApp('trailersaver', 'TrailerSaver', 'TS', 0xFF8E24AA, AppKind.tool),
+  KnownApp('daijisho', 'Daijishō', 'Dj', 0xFF2A2A2A, AppKind.tool),
+  KnownApp('beacon', 'Beacon', 'Bc', 0xFF2E7BD6, AppKind.tool),
+  KnownApp('pegasus', 'Pegasus', 'Pg', 0xFF3A3A3A, AppKind.tool),
+  KnownApp('steam', 'Steam', 'S', 0xFF1B2838, AppKind.platform),
+  KnownApp('winhanced', 'Winhanced', 'W', 0xFF0E7A0D, AppKind.platform),
+  KnownApp('xbox', 'Xbox', 'X', 0xFF107C10, AppKind.platform),
+  KnownApp('gog galaxy', 'GOG Galaxy', 'G', 0xFF7A3FC9, AppKind.platform),
+  KnownApp('epic games', 'Epic Games', 'E', 0xFF2A2A2A, AppKind.platform),
+  KnownApp('ea app', 'EA app', 'EA', 0xFFFF4747, AppKind.platform),
+  KnownApp(
+    'ubisoft connect',
+    'Ubisoft Connect',
+    'U',
+    0xFF0070FF,
+    AppKind.platform,
+  ),
+  KnownApp('battle.net', 'Battle.net', 'B', 0xFF148EFF, AppKind.platform),
+  KnownApp('playnite', 'Playnite', 'Pn', 0xFF5C3CBF, AppKind.platform),
+  KnownApp('heroic', 'Heroic', 'H', 0xFF22D3EE, AppKind.platform),
+  KnownApp('lutris', 'Lutris', 'Lu', 0xFFF29D35, AppKind.platform),
+  KnownApp('bottles', 'Bottles', 'Bo', 0xFFE05A3A, AppKind.platform),
+];
+
+/// Longest match wins ("steam rom manager" before "steam").
+KnownApp? knownApp(String name) {
+  final n = name.toLowerCase();
+  KnownApp? best;
+  for (final a in knownApps) {
+    if (n.contains(a.match) &&
+        (best == null || a.match.length > best.match.length)) {
+      best = a;
+    }
+  }
+  return best;
+}
+
+/// Unknown apps count as tools.
+AppKind appKindOf(String name) => knownApp(name)?.kind ?? AppKind.tool;
+
 class Device {
   const Device({
     required this.id,
@@ -123,11 +250,19 @@ class Device {
     this.romCount = 0,
     this.photo = '',
     this.photoCredit = '',
+    this.drives = const [],
+    this.sectionOrder = const [],
   });
 
   final String id;
   final String name;
   final DeviceShape shape;
+
+  /// Build 286: each drive Calm Companion reported.
+  final List<DriveInfo> drives;
+
+  /// Build 286: the device page's sections in your order (ids).
+  final List<String> sectionOrder;
 
   /// [useEmulation], [useModern] or both.
   final Set<String> uses;
@@ -208,6 +343,8 @@ class Device {
     bool clearCompanion = false,
     List<String>? reportedGames,
     int? romCount,
+    List<DriveInfo>? drives,
+    List<String>? sectionOrder,
     String? photo,
     String? photoCredit,
   }) => Device(
@@ -238,6 +375,8 @@ class Device {
     companion: clearCompanion ? null : companion ?? this.companion,
     reportedGames: reportedGames ?? this.reportedGames,
     romCount: romCount ?? this.romCount,
+    drives: drives ?? this.drives,
+    sectionOrder: sectionOrder ?? this.sectionOrder,
     photo: photo ?? this.photo,
     photoCredit: photoCredit ?? this.photoCredit,
   );
@@ -272,6 +411,8 @@ class Device {
     if (romCount != 0) 'rc': romCount,
     if (photo.isNotEmpty) 'ph': photo,
     if (photoCredit.isNotEmpty) 'pc': photoCredit,
+    if (drives.isNotEmpty) 'dr': [for (final x in drives) x.toJson()],
+    if (sectionOrder.isNotEmpty) 'so': sectionOrder,
   };
 
   static Device? fromJson(Object? j) {
@@ -315,6 +456,10 @@ class Device {
       romCount: i('rc'),
       photo: s('ph'),
       photoCredit: s('pc'),
+      drives: [
+        for (final x in (j['dr'] as List?) ?? const []) ?DriveInfo.fromJson(x),
+      ],
+      sectionOrder: l('so'),
     );
   }
 }
@@ -1252,7 +1397,7 @@ const _gamingApps = [
 
 bool isGamingApp(String name) {
   final n = name.toLowerCase();
-  return _gamingApps.any(n.contains);
+  return _gamingApps.any(n.contains) || knownApp(name) != null;
 }
 
 /// [d] updated from a Calm Companion report (PROTOCOL.md v1). Fields the
@@ -1315,6 +1460,15 @@ Device applyCompanionReport(Device d, Map<String, Object?> r, DateTime at) {
     software: software,
     reportedGames: games,
     romCount: roms,
+    drives: [
+      for (final x in storage)
+        if (((x['totalMb'] as num?) ?? 0) > 0)
+          DriveInfo(
+            '${x['mount'] ?? ''}',
+            (x['totalMb'] as num).toInt(),
+            ((x['freeMb'] as num?) ?? 0).toInt(),
+          ),
+    ],
     companion: d.companion?.seen(at),
   );
 }

@@ -64,59 +64,45 @@ class GamingCard extends StatelessWidget {
   }
 
   Widget _looked(GamingLook look) {
+    // Build 286: one bubbly card for both looks; the look sets the tint,
+    // the heading font and how round the corners are.
     final accent = highlight ? look.c : look.accent(id.hashCode.abs());
     final head = Row(
       children: [
         Container(
-          width: look.retro ? 8 : 4,
-          height: look.retro ? 8 : 16,
-          color: accent,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            look.retro ? title.toUpperCase() : title.toUpperCase(),
-            style: look.title(),
+          width: 4,
+          height: look.retro ? 14 : 18,
+          decoration: BoxDecoration(
+            color: accent,
+            borderRadius: BorderRadius.circular(2),
           ),
         ),
+        const SizedBox(width: 8),
+        Expanded(child: Text(title, style: look.title())),
         ?trailing,
       ],
     );
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [head, const SizedBox(height: 6), child],
-    );
-    if (look.retro) {
-      return Container(
-        key: ValueKey('gaming-card-$id'),
-        margin: const EdgeInsets.only(bottom: 12, right: 5),
-        padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
-        decoration: BoxDecoration(
-          color: look.panel,
-          border: Border.all(color: accent, width: 3),
-          boxShadow: const [
-            BoxShadow(color: Colors.black, offset: Offset(5, 5)),
-          ],
-        ),
-        child: body,
-      );
-    }
-    return Container(
+    return AnimatedContainer(
       key: ValueKey('gaming-card-$id'),
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeOut,
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 12),
-      decoration: ShapeDecoration(
-        color: look.panel,
-        shape: lookShape(
-          look,
-          side: accent.withValues(alpha: highlight ? 1 : 0.55),
-          width: highlight ? 2 : 1.5,
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(look.radius),
+        border: Border.all(
+          color: accent.withValues(alpha: highlight ? 0.8 : 0.33),
+          width: 1.5,
         ),
-        shadows: highlight
-            ? [BoxShadow(color: accent.withValues(alpha: 0.4), blurRadius: 14)]
+        boxShadow: highlight
+            ? [BoxShadow(color: accent.withValues(alpha: 0.3), blurRadius: 14)]
             : null,
       ),
-      child: body,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [head, const SizedBox(height: 8), child],
+      ),
     );
   }
 

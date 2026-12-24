@@ -728,7 +728,7 @@ class _Actions extends StatelessWidget {
             icon: Icon(
               playing ? Icons.check_rounded : Icons.play_arrow_rounded,
             ),
-            label: Text(playing ? 'Playing now' : 'Play'),
+            label: Text(playing ? 'Now Playing' : 'Play'),
             onPressed: playing
                 ? null
                 : () => save(game.copyWith(status: GameStatus.playing)),

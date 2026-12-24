@@ -1766,6 +1766,23 @@ run's branch and the branches pushed last. It turns the project yellow
 - Store sign-ins (GOG/Epic/Xbox/PS) moved to 267 pending the user's answer
   (no public library sign-in; proposal: read via Calm Companion + OpenXBL).
 
+## Build 286: warm/cool Gaming look, device page sections
+
+- Gaming look (`gaming_look.dart`): new default schemes `plum` (Retro, warm)
+  and `indigo` (Modern, cool); Retro headings PressStart2P, Modern the app
+  font; `GamingLook.radius` 10 / 24; `StepCurve` for Retro's 8-bit motion;
+  pattern `dots` (Retro default). GamingCard is one bubbly card for both.
+- `DeviceHero` takes the look's colors (`_Hue.from`).
+- Device page (`gaming_device_page.dart` + `device_sections.dart`): sections
+  in `Device.sectionOrder` ('so'), reorder sheet (`device-reorder-open`);
+  Storage = `Device.drives` ('dr', from cc's storage list) else manual;
+  Emulators / Gaming tools / Gaming platforms from `knownApps` /
+  `appKindOf` (`AppIcon`: hop vs float, 30 s then rest); Library =
+  `deviceLibrary` (marked games + LibraryStore owned with from = device id +
+  reportedGames), search + source pills, 24 cards then "Show more".
+- Today: "All tasks" on Today's row (Tasks mode). "Now Playing" label.
+- Hobby headers: name (Title Case via `titleCase`, display only, +2 pt, same color) opens the page; round fold arrow right after it (`hobby-fold-<id>`); side chevron gone.
+
 ## Build 284: Playing now first, device photos on tiles
 
 - `DeviceIcon` shows `Device.photo` when the file exists (tiles, strip).

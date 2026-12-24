@@ -561,7 +561,7 @@ class _PlayingNow extends StatelessWidget {
     ];
     return GamingCard(
       id: 'playing',
-      title: '▶ Playing now',
+      title: '▶ Now Playing',
       highlight: true,
       trailing: gamingAdd(
         'playing',
@@ -634,7 +634,7 @@ class _PlayingNow extends StatelessWidget {
       );
       return;
     }
-    final i = await chooseGaming(context, 'Playing now', [
+    final i = await chooseGaming(context, 'Now Playing', [
       for (final g in candidates)
         '${g.title}${g.system.isEmpty ? '' : ' · ${g.system}'}',
     ]);

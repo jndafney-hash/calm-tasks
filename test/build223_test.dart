@@ -52,8 +52,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('kind-hobby')), findsOneWidget);
-    expect(find.text(games.name), findsWidgets);
-    expect(find.text(shop.name), findsNothing);
+    expect(find.text(titleCase(games.name)), findsWidgets);
+    expect(find.text(titleCase(shop.name)), findsNothing);
 
     // Build 251: the kind title itself switches.
     await tester.tap(find.byKey(const ValueKey('kind-hobby')));
@@ -65,8 +65,8 @@ void main() {
     for (final k in ['hobby', 'venture', 'home']) {
       expect(find.byKey(ValueKey('kind-add-$k')), findsOneWidget);
     }
-    expect(find.text(shop.name), findsWidgets);
-    expect(find.text(games.name), findsNothing);
+    expect(find.text(titleCase(shop.name)), findsWidgets);
+    expect(find.text(titleCase(games.name)), findsNothing);
   });
 
   test('an old passed branch check no longer shows Building for good', () {

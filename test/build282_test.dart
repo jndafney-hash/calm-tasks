@@ -55,7 +55,7 @@ void main() {
     // Retro by default (Emulation): the retro scheme.
     var look = tester.widget<GamingLook>(find.byType(GamingLook).first);
     expect(look.retro, isTrue);
-    expect(look.hud.id, 'classic');
+    expect(look.hud.id, 'plum'); // build 286 default
     // Scrolled: the top stays pinned and turns compact.
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pump(const Duration(milliseconds: 400));
@@ -79,14 +79,21 @@ void main() {
     expect(paletteOf(store, retro: true).id, 'pocket');
     expect(patternOf(store, retro: true), LookPattern.dither);
     // Modern keeps its own picks.
-    expect(paletteOf(store, retro: false).id, 'rgb');
+    expect(paletteOf(store, retro: false).id, 'indigo');
     await tester.dragUntilVisible(
       find.byKey(const ValueKey('looks-mode')),
       find.byType(Scrollable).last,
       const Offset(0, 300),
     );
-    await tester.tap(find.text('🎮 Modern'));
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
     await tester.pump();
+    await tester.tap(find.text('🎮 Modern'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('look-pal-ember')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.byKey(const ValueKey('look-pal-ember')));
     await tester.pump();
     expect(paletteOf(store, retro: false).id, 'ember');

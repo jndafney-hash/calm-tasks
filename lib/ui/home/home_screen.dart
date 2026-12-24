@@ -553,27 +553,31 @@ class _HomeScreenState extends State<HomeScreen> {
                             children: [
                               switcher,
                               // Changes with the view, like "All habits".
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  key: const ValueKey('all-for-view'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: todayModeColor(mode),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  onPressed: () =>
-                                      Navigator.of(context)
-                                          .push(allRoute(mode)),
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 200),
-                                    child: Text(switch (mode) {
-                                      'projects' => 'All projects',
-                                      'appointments' => 'All appointments',
-                                      _ => 'All tasks',
-                                    }, key: ValueKey(mode)),
+                              // Build 286: in Tasks it sits on Today's row.
+                              if (mode != 'tasks')
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    key: const ValueKey('all-for-view'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: todayModeColor(mode),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    onPressed: () =>
+                                        Navigator.of(context)
+                                            .push(allRoute(mode)),
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(
+                                        milliseconds: 200,
+                                      ),
+                                      child: Text(switch (mode) {
+                                        'projects' => 'All projects',
+                                        'appointments' => 'All appointments',
+                                        _ => 'All tasks',
+                                      }, key: ValueKey(mode)),
+                                    ),
                                   ),
                                 ),
-                              ),
                             ],
                           );
                         },
@@ -589,26 +593,43 @@ class _HomeScreenState extends State<HomeScreen> {
                 else ...[
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                       // Build 251: Today is the title, in the same spot as
                       // Hobbies and Coming up; tap it to fold the list.
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          TabTitle(
-                            key: const ValueKey('section-today'),
-                            title: 'Today',
-                            subtitle: () {
-                              final now = StoreScope.read(context).now;
-                              final n = (groups[Bucket.today] ?? const [])
-                                  .where((t) => !t.isDone)
-                                  .length;
-                              return '${weekdayShort(now)}, ${monthShort(now)} '
-                                  '${now.day}${n > 0 ? ' · $n task${n == 1 ? '' : 's'}' : ''}';
-                            }(),
-                            color: todayModeColor('tasks'),
-                            dropdown: true,
-                            onTap: () => _toggle(Bucket.today),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TabTitle(
+                                  key: const ValueKey('section-today'),
+                                  title: 'Today',
+                                  subtitle: () {
+                                    final now = StoreScope.read(context).now;
+                                    final n = (groups[Bucket.today] ?? const [])
+                                        .where((t) => !t.isDone)
+                                        .length;
+                                    return '${weekdayShort(now)}, ${monthShort(now)} '
+                                        '${now.day}${n > 0 ? ' · $n task${n == 1 ? '' : 's'}' : ''}';
+                                  }(),
+                                  color: todayModeColor('tasks'),
+                                  dropdown: true,
+                                  onTap: () => _toggle(Bucket.today),
+                                ),
+                              ),
+                              TextButton(
+                                key: const ValueKey('all-for-view'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: todayModeColor('tasks'),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                onPressed: () =>
+                                    Navigator.of(context)
+                                        .push(allRoute('tasks')),
+                                child: const Text('All tasks'),
+                              ),
+                            ],
                           ),
                           BigAddButton(
                             key: const ValueKey('add-task'),
@@ -1150,9 +1171,9 @@ class _AreaSection extends StatelessWidget {
                 decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
               const SizedBox(width: 10),
-              Expanded(
-                // A hobby opens its own page (research, notes… for the
-                // hobby in general).
+              // Build 286: the name opens the hobby's page; the arrow
+              // right next to it folds the hobby (no side arrow).
+              Flexible(
                 child: InkWell(
                   key: ValueKey('hobby-open-${a?.id}'),
                   borderRadius: BorderRadius.circular(10),
@@ -1161,43 +1182,48 @@ class _AreaSection extends StatelessWidget {
                       : () =>
                             Navigator.of(context)
                                 .push(ProjectScreen.route(a.id)),
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          a?.name ?? 'No hobby',
-                          style: text.titleLarge?.copyWith(
-                            fontFamily: 'Manrope',
-                            fontWeight: FontWeight.w800,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (a != null)
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                    ],
+                  child: Text(
+                    titleCase(a?.name ?? 'No hobby'),
+                    style: text.titleLarge?.copyWith(
+                      fontFamily: 'Manrope',
+                      fontWeight: FontWeight.w800,
+                      fontSize: (text.titleLarge?.fontSize ?? 22) + 2,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
-              // Build 259: fold a hobby to one row of its project icons.
               if (projects.isNotEmpty || hobbyCard)
-                IconButton(
-                  key: ValueKey('hobby-fold-${a?.id ?? 0}'),
-                  tooltip: folded ? 'Show projects' : 'Fold',
-                  onPressed: () =>
-                      store.setPref(_foldKey(a), folded ? '' : '1'),
-                  icon: AnimatedRotation(
-                    turns: folded ? -0.25 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    child: Icon(
-                      Icons.expand_more_rounded,
-                      color: scheme.onSurfaceVariant,
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Material(
+                    color: color.withValues(alpha: 0.14),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      key: ValueKey('hobby-fold-${a?.id ?? 0}'),
+                      customBorder: const CircleBorder(),
+                      onTap: () =>
+                          store.setPref(_foldKey(a), folded ? '' : '1'),
+                      child: Tooltip(
+                        message: folded ? 'Show projects' : 'Fold',
+                        child: Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: AnimatedRotation(
+                            turns: folded ? -0.25 : 0,
+                            duration: const Duration(milliseconds: 380),
+                            curve: Curves.easeOutBack,
+                            child: Icon(
+                              Icons.expand_more_rounded,
+                              size: 22,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
+              const Spacer(),
               IconButton(
                 tooltip: 'New project in ${a?.name ?? 'No hobby'}',
                 onPressed: () => newProject(context, area: a),
@@ -2619,3 +2645,10 @@ List<TaskList> stuckFirst(TaskStore store, List<TaskList> projects) {
     return r != 0 ? r : order[a.id]!.compareTo(order[b.id]!);
   });
 }
+
+/// "Vibe code" → "Vibe Code" (build 286, hobby headers only; the saved
+/// name is unchanged).
+String titleCase(String s) => s
+    .split(' ')
+    .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+    .join(' ');

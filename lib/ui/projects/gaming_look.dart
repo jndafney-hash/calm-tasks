@@ -35,8 +35,20 @@ class HudPalette {
   final Color bg, panel, panel2, sub, ink;
 }
 
-/// Retro schemes (build 282).
+/// Retro schemes (build 282). Build 286: the bubbly warm "Plum" leads.
 const retroPalettes = [
+  HudPalette(
+    'plum',
+    'Warm Plum',
+    Color(0xFFFF7A59),
+    Color(0xFFFFB84F),
+    Color(0xFFFF4FD8),
+    Color(0xFFB565F0),
+    Color(0xFF321B44),
+    Color(0xFF412858),
+    Color(0xFF4E3266),
+    Color(0xFFDCC6E4),
+  ),
   HudPalette(
     'classic',
     'Classic 16-bit',
@@ -105,9 +117,10 @@ const retroPalettes = [
 ];
 
 /// Background patterns, per mode.
-enum LookPattern { scanlines, pixelRain, dither, grid, hex, circuit, off }
+enum LookPattern { scanlines, pixelRain, dither, grid, hex, circuit, off, dots }
 
 const retroPatterns = [
+  LookPattern.dots,
   LookPattern.scanlines,
   LookPattern.pixelRain,
   LookPattern.dither,
@@ -128,9 +141,22 @@ String patternName(LookPattern p) => switch (p) {
   LookPattern.hex => 'Hex',
   LookPattern.circuit => 'Circuit',
   LookPattern.off => 'Off',
+  LookPattern.dots => 'Pixel dots',
 };
 
 const hudPalettes = [
+  HudPalette(
+    'indigo',
+    'Cool Indigo',
+    Color(0xFF4FD8FF),
+    Color(0xFF7C8CFF),
+    Color(0xFF8CFF5A),
+    Color(0xFFB565F0),
+    Color(0xFF1C2150),
+    Color(0xFF282F66),
+    Color(0xFF333C7A),
+    Color(0xFFBEC6EE),
+  ),
   HudPalette(
     'rgb',
     'RGB Arena',
@@ -273,7 +299,14 @@ class GamingLook extends InheritedWidget {
   Color get c => hud.c;
   Color get ink => hud.ink;
   Color get sub => hud.sub;
-  String get titleFont => retro ? 'PressStart2P' : 'ChakraPetch';
+
+  /// Build 286: Retro headings in the pixel font, Modern in the app's
+  /// own round font; corners a little squarer in Retro.
+  String? get titleFont => retro ? 'PressStart2P' : null;
+  double get radius => retro ? 10 : 24;
+
+  /// Retro moves in chunky steps like old sprites; Modern glides.
+  Curve get curve => retro ? const StepCurve(6) : Curves.easeOutBack;
 
   /// Color for the [i]th item (cards, rows).
   Color accent(int i) => (retro
@@ -282,12 +315,11 @@ class GamingLook extends InheritedWidget {
 
   TextStyle title({double? size, Color? color}) => TextStyle(
     fontFamily: titleFont,
-    fontSize: size ?? (retro ? 10 : 15),
-    fontWeight: FontWeight.w700,
-    fontStyle: retro ? FontStyle.normal : FontStyle.italic,
-    letterSpacing: retro ? 0.5 : 1.4,
+    fontSize: size ?? (retro ? 10 : 16),
+    fontWeight: FontWeight.w800,
+    letterSpacing: retro ? 0.5 : 0,
     height: retro ? 1.5 : 1.2,
-    color: color ?? (retro ? hud.c : hud.ink),
+    color: color ?? hud.ink,
   );
 
   /// Readable text on [bg].
@@ -319,14 +351,7 @@ class GamingLook extends InheritedWidget {
           secondaryContainer: b.withValues(alpha: 0.25),
           onSecondaryContainer: ink,
         );
-    final square = retro
-        ? const RoundedRectangleBorder()
-        : const BeveledRectangleBorder(
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(8),
-              bottomRight: Radius.circular(8),
-            ),
-          );
+    const square = StadiumBorder();
     return base.copyWith(
       colorScheme: scheme,
       textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
@@ -342,7 +367,7 @@ class GamingLook extends InheritedWidget {
         style: ButtonStyle(
           shape: WidgetStatePropertyAll(square),
           side: WidgetStatePropertyAll(
-            BorderSide(color: retro ? ink : hud.panel2, width: 2),
+            BorderSide(color: hud.panel2, width: 1.5),
           ),
           backgroundColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected) ? a : panel,
@@ -526,6 +551,14 @@ class _Decor extends CustomPainter {
     switch (pattern) {
       case LookPattern.off:
         return;
+      case LookPattern.dots:
+        final p = Paint()..color = pal.b.withValues(alpha: 0.16);
+        final off = ((t * 10).floor() % 10).toDouble();
+        for (var y = off - 10; y < h; y += 10) {
+          for (var x = 4.0; x < w; x += 10) {
+            canvas.drawRect(Rect.fromLTWH(x, y, 2.5, 2.5), p);
+          }
+        }
       case LookPattern.scanlines:
         final p = Paint()..color = Colors.black.withValues(alpha: 0.24);
         final off = (t * 16) % 4;
@@ -930,15 +963,20 @@ ShapeBorder lookShape(GamingLook look, {Color? side, double width = 2}) {
   final s = side == null
       ? BorderSide.none
       : BorderSide(color: side, width: width);
-  return look.retro
-      ? RoundedRectangleBorder(side: s)
-      : BeveledRectangleBorder(
-          side: s,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(12),
-            bottomRight: Radius.circular(12),
-          ),
-        );
+  return RoundedRectangleBorder(
+    side: s,
+    borderRadius: BorderRadius.circular(look.radius),
+  );
+}
+
+/// [steps] equal jumps: Retro's 8-bit motion.
+class StepCurve extends Curve {
+  const StepCurve(this.steps);
+  final int steps;
+
+  @override
+  double transformInternal(double t) =>
+      t >= 1 ? 1 : (t * steps).floor() / steps;
 }
 
 /// Angle in radians for the HUD's slanted touches.
