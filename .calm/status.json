@@ -1,20 +1,8 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T19:12:54Z",
+  "updated": "2026-12-24T19:16:18Z",
   "coming": [
-    {
-      "build": 286,
-      "stage": "building",
-      "eta": "~25 min",
-      "items": [
-        "Gaming look: warm Retro vs cool Modern, bubbly",
-        "Device page: storage per drive, Emulators / Tools / Platforms icons",
-        "Library of game cards with search; reorder sections",
-        "Today: All tasks on Today's row; Now Playing",
-        "Hobby headers: name opens, arrow folds"
-      ]
-    },
     {
       "build": 288,
       "stage": "building",
@@ -29,6 +17,16 @@
     {
       "build": 290,
       "stage": "planned",
+      "eta": "~3 h",
+      "items": [
+        "Gaming Today card: split screen with hopping \ud83c\udfae",
+        "Now Playing and Devices rows (sideways scroll)",
+        "Apps row (sideways scroll, +) at the end of every hobby Today card"
+      ]
+    },
+    {
+      "build": 292,
+      "stage": "planned",
       "eta": "~6 h",
       "items": [
         "Bake timer notification",
@@ -37,7 +35,7 @@
       ]
     },
     {
-      "build": 292,
+      "build": 294,
       "stage": "planned",
       "eta": "~8 h",
       "items": [
