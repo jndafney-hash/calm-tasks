@@ -1,21 +1,12 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T06:07:52Z",
+ "updated": "2026-12-24T06:20:05Z",
  "coming": [
   {
-   "build": 237,
+   "build": 239,
    "stage": "building",
    "eta": "~10 min",
-   "items": [
-    "Hobby page themes: Vibe Coding code, Clay, Crocheting yarn, and more",
-    "Theme ideas in the page menu"
-   ]
-  },
-  {
-   "build": 239,
-   "stage": "queued",
-   "eta": "~25 min",
    "items": [
     "Ready box: Start test, build links, checkboxes, Dismiss",
     "Speed: less redrawing"
@@ -23,6 +14,15 @@
   },
   {
    "build": 241,
+   "stage": "queued",
+   "eta": "~25 min",
+   "items": [
+    "Download Calm updates right on its card",
+    "Three green add buttons: Hobby, Venture, Home & Life"
+   ]
+  },
+  {
+   "build": 243,
    "stage": "planned",
    "eta": "~3.5 h",
    "items": [
@@ -30,7 +30,7 @@
    ]
   },
   {
-   "build": 243,
+   "build": 245,
    "stage": "planned",
    "eta": "~5 h",
    "items": [
@@ -38,7 +38,7 @@
    ]
   },
   {
-   "build": 245,
+   "build": 247,
    "stage": "planned",
    "eta": "~6 h",
    "items": [
