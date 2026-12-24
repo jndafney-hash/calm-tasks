@@ -1,26 +1,26 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T07:04:48Z",
+  "updated": "2026-12-24T10:35:09Z",
   "coming": [
     {
-      "build": 247,
+      "build": 249,
       "stage": "queued",
       "eta": "~15 min",
       "items": [
-        "Whole-page themes for all 7 contextual themes"
-      ]
-    },
-    {
-      "build": 249,
-      "stage": "planned",
-      "eta": "~2 h",
-      "items": [
-        "Clay page: Molding / Pottery"
+        "Hobby / Venture / Home & Life buttons match New task"
       ]
     },
     {
       "build": 251,
+      "stage": "planned",
+      "eta": "~2 h",
+      "items": [
+        "Clay page: Molding / Pottery (waiting on your OK of the render)"
+      ]
+    },
+    {
+      "build": 253,
       "stage": "planned",
       "eta": "~4 h",
       "items": [
