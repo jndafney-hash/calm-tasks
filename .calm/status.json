@@ -1,27 +1,18 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-24T18:41:02Z",
+  "updated": "2026-12-24T18:57:51Z",
   "coming": [
     {
-      "build": 284,
-      "stage": "building",
-      "eta": "~15 min",
-      "items": [
-        "Playing now first, as game cards",
-        "Device photos on My devices tiles"
-      ]
-    },
-    {
       "build": 286,
-      "stage": "planned",
-      "eta": "~4 h",
+      "stage": "building",
+      "eta": "~25 min",
       "items": [
         "Gaming look: warm Retro vs cool Modern, bubbly",
-        "Device page: storage from cc + 3 icon sections",
-        "Library of game cards with search",
-        "Reorder sections, icons and cards",
-        "Mode animations (8-bit steps vs smooth glow)"
+        "Device page: storage per drive, Emulators / Tools / Platforms icons",
+        "Library of game cards with search; reorder sections",
+        "Today: All tasks on Today's row; Now Playing",
+        "Hobby headers: name opens, arrow folds"
       ]
     },
     {
