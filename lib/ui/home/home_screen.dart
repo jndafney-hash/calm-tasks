@@ -37,6 +37,7 @@ import '../widgets/bouncy.dart';
 import '../tools/tools_bar.dart';
 import '../../platform/parcel_tracker.dart';
 import '../../platform/weather_service.dart';
+import '../weather/screen_weather.dart';
 import '../weather/weather_effects.dart';
 import '../weather/weather_widgets.dart';
 import '../widgets/bubble_card.dart';
@@ -60,6 +61,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _sky = GlobalKey<WeatherBackdropState>();
+  final _screenFx = GlobalKey<ScreenWeatherState>();
 
   /// 0 at the top, 1 once scrolled a little: how strong the view's color is.
   final _scrolled = ValueNotifier<double>(0);
@@ -231,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
           right: 0,
           child: now0 == null
               ? const SizedBox.shrink()
-              : WeatherBackdrop(key: _sky, weather: now0),
+              : WeatherBackdrop(key: _sky, weather: now0, covered: _scrolled),
         ),
         // The view's color: clear at the top (the weather shows), fading
         // in as you scroll, so the open view is always clear.
@@ -361,6 +363,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 service: weather,
                                 onTap: () {
                                   _sky.currentState?.play();
+                                  _screenFx.currentState?.play();
                                   showForecast(context, weather);
                                 },
                               ),
@@ -371,7 +374,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             GestureDetector(
                               key: const ValueKey('sky-window'),
                               behavior: HitTestBehavior.opaque,
-                              onTap: () => _sky.currentState?.play(),
+                              onTap: () {
+                                _sky.currentState?.play();
+                                _screenFx.currentState?.play();
+                              },
                               child: const SizedBox(
                                 height: 96,
                                 width: double.infinity,
@@ -651,6 +657,15 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
+        // Rain on the glass, snow, or wind over the whole page (build 215).
+        if (now0 != null)
+          Positioned.fill(
+            child: ScreenWeather(
+              key: _screenFx,
+              weather: now0,
+              windy: now0.wind >= (weather.fahrenheit ? 15 : 24),
+            ),
+          ),
       ],
     );
   }

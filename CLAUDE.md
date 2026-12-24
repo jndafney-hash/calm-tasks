@@ -1332,3 +1332,17 @@ run's branch and the branches pushed last. It turns the project yellow
   fully past. `MoveFigure.loop` is off in tests.
 - Today: loose habits are a row right under the HABITS heading
   (`other-habits`), not a card (`_OtherHabitsCard` removed).
+
+## Build 215
+
+- Header sky (`ui/weather/weather_effects.dart`): storybook style. `_face`
+  (eyes/blink/cheeks/mouth by `_Mood`), `_buddy` face cloud, smiling sun,
+  birds, teardrop rain with ripples, turning flakes + `_snowman`, moon in a
+  nightcap with z's and a shooting star, grumpy cloud + `_bolt` (soft
+  flash). `WeatherBackdrop` loops while visible (`covered` = Today's
+  `_scrolled`, rests at ≥ 0.97), off in tests (`WeatherBackdrop.loop`) and
+  with reduced motion.
+- `ui/weather/screen_weather.dart`: `ScreenWeather` over the whole Today
+  page (IgnorePointer): rain on glass, snow + drift, wind gusts + leaves
+  (wind ≥ 15 mph / 24 km/h, when not rain/snow). Plays 2 min, fades out over
+  the last 4 s; tapping the sky replays. Off in tests (`ScreenWeather.enabled`).

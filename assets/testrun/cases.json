@@ -2,6 +2,74 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-weather-screen-rain",
+   "build": 215,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Rain lands on the screen",
+   "why": "On rainy days the whole page feels rainy, not just the header.",
+   "steps": [
+    "Open Today on a rainy day (or a storm)",
+    "Watch for a bit, then tap a task under a drop"
+   ],
+   "expect": "Glassy drops appear over the page, sit a moment, then slide down leaving a wet trail. More drops when it rains harder. Taps go straight through to the page. After a couple of minutes it fades out; tapping the sky plays it again."
+  },
+  {
+   "id": "c-weather-screen-snow",
+   "build": 215,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Snow falls over the whole page",
+   "why": "Snowy days get flakes across everything and a drift at the bottom.",
+   "steps": [
+    "Open Today on a snowy day",
+    "Watch for about a minute"
+   ],
+   "expect": "Round flakes drift over the page and a wavy white drift slowly builds along the bottom. It fades out after a couple of minutes."
+  },
+  {
+   "id": "c-weather-screen-wind",
+   "build": 215,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 2,
+   "title": "Wind gusts and tumbling leaves",
+   "why": "Windy days (15 mph or more) show the wind.",
+   "steps": [
+    "Open Today when it's windy and not raining or snowing"
+   ],
+   "expect": "Soft curly gust lines sweep across the page with a few leaves tumbling along with them. Nothing gets in the way of taps."
+  },
+  {
+   "id": "c-weather-sky-faces",
+   "build": 215,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Storybook header skies",
+   "why": "The weather at the top is more whimsical and fits the app.",
+   "steps": [
+    "Open Today in different weather (sunny, cloudy, rain, snow, night, storm)"
+   ],
+   "expect": "Sunny: a smiling sun with turning rays, a blink and birds. Cloudy: a sleepy cloud bobbing. Rain: a frowning cloud with teardrops that splash. Snow: turning flakes and a tiny snowman. Night: a crescent moon in a nightcap with floating z's and a shooting star now and then. Storm: a grumpy cloud with a cartoon bolt and a soft flash (no strobing)."
+  },
+  {
+   "id": "c-weather-sky-loops",
+   "build": 215,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 2,
+   "title": "Header sky keeps moving while you see it",
+   "why": "It used to stop after about 20 seconds.",
+   "steps": [
+    "Open Today and watch the sky for a minute",
+    "Scroll the page up over the sky, then back down"
+   ],
+   "expect": "The sky keeps moving while it's visible, rests once the page covers it, and picks up again when you scroll back. With reduced motion on in Android settings, it stays still."
+  },
+  {
    "id": "c-fitness-figure-loop",
    "build": 213,
    "added": "2026-12-23",
