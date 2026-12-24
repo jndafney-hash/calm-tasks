@@ -1,21 +1,24 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T15:49:52Z",
+ "updated": "2026-12-24T16:21:11Z",
  "coming": [
   {
    "build": 273,
-   "stage": "planned",
-   "eta": "~2 h",
+   "stage": "building",
+   "eta": "~25 min",
    "items": [
-    "Daily automatic backups to a folder you pick (asked on first start)",
-    "Crash check on an emulator before every release"
+    "\u2728 Bring back your hobbies in one tap",
+    "\ud83d\udca7 Water card back (and your Drink water habit uses it)",
+    "Daily backups to a folder you pick",
+    "Crash check before every release",
+    "Readable edit sheets on themed pages"
    ]
   },
   {
-   "build": 275,
+   "build": 277,
    "stage": "planned",
-   "eta": "~5 h",
+   "eta": "~4 h",
    "items": [
     "Bake timer notification",
     "Share a screenshot into the hint chat",
@@ -24,9 +27,9 @@
    ]
   },
   {
-   "build": 277,
+   "build": 279,
    "stage": "planned",
-   "eta": "~8 h",
+   "eta": "~7 h",
    "items": [
     "Vault: password manager"
    ]
