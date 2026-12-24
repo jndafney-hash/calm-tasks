@@ -291,6 +291,11 @@ List<BuildProgress> buildsInFlight(
     // projects run checks that never go to main, or main takes another
     // number (a newer main run means it already went). Else it would
     // show "Building" for good.
+    // Build 273: a branch check that failed doesn't count once a newer
+    // build went to main (Claude's test runs aren't your builds).
+    if (!r.isMain && r.done && !r.ok && mains.keys.any((m) => m > r.number)) {
+      continue;
+    }
     if (!r.isMain &&
         r.done &&
         r.ok &&

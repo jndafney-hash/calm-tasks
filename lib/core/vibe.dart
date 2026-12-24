@@ -357,8 +357,11 @@ VibeState vibeState(VibeSnapshot s, {required int tested, DateTime? now}) {
     return VibeState(VibeKind.question, text: note.question.trim());
   }
   final runs = s.runs;
-  final latest = runs.isEmpty ? null : runs.first;
-  // A failure counts until a newer run works.
+  // A failure counts until a newer run works. A branch check that failed
+  // is skipped once a newer main build exists (build 273).
+  bool superseded(RunInfo r) =>
+      !r.isMain && runs.any((m) => m.isMain && m.number > r.number);
+  final latest = runs.where((r) => !superseded(r)).firstOrNull;
   if (latest != null && latest.done && latest.conclusion == 'failure') {
     return VibeState(
       VibeKind.failed,

@@ -1,3 +1,4 @@
+import 'package:calm_tasks/core/build_progress.dart';
 import 'package:calm_tasks/data/hobby_starter.dart';
 import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
@@ -127,5 +128,21 @@ void main() {
     expect(find.byKey(const ValueKey('add-water')), findsNothing);
     await addWaterHabit(s);
     expect(s.habits.active.length, 1);
+  });
+
+  test('a failed test run of Claude\'s is not your failed build', () {
+    final now = DateTime.utc(2026, 12, 24, 12);
+    RunInfo run(int n, String b, {String? c}) => RunInfo(
+      number: n,
+      branch: b,
+      status: c == null ? 'in_progress' : 'completed',
+      conclusion: c,
+      started: now.subtract(const Duration(minutes: 5)),
+      updated: now,
+    );
+    final runs = [run(273, 'main'), run(272, 'claude/x', c: 'failure')];
+    final rows = buildsInFlight(runs, current: 271, now: now);
+    expect(rows.map((r) => r.stage), isNot(contains(BuildStage.failed)));
+    expect(rows.single.build, 273);
   });
 }

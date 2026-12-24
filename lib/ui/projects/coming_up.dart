@@ -21,7 +21,12 @@ import 'vibe_panel.dart';
   'checking' ||
   'testing' => ('Checking', const Color(0xFFFBF0D6), const Color(0xFFA87B1F)),
   'queued' => ('Queued', const Color(0xFFE6EAF2), const Color(0xFF566A8A)),
-  'failed' => ('Failed', const Color(0xFFFBE3E1), const Color(0xFFB3261E)),
+  // Build 273: a soft rose that sits with the other chips, not alarm red.
+  'failed' => (
+    'Didn\'t finish',
+    const Color(0xFFF3E1E6),
+    const Color(0xFF9A4A5E),
+  ),
   _ => ('Planned', const Color(0xFFE3EFE3), const Color(0xFF4F7D50)),
 };
 
@@ -514,7 +519,7 @@ class _BuildsBoxState extends State<BuildsBox> {
     }
     final bad = b.stage == 'failed';
     final color = bad
-        ? const Color(0xFFB3261E)
+        ? const Color(0xFFC98A9A)
         : b.stage == 'checking'
         ? const Color(0xFFD6A43C)
         : vibeColor;
