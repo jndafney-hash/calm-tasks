@@ -1229,3 +1229,15 @@ run's branch and the branches pushed last. It turns the project yellow
   Counts in `price.used.<svc>.<yyyy-mm>`. Persistent cache `price.cache`
   (normalized query, 7 days, newest 40). Keys stay local; only the words
   go out.
+
+## Build 199
+
+- `data/api_limits.dart`: `ApiQuota`, `ApiLimits.all/shown/dismiss/check`.
+  SerpApi: exact numbers from its free `account.json` (saved after each
+  search, pref `price.quota.serpApi`), else counted vs pref
+  `price.limit.serpApi` (250). Serper: one-time credits
+  (`price.used.serper.all` vs `price.limit.serper`, 2500). Low = ≤ 20 % or
+  ≤ 10 left. One notification per period (`api.warned.<id>`), via
+  `Notifications.post` (native "post" on `calm_tasks/notifications`).
+  Today: `ApiLowBanner` (`api-low-<id>`, × `api-low-x-<id>` →
+  `api.dismissed.<id>`).

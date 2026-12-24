@@ -21,6 +21,7 @@ import 'all_screens.dart';
 import '../widgets/check_circle.dart';
 import '../widgets/search_button.dart';
 import '../widgets/task_tile.dart';
+import '../widgets/api_low_banner.dart';
 import '../widgets/update_card.dart';
 import '../lists/list_detail_screen.dart';
 import '../lists/lists_screen.dart';
@@ -409,6 +410,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SliverToBoxAdapter(child: UpdateCard()),
+                const SliverToBoxAdapter(child: ApiLowBanner()),
                 const SliverToBoxAdapter(child: ToolsBar()),
                 const SliverToBoxAdapter(child: HomeToolCards()),
                 const SliverToBoxAdapter(child: FoodTodayCard()),

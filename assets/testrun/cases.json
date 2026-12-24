@@ -2,6 +2,20 @@
  "rev": 3,
  "cases": [
   {
+   "id": "c-api-running-low",
+   "build": 199,
+   "added": "2026-12-23",
+   "area": "Today",
+   "priority": 1,
+   "title": "Heads-up when an API key is running low",
+   "why": "Find out before searches stop working.",
+   "steps": [
+    "Use price search until SerpApi has about 20% (or 10) searches left this month",
+    "Look at your notifications, then open Today"
+   ],
+   "expect": "One notification says 'Running low: SerpApi price searches · N of M left this month'. Today shows an amber 'Running low' card with a bar that pops in; × hides it until next month, ↗ opens the service. SerpApi's own count is used (checking it doesn't use a search). The Serper backup is tracked against its 2,500 free credits."
+  },
+  {
    "id": "c-price-search-memory",
    "build": 197,
    "added": "2026-12-23",

@@ -164,7 +164,8 @@ void main() {
     final ps = PriceSearch(
       store,
       get: (u) async {
-        seen.add(u);
+        // (The free account check doesn't count.)
+        if (u.path == '/search.json') seen.add(u);
         return _serp;
       },
     );

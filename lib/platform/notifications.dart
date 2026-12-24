@@ -33,6 +33,24 @@ class Notifications {
     }
   }
 
+  /// Shows a one-off notification now (false if it can't).
+  static Future<bool> post(
+    String title,
+    String text, {
+    int id = 7100000,
+  }) async {
+    try {
+      return await _channel.invokeMethod<bool>('post', {
+            'title': title,
+            'text': text,
+            'id': id,
+          }) ??
+          false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   static Future<void> openSettings() async {
     try {
       await _channel.invokeMethod<void>('openSettings');

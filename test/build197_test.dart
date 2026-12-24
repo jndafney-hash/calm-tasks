@@ -31,8 +31,8 @@ void main() {
     var calls = 0;
     PriceSearch make() => PriceSearch(
       store,
-      get: (_) async {
-        calls++;
+      get: (u) async {
+        if (u.path == '/search.json') calls++;
         return _serp;
       },
     );
@@ -57,7 +57,7 @@ void main() {
     final sent = <(Uri, Map<String, String>, Map<String, Object?>)>[];
     final ps = PriceSearch(
       store,
-      get: (_) async {
+      get: (u) async {
         serpCalls++;
         return {'error': 'Your account has run out of searches.'};
       },

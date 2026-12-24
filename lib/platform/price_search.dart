@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../core/supplies.dart';
+import '../data/api_limits.dart';
 import '../data/task_store.dart';
 
 /// The services prices can come from, in the order they're tried.
@@ -49,6 +50,30 @@ class PriceSearch {
     Map<String, Object?>,
   )
   _post;
+
+  /// For tests: replaces the notification.
+  Future<bool> Function(String, String)? notify;
+
+  /// SerpApi's account numbers (its account API doesn't use a search).
+  Future<void> _account(String key) async {
+    try {
+      final j = await _get(
+        Uri.https('serpapi.com', '/account.json', {'api_key': key}),
+      );
+      final left = j['plan_searches_left'] ?? j['total_searches_left'];
+      final total = j['searches_per_month'];
+      if (left is num && total is num && total > 0) {
+        await ApiLimits.saveExact(
+          _store,
+          'serpApi',
+          left: left.toInt(),
+          total: total.toInt(),
+        );
+      }
+    } catch (_) {
+      // Counting ourselves is fine.
+    }
+  }
 
   /// The service the last search was answered by (null = from memory).
   PriceService? lastFrom;
@@ -142,6 +167,13 @@ class PriceSearch {
           'price.used.${s.name}.$_month',
           '${usedThisMonth(s) + 1}',
         );
+        final all = 'price.used.${s.name}.all';
+        await _store.setQuietPref(
+          all,
+          '${(int.tryParse(_store.pref(all) ?? '') ?? 0) + 1}',
+        );
+        if (s == PriceService.serpApi) await _account(k);
+        await ApiLimits.check(_store, notify: notify);
         lastFrom = s;
         await _remember(q, offers);
         return offers;
@@ -149,6 +181,7 @@ class PriceSearch {
         last = e;
         if (e.message == '429') {
           await _store.setQuietPref('price.out.${s.name}.$_month', '1');
+          await ApiLimits.check(_store, notify: notify);
           continue; // the backup's turn
         }
         rethrow;

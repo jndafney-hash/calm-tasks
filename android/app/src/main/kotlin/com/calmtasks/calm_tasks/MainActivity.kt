@@ -2,6 +2,7 @@ package com.calmtasks.calm_tasks
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -145,6 +146,30 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(messenger, NOTIFY_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "state" -> result.success(notificationState())
+                // A one-off note from the app (e.g. an API running low).
+                "post" -> {
+                    try {
+                        Reminders.ensureChannel(applicationContext)
+                        val open = PendingIntent.getActivity(
+                            applicationContext, 0,
+                            Intent(applicationContext, MainActivity::class.java),
+                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                        )
+                        val n = androidx.core.app.NotificationCompat.Builder(applicationContext, Reminders.CHANNEL_ID)
+                            .setSmallIcon(R.drawable.ic_notification)
+                            .setContentTitle(call.argument<String>("title") ?: "Calm Tasks")
+                            .setContentText(call.argument<String>("text") ?: "")
+                            .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(call.argument<String>("text") ?: ""))
+                            .setContentIntent(open)
+                            .setAutoCancel(true)
+                            .build()
+                        NotificationManagerCompat.from(applicationContext)
+                            .notify(call.argument<Int>("id") ?: 7_100_000, n)
+                        result.success(true)
+                    } catch (e: SecurityException) {
+                        result.success(false)
+                    }
+                }
                 "request" -> {
                     if (Build.VERSION.SDK_INT >= 33 && notificationState() == "ask") {
                         permissionResult?.success(notificationState())
