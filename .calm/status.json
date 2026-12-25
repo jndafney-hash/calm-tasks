@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T17:56:18Z",
+  "updated": "2026-12-25T17:57:54Z",
   "coming": [
     {
       "build": 347,
@@ -28,5 +28,13 @@
       ]
     }
   ],
-  "renders": []
+  "renders": [
+    {
+      "id": "r-problem-ideas",
+      "title": "Collab: I know the problem, not the fix",
+      "image": ".calm/renders/r-problem-ideas.webp",
+      "about": "A Problem kind of idea: describe what's wrong, Claude renders A/B/C fixes into the idea's Discussion log; pick, mix or none of these; then Plan it from the pick.",
+      "added": "2026-12-25T17:57:54Z"
+    }
+  ]
 }
