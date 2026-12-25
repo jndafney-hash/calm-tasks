@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T21:22:17Z",
+  "updated": "2026-12-25T21:29:24Z",
   "coming": [
     {
       "build": 359,
@@ -30,11 +30,11 @@
       "stage": "planned",
       "eta": "after 361",
       "items": [
-        "3D printing page in the Clay style: prints as pieces with steps and photos",
-        "Live P1S status: job, layer, temps, AMS filament",
-        "Filament Stash inventory (AMS sync, grams used)",
-        "Send found or own designs to the printers",
-        "Picture \u2192 \u2728 printable model \u2192 printer"
+        "3D printing page in the Clay style (prints as pieces)",
+        "Live P1S status: job, layer, temps, AMS (approved package)",
+        "Filament Stash inventory",
+        "Send designs to the printers via your PC (MakerWorld/Printables approved)",
+        "Picture \u2192 \u2728 printable part via OpenSCAD on your PC (approved)"
       ]
     }
   ],
