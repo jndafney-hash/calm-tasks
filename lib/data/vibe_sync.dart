@@ -459,8 +459,18 @@ class VibeSync {
   }) => _saveRenders(listId, [
     for (final r in rendersOf(listId))
       r.id == id
-          ? r.copyWith(pick: pick, notes: notes.trim(), answered: store.now)
+          ? r.copyWith(
+              pick: pick,
+              notes: notes.trim(),
+              answered: store.now,
+              reopened: false,
+            )
           : r,
+  ]);
+
+  /// Build 328: "Republish" an answered render: back under Waiting.
+  Future<void> reopenRender(int listId, String id) => _saveRenders(listId, [
+    for (final r in rendersOf(listId)) r.id == id ? r.reopen() : r,
   ]);
 
   Future<void> _saveRenders(int listId, List<VibeRender> rs) async {

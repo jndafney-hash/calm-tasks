@@ -25,7 +25,12 @@ class VibeRender {
     this.notes = '',
     this.answered,
     this.file = '',
+    this.reopened = false,
   });
+
+  /// Build 328: you put it back under Waiting ("Republish"); it stays
+  /// there even after Claude takes it off the status note.
+  final bool reopened;
 
   /// The picture saved on this phone ('' = not yet).
   final String file;
@@ -54,6 +59,22 @@ class VibeRender {
   final DateTime? answered;
 
   bool get waiting => answered == null && !closed;
+
+  /// Back under Waiting, your last pick and notes kept to start from.
+  VibeRender reopen() => VibeRender(
+    id: id,
+    title: title,
+    image: image,
+    options: options,
+    about: about,
+    build: build,
+    added: added,
+    branch: branch,
+    pick: pick,
+    notes: notes,
+    file: file,
+    reopened: true,
+  );
 
   static const _letters = 'ABCDEFGHIJ';
   static String letter(int i) => i >= 0 && i < 10 ? _letters[i] : '${i + 1}';
@@ -115,6 +136,7 @@ class VibeRender {
       notes: s('nt'),
       answered: DateTime.tryParse(s('at')),
       file: s('f'),
+      reopened: j['ro'] == true,
     );
   }
 
@@ -133,6 +155,7 @@ class VibeRender {
     if (notes.isNotEmpty) 'nt': notes,
     if (answered != null) 'at': answered!.toUtc().toIso8601String(),
     if (file.isNotEmpty) 'f': file,
+    if (reopened) 'ro': true,
   };
 
   VibeRender copyWith({
@@ -148,6 +171,7 @@ class VibeRender {
     String? notes,
     DateTime? answered,
     String? file,
+    bool? reopened,
   }) => VibeRender(
     id: id,
     title: title ?? this.title,
@@ -162,6 +186,7 @@ class VibeRender {
     notes: notes ?? this.notes,
     answered: answered ?? this.answered,
     file: file ?? this.file,
+    reopened: reopened ?? this.reopened,
   );
 }
 
@@ -193,7 +218,9 @@ List<VibeRender> parseRenders(Object? list, {String branch = ''}) => [
     final f = byId[h.id];
     out.add(
       f == null
-          ? (h.closed ? h : h.copyWith(closed: true))
+          ? (h.closed || (h.reopened && h.answered == null)
+                ? h
+                : h.copyWith(closed: true))
           : h.copyWith(
               title: f.title,
               image: f.image,

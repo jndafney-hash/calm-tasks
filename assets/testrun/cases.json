@@ -74,6 +74,95 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-render-republish",
+   "build": 328,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 1,
+   "title": "Republish an answered render",
+   "why": "Change your mind on a decision",
+   "steps": [
+    "Open Renders (Today strip or Settings › Vibe › Renders)",
+    "Tap Answered",
+    "Tap Republish on a render"
+   ],
+   "expect": "It moves back to Waiting with your last pick and notes filled in, the blue ✋ comes back, and it stays there until you answer again"
+  },
+  {
+   "id": "c-clay-craftmat-card",
+   "build": 328,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Clay's Today card: the Craft mat look",
+   "why": "The design you picked, with motion",
+   "steps": [
+    "Turn on Projects mode on Today",
+    "Scroll to your Clay card",
+    "Watch it for 20 seconds"
+   ],
+   "expect": "A green cutting mat with a ruler and a light that sweeps across, a paper card with washi tape, your Clay Stash as clay balls that hop (low ones pulse), and pieces with stage bars"
+  },
+  {
+   "id": "c-clay-buddies",
+   "build": 328,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Clay buddies take random turns",
+   "why": "All three buddies, picked at random",
+   "steps": [
+    "Watch the top of the Clay card for about 20 seconds",
+    "Open the Clay page"
+   ],
+   "expect": "The frog hops in, the pink blob rolls a ball and gets stamped with a star, the snail crawls across; never the same one twice in a row. The Clay page has them too"
+  },
+  {
+   "id": "c-clay-today-switch",
+   "build": 328,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Molding and Pottery on one card",
+   "why": "No second card for Pottery",
+   "steps": [
+    "On the Clay card tap 🏺 Pottery",
+    "Tap 🧸 Molding",
+    "Tap the Clay Stash row"
+   ],
+   "expect": "The card switches its pieces and stats (Pottery shows glazes), the 'tap to switch' row counts the other mode, and the stash row opens the Clay Stash"
+  },
+  {
+   "id": "c-bake-notification",
+   "build": 328,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Bake timer in the notification shade",
+   "why": "Know when your clay is done, even with the app closed",
+   "steps": [
+    "Start a bake timer on the Clay page",
+    "Close the app and pull down the shade",
+    "Wait for the timer to end"
+   ],
+   "expect": "A quiet notification counts down; at the end '🔔 Out of the oven' rings. Pausing shows the minutes left; stopping removes it"
+  },
+  {
+   "id": "c-release-week-rows",
+   "build": 328,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Release calendar: week rows",
+   "why": "The calendar layout you picked (B)",
+   "steps": [
+    "Open Gaming › Wishlist › the calendar button",
+    "Look at the Month view",
+    "Tap ＋ next to a game"
+   ],
+   "expect": "One row per week with day pills (pink = releases); each release day is a card with up to 3 games (scroll inside for more, sideways for more days); ＋ adds the game to your main calendar and turns into a green check"
+  },
+  {
    "id": "c-clay-stash-open",
    "build": 326,
    "added": "2026-12-24",

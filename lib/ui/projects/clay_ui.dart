@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/clay.dart';
 import '../../core/page_theme.dart';
 import '../../data/task_store.dart';
+import '../../platform/notifications.dart';
 import '../store_scope.dart';
+import 'clay_buddy.dart';
 import 'clay_library.dart';
 import 'page_theme_ui.dart';
 import 'panel_home.dart';
@@ -22,8 +24,29 @@ bool showsClay(TaskStore store, int listId) {
 ClayData clayOf(TaskStore store, int listId) =>
     ClayData.fromJson(panelJson(store, 'clay', listId));
 
-Future<void> saveClay(TaskStore store, int listId, ClayData d) =>
-    store.setPref('clay.$listId', jsonEncode(d.toJson()));
+Future<void> saveClay(TaskStore store, int listId, ClayData d) async {
+  final before = clayOf(store, listId).bake;
+  await store.setPref('clay.$listId', jsonEncode(d.toJson()));
+  final b = d.bake;
+  // Build 328: the bake timer also counts down in the notification shade
+  // and rings when it's done, even with the app closed.
+  if (b?.endsAt != before?.endsAt ||
+      b?.left != before?.left ||
+      b?.label != before?.label) {
+    final now = store.now;
+    unawaited(
+      Notifications.bake(
+        title: b == null ? '' : '🔥 ${b.label}',
+        endAt: b?.endsAt,
+        paused: b == null || b.running
+            ? null
+            : 'Paused · ${b.remaining(now).inMinutes} min left',
+        doneTitle: '🔔 Out of the oven',
+        doneText: b == null ? '' : '${b.label} is done baking.',
+      ),
+    );
+  }
+}
 
 Future<void> setPotteryMode(TaskStore store, int listId, bool on) =>
     store.setPref('clay.mode.$listId', on ? 'pottery' : 'molding');
@@ -46,6 +69,17 @@ class ClayPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Build 328: the clay buddies take turns on the page too.
+          Container(
+            key: const ValueKey('clay-page-mat'),
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1F6B57),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const ClayBuddyStage(height: 66),
+          ),
           SegmentedButton<bool>(
             key: const ValueKey('clay-mode'),
             showSelectedIcon: false,

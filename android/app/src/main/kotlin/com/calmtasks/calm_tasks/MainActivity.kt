@@ -184,6 +184,23 @@ class MainActivity : FlutterFragmentActivity() {
                     BuildBell.set(applicationContext, call.argument<String>("json") ?: "[]")
                     result.success(null)
                 }
+                // Build 328: the Clay bake timer's countdown + done alarm.
+                "bake" -> {
+                    val end = call.argument<Number>("endAt")?.toLong()
+                    Bake.show(
+                        applicationContext,
+                        call.argument<String>("title") ?: "Baking",
+                        end,
+                        call.argument<String>("paused"),
+                        call.argument<String>("doneTitle") ?: "Bake done",
+                        call.argument<String>("doneText") ?: "",
+                    )
+                    result.success(null)
+                }
+                "bakeStop" -> {
+                    Bake.stop(applicationContext)
+                    result.success(null)
+                }
                 // A one-off note from the app (e.g. an API running low).
                 "post" -> {
                     try {

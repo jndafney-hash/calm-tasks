@@ -53,6 +53,35 @@ class Notifications {
     }
   }
 
+  /// Build 328: the Clay bake timer in the notification shade, counting
+  /// down to [endAt] (or showing [paused]), with an alert at the end.
+  /// [endAt] and [paused] both null = take it away.
+  static Future<void> bake({
+    required String title,
+    DateTime? endAt,
+    String? paused,
+    String doneTitle = '',
+    String doneText = '',
+  }) async {
+    try {
+      if (endAt == null && paused == null) {
+        await _channel.invokeMethod<void>('bakeStop');
+        return;
+      }
+      await _channel.invokeMethod<void>('bake', {
+        'title': title,
+        'endAt': endAt?.millisecondsSinceEpoch,
+        'paused': paused,
+        'doneTitle': doneTitle,
+        'doneText': doneText,
+      });
+    } on MissingPluginException {
+      // Not on Android.
+    } on PlatformException {
+      // Ignore: the timer still runs in the app.
+    }
+  }
+
   /// Build bells the Android background check still waits on (JSON);
   /// null where there's no such check (tests, other platforms).
   static Future<List<({String repo, int build})>?> bells() async {

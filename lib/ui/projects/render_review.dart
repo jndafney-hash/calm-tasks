@@ -1089,6 +1089,28 @@ class _RendersPageState extends State<RendersPage> {
                   const Padding(
                     padding: EdgeInsets.only(left: 6),
                     child: WavingHand(size: 18, color: renderColor),
+                  )
+                else
+                  // Build 328: put an answered one back under Waiting.
+                  TextButton.icon(
+                    key: ValueKey('render-republish-${r.id}'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: renderColor,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: () async {
+                      await VibeSync.of(store).reopenRender(id, r.id);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text('“${r.title}” is back under Waiting'),
+                          ),
+                        );
+                    },
+                    icon: const Icon(Icons.replay_rounded, size: 18),
+                    label: const Text('Republish'),
                   ),
               ],
             ),

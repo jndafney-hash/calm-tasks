@@ -149,6 +149,9 @@
             android:name=".FocusReceiver"
             android:exported="false" />
         <receiver
+            android:name=".BakeReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".MidnightReceiver"
             android:exported="false" />
         <receiver

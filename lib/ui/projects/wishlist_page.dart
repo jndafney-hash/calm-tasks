@@ -621,6 +621,52 @@ Future<void> _showDay(
   );
 }
 
+/// Build 328: a small ＋ that puts the release in your main calendar
+/// (✓ once it's there).
+class _CalAdd extends StatelessWidget {
+  const _CalAdd({required this.listId, required this.item});
+  final int listId;
+  final WishItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final fresh =
+        WishlistStore.items(
+          store,
+          listId,
+        ).where((x) => x.id == item.id).firstOrNull ??
+        item;
+    final r = fresh.releaseInfo;
+    if (r == null) return const SizedBox.shrink();
+    final inCal =
+        fresh.calendarTask != null &&
+        store.index.task(fresh.calendarTask!) != null;
+    return IconButton(
+      key: ValueKey('release-week-cal-${fresh.id}'),
+      visualDensity: VisualDensity.compact,
+      tooltip: inCal ? 'In your calendar' : 'Add to my calendar',
+      icon: Icon(
+        inCal ? Icons.event_available_rounded : Icons.add_circle_rounded,
+        size: 22,
+        color: inCal ? const Color(0xFF8FF0B8) : const Color(0xFF4FD8FF),
+      ),
+      onPressed: inCal
+          ? null
+          : () async {
+              await WishlistStore.toCalendar(store, listId, fresh);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Added to your Calendar: ${releaseText(r)}'),
+                  ),
+                );
+              }
+            },
+    );
+  }
+}
+
 /// One upcoming game with ＋ Calendar.
 class ReleaseRow extends StatelessWidget {
   const ReleaseRow({
@@ -794,71 +840,159 @@ class _ReleaseCalendarPageState extends State<ReleaseCalendarPage> {
       for (final x in dated)
         if (x.$2.exact) x.$1,
     ];
+    // Build 328 (pick B): one row per week; each release day is a card
+    // with up to 3 games and ＋ to put one in your calendar; more days
+    // scroll sideways, more games scroll inside the card.
     Widget grid() {
-      final first = DateTime(month.year, month.month);
-      final lead = first.weekday % 7; // Sunday first
       final days = DateTime(month.year, month.month + 1, 0).day;
-      return GridView.count(
-        key: const ValueKey('release-month'),
-        crossAxisCount: 7,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 4,
-        crossAxisSpacing: 4,
-        childAspectRatio: 0.8,
-        children: [
-          for (final d in 'SMTWTFS'.split(''))
-            Center(
-              child: Text(
-                d,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF6F7896),
+      final weeks = <List<DateTime>>[];
+      for (var d = 1; d <= days; d++) {
+        final day = DateTime(month.year, month.month, d);
+        if (weeks.isEmpty || day.weekday == DateTime.sunday) weeks.add([]);
+        weeks.last.add(day);
+      }
+      const pink = Color(0xFFFF4FD8);
+      const sub = Color(0xFF8C95B3);
+      Widget dayCard(DateTime day, List<WishItem> out) => Container(
+        key: ValueKey('release-day-${day.day}'),
+        width: 190,
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.fromLTRB(10, 8, 6, 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  '${'MTWTFSS'[day.weekday - 1]} ${day.day}',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
-              ),
+                const Spacer(),
+                Text(
+                  out.length == 1 ? '1 game' : '${out.length} games',
+                  style: const TextStyle(fontSize: 11, color: sub),
+                ),
+              ],
             ),
-          for (var k = 0; k < lead; k++) const SizedBox.shrink(),
-          for (var d = 1; d <= days; d++)
-            Builder(
-              builder: (context) {
-                final day = DateTime(month.year, month.month, d);
-                final out = releasesOn(items, day);
-                return GestureDetector(
-                  onTap: out.isEmpty
-                      ? null
-                      : () => _showDay(context, id, day, out),
-                  child: Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      color: out.isNotEmpty
-                          ? const Color(0x1F4FD8FF)
-                          : Colors.white.withValues(alpha: 0.04),
-                      border: Border.all(
-                        color: day == now
-                            ? const Color(0xFFFF4FD8)
-                            : out.isNotEmpty
-                            ? const Color(0x664FD8FF)
-                            : Colors.transparent,
-                        width: day == now ? 2 : 1,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('$d', style: const TextStyle(fontSize: 11)),
-                        if (out.isNotEmpty)
+            const SizedBox(height: 4),
+            SizedBox(
+              height: 3 * 48.0,
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  for (final i in out)
+                    SizedBox(
+                      height: 48,
+                      child: Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () => showWish(context, id, i.id),
+                            child: WishCover(item: i, width: 30),
+                          ),
+                          const SizedBox(width: 8),
                           Expanded(
-                            child: Center(
-                              child: WishCover(item: out.first, width: 22),
+                            child: GestureDetector(
+                              onTap: () => showWish(context, id, i.id),
+                              child: Text(
+                                wishTitle(i),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                           ),
-                      ],
+                          _CalAdd(listId: id, item: i),
+                        ],
+                      ),
                     ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+      return Column(
+        key: const ValueKey('release-month'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final w in weeks) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 6),
+              child: Row(
+                children: [
+                  Text(
+                    w.length == 1
+                        ? '${_monthsShort[month.month]} ${w.first.day}'
+                        : '${_monthsShort[month.month]} '
+                              '${w.first.day} – ${w.last.day}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  const Spacer(),
+                  for (final d in w)
+                    Builder(
+                      builder: (context) {
+                        final has = releasesOn(items, d).isNotEmpty;
+                        return Container(
+                          width: 22,
+                          height: 22,
+                          margin: const EdgeInsets.only(left: 3),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: has
+                                ? pink
+                                : Colors.white.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(7),
+                            border: d == now
+                                ? Border.all(color: const Color(0xFF4FD8FF))
+                                : null,
+                          ),
+                          child: Text(
+                            '${d.day}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: has ? Colors.white : sub,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+            Builder(
+              builder: (context) {
+                final cards = [
+                  for (final d in w)
+                    if (releasesOn(items, d) case final out when out.isNotEmpty)
+                      dayCard(d, out),
+                ];
+                if (cards.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.only(left: 2, bottom: 4),
+                    child: Text(
+                      'No releases',
+                      style: TextStyle(fontSize: 12.5, color: sub),
+                    ),
+                  );
+                }
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: cards,
                   ),
                 );
               },
             ),
+          ],
         ],
       );
     }

@@ -2151,3 +2151,23 @@ one's meaning so every project's chat understands it):
   hobby cards render on hold; Craft mat keeps all its motion, plus the
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
+
+## Build 328
+
+- Clay Today card = `ui/home/clay_today.dart` (`ClayTodayCard`, Craft mat
+  look): `_MatPainter` grid + ruler + sweeping light, paper card with
+  washi tape, `ClayBuddyStage` on top, stash balls hop (low pulse),
+  Molding / Pottery switch on the card (`clay-today-mode-*`). One 6 s
+  controller; runs once under `flutter test`, still with reduce motion.
+- `ui/projects/clay_buddy.dart`: frog / pink blob / snail, drawn in code,
+  stop-motion steps (8 fps) with "boil"; a new buddy each loop, never the
+  same twice (user's pick: "all of the above randomized"). Also on the
+  Clay page (`clay-page-mat`).
+- Bake timer notification: `saveClay` calls `Notifications.bake` when the
+  bake changes; Android `Bake.kt` (ongoing countdown + "Out of the oven"
+  alarm via `BakeReceiver`), like Focus.
+- Release calendar Month view = week rows (pick B): day pills, day cards
+  (≤ 3 games visible, scroll inside), `_CalAdd` ＋ → `WishlistStore.toCalendar`.
+- Renders › Answered › Republish (#top request): `VibeRender.reopen()` + `reopened` (json `ro`) keeps it under Waiting even after the status note drops it; answering clears it.
+- Moved to 330: device setup status, "+ App" picker. Bug batches render
+  (r-bug-batches-clean): picked A, one contact sheet. Number by REPORT (1, 2, 3…; 2a/2b for more pictures); a report with no picture keeps its number and says "no picture" in the text.
