@@ -1,40 +1,17 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T07:56:47Z",
+  "updated": "2026-12-25T08:23:49Z",
   "coming": [
-    {
-      "build": 326,
-      "stage": "building",
-      "eta": "~10 min",
-      "items": [
-        "Clay Stash: brand dropdown › line › every color as a clay ball",
-        "How many you have, running low, wishlist",
-        "Piece colors: have / low / don't have",
-        "Shop low or missing colors (compare + Shopping)"
-      ]
-    },
-    {
-      "build": 328,
-      "stage": "building",
-      "eta": "~40 min",
-      "items": [
-        "Renders › Answered › Republish (#top)",
-        "Clay Craft mat Today card + Clay Stash on it; Molding/Pottery on one card",
-        "Clay buddies (frog, blob, snail) in random turns",
-        "Bake timer notification",
-        "Release calendar week rows + ＋ Add to my calendar"
-      ]
-    },
     {
       "build": 330,
       "stage": "planned",
-      "eta": "~6 h",
+      "eta": "~3 h",
       "items": [
+        "Never lose typing: every text box keeps a draft (render answers, questions, bug notes, plans…), new ones start blank with 'Pick up where you left off?'",
         "Device setup status card",
         "+ App picker on cards",
-        "Prices with clearly marked estimates",
-        "Bug reports + Test Run merged into Vibe Coding (after you review the map)"
+        "Prices with clearly marked estimates"
       ]
     },
     {
