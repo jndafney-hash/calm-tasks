@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T17:57:54Z",
+  "updated": "2026-12-25T17:59:38Z",
   "coming": [
     {
       "build": 347,
@@ -26,15 +26,17 @@
         "Renders and decisions in the log",
         "All-apps Renders and Decisions on Vibe Code"
       ]
+    },
+    {
+      "build": 351,
+      "stage": "planned",
+      "eta": "~7 h",
+      "items": [
+        "\ud83e\udde9 Problem: I need ideas (describe what's wrong, Claude renders A/B/C fixes)",
+        "Pick, mix or none of these, right in the idea's log",
+        "Picked option fills in Plan it"
+      ]
     }
   ],
-  "renders": [
-    {
-      "id": "r-problem-ideas",
-      "title": "Collab: I know the problem, not the fix",
-      "image": ".calm/renders/r-problem-ideas.webp",
-      "about": "A Problem kind of idea: describe what's wrong, Claude renders A/B/C fixes into the idea's Discussion log; pick, mix or none of these; then Plan it from the pick.",
-      "added": "2026-12-25T17:57:54Z"
-    }
-  ]
+  "renders": []
 }
