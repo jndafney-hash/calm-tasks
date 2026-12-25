@@ -1,24 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T20:15:21Z",
+  "updated": "2026-12-25T20:26:23Z",
   "coming": [
     {
-      "build": 355,
+      "build": 357,
       "stage": "building",
       "eta": "~20 min",
-      "items": [
-        "Piece types + starter steps, parts and tools",
-        "Step photos; newest photo = the piece's picture",
-        "Parts: exact store shades + mixing + tools",
-        "Projects scroll sideways on Today",
-        "Clay page stash card (named balls, brand tabs, mixes)"
-      ]
-    },
-    {
-      "build": 357,
-      "stage": "planned",
-      "eta": "~1 h",
       "items": [
         "Vibe Code app page: build ring on top, banners gone, what's new per build",
         "Same build view on the Today card and project cards",
@@ -39,14 +27,5 @@
       ]
     }
   ],
-  "renders": [
-    {
-      "id": "r-vibe-new-ring",
-      "title": "Vibe code page: New project in the rings",
-      "image": ".calm/renders/r-vibe-new-ring.webp",
-      "about": "Project chips and On track pill removed; New project is a + ring after the app rings.",
-      "build": 357,
-      "added": "2026-12-25T20:15:21Z"
-    }
-  ]
+  "renders": []
 }
