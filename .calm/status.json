@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T03:08:34Z",
+  "updated": "2026-12-25T03:18:26Z",
   "coming": [
     {
       "build": 310,
       "stage": "building",
-      "eta": "~25 min",
+      "eta": "~15 min",
       "items": [
         "Vibe Coding looks: Terminal (default), Neon IDE, Classic",
         "Glow status icons and Vibe motion",
@@ -17,11 +17,13 @@
     {
       "build": 312,
       "stage": "planned",
-      "eta": "~3 h",
+      "eta": "~3 h after you OK the mockup",
       "items": [
+        "Device page: storage bar per drive from cc",
+        "Games on this device as a 3-row shelf (tap game = card, tap elsewhere = shelf)",
+        "cc build 12: which drive each game is on",
         "Bake timer notification",
-        "Hint chat screenshots",
-        "Jokes & Quotes"
+        "Hint chat screenshots"
       ]
     },
     {
@@ -29,6 +31,7 @@
       "stage": "planned",
       "eta": "later",
       "items": [
+        "Jokes & Quotes",
         "Vault",
         "General fields"
       ]
