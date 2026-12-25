@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T16:40:59Z",
+  "updated": "2026-12-25T16:50:48Z",
   "coming": [
     {
       "build": 344,
@@ -30,12 +30,12 @@
       "added": "2026-12-25T13:33:04Z"
     },
     {
-      "id": "r-brainstorm-3",
-      "title": "Brainstorm, take 3: short names",
-      "image": ".calm/renders/r-brainstorm-3.webp",
-      "about": "Brainstorm replaces Ideas: groups New, Chatting, Planned; buttons Chat and Build it.",
+      "id": "r-idea-steps",
+      "title": "Ideas, Discussion, Planned, Finished on the app page",
+      "image": ".calm/renders/r-idea-steps.webp",
+      "about": "No new system: Entries becomes Ideas (title required), Queue becomes Planned, History marks Finished; each idea gets a Discussion log and a 4-dot track; the Vibe Code page shows counts per step.",
       "build": 346,
-      "added": "2026-12-25T16:40:59Z"
+      "added": "2026-12-25T16:50:48Z"
     }
   ]
 }
