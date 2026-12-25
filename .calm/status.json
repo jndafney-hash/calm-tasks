@@ -1,34 +1,24 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T21:32:47Z",
+  "updated": "2026-12-25T21:45:08Z",
   "coming": [
     {
-      "build": 359,
+      "build": 361,
       "stage": "building",
       "eta": "~25 min",
       "items": [
-        "Clay: Inspo finds pictures for each angle (your Claude key)",
-        "Clay: start a piece from a picture",
-        "Clay: \u2728 shape drawings in the plan",
-        "Clay: Plan tips use your key, built-in basics without it"
-      ]
-    },
-    {
-      "build": 361,
-      "stage": "planned",
-      "eta": "~4 h",
-      "items": [
-        "Clay Stash shelf: packets on hooks (pick B)",
-        "True finishes: speckle, pearl, metallic, glitter, translucent",
+        "Clay Stash shelf: packets on hooks",
+        "True finishes (granite, pearl, metallic, glitter, translucent)",
         "\ud83d\udcf7 Match my block",
-        "Barcode quick add"
+        "Scan a packet (remembered barcodes)",
+        "Low + wanted to Shopping"
       ]
     },
     {
       "build": 363,
       "stage": "planned",
-      "eta": "after 361",
+      "eta": "~5 h",
       "items": [
         "3D printing page in the Clay style (prints as pieces)",
         "Live P1S status: job, layer, temps, AMS (approved package)",
