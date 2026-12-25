@@ -1,7 +1,7 @@
 {
   "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T16:07:09Z",
+  "updated": "2026-12-25T16:14:16Z",
   "coming": [],
   "renders": [
     {
@@ -17,12 +17,12 @@
       "added": "2026-12-25T13:33:04Z"
     },
     {
-      "id": "r-vibe-levels-6",
-      "title": "Today card: tap a ring for that app's shortcuts",
-      "image": ".calm/renders/r-vibe-levels-6.webp",
-      "about": "Tap a ring on the Today card: the panel below switches to that app (status, shortcuts, Open page), same spot for every app. Vibe Code page without the status line; app page without shortcuts.",
+      "id": "r-vibe-today-7",
+      "title": "Today card: tabbed pop-out per app",
+      "image": ".calm/renders/r-vibe-today-7.webp",
+      "about": "Tap a ring: its icon becomes a tab joined to a pop-out panel with that app's builds from Current, shortcuts and Open; thinner lines; code animation behind every card and panel.",
       "build": 344,
-      "added": "2026-12-25T16:07:09Z"
+      "added": "2026-12-25T16:14:16Z"
     }
   ]
 }
