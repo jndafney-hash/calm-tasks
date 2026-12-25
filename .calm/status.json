@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T14:43:45Z",
+  "updated": "2026-12-25T14:50:25Z",
   "coming": [
     {
       "build": 338,
@@ -40,12 +40,12 @@
       "added": "2026-12-25T14:01:22Z"
     },
     {
-      "id": "r-battery-alerts",
-      "title": "Battery time left + low/full alerts (device page)",
-      "image": ".calm/renders/r-battery-alerts.webp",
-      "about": "Time left or time to full with a 6-hour chart, and Battery alerts (low at a chosen %, optional full) checked every 15 min in the background on the same Wi-Fi.",
+      "id": "r-battery-page",
+      "title": "Battery page (tap the battery) + Retro pixel battery",
+      "image": ".calm/renders/r-battery-page.webp",
+      "about": "Tapping the battery on a device page opens a Battery page: big battery, time left/to full, 6-hour chart, stats, low/full alerts. Retro mode = pixel-art battery; Modern = liquid cell.",
       "build": 340,
-      "added": "2026-12-25T14:43:45Z"
+      "added": "2026-12-25T14:50:25Z"
     }
   ]
 }
