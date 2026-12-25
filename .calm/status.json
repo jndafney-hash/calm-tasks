@@ -1,21 +1,30 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T22:43:59Z",
+  "updated": "2026-12-25T22:58:39Z",
   "coming": [
     {
       "build": 370,
       "stage": "building",
-      "eta": "~40 min",
+      "eta": "~8 min",
       "items": [
-        "🔴 Current shows only builds on the way: soonest in front, tap a small ring to bring it forward",
-        "🔴 Today card: just builds on the way + what's new + shortcuts",
+        "🔴 Current + Today card: only builds on the way, soonest in front",
         "🖥️ Send a print to your PC (opens in Bambu Studio)",
         "🖥️ Open MakerWorld / Printables links on the PC"
       ]
     },
     {
       "build": 372,
+      "stage": "testing",
+      "eta": "~45 min",
+      "items": [
+        "🔴 Build tracking stays fresh: \"checked N s ago\", no more stuck builds",
+        "Optional GitHub key: builds update every minute",
+        "⬇ get N chip instead of the update row"
+      ]
+    },
+    {
+      "build": 374,
       "stage": "planned",
       "eta": "~3 h",
       "items": [
