@@ -74,6 +74,21 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-wish-dlc-art",
+   "build": 314,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Wishlist and release calendar show art for new games and DLC",
+   "why": "Newer Steam games and DLC (like Hello Kitty Island Adventure - Crystal Court) showed a blank colored cover",
+   "steps": [
+    "Open Gaming > Coming soon",
+    "Pull to refresh the wishlist or wait for it to check prices",
+    "Tap December 3"
+   ],
+   "expect": "The game's Steam picture shows on its cover in the calendar, the day sheet and the wishlist"
+  },
+  {
    "id": "c-gaming-dark-sheets",
    "build": 314,
    "added": "2026-12-24",

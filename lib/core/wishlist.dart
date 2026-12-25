@@ -59,6 +59,7 @@ class WishItem {
     this.release = '',
     this.releaseDay,
     this.calendarTask,
+    this.art = '',
   });
 
   final String id;
@@ -100,6 +101,10 @@ class WishItem {
 
   /// The Calendar task made for the release day.
   final int? calendarTask;
+
+  /// Build 314: Steam's own picture address (newer games and DLC keep
+  /// their art at addresses that can't be guessed from the app id).
+  final String art;
 
   /// When it comes out, as well as it's known.
   Release? get releaseInfo => releaseDay != null
@@ -159,6 +164,7 @@ class WishItem {
     bool clearReleaseDay = false,
     int? calendarTask,
     bool clearCalendar = false,
+    String? art,
   }) => WishItem(
     id: id,
     title: title ?? this.title,
@@ -175,6 +181,7 @@ class WishItem {
     release: release ?? this.release,
     releaseDay: clearReleaseDay ? null : releaseDay ?? this.releaseDay,
     calendarTask: clearCalendar ? null : calendarTask ?? this.calendarTask,
+    art: art ?? this.art,
   );
 
   Map<String, Object?> toJson() => {
@@ -192,6 +199,7 @@ class WishItem {
     if (release.isNotEmpty) 'rl': release,
     if (releaseDay != null) 'rd': releaseDay!.toIso8601String(),
     if (calendarTask != null) 'ct': calendarTask,
+    if (art.isNotEmpty) 'ar': art,
     if (history.isNotEmpty)
       'h': [
         for (final p in history) [p.at.toIso8601String(), p.price],
@@ -217,6 +225,7 @@ class WishItem {
       release: s('rl'),
       releaseDay: DateTime.tryParse(s('rd')),
       calendarTask: j['ct'] is int ? j['ct'] as int : null,
+      art: steamPicture(s('ar')),
       history: [
         for (final x in (j['h'] as List?) ?? const [])
           if (x is List &&
@@ -567,7 +576,7 @@ Release? parseRelease(String text) {
 
 /// Steam `appdetails` (filters basic,release_date): the name and the
 /// release text ('' when Steam doesn't answer for that app).
-({String name, String release, bool comingSoon}) parseSteamDetails(
+({String name, String release, bool comingSoon, String art}) parseSteamDetails(
   Object? j,
   String appId,
 ) {
@@ -580,5 +589,15 @@ Release? parseRelease(String text) {
     name: d['name'] is String ? d['name'] as String : '',
     release: r['date'] is String ? r['date'] as String : '',
     comingSoon: r['coming_soon'] == true,
+    art: steamPicture(d['header_image']),
   );
+}
+
+/// [u] if it's an https picture on Steam's own image servers, else ''.
+String steamPicture(Object? u) {
+  if (u is! String) return '';
+  final p = Uri.tryParse(u);
+  if (p == null || p.scheme != 'https') return '';
+  final h = p.host;
+  return h == 'steamstatic.com' || h.endsWith('.steamstatic.com') ? u : '';
 }

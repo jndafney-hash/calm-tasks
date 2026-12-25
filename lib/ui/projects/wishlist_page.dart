@@ -24,7 +24,7 @@ String wishTitle(WishItem i) =>
     i.title.isNotEmpty ? i.title : 'Steam game ${i.steamAppId}';
 
 String wishArt(WishItem i) =>
-    i.steamAppId.isEmpty ? '' : steamArt(i.steamAppId);
+    i.steamAppId.isEmpty ? i.art : steamArt(i.steamAppId);
 
 const _monthsShort = [
   '',
@@ -376,7 +376,12 @@ class WishCover extends StatelessWidget {
     child: SizedBox(
       width: width,
       height: width * 1.42,
-      child: CoverArt(title: wishTitle(item), art: wishArt(item), width: width),
+      child: CoverArt(
+        title: wishTitle(item),
+        art: wishArt(item),
+        fallback: item.art,
+        width: width,
+      ),
     ),
   );
 }

@@ -114,9 +114,12 @@ class WishlistStore {
   /// Build 300: the Steam name and release date for games not out yet
   /// (once known to be out, Steam isn't asked again).
   static Future<WishItem> details(WishItem i, DateTime now) async {
-    if (i.steamAppId.isEmpty || i.releaseDay != null) return i;
-    final r = i.releaseInfo;
-    if (i.title.isNotEmpty && r != null && r.isOut(now)) return i;
+    if (i.steamAppId.isEmpty) return i;
+    // Build 314: also asked once for the picture address.
+    final known =
+        i.releaseDay != null ||
+        (i.title.isNotEmpty && (i.releaseInfo?.isOut(now) ?? false));
+    if (known && i.art.isNotEmpty) return i;
     final (st, j) = await http(
       'GET',
       Uri.parse('https://store.steampowered.com/api/appdetails').replace(
@@ -131,6 +134,7 @@ class WishlistStore {
     return i.copyWith(
       title: i.title.isEmpty && d.name.isNotEmpty ? d.name : null,
       release: d.release.isEmpty ? null : d.release,
+      art: d.art.isEmpty ? null : d.art,
     );
   }
 
@@ -173,7 +177,10 @@ class WishlistStore {
       await _resyncSteam(s, listId, force: force);
       for (final i in items(s, listId)) {
         final c = i.checked;
-        if (!force && c != null && s.now.difference(c) < every) continue;
+        final noArt = i.steamAppId.isNotEmpty && i.art.isEmpty;
+        if (!force && !noArt && c != null && s.now.difference(c) < every) {
+          continue;
+        }
         final n = await details(await check(i, s.now), s.now);
         var out = n;
         if (n.alert) {

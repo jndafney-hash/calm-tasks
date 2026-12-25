@@ -1,10 +1,12 @@
 import 'package:calm_tasks/core/gaming.dart';
 import 'package:calm_tasks/core/models.dart';
+import 'package:calm_tasks/core/wishlist.dart';
 import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
 import 'package:calm_tasks/ui/projects/gaming_game_page.dart';
 import 'package:calm_tasks/ui/projects/gaming_look.dart';
 import 'package:calm_tasks/ui/projects/gaming_widgets.dart';
+import 'package:calm_tasks/ui/projects/wishlist_page.dart';
 import 'package:calm_tasks/ui/store_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,5 +78,26 @@ void main() {
       retro.bottomSheetTheme.backgroundColor!.computeLuminance(),
       lessThan(0.15),
     );
+  });
+
+  test('Wishlist keeps Steam\'s own picture address (DLC art)', () {
+    final j = {
+      '5481700': {
+        'success': true,
+        'data': {
+          'name': 'Hello Kitty Island Adventure - Crystal Court',
+          'header_image': 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5481700/abc/header.jpg?t=1',
+          'release_date': {'coming_soon': false, 'date': 'Dec 3, 2026'},
+        },
+      },
+    };
+    final d = parseSteamDetails(j, '5481700');
+    expect(d.art, contains('/5481700/abc/header.jpg'));
+    expect(steamPicture('https://evil.example.com/x.jpg'), '');
+    expect(steamPicture('http://cdn.steamstatic.com/x.jpg'), '');
+    final w = WishItem(id: 'w', title: 'x', steamAppId: '5481700', art: d.art);
+    final back = WishItem.fromJson(w.toJson())!;
+    expect(back.art, d.art);
+    expect(wishArt(WishItem(id: 'n', title: 'y', art: d.art)), d.art);
   });
 }

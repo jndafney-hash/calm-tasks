@@ -36,10 +36,26 @@ class CoverArt extends StatelessWidget {
     required this.title,
     required this.art,
     this.width = 200,
+    this.fallback = '',
   });
   final String title;
   final String art;
   final double width;
+
+  /// Build 314: tried when [art] doesn't load (e.g. Steam DLC has no tall
+  /// library picture, only its header).
+  final String fallback;
+
+  Widget _net(String url, double dpr, Widget Function() failed) =>
+      Image.network(
+        url,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        cacheWidth: (width * dpr).round().clamp(64, 900),
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => failed(),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -53,17 +69,13 @@ class CoverArt extends StatelessWidget {
           colors: [Color(a), Color(b)],
         ),
       ),
-      child: art.startsWith('https://')
-          ? Image.network(
-              art,
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity,
-              cacheWidth: (width * dpr).round().clamp(64, 900),
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => const SizedBox.expand(),
-            )
-          : const SizedBox.expand(),
+      child: () {
+        Widget none() => const SizedBox.expand();
+        Widget second() => fallback.startsWith('https://')
+            ? _net(fallback, dpr, none)
+            : none();
+        return art.startsWith('https://') ? _net(art, dpr, second) : second();
+      }(),
     );
   }
 }
