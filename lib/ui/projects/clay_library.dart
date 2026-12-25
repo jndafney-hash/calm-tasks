@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import '../../core/supplies.dart';
 import '../../data/shopping_list.dart';
 import '../../data/task_store.dart';
 import '../store_scope.dart';
+import 'clay_shelf.dart';
 import 'clay_ui.dart';
 import 'project_screen.dart' show blocksOf;
 import 'supplies_ui.dart' show SupplySearchScreen;
@@ -17,12 +19,25 @@ import 'supplies_ui.dart' show SupplySearchScreen;
 /// line chips, filters, and a sheet per color (how many, running low,
 /// wishlist, compare prices). With [pieceId] it picks that piece's colors.
 class ClayLibraryPage extends StatefulWidget {
-  const ClayLibraryPage({super.key, required this.listId, this.pieceId});
+  const ClayLibraryPage({
+    super.key,
+    required this.listId,
+    this.pieceId,
+    this.choose = false,
+  });
   final int listId;
   final String? pieceId;
 
+  /// Build 361: "Which color is this?" for a new barcode: tapping a
+  /// packet returns its key.
+  final bool choose;
+
   static Route<void> route(int listId, {String? pieceId}) => MaterialPageRoute(
     builder: (_) => ClayLibraryPage(listId: listId, pieceId: pieceId),
+  );
+
+  static Route<String> chooseRoute(int listId) => MaterialPageRoute(
+    builder: (_) => ClayLibraryPage(listId: listId, choose: true),
   );
 
   @override
@@ -31,11 +46,40 @@ class ClayLibraryPage extends StatefulWidget {
 
 enum _Show { all, have, low, wish, missing }
 
-class _ClayLibraryPageState extends State<ClayLibraryPage> {
+class _ClayLibraryPageState extends State<ClayLibraryPage>
+    with SingleTickerProviderStateMixin {
   String? _brand;
   String? _line;
   _Show _show = _Show.all;
   ClayFinish? _finish;
+
+  /// Shelf (build 361): All brands, or one brand's lines.
+  bool? _all;
+  ShelfSort _sort = ShelfSort.color;
+  final _groupKeys = {for (final g in hueGroups) g: GlobalKey()};
+  late final AnimationController _sway = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 5),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still =
+        MediaQuery.maybeDisableAnimationsOf(context) == true ||
+        Platform.environment.containsKey('FLUTTER_TEST');
+    if (still) {
+      _sway.stop();
+    } else if (!_sway.isAnimating) {
+      _sway.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sway.dispose();
+    super.dispose();
+  }
 
   TaskStore get _store => StoreScope.read(context);
   ClayData get _data => clayOf(_store, widget.listId);
@@ -45,6 +89,7 @@ class _ClayLibraryPageState extends State<ClayLibraryPage> {
       d.pieces.where((p) => p.id == widget.pieceId).firstOrNull;
 
   void _pick(String brand, {String? line}) => setState(() {
+    _all = false;
     _brand = brand;
     _line = line;
     _finish = null;
@@ -123,10 +168,431 @@ class _ClayLibraryPageState extends State<ClayLibraryPage> {
     );
   }
 
+  // ── The shelf (build 361) ─────────────────────────────────────────
+
+  Future<void> _shopNeeds(TaskStore store, List<ClayStock> shelf) async {
+    var n = 0;
+    for (final c in shelf) {
+      if (c.status == ColorStatus.low || (c.wish && c.count <= 0)) {
+        await addClayToShopping(store, widget.listId, c);
+        n++;
+      }
+    }
+    if (mounted && n > 0) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text('$n ${n == 1 ? 'color' : 'colors'} added to Shopping'),
+        ),
+      );
+    }
+  }
+
+  void _tapPacket(ClayStock c) {
+    if (widget.choose) {
+      Navigator.pop(context, c.key);
+    } else {
+      openClayColor(context, widget.listId, c);
+    }
+  }
+
+  Widget _packet(ClayStock c, {bool ghost = false, Key? key}) => ClayPacket(
+    key: key ?? ValueKey('clay-color-${c.name}'),
+    stock: c,
+    ghost: ghost,
+    onTap: () => _tapPacket(c),
+    onLongPress: () => openClayColor(context, widget.listId, c),
+  );
+
+  Widget _chip(String label, bool on, VoidCallback tap, {Key? key}) => Padding(
+    padding: const EdgeInsets.only(right: 6),
+    child: Material(
+      key: key,
+      color: on ? const Color(0xFFF6D68A) : const Color(0x33FFFFFF),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: on ? Colors.transparent : const Color(0x55FFFFFF),
+        ),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: tap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'JetBrainsMono',
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: on ? const Color(0xFF4A3300) : Colors.white,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _shelf(TaskStore store, ClayData d) {
+    final owned = shelfBrands(d);
+    final all = (_all ??= owned.isNotEmpty) && !widget.choose;
+    final brands = clayBrands(d);
+    final brand = brands.contains(_brand) ? _brand! : brands.first;
+    final lines = clayLines(d, brand);
+    final line = lines.contains(_line) ? _line! : lines.firstOrNull ?? brand;
+    final lineAll = lineColors(d, brand, line);
+    final finishes = {
+      for (final c in lineAll)
+        if (c.finish != ClayFinish.solid) c.finish,
+    };
+    bool fin(ClayStock c) => _finish == null || c.finish == _finish;
+    final shelf = all
+        ? sortShelf(shelfStock(d), _sort)
+        : sortShelf(
+            shelfStock(d, brand: brand, line: line),
+            ShelfSort.color,
+          ).where(fin).toList();
+    final ghosts = all
+        ? const <ClayStock>[]
+        : chartGhosts(d, brand, line).where(fin).toList();
+    final needs = shelfNeeds(all ? shelfStock(d) : shelfStock(d, brand: brand));
+    final total = librarySummary(d);
+    final grouped = all && _sort == ShelfSort.color;
+    final groups = <String, List<ClayStock>>{};
+    for (final c in shelf) {
+      (groups[grouped ? hueGroup(c.color) : ''] ??= []).add(c);
+    }
+    const mono = TextStyle(
+      fontFamily: 'JetBrainsMono',
+      fontSize: 11,
+      color: Color(0xCCFFFFFF),
+    );
+    final sway = MediaQuery.maybeDisableAnimationsOf(context) == true
+        ? null
+        : _sway;
+
+    final menu = MenuAnchor(
+      builder: (context, m, _) => _chip(
+        all || owned.any((o) => o.$1 == brand) ? '＋ brand' : '$brand ▾',
+        !all && !owned.any((o) => o.$1 == brand),
+        () => m.isOpen ? m.close() : m.open(),
+        key: const ValueKey('clay-brand-menu'),
+      ),
+      menuChildren: [
+        for (final b in brands)
+          MenuItemButton(
+            key: ValueKey('clay-brand-$b'),
+            leadingIcon: Text(b == d.primary ? '★' : ' '),
+            trailingIcon: Text(
+              _blocks(librarySummary(d, brand: b).blocks),
+              style: const TextStyle(fontSize: 11),
+            ),
+            onPressed: () => _pick(b),
+            child: Text(b, style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        const Divider(height: 8),
+        MenuItemButton(
+          key: const ValueKey('clay-add-brand'),
+          leadingIcon: const Icon(Icons.add_rounded),
+          onPressed: _addBrand,
+          child: const Text('Add a brand'),
+        ),
+        if (!all && brand != d.primary)
+          MenuItemButton(
+            key: const ValueKey('clay-make-primary'),
+            leadingIcon: const Icon(Icons.star_outline_rounded),
+            onPressed: () => _save(d.copyWith(primary: brand)),
+            child: Text('Make $brand my primary brand'),
+          ),
+      ],
+    );
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF1F6B57),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF1F6B57),
+        foregroundColor: Colors.white,
+        title: Text(widget.choose ? 'Which color is this?' : 'Clay Stash'),
+      ),
+      floatingActionButton: widget.choose
+          ? null
+          : FloatingActionButton.extended(
+              key: const ValueKey('clay-scan'),
+              backgroundColor: const Color(0xFFF6C744),
+              foregroundColor: const Color(0xFF3A2A00),
+              onPressed: () => scanClayPackets(context, store, widget.listId),
+              icon: const Icon(Icons.qr_code_scanner_rounded),
+              label: const Text(
+                'Scan a packet',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ListView(
+              key: const ValueKey('clay-library'),
+              padding: const EdgeInsets.fromLTRB(12, 0, 6, 96),
+              children: [
+                Text(
+                  widget.choose
+                      ? '// tap its color once: the barcode is remembered'
+                      : '// ${_blocks(total.blocks)} · ${total.colors} colors'
+                            '${total.low > 0 ? ' · ${total.low} low' : ''}'
+                            '${needs.wanted > 0 ? ' · ${needs.wanted} wanted' : ''}',
+                  style: mono,
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      if (!widget.choose)
+                        _chip(
+                          'All ${total.blocks}',
+                          all,
+                          () => setState(() => _all = true),
+                          key: const ValueKey('clay-shelf-all'),
+                        ),
+                      for (final (b, n) in owned)
+                        _chip(
+                          '$b $n',
+                          !all && b == brand,
+                          () => _pick(b),
+                          key: ValueKey('clay-shelf-brand-$b'),
+                        ),
+                      menu,
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: all
+                        ? [
+                            for (final (s, label) in [
+                              (ShelfSort.color, '🌈 by color'),
+                              (ShelfSort.az, 'A–Z'),
+                              (ShelfSort.have, 'Have'),
+                              (ShelfSort.low, 'Low'),
+                              (ShelfSort.want, 'Want'),
+                            ])
+                              _chip(
+                                label,
+                                _sort == s,
+                                () => setState(() => _sort = s),
+                                key: ValueKey('clay-sort-${s.name}'),
+                              ),
+                          ]
+                        : [
+                            for (final l in lines)
+                              _chip(
+                                '$l ${librarySummary(d, brand: brand, line: l).blocks}',
+                                l == line,
+                                () => _pick(brand, line: l),
+                                key: ValueKey('clay-line-$l'),
+                              ),
+                            _chip(
+                              '＋ line',
+                              false,
+                              () => _addLine(brand),
+                              key: const ValueKey('clay-add-line'),
+                            ),
+                          ],
+                  ),
+                ),
+                if (!all && finishes.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    runSpacing: 6,
+                    children: [
+                      for (final f in finishes)
+                        _chip(
+                          finishLabel(f),
+                          _finish == f,
+                          () =>
+                              setState(() => _finish = _finish == f ? null : f),
+                          key: ValueKey('clay-finish-${f.name}'),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 10),
+                ShelfPanel(
+                  child: shelf.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 18, 8, 22),
+                          child: Text(
+                            all
+                                ? 'Nothing on your shelf yet. Tap ＋ brand, or '
+                                      'Scan a packet.'
+                                : 'No $line on your shelf yet: tap a color '
+                                      'below, or Scan a packet.',
+                            key: const ValueKey('clay-shelf-empty'),
+                            style: const TextStyle(color: Color(0xFF6B5A3A)),
+                          ),
+                        )
+                      : ClayShelfRows(
+                          sway: sway,
+                          packets: [
+                            for (final e in groups.entries)
+                              for (final (i, c) in e.value.indexed)
+                                if (grouped && i == 0)
+                                  ShelfGroupStart(
+                                    key: _groupKeys[e.key],
+                                    label: e.key,
+                                    child: _packet(
+                                      c,
+                                      key: ValueKey('clay-shelf-${c.key}'),
+                                    ),
+                                  )
+                                else
+                                  _packet(
+                                    c,
+                                    key: all
+                                        ? ValueKey('clay-shelf-${c.key}')
+                                        : null,
+                                  ),
+                          ],
+                        ),
+                ),
+                if (!all) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    '// NOT ON YOUR SHELF YET · $line chart',
+                    style: mono.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  ShelfPanel(
+                    child: ClayShelfRows(
+                      sway: sway,
+                      packets: [
+                        for (final c in ghosts) _packet(c, ghost: true),
+                        if (!widget.choose)
+                          SizedBox(
+                            width: 68,
+                            child: InkWell(
+                              key: const ValueKey('clay-add-color'),
+                              onTap: () => _addColor(brand, line),
+                              child: Column(
+                                children: [
+                                  Container(
+                                    width: 54,
+                                    height: 70,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(7),
+                                      border: Border.all(
+                                        color: const Color(0xFF8A7A5C),
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.add_rounded,
+                                      color: Color(0xFF6B5A3A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  const Text(
+                                    'Add a color',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      color: Color(0xFF4A3A22),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (!widget.choose && needs.low + needs.wanted > 0) ...[
+                  const SizedBox(height: 12),
+                  Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                      child: Row(
+                        children: [
+                          const Text('🛒 '),
+                          Expanded(
+                            child: Text(
+                              '${needs.low} low · ${needs.wanted} wanted',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            key: const ValueKey('clay-shelf-shop'),
+                            onPressed: () => _shopNeeds(
+                              store,
+                              all ? shelfStock(d) : shelfStock(d, brand: brand),
+                            ),
+                            child: const Text('add to Shopping ›'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Text(
+                  widget.choose
+                      ? 'Not here? Pick its brand with ＋ brand.'
+                      : 'Tap a packet for how many you have, running low, '
+                            'prices or 📷 Match my block.',
+                  style: mono,
+                ),
+              ],
+            ),
+          ),
+          // The color rail: jump to a color.
+          if (grouped)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 90, 8, 0),
+              child: Column(
+                children: [
+                  for (final g in hueGroups)
+                    if (groups.containsKey(g))
+                      GestureDetector(
+                        key: ValueKey('clay-rail-$g'),
+                        onTap: () {
+                          final c = _groupKeys[g]?.currentContext;
+                          if (c != null) {
+                            Scrollable.ensureVisible(
+                              c,
+                              duration: const Duration(milliseconds: 350),
+                              curve: Curves.easeOutCubic,
+                            );
+                          }
+                        },
+                        child: Container(
+                          width: 16,
+                          height: 16,
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(groups[g]!.first.color),
+                            border: Border.all(color: Colors.white, width: 1.5),
+                          ),
+                        ),
+                      ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final d = clayOf(store, widget.listId);
+    if (widget.pieceId == null) return _shelf(store, d);
     final brands = clayBrands(d);
     final brand = brands.contains(_brand) ? _brand! : brands.first;
     final lines = clayLines(d, brand);
@@ -502,9 +968,12 @@ Future<void> openClayColor(
                           ),
                         ),
                         Text(
-                          c.finish == ClayFinish.solid
-                              ? status
-                              : '$status · ${finishLabel(c.finish)}',
+                          [
+                            status,
+                            if (c.finish != ClayFinish.solid)
+                              finishLabel(c.finish),
+                            if (c.matched) '📷 your block',
+                          ].join(' · '),
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
@@ -568,6 +1037,23 @@ Future<void> openClayColor(
                 value: c.wish,
                 onChanged: (v) => put(c.copyWith(wish: v)),
               ),
+              // Build 361: the true color, from a photo of your block.
+              OutlinedButton.icon(
+                key: const ValueKey('clay-match'),
+                onPressed: () async {
+                  final m = await matchClayBlock(s, c);
+                  if (m != null) await put(m);
+                },
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: Text(c.matched ? 'Match again' : 'Match my block'),
+              ),
+              if (c.matched && chartColor(c) != null)
+                TextButton(
+                  key: const ValueKey('clay-match-reset'),
+                  onPressed: () => put(chartColor(c)!),
+                  child: const Text('Use the chart color'),
+                ),
+              const SizedBox(height: 6),
               if (clayEstimateText(c.line) case final est when est.isNotEmpty)
                 EstimateTag(
                   key: const ValueKey('clay-estimate'),
@@ -864,7 +1350,7 @@ class _BallPainter extends CustomPainter {
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.16),
     );
     final base = finish == ClayFinish.translucent
-        ? color.withValues(alpha: 0.78)
+        ? color.withValues(alpha: 0.62)
         : color;
     canvas.drawCircle(
       c,
@@ -883,59 +1369,7 @@ class _BallPainter extends CustomPainter {
     );
     canvas.save();
     canvas.clipPath(Path()..addOval(rect));
-    switch (finish) {
-      case ClayFinish.pearl:
-        canvas.drawCircle(
-          c,
-          r,
-          Paint()
-            ..shader = SweepGradient(
-              colors: [
-                Colors.white.withValues(alpha: 0),
-                Colors.white.withValues(alpha: 0.45),
-                Colors.white.withValues(alpha: 0),
-                Colors.white.withValues(alpha: 0.3),
-                Colors.white.withValues(alpha: 0),
-              ],
-            ).createShader(rect),
-        );
-      case ClayFinish.metallic:
-        canvas.drawCircle(
-          c,
-          r,
-          Paint()
-            ..shader = LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white.withValues(alpha: 0.55),
-                Colors.white.withValues(alpha: 0),
-                Colors.black.withValues(alpha: 0.25),
-                Colors.white.withValues(alpha: 0.2),
-              ],
-              stops: const [0, 0.4, 0.7, 1],
-            ).createShader(rect),
-        );
-      case ClayFinish.glitter || ClayFinish.stone:
-        final rnd = math.Random(color.toARGB32());
-        final dot = Paint();
-        for (var i = 0; i < (r * 2.2).round(); i++) {
-          final a = rnd.nextDouble() * math.pi * 2;
-          final dist = math.sqrt(rnd.nextDouble()) * r;
-          dot.color = finish == ClayFinish.glitter
-              ? Colors.white.withValues(alpha: 0.5 + rnd.nextDouble() * 0.5)
-              : (rnd.nextBool() ? Colors.black : Colors.white).withValues(
-                  alpha: 0.35,
-                );
-          canvas.drawCircle(
-            c + Offset(math.cos(a) * dist, math.sin(a) * dist),
-            r * (finish == ClayFinish.glitter ? 0.035 : 0.05),
-            dot,
-          );
-        }
-      case ClayFinish.solid || ClayFinish.translucent:
-        break;
-    }
+    paintClayFinish(canvas, rect, color, finish);
     // Fingerprint: faint rings off to one side, like pressed clay.
     final print = Paint()
       ..style = PaintingStyle.stroke

@@ -74,6 +74,84 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-clay-shelf",
+   "build": 361,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Clay Stash is a shelf of packets on hooks",
+   "why": "See your clay like it hangs in the store",
+   "steps": [
+    "Open the Clay page › Clay Stash",
+    "Look at All (by color)",
+    "Tap a color dot on the right rail",
+    "Tap a brand tab, then a line"
+   ],
+   "expect": "Packets hang on peg rails over wooden shelves, swaying a little: the brand color on top, the clay behind a window, ×N for more than one, an orange low tag, dashed = wanted. All groups them by color (reds, oranges…) and the rail jumps there. A brand shows its line's packets, then NOT ON YOUR SHELF YET with the rest of the chart faded"
+  },
+  {
+   "id": "c-clay-finishes",
+   "build": 361,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 2,
+   "title": "Finishes look like the real clay",
+   "why": "Granite, pearl, metallic, glitter and translucent are easy to tell apart",
+   "steps": [
+    "Open Clay Stash › Sculpey › Premo",
+    "Find Gray Granite, Pearl and Translucent",
+    "Try Fimo › Fimo Effect"
+   ],
+   "expect": "Granite has black, white and tinted flecks of all sizes; pearl has a pink-blue sheen; metallic shines; glitter sparkles; translucent shows the stripes behind it. The clay balls elsewhere match"
+  },
+  {
+   "id": "c-clay-match-block",
+   "build": 361,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "📷 Match my block",
+   "why": "Your clay's true color, not the brand's chart",
+   "steps": [
+    "Tap a packet in Clay Stash",
+    "Tap Match my block, then OK",
+    "Photograph the block on plain white paper in daylight",
+    "Check Speckled if it has flecks, tap Use my color"
+   ],
+   "expect": "The packet, parts and mixes use your block's color from now on, with 📷 your block in its sheet. Use the chart color puts it back. A photo without white paper says it couldn't read it"
+  },
+  {
+   "id": "c-clay-scan-packet",
+   "build": 361,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Scan a packet to add it",
+   "why": "Add clay as fast as you unpack it",
+   "steps": [
+    "Open Clay Stash, tap Scan a packet",
+    "Scan a new packet's barcode",
+    "Tap its color (Which color is this?)",
+    "Tap Keep scanning and scan the same packet again"
+   ],
+   "expect": "The first time it asks which color it is, then shows +1 · you have N. The second scan adds +1 right away without asking. Done shows how many you added. Nothing is looked up online"
+  },
+  {
+   "id": "c-clay-shelf-shop",
+   "build": 361,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 2,
+   "title": "Low and wanted clay to Shopping",
+   "why": "One tap restocks",
+   "steps": [
+    "Mark a color Running low and another On my wishlist",
+    "Open Clay Stash",
+    "Tap add to Shopping › on the 🛒 line"
+   ],
+   "expect": "Both colors are on your Shopping list with their brand and line"
+  },
+  {
    "id": "c-clay-plan-ai",
    "build": 359,
    "added": "2026-12-24",

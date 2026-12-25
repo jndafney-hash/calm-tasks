@@ -11,6 +11,7 @@ import 'clay_shapes.dart';
 
 export 'clay_catalog.dart';
 export 'clay_shapes.dart';
+export 'clay_stash.dart';
 
 const moldingStages = ['Idea', 'Shaped', 'Baking', 'Sanding', 'Glazed'];
 const potteryStages = ['Thrown', 'Drying', 'Bisque', 'Glazed', 'Fired'];
@@ -902,6 +903,7 @@ class ClayStock {
     this.low = false,
     this.wish = false,
     this.custom = false,
+    this.matched = false,
   });
   final String brand;
   final String line;
@@ -919,6 +921,10 @@ class ClayStock {
   /// Added by you (not in the catalog).
   final bool custom;
 
+  /// Build 361: [color]/[finish] come from your photo of the block
+  /// (📷 Match my block), not the brand's chart.
+  final bool matched;
+
   String get key => clayKey(brand, line, name);
 
   ColorStatus get status => count <= 0
@@ -927,16 +933,24 @@ class ClayStock {
       ? ColorStatus.low
       : ColorStatus.have;
 
-  ClayStock copyWith({int? count, bool? low, bool? wish}) => ClayStock(
+  ClayStock copyWith({
+    int? count,
+    bool? low,
+    bool? wish,
+    int? color,
+    ClayFinish? finish,
+    bool? matched,
+  }) => ClayStock(
     brand: brand,
     line: line,
     name: name,
-    color: color,
-    finish: finish,
+    color: color ?? this.color,
+    finish: finish ?? this.finish,
     count: count ?? this.count,
     low: low ?? this.low,
     wish: wish ?? this.wish,
     custom: custom,
+    matched: matched ?? this.matched,
   );
 
   Map<String, Object?> toJson() => {
@@ -949,6 +963,7 @@ class ClayStock {
     if (low) 'lo': true,
     if (wish) 'w': true,
     if (custom) 'cu': true,
+    if (matched) 'mt': true,
   };
 
   static ClayStock? fromJson(Object? j) {
@@ -966,6 +981,7 @@ class ClayStock {
       low: j['lo'] == true,
       wish: j['w'] == true,
       custom: j['cu'] == true,
+      matched: j['mt'] == true,
     );
   }
 }
@@ -992,7 +1008,11 @@ class ClayData {
     this.primary = 'Sculpey',
     this.extraLines = const {},
     this.tools = const {},
+    this.barcodes = const {},
   });
+
+  /// Build 361: packet barcodes you scanned → the color's key.
+  final Map<String, String> barcodes;
 
   /// Tools you own (build 355), remembered for every piece.
   final Set<String> tools;
@@ -1049,6 +1069,7 @@ class ClayData {
     String? primary,
     Map<String, List<String>>? extraLines,
     Set<String>? tools,
+    Map<String, String>? barcodes,
   }) => ClayData(
     pieces: pieces ?? this.pieces,
     stash: stash ?? this.stash,
@@ -1063,6 +1084,7 @@ class ClayData {
     primary: primary ?? this.primary,
     extraLines: extraLines ?? this.extraLines,
     tools: tools ?? this.tools,
+    barcodes: barcodes ?? this.barcodes,
   );
 
   Map<String, Object?> toJson() => {
@@ -1079,6 +1101,7 @@ class ClayData {
     if (tools.isNotEmpty) 'tools': tools.toList(),
     'primary': primary,
     if (extraLines.isNotEmpty) 'xl': extraLines,
+    if (barcodes.isNotEmpty) 'bc': barcodes,
   };
 
   static List<T> _list<T>(Object? j, T? Function(Object?) f) => [
@@ -1131,6 +1154,12 @@ class ClayData {
       glazes: _list(j['glazes'], ClayColor.fromJson),
       bake: BakeTimer.fromJson(j['bake']),
       brand: j['brand'] is String ? j['brand'] as String : 'Sculpey · 275°F',
+      barcodes: {
+        if (j['bc'] is Map)
+          for (final e in (j['bc'] as Map).entries)
+            if (e.key is String && e.value is String)
+              e.key as String: e.value as String,
+      },
       tools: {
         if (j['tools'] is List)
           for (final t in j['tools'] as List)
@@ -1217,7 +1246,7 @@ ClayStock? clayColor(ClayData d, String key) {
 /// Saves [s] into the Library (replacing the same color). A catalog
 /// color you no longer have or want is dropped.
 ClayData putStock(ClayData d, ClayStock s) {
-  final keep = s.custom || s.count > 0 || s.low || s.wish;
+  final keep = s.custom || s.count > 0 || s.low || s.wish || s.matched;
   final lib = [
     for (final x in d.library)
       if (x.key != s.key) x,

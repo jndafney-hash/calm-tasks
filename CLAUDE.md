@@ -2169,6 +2169,40 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
+## Build 361: Clay Stash shelf, true finishes, Match my block, scan
+
+- `core/clay_stash.dart`: `hueGroup` (rack groups in `hueGroups`),
+  `shelfStock`/`sortShelf` (`ShelfSort` color/az/have/low/want),
+  `chartGhosts`, `shelfNeeds`, `shelfBrands`; barcodes `cleanCode`,
+  `scanPacket`, `rememberPacket` (`ClayData.barcodes`, json `bc`: code →
+  color key); `matchBlock(rgba, w, h)`: white balance from the paper
+  around the edge, median of the middle 30 %, `speckled` when > 7 % of
+  pixels are flecks. `ClayStock.matched` (`mt`) = color from your photo;
+  `putStock` keeps matched colors.
+- `ui/projects/clay_shelf.dart`: `ClayPacket` (band = `brandBand`, plain
+  colors, no logos; key `clay-color-<name>` on a brand's shelf,
+  `clay-shelf-<key>` on All), `ClayShelfRows` (peg rail, packets sway via
+  the page's controller; still with reduced motion/tests), `ShelfPanel`,
+  `ShelfGroupStart`, `paintClayFinish` (also used by `ClayBall`),
+  `scanClayPackets` (`ClayScan.scan/choose` swappable), `matchClayBlock`
+  (`ClayMatch.read` swappable), `chartColor`.
+- `ClayLibraryPage` without a piece = the shelf (`_shelf`): All (if you
+  own any clay) with sort chips `clay-sort-*` and the color rail
+  `clay-rail-<group>`, brand tabs `clay-shelf-brand-<b>`, `clay-brand-menu`
+  for other brands, line chips, finish chips on their own row, ghosts,
+  `clay-shelf-shop`, FAB `clay-scan`. `ClayLibraryPage.chooseRoute` =
+  "Which color is this?" (returns the key). With a piece it's the old
+  picker. Color sheet: `clay-match`, `clay-match-reset`.
+- Barcodes are never looked up online (no host approved): a new code
+  asks for its color once.
+
+## 3D printing approvals (Dec 25)
+
+- The user approved: one printer status (MQTT) package, OpenSCAD on the
+  PC (through Calm Companion), and makerworld.com / printables.com
+  downloads on the PC. Not approved: Developer Mode / direct print,
+  FTPS package, Python/Hunyuan3D on the PC.
+
 ## Build 359: ✨ Clay plans, shape drawings, from a picture, find pictures
 
 - `core/clay_shapes.dart`: `ClayShape` (kind from `clayShapeKinds`: ball,
