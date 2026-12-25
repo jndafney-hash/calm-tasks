@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T22:04:52Z",
+  "updated": "2026-12-25T22:05:02Z",
   "coming": [
     {
       "build": 361,
@@ -48,31 +48,5 @@
       ]
     }
   ],
-  "renders": [
-    {
-      "id": "r-print3d-page",
-      "title": "3D printing: Today card + page",
-      "image": ".calm/renders/r-print3d-page.webp",
-      "options": [
-        "Textured plate",
-        "Slicer blueprint",
-        "Smooth plate"
-      ],
-      "about": "3D printing project redesign in the Clay / Vibe code style: build-plate backdrop, prints as layer rings, filament spools, Claude tips and fail help.",
-      "added": "2026-12-25T20:39:22Z"
-    },
-    {
-      "id": "r-print3d-goals",
-      "title": "3D printing: what's possible",
-      "image": ".calm/renders/r-print3d-goals.webp",
-      "options": [
-        "Build all 5 (needs your OKs)",
-        "Start with live info + Filament Stash",
-        "Change something (notes)"
-      ],
-      "about": "Live P1S info, Filament Stash, Studio shortcuts, send designs, picture to printable model",
-      "build": 363,
-      "added": "2026-12-25T21:12:39Z"
-    }
-  ]
+  "renders": []
 }
