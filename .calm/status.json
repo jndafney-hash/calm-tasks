@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:39:12Z",
+  "updated": "2026-12-25T19:39:47Z",
   "coming": [
     {
       "build": 355,
@@ -12,7 +12,7 @@
         "Step photos; newest photo = the piece's picture",
         "Parts: exact store shades + mixing + tools",
         "Projects scroll sideways on Today",
-        "Clay Stash card: brand tabs"
+        "Clay page stash card (named balls, brand tabs, mixes)"
       ]
     },
     {
@@ -23,39 +23,9 @@
         "Inspo model sheet",
         "Start from a picture + AI research",
         "AI part and shape drawings",
-        "Clay Stash shelf + barcode scan"
+        "Clay Stash page as a shelf (pick 2) + barcode scan"
       ]
     }
   ],
-  "renders": [
-    {
-      "id": "r-clay-today-stash",
-      "title": "Clay Today card + Clay page with apps and Clay Stash",
-      "image": ".calm/renders/r-clay-today-stash.webp",
-      "about": "Today card keeps the Clay Stash row and app shortcuts; Clay page gets the Clay Stash under the Mat board. Pictures = newest step photo.",
-      "build": 355,
-      "added": "2026-12-25T19:31:47Z"
-    },
-    {
-      "id": "r-clay-stash-brands",
-      "title": "Clay Stash: brand tabs",
-      "image": ".calm/renders/r-clay-stash-brands.webp",
-      "options": [
-        "Brand tabs on the Clay page card only",
-        "Tabs on the card + the stash page in the Mat look",
-        "Tabs on both, stash page keeps its look"
-      ],
-      "about": "Tab between brands to see which colors you have of each; plus ideas for the Clay Stash page.",
-      "build": 357,
-      "added": "2026-12-25T19:37:12Z"
-    },
-    {
-      "id": "r-clay-shelf-scan",
-      "title": "Clay Stash as a shelf + barcode scan",
-      "image": ".calm/renders/r-clay-shelf-scan.webp",
-      "about": "Clay Stash redone like the Game shelf: blocks on wooden shelves, brand switch, color rail; scan a packet's barcode to add it.",
-      "build": 357,
-      "added": "2026-12-25T19:39:12Z"
-    }
-  ]
+  "renders": []
 }
