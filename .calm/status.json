@@ -1,37 +1,29 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T22:29:24Z",
+  "updated": "2026-12-25T22:35:15Z",
   "coming": [
-    {
-      "build": 365,
-      "stage": "building",
-      "eta": "~20 min",
-      "items": [
-        "🔴 Battery pill moved under the device name, off the picture",
-        "3D printing page: prints, live P1S status, Filament Stash (from 363)"
-      ]
-    },
     {
       "build": 367,
       "stage": "building",
-      "eta": "~25 min",
+      "eta": "~15 min",
       "items": [
         "🔴 Device page opens smoothly (no lag)"
       ]
     },
     {
-      "build": 369,
-      "stage": "planned",
-      "eta": "~1 h",
+      "build": 370,
+      "stage": "testing",
+      "eta": "~45 min",
       "items": [
         "🔴 Current shows only builds on the way: soonest in front, tap a small ring to bring it forward",
+        "🔴 Today card: just builds on the way + what's new + shortcuts",
         "🖥️ Send a print to your PC (opens in Bambu Studio)",
         "🖥️ Open MakerWorld / Printables links on the PC"
       ]
     },
     {
-      "build": 371,
+      "build": 372,
       "stage": "planned",
       "eta": "~3 h",
       "items": [
@@ -48,8 +40,16 @@
       "title": "Current: only builds on the way",
       "image": ".calm/renders/r-current-active.webp",
       "about": "Current tab and the ring row showed past builds (359, 357…). Now only builds being worked on: the soonest in front with time left and when it goes live, the others as small rings; tap one to bring it forward. Past builds stay in History. Building this into 369 now.",
-      "build": 369,
+      "build": 370,
       "added": "2026-12-25T22:29:24Z"
+    },
+    {
+      "id": "r-today-on-the-way",
+      "title": "Today card: just what's on the way",
+      "image": ".calm/renders/r-today-on-the-way.webp",
+      "about": "Today card pop-out: builds being worked on (soonest in front, each small ring shows its wait), what's new in the one in front, your app shortcuts and Open. No past builds, tabs, // builds box, CI steps or update row. Shipping in 370.",
+      "build": 370,
+      "added": "2026-12-25T22:35:15Z"
     }
   ]
 }
