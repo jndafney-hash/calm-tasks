@@ -1,56 +1,55 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T22:16:29Z",
+  "updated": "2026-12-25T22:29:24Z",
   "coming": [
-    {
-      "build": 363,
-      "stage": "building",
-      "eta": "~25 min",
-      "items": [
-        "3D printing page in the Clay style: prints with stages, photos, fails & fixes",
-        "Live P1S status over Wi-Fi: job, layer, time, temps, AMS",
-        "Filament Stash: spools on shelves, grams left, low to Shopping",
-        "Bambu Handy + Studio shortcuts"
-      ]
-    },
     {
       "build": 365,
       "stage": "building",
-      "eta": "~35 min",
+      "eta": "~20 min",
       "items": [
-        "\ud83d\udd34 Battery pill moved under the device name, off the picture"
+        "🔴 Battery pill moved under the device name, off the picture",
+        "3D printing page: prints, live P1S status, Filament Stash (from 363)"
       ]
     },
     {
       "build": 367,
       "stage": "building",
-      "eta": "~35 min",
+      "eta": "~25 min",
       "items": [
-        "\ud83d\udd34 Device page opens smoothly (no lag)"
+        "🔴 Device page opens smoothly (no lag)"
       ]
     },
     {
       "build": 369,
       "stage": "planned",
-      "eta": "after 367",
+      "eta": "~1 h",
       "items": [
-        "Send prints to a P1S through your PC (Calm Companion + Bambu Studio)",
-        "Links and files from MakerWorld / Printables",
-        "\u2728 Sculpt from shapes: photo \u2192 printable model (OpenSCAD)"
+        "🔴 Current shows only builds on the way: soonest in front, tap a small ring to bring it forward",
+        "🖥️ Send a print to your PC (opens in Bambu Studio)",
+        "🖥️ Open MakerWorld / Printables links on the PC"
       ]
     },
     {
       "build": 371,
       "stage": "planned",
-      "eta": "after 369",
+      "eta": "~3 h",
       "items": [
+        "✨ Sculpt from shapes: photo → printable model",
         "Cut a turnaround into angle slots",
-        "Angles from a video (\u2728 picks frames)",
-        "Angles from a 3D file",
-        "\u2728 Draw the missing angles"
+        "Angles from a video or a 3D file",
+        "✨ Draw the missing angles"
       ]
     }
   ],
-  "renders": []
+  "renders": [
+    {
+      "id": "r-current-active",
+      "title": "Current: only builds on the way",
+      "image": ".calm/renders/r-current-active.webp",
+      "about": "Current tab and the ring row showed past builds (359, 357…). Now only builds being worked on: the soonest in front with time left and when it goes live, the others as small rings; tap one to bring it forward. Past builds stay in History. Building this into 369 now.",
+      "build": 369,
+      "added": "2026-12-25T22:29:24Z"
+    }
+  ]
 }
