@@ -2169,6 +2169,16 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
+## Build 374: builds at a glance (render r-builds-glance-2, approved)
+
+- Front build: stage in words (`stateOf`: building now / being tested /
+  starts next / planned) and "live ~<clock> · in N min" from the live bar
+  or Claude's `eta` (`etaWait` parses "~1 h", "~1.5 h", "~40 min").
+  Small rings show the live clock time. Today card (part all): front
+  build, "// what's in <n>", then "// all builds on the way · tap one".
+  Pop header: "<n> & <m> on the way" (`ringsOnTheWay`). History tab is
+  the user's approved design: don't change it.
+
 ## Build 372: build tracking never goes stale (urgent)
 
 - Cause: unauthenticated GitHub API = 60 calls/hour; live checks used

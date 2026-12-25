@@ -24,7 +24,7 @@ import 'vibe_tabs.dart' show setVibeTab;
 import 'vibe_themes.dart';
 import '../../core/build_history.dart';
 import 'plan_editor.dart' show withPlan, planOverride;
-import 'build_rings.dart' show BuildRings, ringBuilds;
+import 'build_rings.dart' show BuildRings, ringBuilds, ringsOnTheWay;
 
 /// Vibe Coding as a hobby (build 263): one card on Today with the apps in a
 /// row (tap = its info in the card, tap again = its page), and a page with
@@ -1124,6 +1124,8 @@ class VibeAppPop extends StatelessWidget {
     final st = sync.stateOf(app.id);
     final q = st?.kind == VibeKind.question;
     final builds = _popBuilds(store, app.id);
+    // Build 374: the header names the builds on the way.
+    final onWay = ringsOnTheWay(store, app.id);
     TextStyle mono(double size, Color c, {FontWeight w = FontWeight.w700}) =>
         TextStyle(
           fontFamily: look.statusFont,
@@ -1178,7 +1180,7 @@ class VibeAppPop extends StatelessWidget {
                             ? 'asks you'
                             : builds.isEmpty
                             ? look.status(st)
-                            : '${builds.length} build${builds.length == 1 ? '' : 's'} on the way'}',
+                            : (onWay.isEmpty ? 'nothing on the way' : '${onWay.map((r) => r.build).join(' & ')} on the way')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: mono(10.5, look.sub, w: FontWeight.w500),

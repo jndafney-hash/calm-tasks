@@ -115,6 +115,14 @@ Future<void> _pump(WidgetTester tester, TaskStore store, Widget child) async {
 }
 
 void main() {
+  test('build 374: Claude\'s guesses become waits', () {
+    expect(etaWait('~1 h'), const Duration(hours: 1));
+    expect(etaWait('~1.5 h'), const Duration(minutes: 90));
+    expect(etaWait('~40 min'), const Duration(minutes: 40));
+    expect(etaWait('~3 h'), const Duration(hours: 3));
+    expect(etaWait('after 367'), isNull);
+  });
+
   test('focus rings: nothing on the way = no rings', () {
     // Build 370: past builds live in History, not here.
     final snap = VibeSnapshot(repo: 'me/x', runs: const [], release: 70);
@@ -145,7 +153,7 @@ void main() {
     // The live build is in focus, with its percent.
     expect(find.byKey(ValueKey('build-ring-pct-$id-72')), findsOneWidget);
     expect(find.textContaining('%'), findsOneWidget);
-    expect(find.text('72 · building'), findsOneWidget);
+    expect(find.text('72 · building now'), findsOneWidget);
     // Build 370: only builds on the way (just 72 here), so no small row;
     // 70, 68, 66 are in History.
     for (final b in [70, 68, 66]) {
@@ -199,9 +207,12 @@ void main() {
       ),
     );
     // Soonest (72, on CI) in front, with time left and when it's out.
-    expect(find.text('72 · building'), findsOneWidget);
-    expect(find.textContaining('min left · out ~'), findsOneWidget);
-    expect(find.text('// on the way · 3 builds'), findsOneWidget);
+    expect(find.text('72 · building now'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^live ~.* · in \d+ min$')),
+      findsOneWidget,
+    );
+    expect(find.text('// all builds on the way · tap one'), findsOneWidget);
     for (final b in [72, 74, 76]) {
       expect(find.byKey(ValueKey('build-ring-$id-$b')), findsOneWidget);
     }
@@ -214,15 +225,20 @@ void main() {
         tester.getTopLeft(find.byKey(ValueKey('build-ring-$id-$b'))).dx,
     ];
     expect(xs, orderedEquals([...xs]..sort()));
+    // Build 374: each ring says when it goes live (a clock time).
     final left = tester.widget<Text>(
       find.byKey(ValueKey('build-ring-left-$id-74')),
     );
-    expect(left.data, '~1 h');
+    expect(left.data, startsWith('~'));
+    expect(left.data, contains(':'));
     // Tap 74: it comes to the front with what's going into it.
     await tester.tap(find.byKey(ValueKey('build-ring-$id-74')));
     await tester.pumpAndSettle();
-    expect(find.text('74 · queued'), findsOneWidget);
-    expect(find.text('starts next · ~1 h'), findsOneWidget);
+    expect(find.text('74 · starts next'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^live ~.* · in ~1 h$')),
+      findsOneWidget,
+    );
     expect(find.text('next'), findsOneWidget);
     expect(find.byKey(ValueKey('build-ring-detail-$id-74')), findsOneWidget);
     expect(find.text('+ Sculpt from shapes'), findsOneWidget);

@@ -74,6 +74,21 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-builds-glance",
+   "build": 374,
+   "added": "2026-12-24",
+   "area": "Vibe code",
+   "priority": 1,
+   "title": "Builds at a glance: when each goes live and what's in it",
+   "why": "Answers \"which builds are you working on right now?\" without asking in chat",
+   "steps": [
+    "On Today, tap Calm Tasks in the vibe-code card",
+    "Read the front build, then tap a small ring",
+    "Open the app page's Current tab"
+   ],
+   "expect": "Header names the builds (\"372 & 374 on the way\"). The front one says its stage in words (building now / being tested / starts next / planned) and \"live ~6:45 PM · in 40 min\", with what's in it right under it; each small ring shows its live time. Same on Current. History is unchanged"
+  },
+  {
    "id": "c-builds-leave-when-done",
    "build": 372,
    "added": "2026-12-24",

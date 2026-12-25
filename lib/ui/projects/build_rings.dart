@@ -91,6 +91,31 @@ List<RingBuild> focusRings(
   return active;
 }
 
+/// Build 374: Claude's guess ("~1 h", "~1.5 h", "~40 min", "~3 h") as
+/// a wait (null if it isn't one, e.g. "after 367").
+Duration? etaWait(String eta) {
+  final m = RegExp(
+    r'(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minutes)\b',
+  ).firstMatch(eta.toLowerCase());
+  if (m == null) return null;
+  final n = double.parse(m.group(1)!);
+  final mins = m.group(2)!.startsWith('h') ? n * 60 : n;
+  return Duration(minutes: mins.round());
+}
+
+/// Build 374: the builds on the way for an app (the Today card header).
+List<RingBuild> ringsOnTheWay(TaskStore store, int id) {
+  final sync = VibeSync.of(store);
+  final snap = sync.snapshotOf(id);
+  if (snap == null) return const [];
+  final rows = buildRows(
+    withPlan(snap, planOverride(store, id)),
+    current: math.max(sync.testedOf(id), snap.release),
+    now: store.now,
+  );
+  return focusRings(snap, rows, sync.historyOf(id));
+}
+
 /// Build 342: the ring a notification asked to open on (read once).
 String pickRingKey(int listId) => 'vibe.ring.$listId';
 
@@ -361,41 +386,51 @@ class _BuildRingsState extends State<BuildRings> {
     Color colorOf(RingBuild r) => r.failed ? red : green;
     double fillOf(RingBuild r) =>
         r.done ? 1 : r.fraction.clamp(0.04, 1.0).toDouble();
+    // Build 374 (render r-builds-glance-2): plain words for each stage.
     String stateOf(RingBuild r) => r.failed
         ? 'failed'
         : r.done
         ? 'done'
         : r.live || r.stage.isEmpty
-        ? 'building'
-        : r.stage;
+        ? 'building now'
+        : switch (r.stage) {
+            'testing' => 'being tested',
+            'queued' => 'starts next',
+            _ => r.stage,
+          };
+    // How long until it's out: the live bar, else Claude's guess.
+    Duration? waitOf(RingBuild r) => r.done || r.failed
+        ? null
+        : r.live || r.stage.isEmpty
+        ? r.left
+        : etaWait(r.eta);
+    String inOf(Duration d) => d.inMinutes < 60
+        ? 'in ${math.max(1, d.inMinutes)} min'
+        : 'in ~${(d.inMinutes / 60).toStringAsFixed(d.inMinutes % 60 == 0 || d.inMinutes >= 180 ? 0 : 1)} h';
     String clock(Duration d) =>
         TimeOfDay.fromDateTime(store.now.add(d)).format(context);
     // Build 370: how long until each build is out, on its ring.
-    String shortOf(RingBuild r) => r.failed
-        ? 'failed'
-        : r.done
-        ? 'out'
-        : r.live || r.stage.isEmpty
-        ? (r.left == Duration.zero
-              ? 'soon'
-              : '~${r.left.inMinutes.clamp(1, 999)}m')
-        : (r.eta.isEmpty ? r.stage : r.eta);
+    // Build 374: when each one goes live, as a clock time.
+    String shortOf(RingBuild r) {
+      if (r.failed) return 'failed';
+      if (r.done) return 'out';
+      final w = waitOf(r);
+      if (w == null) return r.eta.isEmpty ? r.stage : r.eta;
+      if (w == Duration.zero) return 'soon';
+      return '~${clock(w)}';
+    }
+
     String subOf(RingBuild r) => r.failed
         ? 'tell Claude'
         : r.done
         ? (r.at == null
               ? 'out'
               : 'out ${TimeOfDay.fromDateTime(r.at!.toLocal()).format(context)}')
-        : !(r.live || r.stage.isEmpty)
-        ? [
-            if (r.stage == 'queued') 'starts next',
-            if (r.stage == 'testing') 'being checked',
-            if (r.stage == 'planned') 'planned',
-            if (r.eta.isNotEmpty) r.eta,
-          ].join(' · ')
-        : r.left == Duration.zero
+        : waitOf(r) == null
+        ? (r.eta.isEmpty ? 'time not known yet' : r.eta)
+        : waitOf(r) == Duration.zero
         ? 'almost there'
-        : '~${r.left.inMinutes.clamp(1, 999)} min left · out ~${clock(r.left)}';
+        : 'live ~${clock(waitOf(r)!)} · ${inOf(waitOf(r)!)}';
 
     // Build 372: how fresh the builds are. Stale (GitHub's hourly limit,
     // no Wi-Fi): say so, and what still updates.
@@ -710,39 +745,43 @@ class _BuildRingsState extends State<BuildRings> {
       ),
     );
 
+    final head = <Widget>[
+      focus(),
+      if (_showSteps && !widget.glance)
+        Padding(
+          key: ValueKey('build-steps-list-$id'),
+          padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+          child: steps == null
+              ? Text(
+                  sel.runId <= 0 ? 'No CI steps for this build.' : 'Loading…',
+                  style: TextStyle(fontSize: 12, color: look.sub),
+                )
+              : Column(children: [for (final s in steps) step(s)]),
+        ),
+    ];
+    // Build 374: every build on the way, small; tap one.
+    final rowParts = <Widget>[
+      if (rings.length > 1) ...[
+        const SizedBox(height: 8),
+        Text(
+          '// all builds on the way · tap one',
+          key: ValueKey('build-ring-label-$id'),
+          style: mono(10, look.sub, w: FontWeight.w400),
+        ),
+        const SizedBox(height: 4),
+      ] else
+        const SizedBox(height: 8),
+      if (rings.length > 1)
+        SingleChildScrollView(
+          key: ValueKey('build-ring-row-$id'),
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [for (final r in rings) small(r)]),
+        ),
+    ];
     final top = Column(
       key: ValueKey('build-rings-$id'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        focus(),
-        if (_showSteps && !widget.glance)
-          Padding(
-            key: ValueKey('build-steps-list-$id'),
-            padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
-            child: steps == null
-                ? Text(
-                    sel.runId <= 0 ? 'No CI steps for this build.' : 'Loading…',
-                    style: TextStyle(fontSize: 12, color: look.sub),
-                  )
-                : Column(children: [for (final s in steps) step(s)]),
-          ),
-        if (rings.length > 1) ...[
-          const SizedBox(height: 8),
-          Text(
-            '// on the way · ${rings.length} builds',
-            key: ValueKey('build-ring-label-$id'),
-            style: mono(10, look.sub, w: FontWeight.w400),
-          ),
-          const SizedBox(height: 4),
-        ] else
-          const SizedBox(height: 8),
-        if (rings.length > 1)
-          SingleChildScrollView(
-            key: ValueKey('build-ring-row-$id'),
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [for (final r in rings) small(r)]),
-          ),
-      ],
+      children: [...head, ...rowParts],
     );
     if (widget.part == BuildPart.top) return top;
 
@@ -776,7 +815,10 @@ class _BuildRingsState extends State<BuildRings> {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text("// what's new in ", style: mono(11, look.sub)),
+            Text(
+              sel.done || sel.failed ? "// what's new in " : "// what's in ",
+              style: mono(11, look.sub),
+            ),
             Text('${sel.build}', style: mono(13, green, w: FontWeight.w800)),
             const SizedBox(width: 8),
             if (repo != null && hasBell(store, repo, sel.build))
@@ -878,15 +920,22 @@ class _BuildRingsState extends State<BuildRings> {
         child: animatedNews,
       );
     }
+    // Build 374 (Today card): the front build, what's in it, then the
+    // others small.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        top,
+        Column(
+          key: ValueKey('build-rings-$id'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: head,
+        ),
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: animatedNews,
         ),
+        ...rowParts,
       ],
     );
   }
