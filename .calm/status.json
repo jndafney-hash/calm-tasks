@@ -1,21 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T06:20:35Z",
+  "updated": "2026-12-25T06:23:01Z",
   "coming": [
     {
-      "build": 321,
+      "build": 324,
       "stage": "building",
       "eta": "~20 min",
-      "items": [
-        "Bug report page: color meanings, note, # shortcuts, Send",
-        "Edit plan button on the Builds card"
-      ]
-    },
-    {
-      "build": 324,
-      "stage": "testing",
-      "eta": "~30 min",
       "items": [
         "Renders: Vibe look, # tags and color markup",
         "Today hobby cards keep animating"
@@ -24,7 +15,7 @@
     {
       "build": 326,
       "stage": "planned",
-      "eta": "~8 h",
+      "eta": "~4 h",
       "items": [
         "Device setup status (ROM folders, cc up to date, background on)",
         "+ App: pick any app on the device for a card",
@@ -70,6 +61,19 @@
       "about": "Hobby cards should look like Vibe coding",
       "build": 323,
       "added": "2026-12-25T05:05:10Z"
+    },
+    {
+      "id": "r-clay-craftmat-motion",
+      "title": "Clay Craft mat: how it moves",
+      "image": ".calm/renders/r-clay-craftmat-motion.webp",
+      "options": [
+        "Keep all of it",
+        "Calmer: no ruler sweep",
+        "More: pieces bounce too"
+      ],
+      "about": "Animated Craft mat Today card + page: balls roll and squish, cutter stamps, tape flutters, oven ring drains, ruler light sweeps",
+      "build": 326,
+      "added": "2026-12-25T06:23:01Z"
     }
   ]
 }
