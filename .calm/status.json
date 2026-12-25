@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T06:56:34Z",
+  "updated": "2026-12-25T07:05:16Z",
   "coming": [
     {
       "build": 326,
       "stage": "building",
-      "eta": "~3 h",
+      "eta": "~25 min",
       "items": [
         "Clay Stash: brand dropdown › line › every color as a clay ball",
         "How many you have, running low, wishlist",
@@ -19,7 +19,7 @@
       "stage": "planned",
       "eta": "~7 h",
       "items": [
-        "Clay: Craft mat look + animated clay buddy + Clay Stash on the card",
+        "Clay: Craft mat look, Clay Stash on the card, clay buddies (frog, blob, snail) taking random turns",
         "Release calendar: week rows + Add to my calendar",
         "Device setup status (ROM folders, cc up to date, background on)",
         "+ App: pick any app on the device for a card",
@@ -39,19 +39,5 @@
       ]
     }
   ],
-  "renders": [
-    {
-      "id": "r-clay-buddy",
-      "title": "Clay buddy on the Craft mat card",
-      "image": ".calm/renders/r-clay-buddy.webp",
-      "options": [
-        "Clay frog",
-        "Clay buddy (pink blob)",
-        "Clay snail"
-      ],
-      "about": "An animated claymation character that lives on the Clay card",
-      "build": 328,
-      "added": "2026-12-25T06:56:34Z"
-    }
-  ]
+  "renders": []
 }
