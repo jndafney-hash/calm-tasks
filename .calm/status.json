@@ -1,29 +1,25 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T03:47:37Z",
+  "updated": "2026-12-25T04:15:46Z",
   "coming": [
-    {
-      "build": 312,
-      "stage": "building",
-      "eta": "~10 min",
-      "items": [
-        "Compact storage: totals on top, one thin line per drive",
-        "On this device: 3 shelves of installed games, tap a game for its card",
-        "Emulators, tools and platforms with their real icons from cc",
-        "Calm Companion logo instead of the \"cc\" text",
-        "Bug report: screenshot saved to the top of your photos to attach in the chat"
-      ]
-    },
     {
       "build": 314,
       "stage": "planned",
       "eta": "~4 h",
       "items": [
+        "Next build box readable on the Vibe coding card",
         "Bake timer notification",
         "Hint chat screenshots",
         "Jokes & Quotes",
-        "Vault",
+        "Vault"
+      ]
+    },
+    {
+      "build": 316,
+      "stage": "planned",
+      "eta": "~8 h",
+      "items": [
         "General fields"
       ]
     }
