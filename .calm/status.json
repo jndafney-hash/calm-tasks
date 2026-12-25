@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T21:46:36Z",
+  "updated": "2026-12-25T22:04:52Z",
   "coming": [
     {
       "build": 361,
       "stage": "building",
-      "eta": "~25 min",
+      "eta": "~10 min",
       "items": [
         "Clay Stash shelf: packets on hooks",
         "True finishes (granite, pearl, metallic, glitter, translucent)",
@@ -17,8 +17,8 @@
     },
     {
       "build": 363,
-      "stage": "planned",
-      "eta": "~5 h",
+      "stage": "building",
+      "eta": "~35 min",
       "items": [
         "3D printing page in the Clay style: prints with stages, photos, fails & fixes",
         "Live P1S status over Wi-Fi: job, layer, time, temps, AMS",
