@@ -1,36 +1,26 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T03:23:58Z",
+  "updated": "2026-12-25T03:36:33Z",
   "coming": [
     {
-      "build": 310,
-      "stage": "building",
-      "eta": "~5 min",
-      "items": [
-        "Vibe Coding looks: Terminal (default), Neon IDE, Classic",
-        "Glow status icons and Vibe motion",
-        "Share games from store apps to the wishlist",
-        "Price history on each game"
-      ]
-    },
-    {
       "build": 312,
-      "stage": "planned",
-      "eta": "~4 h",
+      "stage": "testing",
+      "eta": "~1 h",
       "items": [
-        "Device page: compact storage (totals on top, a line per drive) from cc",
-        "Games on this device as a 3-row shelf (tap game = card, tap elsewhere = shelf)",
-        "Emulators, tools and platforms found by cc, with their real icons",
-        "cc build 12: finds more apps (Steam, Start menu, EmuDeck folders) and which drive games are on",
-        "Bake timer notification"
+        "Compact storage: totals on top, one thin line per drive",
+        "On this device: 3 shelves of installed games, tap a game for its card",
+        "Emulators, tools and platforms with their real icons from cc",
+        "Calm Companion logo instead of the \"cc\" text",
+        "Bug report: screenshot saved to the top of your photos to attach in the chat"
       ]
     },
     {
       "build": 314,
       "stage": "planned",
-      "eta": "later",
+      "eta": "~4 h",
       "items": [
+        "Bake timer notification",
         "Hint chat screenshots",
         "Jokes & Quotes",
         "Vault",
