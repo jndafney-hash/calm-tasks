@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:03:04Z",
+  "updated": "2026-12-25T19:05:52Z",
   "coming": [
     {
       "build": 353,
@@ -16,11 +16,11 @@
   ],
   "renders": [
     {
-      "id": "r-clay-ai-steps",
-      "title": "Clay: start from a picture, AI builds the steps",
-      "image": ".calm/renders/r-clay-ai-steps.webp",
-      "about": "Upload a character picture; AI names it, researches other angles for the model sheet, analyzes shapes and colors, splits the piece into parts and easy steps with diagrams, sizes, tips and a photo per step.",
-      "added": "2026-12-25T19:03:04Z"
+      "id": "r-clay-shape-pictures",
+      "title": "Clay steps with AI-drawn shape pictures",
+      "image": ".calm/renders/r-clay-shape-pictures.webp",
+      "about": "Builds on r-clay-ai-steps: every part and step gets a \u2728 drawing in your clay colors (roll these, before \u2192 after, a build-up strip of the whole piece after each step).",
+      "added": "2026-12-25T19:05:52Z"
     }
   ]
 }
