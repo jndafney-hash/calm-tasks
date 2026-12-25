@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T20:04:59Z",
+  "updated": "2026-12-25T20:15:21Z",
   "coming": [
     {
       "build": 355,
@@ -18,13 +18,13 @@
     {
       "build": 357,
       "stage": "planned",
-      "eta": "~2 h",
+      "eta": "~1 h",
       "items": [
-        "Vibe Code page: banners gone, build ring on top",
-        "Small progress rings; tap one to focus it",
-        "What's new in each build",
+        "Vibe Code app page: build ring on top, banners gone, what's new per build",
+        "Same build view on the Today card and project cards",
         "Tabs with icons on phones",
-        "Same build view on the Today card and project cards"
+        "Vibe code page: New project as a + ring; chips and On track gone",
+        "Animations keep playing on every project page and card"
       ]
     },
     {
@@ -41,12 +41,12 @@
   ],
   "renders": [
     {
-      "id": "r-vibe-today-cards",
-      "title": "Today card and project card: the same build view",
-      "image": ".calm/renders/r-vibe-today-cards.webp",
-      "about": "The Vibe page's build view (focus ring, small progress rings, what's new) on the Vibe coding Today card and an app's project card; no Waiting on me / ready to test boxes.",
+      "id": "r-vibe-new-ring",
+      "title": "Vibe code page: New project in the rings",
+      "image": ".calm/renders/r-vibe-new-ring.webp",
+      "about": "Project chips and On track pill removed; New project is a + ring after the app rings.",
       "build": 357,
-      "added": "2026-12-25T20:04:59Z"
+      "added": "2026-12-25T20:15:21Z"
     }
   ]
 }
