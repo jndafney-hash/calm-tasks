@@ -10,6 +10,7 @@ import '../../data/hint_store.dart';
 import '../../platform/ai_key.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
+import '../widgets/keep_place.dart' show Draft;
 import 'gaming_widgets.dart';
 import '../voice.dart';
 
@@ -68,14 +69,19 @@ class _HintChatState extends State<HintChat> {
     final store = StoreScope.read(context);
     _turns = [...HintStore.turns(store, widget.listId, widget.gameId)];
     _spoilers = store.pref('hints.spoilers') == '1';
+    // Build 330: a half-typed question stays with this game.
+    _draft = Draft(store, 'hint.${widget.listId}.${widget.gameId}', _text);
     final ask = widget.ask;
     if (ask != null && AiKey.has(store)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _send(ask));
     }
   }
 
+  late final Draft _draft;
+
   @override
   void dispose() {
+    _draft.dispose();
     _text.dispose();
     _scroll.dispose();
     super.dispose();
@@ -101,6 +107,7 @@ class _HintChatState extends State<HintChat> {
       _turns = [..._turns, mine];
       _pics = [];
       _text.clear();
+      _draft.sent();
       _sending = true;
       _problem = null;
     });

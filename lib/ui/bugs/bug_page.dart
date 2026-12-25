@@ -8,6 +8,7 @@ import '../../data/vibe_sync.dart';
 import '../app_nav.dart';
 import '../settings/test_run_screen.dart';
 import '../store_scope.dart';
+import '../widgets/keep_place.dart' show Draft;
 import 'markup_board.dart';
 
 export 'markup_board.dart' show colorName;
@@ -64,9 +65,19 @@ class _BugReportPageState extends State<BugReportPage> {
     if (await _mk.load(widget.files.first) && mounted) setState(() {});
   }
 
+  /// Build 330: the note survives backing out (asks to pick it up again).
+  late final _draft = Draft.of(context, 'bug.page', _note);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _draft;
+  }
+
   @override
   void dispose() {
     _mk.dispose();
+    _draft.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -117,6 +128,7 @@ class _BugReportPageState extends State<BugReportPage> {
         areas: [if (screen.isNotEmpty) screen],
       ),
     );
+    _draft.sent();
     if (!mounted) return;
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);

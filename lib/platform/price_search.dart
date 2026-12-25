@@ -129,6 +129,14 @@ class PriceSearch {
     return [for (final o in e['o'] as List) ?Offer.fromJson(o)];
   }
 
+  /// Build 330: when the saved answer for [query] was fetched (null if
+  /// none), so old prices can be marked as maybe out of date.
+  DateTime? savedAt(String query) {
+    final e = _cacheMap()[_norm(query)];
+    if (e is! Map || e['at'] is! int) return null;
+    return DateTime.fromMillisecondsSinceEpoch(e['at'] as int);
+  }
+
   Future<void> _remember(String q, List<Offer> offers) async {
     final m = _cacheMap()
       ..[q] = {

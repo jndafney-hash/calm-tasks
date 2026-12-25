@@ -74,6 +74,96 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-never-lose-typing",
+   "build": 330,
+   "added": "2026-12-24",
+   "area": "Everywhere",
+   "priority": 1,
+   "title": "Back out by mistake: your words wait for you",
+   "why": "Typing lost after backing out was the problem",
+   "steps": [
+    "Open a render, type a long note, press Back",
+    "Open the same render again",
+    "Do the same on the bug report page and in a hint chat"
+   ],
+   "expect": "The render note (and your pick) come back by themselves. The bug report page asks 'Pick up where you left off?'. After you send, the box starts empty next time"
+  },
+  {
+   "id": "c-recently-typed",
+   "build": 330,
+   "added": "2026-12-24",
+   "area": "Everywhere",
+   "priority": 1,
+   "title": "Drafts › Recently typed: a safety net",
+   "why": "Words from any box can be found again",
+   "steps": [
+    "Type 20 or more characters into any text box, then leave without saving",
+    "Open Drafts (Settings › Drafts or the Drafts button)",
+    "Scroll to Recently typed, tap Copy"
+   ],
+   "expect": "What you typed is there with the page name and day. Copy puts it on the clipboard. Passwords and number boxes never show up. Entries go after 7 days"
+  },
+  {
+   "id": "c-device-all-set",
+   "build": 330,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Device setup status: All set?",
+   "why": "See at a glance if Calm Companion is set up right",
+   "steps": [
+    "Open Calm Companion 15 on a device paired with Calm Tasks",
+    "In Calm Tasks open that device and tap Check now",
+    "Look at the Calm Companion card"
+   ],
+   "expect": "A green 'All set ✓' or amber 'Almost set · N of M' box: up to date, updates itself, runs in the background, ROM folders. Each one that isn't set says how to fix it"
+  },
+  {
+   "id": "c-plus-app-picker",
+   "build": 330,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "+ App picks from the apps on the device",
+   "why": "No more typing app names by hand",
+   "steps": [
+    "Open a paired device (Calm Companion open on it)",
+    "Tap + App on Emulators, Gaming tools or Gaming platforms",
+    "Search, then tap an app"
+   ],
+   "expect": "A list of every app on that device with icons; ones you have show a ✓. Tapping adds it with its icon and version. 'Type a name instead' is at the bottom"
+  },
+  {
+   "id": "c-phone-once",
+   "build": 330,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Phone storage listed once",
+   "why": "It showed twice and counted double",
+   "steps": [
+    "Open an Android handheld paired with Calm Companion",
+    "Tap Check now",
+    "Look at Storage & games"
+   ],
+   "expect": "'Phone' shows once, and the total size is right (not doubled)"
+  },
+  {
+   "id": "c-price-estimates",
+   "build": 330,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 2,
+   "title": "Prices: estimates clearly marked",
+   "why": "Never mistake a guess for a real price",
+   "steps": [
+    "Open a clay color in your Clay Stash",
+    "Look under the switches",
+    "Tap Compare prices and search"
+   ],
+   "expect": "An amber '~$3.49 a 2 oz block · estimate' tag (tap it to see why). Real store prices show per-ounce ($1.75/oz) when the size is in the listing; saved prices older than a day say they may have changed"
+  },
+  {
    "id": "c-render-republish",
    "build": 328,
    "added": "2026-12-24",

@@ -2152,6 +2152,44 @@ one's meaning so every project's chat understands it):
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
 
+## Build 330
+
+- Never lose typing (user's request after losing a long note):
+  - Item drafts (`Draft`, keep_place.dart): render answer notes + pick
+    (`render.<listId>.<id>`, pick in pref `draft.<key>.pick`, silent
+    restore), bug report page/sheet (`bug.page` / `bug.sheet`, with the
+    "Pick up where you left off?" offer), hint chat (`hint.<list>.<game>`),
+    build verdict notes (`verdict.<project>.<build>.<field>`). `sent()`
+    on send so the next one starts blank.
+  - Safety net: `ui/drafts/typing_watch.dart` (`TypingWatch`, started in
+    `_ThemedAppState`) follows the focused EditableText and keeps 20+
+    characters in `data/typing_net.dart` (pref `typing_net`, 7 days, 30
+    entries; 1 s after typing, on blur, on app pause; skips obscureText,
+    readOnly, number/phone/password keyboards). Drafts screen ›
+    "Recently typed" (Copy / delete / Clear all). Under FLUTTER_TEST it
+    keeps on blur only (no timers).
+  - test/build330_test.dart fails if a `lib/ui` file with a multi-line
+    box (`maxLines: null` / `minLines:`) has no Draft and no reason in
+    `_noDraft`.
+- Device setup (cc 15 `companion`): `CompanionSetup` on `Device.setup`
+  (json `cs`), `checks()` → `_AllSet` box on the Calm Companion card
+  (`companion-all-set`): up to date, updates itself, background, ROM
+  folders; each failing one says how to fix it.
+- "+ App" on a paired device: `ui/projects/app_picker.dart` (`AppPicker`,
+  `fetchDeviceApps` swappable) over `GET /v1/apps`
+  (`fetchCompanionApps`, `fetchCompanion(link, path)`); search, icons, ✓
+  for ones you have, "Type a name instead" (pops `SoftwareItem('')`).
+- Storage: `uniqueDrives`/`uniqueStorage` drop Android's second "Phone"
+  (/data + /storage/emulated/0) and same-size twins, in reports and in
+  saved devices (fromJson).
+- Prices: `clayPriceGuide` (typical block price + oz per line) →
+  `EstimateTag` (amber, "~ … · estimate", tap for why) on a clay color's
+  sheet. Supply search: `perOunce` from the size in the title
+  (`ouncesIn`), "No price" for listings without one, and a note when the
+  saved answer (`PriceSearch.savedAt`) is a day or more old.
+- Still on hold (user's map review): Test Run/Bug reports → Vibe Coding
+  merge, bug batches + contact sheet, reorder/delete build lists.
+
 ## Build 328
 
 - Clay Today card = `ui/home/clay_today.dart` (`ClayTodayCard`, Craft mat

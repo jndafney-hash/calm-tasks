@@ -4,6 +4,7 @@ import '../../core/testrun.dart';
 import '../../data/test_run.dart';
 import '../../data/vibe_sync.dart';
 import '../store_scope.dart';
+import '../widgets/keep_place.dart' show Draft;
 import 'report_route.dart';
 
 const _pass = Color(0xFF2F8F5B);
@@ -309,8 +310,31 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
   late final _happened = TextEditingController(text: _was?.happened ?? '');
   late final _tags = {...?_was?.tags};
 
+  /// Build 330: half-written notes stay with this build until saved.
+  late final _drafts = [
+    for (final (k, c) in [
+      ('note', _note),
+      ('expected', _expected),
+      ('happened', _happened),
+    ])
+      Draft(
+        StoreScope.read(context),
+        'verdict.${widget.run.projectId ?? 0}.${widget.build}.$k',
+        c,
+      ),
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _drafts;
+  }
+
   @override
   void dispose() {
+    for (final d in _drafts) {
+      d.dispose();
+    }
     for (final t in _notes.values) {
       t.dispose();
     }
@@ -337,6 +361,9 @@ class _BuildVerdictSheetState extends State<_BuildVerdictSheet> {
     final nav = Navigator.of(context);
     final v = _value;
     await widget.run.setBuildVerdict(widget.build, v);
+    for (final d in _drafts) {
+      d.sent();
+    }
     if (widget.listId != null) {
       await VibeSync.of(store).markTested(widget.listId!, widget.build);
     }

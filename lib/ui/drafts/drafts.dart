@@ -5,6 +5,7 @@ import '../settings/test_run_link.dart';
 
 import '../../core/dates.dart';
 import '../../data/drafts.dart';
+import '../../data/typing_net.dart';
 import '../../data/task_store.dart';
 import '../appointments/appointments.dart';
 import '../habits/edit_habit_screen.dart';
@@ -302,6 +303,7 @@ class _DraftsScreenState extends State<DraftsScreen> {
               ),
             ),
           for (final d in shown) _DraftCard(d: d, box: box, store: store),
+          _RecentlyTyped(store: store, q: _q),
           TestRunLink(page: 'Drafts'),
         ],
       ),
@@ -452,4 +454,107 @@ Future<void> continueDraft(
   await DraftBox(store).remove(d.id);
   if (!context.mounted) return;
   await open(context);
+}
+
+/// Build 330: the safety net. Everything you typed lately (20+
+/// characters, 7 days), from any box, even ones you sent. Copy puts it
+/// on the clipboard to paste back.
+class _RecentlyTyped extends StatelessWidget {
+  const _RecentlyTyped({required this.store, required this.q});
+  final TaskStore store;
+  final String q;
+
+  @override
+  Widget build(BuildContext context) {
+    final net = TypingNet(store);
+    final scheme = Theme.of(context).colorScheme;
+    final items = [
+      for (final t in net.all)
+        if (q.isEmpty || t.text.toLowerCase().contains(q.toLowerCase())) t,
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const ValueKey('drafts-recent'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            const Text(
+              'RECENTLY TYPED',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              key: const ValueKey('drafts-recent-clear'),
+              onPressed: net.clear,
+              child: const Text('Clear all'),
+            ),
+          ],
+        ),
+        Text(
+          'A safety net: anything you typed lately, from any box. Copy it '
+          'to paste it back. Kept ${TypingNet.keepDays} days.',
+          style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 8),
+        for (final t in items)
+          Card(
+            key: ValueKey('drafts-recent-${t.id}'),
+            margin: const EdgeInsets.only(bottom: 8),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 4, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(t.text, maxLines: 6, overflow: TextOverflow.ellipsis),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          [
+                            if (t.page.isNotEmpty) t.page,
+                            relativeDay(t.at, store.now),
+                          ].join(' · '),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        key: ValueKey('drafts-recent-copy-${t.id}'),
+                        onPressed: () async {
+                          await Clipboard.setData(ClipboardData(text: t.text));
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Copied: paste it where you need it',
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.copy_rounded, size: 18),
+                        label: const Text('Copy'),
+                      ),
+                      IconButton(
+                        tooltip: 'Delete',
+                        onPressed: () => net.remove(t.id),
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }

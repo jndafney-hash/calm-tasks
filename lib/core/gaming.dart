@@ -286,7 +286,11 @@ class Device {
     this.measured = const {},
     this.typed = const {},
     this.problems = const [],
+    this.setup,
   });
+
+  /// Build 330 (cc 15): how Calm Companion itself is set up there.
+  final CompanionSetup? setup;
 
   /// Build 308: what you call it ("Big Go"); shown instead of [name].
   final String nickname;
@@ -431,6 +435,7 @@ class Device {
     Set<String>? measured,
     Set<String>? typed,
     List<String>? problems,
+    CompanionSetup? setup,
   }) => Device(
     id: id,
     name: name ?? this.name,
@@ -472,6 +477,7 @@ class Device {
     measured: measured ?? this.measured,
     typed: typed ?? this.typed,
     problems: problems ?? this.problems,
+    setup: setup ?? this.setup,
   );
 
   Map<String, Object?> toJson() => {
@@ -515,6 +521,7 @@ class Device {
     if (measured.isNotEmpty) 'ms': measured.toList()..sort(),
     if (typed.isNotEmpty) 'ty': typed.toList()..sort(),
     if (problems.isNotEmpty) 'pb': problems,
+    if (setup != null) 'cs': setup!.toJson(),
   };
 
   static Device? fromJson(Object? j) {
@@ -558,9 +565,9 @@ class Device {
       romCount: i('rc'),
       photo: s('ph'),
       photoCredit: s('pc'),
-      drives: [
+      drives: uniqueDrives([
         for (final x in (j['dr'] as List?) ?? const []) ?DriveInfo.fromJson(x),
-      ],
+      ]),
       sectionOrder: l('so'),
       era: s('er'),
       photoScale: j['pz'] is num
@@ -580,6 +587,7 @@ class Device {
       measured: l('ms').toSet(),
       typed: l('ty').toSet(),
       problems: l('pb'),
+      setup: CompanionSetup.fromJson(j['cs']),
     );
   }
 }
@@ -1653,6 +1661,45 @@ String driveLabel(String mount) {
   return parts.isEmpty ? mount : parts.last;
 }
 
+/// Build 330: Android shows its own storage at /data and at
+/// /storage/emulated/0: the same disk, so "Phone" was listed twice and
+/// counted twice. Keeps the first of each label for phone storage, and
+/// drops any drive that's the same size and free space as one kept.
+List<DriveInfo> uniqueDrives(List<DriveInfo> l) {
+  final kept = <DriveInfo>[];
+  for (final d in l) {
+    final label = driveLabel(d.mount);
+    if (kept.any(
+      (k) =>
+          (label == 'Phone' && driveLabel(k.mount) == 'Phone') ||
+          (k.totalMb == d.totalMb && (k.freeMb - d.freeMb).abs() < 64),
+    )) {
+      continue;
+    }
+    kept.add(d);
+  }
+  return kept;
+}
+
+/// [uniqueDrives] for a report's raw `storage` list.
+List<Map<dynamic, dynamic>> uniqueStorage(List<Map<dynamic, dynamic>> l) {
+  final keep = uniqueDrives([
+    for (final x in l)
+      DriveInfo(
+        '${x['mount'] ?? ''}',
+        ((x['totalMb'] as num?) ?? 0).toInt(),
+        ((x['freeMb'] as num?) ?? 0).toInt(),
+      ),
+  ]).map((d) => d.mount).toSet();
+  final seen = <String>{};
+  return [
+    for (final x in l)
+      if (keep.contains('${x['mount'] ?? ''}') &&
+          seen.add('${x['mount'] ?? ''}'))
+        x,
+  ];
+}
+
 /// Build 308: one ROM folder cc found.
 class RomSet {
   const RomSet(this.system, {this.count = 0, this.sizeMb = 0});
@@ -1728,10 +1775,10 @@ Device applyCompanionReport(Device d, Map<String, Object?> r, DateTime at) {
   String? s(String k) => r[k] is String && (r[k] as String).trim().isNotEmpty
       ? (r[k] as String).trim()
       : null;
-  final storage = [
+  final storage = uniqueStorage([
     for (final x in (r['storage'] as List?) ?? const [])
       if (x is Map) x,
-  ];
+  ]);
   final totalMb = storage.fold<num>(
     0,
     (n, x) => n + ((x['totalMb'] as num?) ?? 0),
@@ -1830,6 +1877,7 @@ Device applyCompanionReport(Device d, Map<String, Object?> r, DateTime at) {
       for (final p in (r['problems'] as List?) ?? const [])
         if (p is String) p,
     ],
+    setup: CompanionSetup.fromJson(r['companion']),
     installed: [
       for (final g in (r['games'] as List?) ?? const [])
         if (g is Map && g['title'] is String && g['installed'] != false)
@@ -1906,4 +1954,87 @@ List<String> companionScanHosts(List<String> ownIps, {String? skip}) {
     }
   }
   return out;
+}
+
+/// Build 330: cc 15's `companion` block, for the device's "All set?"
+/// checklist. Older cc sends none (no checklist).
+class CompanionSetup {
+  const CompanionSetup({
+    required this.build,
+    this.autoUpdate,
+    this.background,
+    this.romFolders = 0,
+    this.appFolders = 0,
+    this.canSelfUpdate = false,
+    this.updateReady,
+  });
+
+  final int build;
+  final bool? autoUpdate;
+
+  /// Start with Windows / keep running in the background; null where cc
+  /// can't do that.
+  final bool? background;
+  final int romFolders;
+  final int appFolders;
+  final bool canSelfUpdate;
+
+  /// A downloaded update waiting to install.
+  final int? updateReady;
+
+  static CompanionSetup? fromJson(Object? j) {
+    if (j is! Map || j['build'] is! num) return null;
+    bool? b(String k) => j[k] is bool ? j[k] as bool : null;
+    int n(String k) => (j[k] as num?)?.toInt() ?? 0;
+    return CompanionSetup(
+      build: (j['build'] as num).toInt(),
+      autoUpdate: b('autoUpdate'),
+      background: b('background'),
+      romFolders: n('romFolders'),
+      appFolders: n('appFolders'),
+      canSelfUpdate: b('canSelfUpdate') ?? false,
+      updateReady: (j['updateReady'] as num?)?.toInt(),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'build': build,
+    'autoUpdate': ?autoUpdate,
+    'background': ?background,
+    'romFolders': romFolders,
+    'appFolders': appFolders,
+    'canSelfUpdate': canSelfUpdate,
+    'updateReady': ?updateReady,
+  };
+
+  /// The checklist: (label, ok, how to fix). `ok` null = not offered.
+  List<(String, bool?, String)> checks({int? latest, bool emulates = true}) => [
+    (
+      latest == null || build >= latest
+          ? 'Calm Companion up to date (build $build)'
+          : 'Calm Companion build $build · $latest is out',
+      updateReady != null ? false : (latest == null || build >= latest),
+      updateReady != null
+          ? 'Build $updateReady is downloaded: open Calm Companion to install it'
+          : 'Open Calm Companion › Check for updates',
+    ),
+    (
+      'Updates itself',
+      canSelfUpdate ? autoUpdate : null,
+      'Calm Companion › Settings › Update by itself',
+    ),
+    (
+      'Runs in the background',
+      background,
+      'Calm Companion › Settings › Start with the device',
+    ),
+    if (emulates)
+      (
+        romFolders == 0
+            ? 'No ROM folders'
+            : '$romFolders ROM folder${romFolders == 1 ? '' : 's'}',
+        romFolders > 0,
+        'Calm Companion › Folders › Add ROM folder',
+      ),
+  ];
 }

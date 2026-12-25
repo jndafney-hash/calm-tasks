@@ -6,13 +6,32 @@ import '../core/gaming.dart';
 /// Reads a paired Calm Companion's report over the home Wi-Fi
 /// (calm-companion's PROTOCOL.md). null if it can't be reached.
 /// The token is never logged.
-Future<Map<String, Object?>?> fetchCompanionReport(CompanionLink link) async {
+Future<Map<String, Object?>?> fetchCompanionReport(CompanionLink link) =>
+    fetchCompanion(link, '/v1/report');
+
+/// Build 330 (cc 15): every app on the device, for "+ App". Empty if it
+/// can't be reached or is an older cc.
+Future<List<Map<String, Object?>>> fetchCompanionApps(
+  CompanionLink link,
+) async {
+  final j = await fetchCompanion(link, '/v1/apps');
+  return [
+    for (final a in (j?['apps'] as List?) ?? const [])
+      if (a is Map && a['name'] is String) a.cast<String, Object?>(),
+  ];
+}
+
+/// One authorized GET on the paired device.
+Future<Map<String, Object?>?> fetchCompanion(
+  CompanionLink link,
+  String path,
+) async {
   final client = HttpClient()
     ..connectionTimeout = const Duration(seconds: 4)
     ..idleTimeout = const Duration(seconds: 4);
   try {
     final req = await client
-        .get(link.host, link.port, '/v1/report')
+        .get(link.host, link.port, path)
         .timeout(const Duration(seconds: 5));
     req.headers.set(HttpHeaders.authorizationHeader, 'Bearer ${link.token}');
     final res = await req.close().timeout(const Duration(seconds: 20));

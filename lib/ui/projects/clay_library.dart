@@ -448,182 +448,189 @@ class _Swatch extends StatelessWidget {
 }
 
 /// A color's sheet: how many you have, running low, wishlist, prices.
-Future<void> openClayColor(BuildContext context, int listId, ClayStock start) =>
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (s) => StatefulBuilder(
-        builder: (s, set) {
-          final store = StoreScope.read(s);
-          final c = clayColor(clayOf(store, listId), start.key) ?? start;
-          Future<void> put(ClayStock n) async {
-            await saveClay(store, listId, putStock(clayOf(store, listId), n));
-            set(() {});
-          }
+Future<void> openClayColor(
+  BuildContext context,
+  int listId,
+  ClayStock start,
+) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (s) => StatefulBuilder(
+    builder: (s, set) {
+      final store = StoreScope.read(s);
+      final c = clayColor(clayOf(store, listId), start.key) ?? start;
+      Future<void> put(ClayStock n) async {
+        await saveClay(store, listId, putStock(clayOf(store, listId), n));
+        set(() {});
+      }
 
-          final (status, statusColor) = switch (c.status) {
-            ColorStatus.have => ('You have it', const Color(0xFF16794A)),
-            ColorStatus.low => ('Running low', const Color(0xFF8A6200)),
-            ColorStatus.out => ("You don't have it", const Color(0xFFA33333)),
-          };
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+      final (status, statusColor) = switch (c.status) {
+        ColorStatus.have => ('You have it', const Color(0xFF16794A)),
+        ColorStatus.low => ('Running low', const Color(0xFF8A6200)),
+        ColorStatus.out => ("You don't have it", const Color(0xFFA33333)),
+      };
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      ClayBall(
-                        color: Color(c.color),
-                        finish: c.finish,
-                        size: 58,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${c.brand} · ${c.line}'.toUpperCase(),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                letterSpacing: 0.6,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              c.name,
-                              key: const ValueKey('clay-sheet-name'),
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              c.finish == ClayFinish.solid
-                                  ? status
-                                  : '$status · ${finishLabel(c.finish)}',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: statusColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'I have',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      IconButton.outlined(
-                        key: const ValueKey('clay-count-minus'),
-                        onPressed: c.count > 0
-                            ? () => put(c.copyWith(count: c.count - 1))
-                            : null,
-                        icon: const Icon(Icons.remove_rounded),
-                      ),
-                      SizedBox(
-                        width: 44,
-                        child: Text(
-                          '${c.count}',
-                          key: const ValueKey('clay-count'),
-                          textAlign: TextAlign.center,
+                  ClayBall(color: Color(c.color), finish: c.finish, size: 58),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${c.brand} · ${c.line}'.toUpperCase(),
                           style: const TextStyle(
-                            fontSize: 18,
+                            fontSize: 11,
+                            letterSpacing: 0.6,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          c.name,
+                          key: const ValueKey('clay-sheet-name'),
+                          style: const TextStyle(
+                            fontSize: 20,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                      ),
-                      IconButton.outlined(
-                        key: const ValueKey('clay-count-plus'),
-                        onPressed: () =>
-                            put(c.copyWith(count: c.count + 1, wish: false)),
-                        icon: const Icon(Icons.add_rounded),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(c.count == 1 ? 'block' : 'blocks'),
-                    ],
-                  ),
-                  SwitchListTile(
-                    key: const ValueKey('clay-low'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Running low'),
-                    value: c.low,
-                    onChanged: (v) => put(c.copyWith(low: v)),
-                  ),
-                  SwitchListTile(
-                    key: const ValueKey('clay-wish'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('On my wishlist'),
-                    value: c.wish,
-                    onChanged: (v) => put(c.copyWith(wish: v)),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.tonal(
-                          key: const ValueKey('clay-shop'),
-                          onPressed: () => shopClay(s, listId, c),
-                          child: const Text('Compare prices'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton(
-                          key: const ValueKey('clay-add-shopping'),
-                          onPressed: () async {
-                            await addClayToShopping(store, listId, c);
-                            if (s.mounted) {
-                              ScaffoldMessenger.maybeOf(s)?.showSnackBar(
-                                SnackBar(
-                                  content: Text('${c.name} added to Shopping'),
-                                ),
-                              );
-                            }
-                          },
-                          child: const Text('Add to Shopping'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (c.custom)
-                    TextButton(
-                      key: const ValueKey('clay-remove-color'),
-                      onPressed: () async {
-                        final d = clayOf(store, listId);
-                        await saveClay(
-                          store,
-                          listId,
-                          d.copyWith(
-                            library: [
-                              for (final x in d.library)
-                                if (x.key != c.key) x,
-                            ],
+                        Text(
+                          c.finish == ClayFinish.solid
+                              ? status
+                              : '$status · ${finishLabel(c.finish)}',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: statusColor,
                           ),
-                        );
-                        if (s.mounted) Navigator.pop(s);
-                      },
-                      child: const Text('Remove this color'),
+                        ),
+                      ],
                     ),
+                  ),
                 ],
               ),
-            ),
-          );
-        },
-      ),
-    );
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'I have',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  IconButton.outlined(
+                    key: const ValueKey('clay-count-minus'),
+                    onPressed: c.count > 0
+                        ? () => put(c.copyWith(count: c.count - 1))
+                        : null,
+                    icon: const Icon(Icons.remove_rounded),
+                  ),
+                  SizedBox(
+                    width: 44,
+                    child: Text(
+                      '${c.count}',
+                      key: const ValueKey('clay-count'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton.outlined(
+                    key: const ValueKey('clay-count-plus'),
+                    onPressed: () =>
+                        put(c.copyWith(count: c.count + 1, wish: false)),
+                    icon: const Icon(Icons.add_rounded),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(c.count == 1 ? 'block' : 'blocks'),
+                ],
+              ),
+              SwitchListTile(
+                key: const ValueKey('clay-low'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Running low'),
+                value: c.low,
+                onChanged: (v) => put(c.copyWith(low: v)),
+              ),
+              SwitchListTile(
+                key: const ValueKey('clay-wish'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('On my wishlist'),
+                value: c.wish,
+                onChanged: (v) => put(c.copyWith(wish: v)),
+              ),
+              if (clayEstimateText(c.line) case final est when est.isNotEmpty)
+                EstimateTag(
+                  key: const ValueKey('clay-estimate'),
+                  text: est,
+                  why:
+                      'A typical store price, not a live one. Compare '
+                      'prices shows real prices from stores.',
+                ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonal(
+                      key: const ValueKey('clay-shop'),
+                      onPressed: () => shopClay(s, listId, c),
+                      child: const Text('Compare prices'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      key: const ValueKey('clay-add-shopping'),
+                      onPressed: () async {
+                        await addClayToShopping(store, listId, c);
+                        if (s.mounted) {
+                          ScaffoldMessenger.maybeOf(s)?.showSnackBar(
+                            SnackBar(
+                              content: Text('${c.name} added to Shopping'),
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text('Add to Shopping'),
+                    ),
+                  ),
+                ],
+              ),
+              if (c.custom)
+                TextButton(
+                  key: const ValueKey('clay-remove-color'),
+                  onPressed: () async {
+                    final d = clayOf(store, listId);
+                    await saveClay(
+                      store,
+                      listId,
+                      d.copyWith(
+                        library: [
+                          for (final x in d.library)
+                            if (x.key != c.key) x,
+                        ],
+                      ),
+                    );
+                    if (s.mounted) Navigator.pop(s);
+                  },
+                  child: const Text('Remove this color'),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  ),
+);
 
 /// What a color is called when shopping for it.
 String clayShoppingName(ClayStock c) {
@@ -1002,4 +1009,51 @@ class _BallPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BallPainter o) =>
       o.color != color || o.finish != finish || o.status != status || o.d != d;
+}
+
+/// Build 330: a price the app guessed. Dashed amber outline and "~", so
+/// it never looks like a real price; tap for why.
+class EstimateTag extends StatelessWidget {
+  const EstimateTag({super.key, required this.text, required this.why});
+  final String text;
+  final String why;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Tooltip(
+      message: why,
+      triggerMode: TooltipTriggerMode.tap,
+      child: Container(
+        margin: const EdgeInsets.only(top: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: const Color(0xFFFFF4DC),
+          border: Border.all(color: const Color(0xFFE5A93B)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.info_outline_rounded,
+              size: 15,
+              color: Color(0xFF8A6200),
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF8A6200),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

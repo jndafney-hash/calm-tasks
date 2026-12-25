@@ -146,3 +146,35 @@ const clayCatalog = <String, Map<String, List<CatalogColor>>>{
     ],
   },
 };
+
+/// Build 330: a typical US store price for one block of a line, and its
+/// size in ounces. Only an estimate (list prices seen in 2026; sales and
+/// stores differ), always shown with "~" and "estimate". Live prices come
+/// from Compare prices.
+const clayPriceGuide = <String, (double, double)>{
+  'Premo': (3.49, 2),
+  'Soufflé': (3.49, 1.7),
+  'Sculpey III': (2.29, 2),
+  'Original': (13.99, 24),
+  'Fimo Soft': (2.79, 2),
+  'Fimo Effect': (2.99, 2),
+  'Fimo Professional': (3.29, 3),
+  'Number One': (3.29, 2),
+  'Kato Polyclay': (3.99, 2),
+};
+
+/// The estimate for [line], or null.
+({double price, double oz})? clayEstimate(String line) {
+  final g = clayPriceGuide[line];
+  return g == null ? null : (price: g.$1, oz: g.$2);
+}
+
+/// "~$3.49 a 2 oz block · estimate".
+String clayEstimateText(String line) {
+  final e = clayEstimate(line);
+  if (e == null) return '';
+  final oz = e.oz == e.oz.roundToDouble()
+      ? '${e.oz.round()}'
+      : e.oz.toStringAsFixed(1);
+  return '~\$${e.price.toStringAsFixed(2)} a $oz oz block · estimate';
+}

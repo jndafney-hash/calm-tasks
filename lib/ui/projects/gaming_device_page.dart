@@ -5,6 +5,7 @@ import '../../data/companion_sync.dart';
 import '../../data/library_store.dart';
 import '../store_scope.dart';
 import '../widgets/scanner.dart';
+import 'app_picker.dart';
 import 'device_hero.dart';
 import 'device_here.dart';
 import 'device_sections.dart';
@@ -443,9 +444,32 @@ class _DevicePageState extends State<DevicePage> {
       id: id,
       title: title,
       trailing: gamingAdd(id, 'App', () async {
-        final n = await askGaming(context, 'App name', hint: hint);
-        if (n == null || n.isEmpty || !context.mounted) return;
-        await save(d.copyWith(software: [...d.software, SoftwareItem(n)]));
+        // Build 330: paired with cc 15+ → pick from what's on the device.
+        final picked = d.companion == null
+            ? null
+            : await showModalBottomSheet<SoftwareItem>(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (_) => AppPicker(device: d, hint: hint),
+              );
+        if (!context.mounted) return;
+        SoftwareItem? item = picked;
+        if (d.companion == null || picked?.name == '') {
+          final n = await askGaming(context, 'App name', hint: hint);
+          if (n == null || n.isEmpty) return;
+          item = SoftwareItem(n);
+        }
+        if (item == null || !context.mounted) return;
+        if (d.software.any(
+          (x) => x.name.toLowerCase() == item!.name.toLowerCase(),
+        )) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${item.name} is already on the list')),
+          );
+          return;
+        }
+        await save(d.copyWith(software: [...d.software, item]));
       }),
       child: AppIconSection(device: d, kind: kind, save: save),
     );
@@ -485,6 +509,7 @@ class _DevicePageState extends State<DevicePage> {
                 style: const TextStyle(fontSize: 12, color: Color(0xFFFF8A80)),
               ),
             ),
+          if (link != null && d.setup != null) _AllSet(setup: d.setup!),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -695,4 +720,80 @@ String _ago(DateTime t) {
   if (m < 60) return '$m min ago';
   if (m < 60 * 24) return '${m ~/ 60} h ago';
   return '${m ~/ (60 * 24)} days ago';
+}
+
+/// Build 330: is Calm Companion set up right on this device? One line
+/// per check (green ✓ / amber !), the fix under each one that isn't.
+class _AllSet extends StatelessWidget {
+  const _AllSet({required this.setup});
+  final CompanionSetup setup;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final checks = [
+      for (final c in setup.checks())
+        if (c.$2 != null) c,
+    ];
+    final good = checks.where((c) => c.$2 == true).length;
+    final all = good == checks.length;
+    const ok = Color(0xFF2EAD6B);
+    const warn = Color(0xFFE59A1A);
+    return Container(
+      key: const ValueKey('companion-all-set'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: (all ? ok : warn).withValues(alpha: 0.45)),
+        color: (all ? ok : warn).withValues(alpha: 0.07),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            all ? 'All set ✓' : 'Almost set · $good of ${checks.length}',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: all ? ok : warn,
+            ),
+          ),
+          const SizedBox(height: 4),
+          for (final (label, good, fix) in checks)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    good == true
+                        ? Icons.check_circle_rounded
+                        : Icons.error_rounded,
+                    size: 17,
+                    color: good == true ? ok : warn,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: const TextStyle(fontSize: 13)),
+                        if (good != true)
+                          Text(
+                            fix,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

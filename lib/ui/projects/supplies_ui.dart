@@ -957,6 +957,23 @@ class _SupplySearchScreenState extends State<SupplySearchScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(_error!, style: TextStyle(color: scheme.error)),
               ),
+            if (_results != null && _results!.isNotEmpty)
+              if (ps.savedAt(_q.text) case final at?
+                  when store.now.difference(at).inHours >= 24)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    '~ Saved prices from ${store.now.difference(at).inDays < 1 ? 'yesterday' : '${store.now.difference(at).inDays} days ago'}: '
+                    'they may have changed. Search again in a few days for '
+                    'fresh ones.',
+                    key: const ValueKey('prices-saved-note'),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF8A6200),
+                    ),
+                  ),
+                ),
             for (final o in ranked)
               _OfferTile(
                 offer: o,
@@ -1050,12 +1067,25 @@ class _OfferTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  offer.price == null ? '' : money(offer.price),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
+                  offer.price == null ? 'No price' : money(offer.price),
+                  style: offer.price == null
+                      ? TextStyle(
+                          fontSize: 12.5,
+                          color: scheme.onSurfaceVariant,
+                        )
+                      : const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
                 ),
+                if (perOunce(offer) case final per when per.isNotEmpty)
+                  Text(
+                    per,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
                 IconButton.filledTonal(
                   key: ValueKey('offer-add-${offer.title}'),
                   tooltip: 'Add',

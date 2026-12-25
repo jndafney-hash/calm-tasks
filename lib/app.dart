@@ -34,6 +34,7 @@ import 'platform/weather_service.dart';
 import 'ui/food/food_journal_screen.dart';
 import 'ui/habits/water_card.dart';
 import 'ui/app_nav.dart';
+import 'ui/drafts/typing_watch.dart';
 import 'ui/bugs/bug_button.dart';
 import 'ui/bugs/bug_report.dart';
 import 'ui/settings/test_run_player.dart';
@@ -499,15 +500,20 @@ class _ThemedAppState extends State<_ThemedApp> {
     });
   }
 
+  /// Build 330: the safety net under every text box.
+  late final _typing = TypingWatch(widget.store);
+
   @override
   void initState() {
     super.initState();
     _build();
     widget.store.addListener(_changed);
+    _typing.start();
   }
 
   @override
   void dispose() {
+    _typing.stop();
     widget.store.removeListener(_changed);
     super.dispose();
   }

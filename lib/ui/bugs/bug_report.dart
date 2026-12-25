@@ -11,6 +11,7 @@ import '../../platform/file_vault.dart';
 import '../app_nav.dart';
 import '../settings/test_run_screen.dart';
 import '../store_scope.dart';
+import '../widgets/keep_place.dart' show Draft;
 import '../voice.dart';
 import 'bug_page.dart';
 import 'markup.dart';
@@ -106,8 +107,17 @@ class _BugReportSheetState extends State<BugReportSheet> {
   final _note = TextEditingController();
   var _busy = false;
 
+  late final _draft = Draft.of(context, 'bug.sheet', _note);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _draft;
+  }
+
   @override
   void dispose() {
+    _draft.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -166,6 +176,7 @@ class _BugReportSheetState extends State<BugReportSheet> {
     setState(() => _busy = true);
     final run = _run();
     final key = await _save();
+    _draft.sent();
     if (!mounted) return;
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);

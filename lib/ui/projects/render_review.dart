@@ -12,6 +12,7 @@ import '../../platform/links.dart';
 import '../bugs/bug_page.dart';
 import '../bugs/markup_board.dart';
 import '../store_scope.dart';
+import '../widgets/keep_place.dart' show Draft;
 import 'question_box.dart';
 import 'vibe_look.dart';
 
@@ -375,8 +376,13 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
   bool _marking = false;
   bool _started = false;
 
+  /// Build 330: what you typed stays with this render until you send it.
+  Draft? _draft;
+  String get _key => 'render.${widget.listId}.${widget.renderId}';
+
   @override
   void dispose() {
+    _draft?.dispose();
     _notes.dispose();
     _mk.dispose();
     super.dispose();
@@ -406,6 +412,8 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
       pick: _pick,
       notes: _notes.text,
     );
+    _draft?.sent();
+    unawaited(store.setQuietPref('draft.$_key.pick', ''));
     await Clipboard.setData(ClipboardData(text: text));
     // A chat link can't carry files: the marked picture goes to the top
     // of your photos, ready to attach.
@@ -517,6 +525,11 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
       _started = true;
       _pick = r.pick;
       _notes.text = r.notes;
+    }
+    if (_draft == null) {
+      _draft = Draft(store, _key, _notes);
+      final p = int.tryParse(store.pref('draft.$_key.pick') ?? '');
+      if (p != null) _pick = p;
     }
     _started = true;
     final project = store.index.list(widget.listId)?.name ?? '';
@@ -740,9 +753,15 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
                                   letter: VibeRender.letter(i),
                                   label: o,
                                   on: _pick == i,
-                                  onTap: () => setState(
-                                    () => _pick = _pick == i ? -1 : i,
-                                  ),
+                                  onTap: () => setState(() {
+                                    _pick = _pick == i ? -1 : i;
+                                    unawaited(
+                                      store.setQuietPref(
+                                        'draft.$_key.pick',
+                                        '$_pick',
+                                      ),
+                                    );
+                                  }),
                                 ),
                             ],
                           );

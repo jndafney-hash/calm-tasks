@@ -280,3 +280,34 @@ double? bestPrice(List<Offer> offers) {
   }
   return best;
 }
+
+/// Build 330: the size in a listing's title, in ounces ("2 oz", "1 lb",
+/// "57g", "1.75 oz."); null if none. Packs ("pack of 3", "3-pack") times.
+double? ouncesIn(String title) {
+  final t = title.toLowerCase();
+  double? oz;
+  final m = RegExp(r'(\d+(?:\.\d+)?)\s*(oz|ounces?|lbs?|pounds?|g|grams?|kg)\b')
+      .firstMatch(t);
+  if (m == null) return null;
+  final n = double.parse(m.group(1)!);
+  final u = m.group(2)!;
+  oz = switch (u) {
+    'oz' || 'ounce' || 'ounces' => n,
+    'lb' || 'lbs' || 'pound' || 'pounds' => n * 16,
+    'kg' => n * 35.274,
+    _ => n / 28.3495,
+  };
+  final pack = RegExp(
+    r'(?:pack of|set of)\s*(\d+)|(\d+)\s*-?\s*(?:pack|pk|ct|count)\b',
+  ).firstMatch(t);
+  final k = int.tryParse(pack?.group(1) ?? pack?.group(2) ?? '') ?? 1;
+  return oz <= 0 ? null : oz * (k < 1 ? 1 : k);
+}
+
+/// "$1.75/oz", from a listing's real price and the size in its title.
+String perOunce(Offer o) {
+  final oz = ouncesIn(o.title);
+  final p = o.price;
+  if (oz == null || p == null || oz <= 0) return '';
+  return '\$${(p / oz).toStringAsFixed(2)}/oz';
+}
