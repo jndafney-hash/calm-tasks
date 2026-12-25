@@ -74,6 +74,35 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-print-send-pc",
+   "build": 369,
+   "added": "2026-12-24",
+   "area": "3D printing",
+   "priority": 1,
+   "title": "🖥️ Send a print to your PC",
+   "why": "Get a model from your phone into Bambu Studio for either P1S",
+   "steps": [
+    "Update Calm Companion on your PC to build 16 (it's paired on the Gaming page)",
+    "In 3D printing, + Print › A model file on this phone, pick an STL or 3MF",
+    "Open it, tap 🖥️ Send to PC"
+   ],
+   "expect": "Bambu Studio opens on the PC with the model: pick a printer and print. The file is in Documents › Calm Prints, and the print's Progress says Sent to <PC>. With no PC paired, it tells you how to pair one"
+  },
+  {
+   "id": "c-print-open-pc",
+   "build": 369,
+   "added": "2026-12-24",
+   "area": "3D printing",
+   "priority": 2,
+   "title": "🖥️ Open a MakerWorld / Printables link on the PC",
+   "why": "Download designs on the PC with your own sign-in",
+   "steps": [
+    "Open a print added from a MakerWorld or Printables link",
+    "Tap 🖥️ Open on PC"
+   ],
+   "expect": "The design page opens in the PC's browser; Open in Bambu Studio there brings it into Studio. Links to other sites are refused"
+  },
+  {
    "id": "c-device-open-smooth",
    "build": 367,
    "added": "2026-12-24",

@@ -2169,6 +2169,17 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
+## Build 369: send prints through the PC (cc 16)
+
+- Print page `print-send-pc` (shown with a model file or a link) →
+  `sendToPc(context, listId, p)` in print_ui.dart: picks a PC from
+  `pairedPcs(store)` (every Gaming page's devices with a companion link),
+  then `POST /v1/print/model?name=` (the file's bytes) or
+  `POST /v1/print/link` (`{"url"}`) via `postCompanion`
+  (companion_client.dart). 404 = cc older than 16. Success logs "🖥️ Sent
+  to <PC>". `PcSend.post/read` swappable. Bambu Studio on the PC does the
+  slicing and printing; nothing goes to a printer from the phone.
+
 ## Build 367: device page opens smoothly (urgent)
 
 - `openDevice` pushes `deviceRoute` (`gaming_ui.dart`): a 320 ms

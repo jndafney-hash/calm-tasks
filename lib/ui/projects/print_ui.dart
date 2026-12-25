@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/clay.dart' show FoundLink;
+import '../../core/gaming.dart';
 import '../../core/hobby_kit.dart';
 import '../../core/page_theme.dart';
 import '../../core/print3d.dart';
@@ -16,11 +17,13 @@ import '../../data/shopping_list.dart';
 import '../../data/task_store.dart';
 import '../../platform/ai_key.dart';
 import '../../platform/apps.dart';
+import '../../platform/companion_client.dart';
 import '../../platform/bambu_lan.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import 'clay_piece_parts.dart' show ClayPhotos;
-import 'gaming_widgets.dart' show askGaming, chooseGaming;
+import 'gaming_widgets.dart'
+    show askGaming, chooseGaming, gamingOf, showsGaming;
 import 'hobby_kit_ui.dart';
 import 'page_theme_ui.dart';
 import 'panel_home.dart';
@@ -1268,6 +1271,13 @@ class _PrintPageState extends State<PrintPage> {
                 if (l != null) await _save(p.copyWith(link: () => l));
               },
             ),
+          if (p.file != null || p.link != null)
+            _Btn(
+              p.file != null ? '🖥️ Send to PC' : '🖥️ Open on PC',
+              key: const ValueKey('print-send-pc'),
+              filled: true,
+              onTap: () => sendToPc(context, widget.listId, p),
+            ),
           _Btn(
             '📱 Open Bambu Handy',
             key: const ValueKey('print-handy'),
@@ -2349,6 +2359,118 @@ class _PrinterSetupState extends State<_PrinterSetup> {
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Through the PC (cc 16) ───────────────────────────────────────────
+
+/// Your PCs with Calm Companion paired (from every Gaming page).
+List<Device> pairedPcs(TaskStore store) {
+  final seen = <String>{};
+  return [
+    for (final l in store.index.lists)
+      if (showsGaming(store, l.id) && panelHome(store, l.id) == l.id)
+        for (final d in gamingOf(store, l.id).devices)
+          if (d.companion != null && seen.add(d.id)) d,
+  ];
+}
+
+/// How a print reaches the PC (swappable in tests).
+class PcSend {
+  static Future<(int, Map<String, Object?>?)?> Function(
+    CompanionLink link,
+    String path,
+    List<int> body, {
+    String contentType,
+  })
+  post = postCompanion;
+
+  static Future<List<int>?> Function(String path) read = (p) async {
+    try {
+      return await File(p).readAsBytes();
+    } catch (_) {
+      return null;
+    }
+  };
+}
+
+/// Sends [p]'s model to a PC, where it opens in Bambu Studio (pick the
+/// printer there), or opens its MakerWorld / Printables link in the PC's
+/// browser.
+Future<void> sendToPc(BuildContext context, int listId, PrintJob p) async {
+  final store = StoreScope.read(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final pcs = pairedPcs(store);
+  void say(String t) {
+    messenger?.hideCurrentSnackBar();
+    messenger?.showSnackBar(
+      SnackBar(key: const ValueKey('print-pc-said'), content: Text(t)),
+    );
+  }
+
+  if (pcs.isEmpty) {
+    say(
+      'Pair Calm Companion on your PC first (Gaming › the PC › Calm '
+      'Companion), then send it.',
+    );
+    return;
+  }
+  var pc = pcs.first;
+  if (pcs.length > 1) {
+    final i = await chooseGaming(context, 'Send to which PC?', [
+      for (final d in pcs) d.name,
+    ]);
+    if (i == null) return;
+    pc = pcs[i];
+  }
+  final link = pc.companion!;
+  (int, Map<String, Object?>?)? r;
+  if (p.file != null) {
+    final bytes = await PcSend.read(p.file!);
+    if (bytes == null) {
+      say('The model file isn’t on this phone any more.');
+      return;
+    }
+    say('Sending ${p.name} to ${pc.name}…');
+    final name = Uri.encodeQueryComponent(
+      p.file!.split(RegExp(r'[\\/]')).last.replaceFirst(RegExp(r'^\d+_'), ''),
+    );
+    r = await PcSend.post(link, '/v1/print/model?name=$name', bytes);
+  } else {
+    r = await PcSend.post(
+      link,
+      '/v1/print/link',
+      utf8.encode(jsonEncode({'url': p.link!.url})),
+      contentType: 'application/json',
+    );
+  }
+  if (r == null) {
+    say('${pc.name} didn’t answer. Is it on, with Calm Companion running?');
+  } else if (r.$1 == 404) {
+    say('Update Calm Companion on ${pc.name} to build 16 or later.');
+  } else if (r.$1 == 400) {
+    say('${r.$2?['error'] ?? 'The PC didn’t take that file.'}');
+  } else if (r.$1 != 200) {
+    say('${pc.name} said no (${r.$1}). Pair it again from its Gaming page.');
+  } else if (r.$2?['ok'] != true) {
+    say('${r.$2?['message'] ?? 'It didn’t open on ${pc.name}.'}');
+  } else {
+    say(
+      p.file != null
+          ? '🖥️ Open in Bambu Studio on ${pc.name}: pick a printer and print'
+          : '🖥️ Opened on ${pc.name}: use Open in Bambu Studio there',
+    );
+    final d = printOf(store, listId);
+    final now = d.print(p.id) ?? p;
+    await savePrint(
+      store,
+      listId,
+      d.putPrint(
+        now.copyWith(
+          log: [...now.log, PrintLog(store.now, '🖥️ Sent to ${pc.name}')],
         ),
       ),
     );
