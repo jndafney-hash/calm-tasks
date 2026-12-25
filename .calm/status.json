@@ -1,10 +1,10 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T05:57:20Z",
+  "updated": "2026-12-25T05:57:36Z",
   "coming": [
     {
-      "build": 320,
+      "build": 321,
       "stage": "building",
       "eta": "~20 min",
       "items": [
@@ -13,7 +13,7 @@
       ]
     },
     {
-      "build": 322,
+      "build": 323,
       "stage": "planned",
       "eta": "~4 h",
       "items": [
@@ -25,7 +25,7 @@
       ]
     },
     {
-      "build": 324,
+      "build": 325,
       "stage": "planned",
       "eta": "~8 h",
       "items": [
@@ -47,7 +47,7 @@
         "Week rows"
       ],
       "about": "Release calendar wasted space",
-      "build": 320,
+      "build": 321,
       "added": "2026-12-25T05:05:10Z"
     },
     {
@@ -59,7 +59,7 @@
         "Change it (say how in notes)"
       ],
       "about": "Hobby cards should look like Vibe coding",
-      "build": 322,
+      "build": 323,
       "added": "2026-12-25T05:05:10Z"
     }
   ]
