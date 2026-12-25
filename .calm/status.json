@@ -1,7 +1,7 @@
 {
   "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:58:53Z",
+  "updated": "2026-12-25T20:00:43Z",
   "coming": [
     {
       "build": 355,
@@ -40,12 +40,12 @@
   ],
   "renders": [
     {
-      "id": "r-vibe-whats-new",
-      "title": "Vibe Code page: what's new in each build",
-      "image": ".calm/renders/r-vibe-whats-new.webp",
-      "about": "Tabs with icons (pick 3). Under the build ring: the picked build's changes; tap another build's ring to see its changes. CI steps move behind steps \u203a.",
+      "id": "r-vibe-whats-new-2",
+      "title": "Vibe Code page: what's new + progress rings",
+      "image": ".calm/renders/r-vibe-whats-new-2.webp",
+      "about": "Small build rings are progress rings with no number; tapping one puts it in focus in the big ring (with %) and lists its changes.",
       "build": 357,
-      "added": "2026-12-25T19:58:53Z"
+      "added": "2026-12-25T20:00:43Z"
     }
   ]
 }
