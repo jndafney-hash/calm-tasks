@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T21:29:24Z",
+  "updated": "2026-12-25T21:32:47Z",
   "coming": [
     {
       "build": 359,
@@ -36,6 +36,18 @@
         "Send designs to the printers via your PC (MakerWorld/Printables approved)",
         "Picture \u2192 \u2728 printable part via OpenSCAD on your PC (approved)"
       ]
+    },
+    {
+      "build": 365,
+      "stage": "planned",
+      "eta": "after 363",
+      "items": [
+        "Cut a turnaround into angle slots",
+        "Angles from a video (\u2728 picks frames)",
+        "Angles from a 3D file (STL/OBJ/GLB viewer)",
+        "\u2728 Draw the missing angles",
+        "\u2728 Find asks for turnarounds first"
+      ]
     }
   ],
   "renders": [
@@ -63,21 +75,6 @@
       "about": "Live P1S info, Filament Stash, Studio shortcuts, send designs, picture to printable model",
       "build": 363,
       "added": "2026-12-25T21:12:39Z"
-    },
-    {
-      "id": "r-clay-angles",
-      "title": "More ways to get every angle",
-      "image": ".calm/renders/r-clay-angles.webp",
-      "options": [
-        "Cut a turnaround",
-        "From a video",
-        "From a 3D file",
-        "\u2728 Draw them",
-        "All four (my pick)"
-      ],
-      "about": "Hard to find a character's other angles with a Google search",
-      "build": 365,
-      "added": "2026-12-25T21:22:17Z"
     }
   ]
 }
