@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T21:45:08Z",
+  "updated": "2026-12-25T21:46:36Z",
   "coming": [
     {
       "build": 361,
@@ -20,11 +20,10 @@
       "stage": "planned",
       "eta": "~5 h",
       "items": [
-        "3D printing page in the Clay style (prints as pieces)",
-        "Live P1S status: job, layer, temps, AMS (approved package)",
-        "Filament Stash inventory",
-        "Send designs to the printers via your PC (MakerWorld/Printables approved)",
-        "Picture \u2192 \u2728 printable part via OpenSCAD on your PC (approved)"
+        "3D printing page in the Clay style: prints with stages, photos, fails & fixes",
+        "Live P1S status over Wi-Fi: job, layer, time, temps, AMS",
+        "Filament Stash: spools on shelves, grams left, low to Shopping",
+        "Bambu Handy + Studio shortcuts"
       ]
     },
     {
@@ -32,11 +31,20 @@
       "stage": "planned",
       "eta": "after 363",
       "items": [
+        "Send prints to a P1S through your PC (Calm Companion + Bambu Studio)",
+        "Links and files from MakerWorld / Printables",
+        "\u2728 Sculpt from shapes: photo \u2192 printable model (OpenSCAD)"
+      ]
+    },
+    {
+      "build": 367,
+      "stage": "planned",
+      "eta": "after 365",
+      "items": [
         "Cut a turnaround into angle slots",
         "Angles from a video (\u2728 picks frames)",
-        "Angles from a 3D file (STL/OBJ/GLB viewer)",
-        "\u2728 Draw the missing angles",
-        "\u2728 Find asks for turnarounds first"
+        "Angles from a 3D file",
+        "\u2728 Draw the missing angles"
       ]
     }
   ],
