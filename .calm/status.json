@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T14:01:22Z",
+  "updated": "2026-12-25T14:13:58Z",
   "coming": [
     {
       "build": 336,
-      "stage": "planned",
-      "eta": "~3 h",
+      "stage": "building",
+      "eta": "~20 min",
       "items": [
         "Each app's page: Current, Queue, Entries, Tests tabs",
         "Current \u203a Decide now: renders, questions and Claude's plan right there",
