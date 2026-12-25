@@ -1,12 +1,12 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-25T01:35:10Z",
+ "updated": "2026-12-25T02:17:00Z",
  "coming": [
   {
    "build": 308,
-   "stage": "planned",
-   "eta": "~7 h",
+   "stage": "building",
+   "eta": "~25 min",
    "items": [
     "Devices: big bubbly tiles, nickname, cc dot, red update count",
     "Device page: no Retro/Modern, filled from cc, games on this device in Storage",
