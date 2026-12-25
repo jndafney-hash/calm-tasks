@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T06:05:09Z",
+  "updated": "2026-12-25T06:06:18Z",
   "coming": [
     {
       "build": 321,
@@ -63,12 +63,12 @@
       "added": "2026-12-25T05:05:10Z"
     },
     {
-      "id": "r-render-markup",
-      "title": "Renders: tags + mark up",
-      "image": ".calm/renders/r-render-markup.webp",
-      "about": "Use the bug report # tags and color-coded markup when answering a render",
+      "id": "r-render-markup-vibe",
+      "title": "Renders: tags + mark up, Vibe look",
+      "image": ".calm/renders/r-render-markup-vibe.webp",
+      "about": "Bug report # tags and color markup on render answers, in your Vibe coding look (Terminal / Neon IDE)",
       "build": 323,
-      "added": "2026-12-25T06:05:09Z"
+      "added": "2026-12-25T06:06:18Z"
     }
   ]
 }
