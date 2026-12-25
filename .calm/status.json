@@ -1,34 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T18:44:08Z",
+  "updated": "2026-12-25T18:49:16Z",
   "coming": [
-    {
-      "build": 349,
-      "stage": "building",
-      "eta": "~25 min",
-      "items": [
-        "Pen key with meanings you can edit",
-        "Render \ud83d\udc4d Good / \ud83d\udc4e Change",
-        "Plan it fields",
-        "Renders and decisions in the idea log",
-        "Vibe Code page: Renders & decisions for all apps"
-      ]
-    },
-    {
-      "build": 351,
-      "stage": "building",
-      "eta": "~30 min",
-      "items": [
-        "\ud83e\udde9 Problem: I need ideas (describe what's wrong, Claude renders A/B/C fixes)",
-        "Pick, mix or none of these, right in the idea's log",
-        "Picked option fills in Plan it"
-      ]
-    },
     {
       "build": 353,
       "stage": "planned",
-      "eta": "~2 h",
+      "eta": "~1 h",
       "items": [
         "Clay: Today card with a ring per piece + tap-for-panel",
         "Clay page: Mat board (stage columns, pieces slide along)",
