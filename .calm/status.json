@@ -1,15 +1,17 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T14:50:25Z",
+  "updated": "2026-12-25T14:58:31Z",
   "coming": [
     {
-      "build": 338,
-      "stage": "building",
-      "eta": "~22 min",
+      "build": 340,
+      "stage": "testing",
+      "eta": "~35 min",
       "items": [
-        "Device page: live battery cell beside the device",
-        "Today: battery ring and % on each device"
+        "Tap the battery: Battery page pops up",
+        "Retro mode: pixel-art battery",
+        "Time left / time to full + 6 h chart",
+        "Low and full battery alerts"
       ]
     }
   ],
@@ -38,14 +40,6 @@
       "about": "Every running build in Current gets a live bar with %, time left and done-at, including several at once and ones waiting their turn.",
       "build": 336,
       "added": "2026-12-25T14:01:22Z"
-    },
-    {
-      "id": "r-battery-page",
-      "title": "Battery page (tap the battery) + Retro pixel battery",
-      "image": ".calm/renders/r-battery-page.webp",
-      "about": "Tapping the battery on a device page opens a Battery page: big battery, time left/to full, 6-hour chart, stats, low/full alerts. Retro mode = pixel-art battery; Modern = liquid cell.",
-      "build": 340,
-      "added": "2026-12-25T14:50:25Z"
     }
   ]
 }
