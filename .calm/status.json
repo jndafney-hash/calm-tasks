@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T16:37:01Z",
+  "updated": "2026-12-25T16:38:28Z",
   "coming": [
     {
       "build": 344,
@@ -30,16 +30,12 @@
       "added": "2026-12-25T13:33:04Z"
     },
     {
-      "id": "r-brainstorm",
-      "title": "Brainstorm replaces Ideas in Vibe Coding",
-      "image": ".calm/renders/r-brainstorm.webp",
-      "options": [
-        "One list with stage tabs",
-        "Swipe board, a column per stage"
-      ],
-      "about": "Brainstorm takes over the Ideas inbox and Ideas tile: items move Thinking, Talking, Planned, Built; they come from you, #brainstorm on bug reports, and chat.",
+      "id": "r-brainstorm-2",
+      "title": "Brainstorm, take 2: simpler",
+      "image": ".calm/renders/r-brainstorm-2.webp",
+      "about": "Brainstorm replaces Ideas: type a thought, it sits under To think about; Talk it out moves it to Talking it out; Ready to build moves it to Planned with its build.",
       "build": 346,
-      "added": "2026-12-25T16:34:50Z"
+      "added": "2026-12-25T16:38:28Z"
     }
   ]
 }
