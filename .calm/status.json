@@ -1,12 +1,12 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-25T00:02:45Z",
+ "updated": "2026-12-25T00:08:07Z",
  "coming": [
   {
    "build": 304,
-   "stage": "testing",
-   "eta": "~35 min",
+   "stage": "building",
+   "eta": "~25 min",
    "items": [
     "Shelf switch: All / Games / ROMs, icons only",
     "Game shelf title in full"
