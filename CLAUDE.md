@@ -2022,3 +2022,25 @@ run's branch and the branches pushed last. It turns the project yellow
 - Storage card = drives + `DeviceGamesHere` (split bar, biggest here,
   "See all N here" → `GameShelfPage(deviceId)`, "Full Game shelf").
   `deviceLibrary` = installed only, never every owned game.
+
+## Build 312: device page storage + shelf, real app icons, cc logo (with cc build 12)
+
+- `ui/projects/device_here.dart`: `CcLogo` (painted Calm Companion logo,
+  green on / gray off, tap = tooltip bubble) replaces every "cc" text
+  (device tile corner, hero `_ccPill` "Connected · 2 min ago" / "Paired ·
+  offline", `CcBadge` spec tags, storage card header). `DeviceStorage`:
+  free of total + one split bar (games/ROMs/other) + key (Apps = count),
+  then one thin line per drive (`drive-N`). `DeviceShelfHere`: 3 shelves
+  of installed games biggest first (`herePieces`, drive + size under each
+  case), Games/ROMs switch (`here-games|roms`), "＋ N more" (`here-more`);
+  a case opens `showHereGame` (size, drive, hours, other devices, Open
+  game page); any other tap → `openShelfPage(deviceId:)`.
+- Data: `ReportedGame.drive` (`driveOf(path, mounts)` from cc 12's game
+  `path`), `driveLabel` (C:, SD card, Phone). `SoftwareItem.icon` (cc's
+  base64 PNG, < 60 KB kept) + `where` (installed/start/store/folder/
+  steam/android), `copyWith(update:)`. `AppIcon` draws the real icon
+  (`appIconBytes`, cached decode).
+- Bug report → "Open the chat": `Links.toPhotos(files)` (MediaStore,
+  Pictures/Calm Tasks, API 29+, only the app's own files) so the
+  screenshot is first in the chat's photo picker; a chat link can't carry
+  files.

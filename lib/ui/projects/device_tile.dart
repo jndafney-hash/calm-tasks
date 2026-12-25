@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/gaming.dart';
 import '../widgets/bouncy.dart';
+import 'device_here.dart';
 import 'gaming_widgets.dart';
 
 /// Build 308: how many games are on [d]: what cc found installed (or the
@@ -218,16 +219,8 @@ class DeviceBubbleTile extends StatelessWidget {
                           color: connected
                               ? const Color(0xFF2ED47A)
                               : Colors.white.withValues(alpha: 0.22),
-                          child: Text(
-                            'cc',
-                            style: TextStyle(
-                              color: connected
-                                  ? const Color(0xFF0E2A18)
-                                  : Colors.white70,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 11,
-                            ),
-                          ),
+                          // Build 312: the Calm Companion logo.
+                          child: CcLogo(size: 18, on: connected),
                         ),
                       ),
                     ),

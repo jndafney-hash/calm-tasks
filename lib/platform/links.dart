@@ -38,4 +38,18 @@ class Links {
       return false;
     }
   }
+
+  /// Build 312: copies [files] (the app's own pictures) to the phone's
+  /// photos, so the chat's photo picker offers them first. How many.
+  static Future<int> toPhotos(List<String> files) async {
+    if (files.isEmpty) return 0;
+    try {
+      return await _channel.invokeMethod<int>('toPhotos', {'files': files}) ??
+          0;
+    } on MissingPluginException {
+      return 0;
+    } on PlatformException {
+      return 0;
+    }
+  }
 }

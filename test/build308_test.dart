@@ -163,9 +163,12 @@ void main() {
     expect(find.byKey(const ValueKey('section-library')), findsNothing);
     expect(find.byKey(const ValueKey('section-status')), findsNothing);
     expect(find.byKey(const ValueKey('device-games-here')), findsOneWidget);
-    expect(find.text('See all 2 here ›'), findsOneWidget);
-    expect(find.byKey(const ValueKey('device-full-shelf')), findsOneWidget);
-    expect(find.byKey(const ValueKey('device-big-0')), findsOneWidget);
+    // Build 312: three shelves of games here, ROMs behind a switch.
+    expect(find.text('2 games ›'), findsOneWidget);
+    expect(find.byKey(const ValueKey('here-game-0')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const ValueKey('here-roms')));
+    await t.tap(find.byKey(const ValueKey('here-roms')));
+    await t.pump(const Duration(milliseconds: 600));
     expect(find.text('PS2 ROMs · 61'), findsOneWidget);
     expect(find.byKey(const ValueKey('spec-cc-chip')), findsOneWidget);
     expect(find.text('games here'), findsOneWidget);

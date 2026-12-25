@@ -74,6 +74,80 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-bug-photo-attach",
+   "build": 312,
+   "added": "2026-12-24",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "Bug report screenshot ready to attach in the chat",
+   "why": "Opening the project's chat could only bring the text, not the screenshot",
+   "steps": [
+    "Take a bug report with a screenshot",
+    "Send to Claude, then pick Open the chat",
+    "In the chat, paste, then tap + and open Photos"
+   ],
+   "expect": "The screenshot is the newest photo (in Pictures/Calm Tasks), ready to attach"
+  },
+  {
+   "id": "c-cc-logo",
+   "build": 312,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Calm Companion logo instead of the cc letters",
+   "why": "You asked for the app's logo in place of cc",
+   "steps": [
+    "Open Gaming, look at a paired device tile",
+    "Open the device page"
+   ],
+   "expect": "The logo shows on the tile, the hero pill (green Connected · time, or gray Paired · offline) and spec tags; tapping it says what it means"
+  },
+  {
+   "id": "c-device-app-icons",
+   "build": 312,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Emulators, tools and platforms with their real icons",
+   "why": "RetroArch and others now show with the icon they have on the device",
+   "steps": [
+    "Update cc to build 12 on the device",
+    "Press Check now on its device page",
+    "Look at Emulators, Gaming tools, Gaming platforms"
+   ],
+   "expect": "Apps show their own icons; tapping one says its version and where cc found it"
+  },
+  {
+   "id": "c-device-here-shelf",
+   "build": 312,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "On this device: three shelves of installed games",
+   "why": "See what's installed on that device at a glance, biggest first",
+   "steps": [
+    "Open a paired device page",
+    "Look under Storage",
+    "Tap a game, then close its card",
+    "Tap the words or + more"
+   ],
+   "expect": "Up to 3 shelves with drive and size under each case; a game opens its card; anything else opens the shelf for just this device"
+  },
+  {
+   "id": "c-device-compact-storage",
+   "build": 312,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Compact storage with totals on top",
+   "why": "The first storage design was too big",
+   "steps": [
+    "Open a paired device page",
+    "Look at Storage & games"
+   ],
+   "expect": "Free of total and one split bar (Games, ROMs, Apps, Other) on top, then one thin line per drive with free / total"
+  },
+  {
    "id": "c-vibe-terminal",
    "build": 310,
    "added": "2026-12-24",
@@ -969,7 +1043,7 @@
    "expect": "One bar per drive with free and total; bars fill in blocks (Retro) or glide (Modern)"
   },
   {
-   "id": "c-device-app-icons",
+   "id": "c-device-app-icons-old",
    "build": 286,
    "added": "2026-12-24",
    "area": "Gaming",

@@ -6,8 +6,8 @@ import '../../data/library_store.dart';
 import '../store_scope.dart';
 import '../widgets/scanner.dart';
 import 'device_hero.dart';
+import 'device_here.dart';
 import 'device_sections.dart';
-import 'shelf_page.dart';
 import 'gaming_look.dart';
 import 'gaming_widgets.dart';
 
@@ -154,23 +154,41 @@ class _DevicePageState extends State<DevicePage> {
                 ),
                 'storage' => GamingCard(
                   id: 'storage',
-                  title: '💾 Storage & games on this device',
+                  title: '💾 Storage & games',
+                  // Build 312: who measured it, and when.
+                  trailing: d.companion == null || d.drives.isEmpty
+                      ? null
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CcLogo(
+                              key: const ValueKey('storage-cc-logo'),
+                              size: 16,
+                              on: deviceConnected(d),
+                              message: 'Sent by Calm Companion',
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              ccAgo(d.companion!.lastSeen, DateTime.now()),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.outline,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                        ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       d.drives.isNotEmpty
-                          ? DriveBars(device: d)
+                          ? DeviceStorage(device: d)
                           : _manualStorage(context, d, save),
-                      DeviceGamesHere(
+                      const SizedBox(height: 16),
+                      DeviceShelfHere(
+                        listId: widget.listId,
                         device: d,
-                        count: here,
-                        onSeeAll: () => openShelfPage(
-                          context,
-                          widget.listId,
-                          deviceId: d.id,
-                        ),
-                        onFullShelf: () =>
-                            openShelfPage(context, widget.listId),
+                        marked: games,
                       ),
                     ],
                   ),

@@ -58,7 +58,7 @@ void main() {
     expect(find.byKey(const ValueKey('app-emulator-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('app-platform-0')), findsOneWidget);
     // Build 308: games on it are counted in Storage; the shelf opens apart.
-    expect(find.text('See all 2 here ›'), findsOneWidget);
+    expect(find.text('2 games ›'), findsOneWidget);
     // Move Specs to the top.
     await tester.tap(find.byKey(const ValueKey('device-reorder-open')));
     for (var i = 0; i < 6; i++) {

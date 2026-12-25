@@ -25,17 +25,40 @@ DeviceState stateNamed(String? s) => DeviceState.values.firstWhere(
 );
 
 class SoftwareItem {
-  const SoftwareItem(this.name, {this.version = '', this.update = false});
+  const SoftwareItem(
+    this.name, {
+    this.version = '',
+    this.update = false,
+    this.icon = '',
+    this.where = '',
+  });
   final String name;
   final String version;
 
   /// A newer version is out.
   final bool update;
 
+  /// Build 312: the app's own icon from cc (a small PNG, base64).
+  final String icon;
+
+  /// Build 312: where cc found it (installed, start, store, folder,
+  /// steam, android).
+  final String where;
+
+  SoftwareItem copyWith({bool? update}) => SoftwareItem(
+    name,
+    version: version,
+    update: update ?? this.update,
+    icon: icon,
+    where: where,
+  );
+
   Map<String, Object?> toJson() => {
     'n': name,
     if (version.isNotEmpty) 'v': version,
     if (update) 'u': true,
+    if (icon.isNotEmpty) 'ic': icon,
+    if (where.isNotEmpty) 'w': where,
   };
 
   static SoftwareItem? fromJson(Object? j) {
@@ -44,6 +67,8 @@ class SoftwareItem {
       j['n'] as String,
       version: j['v'] is String ? j['v'] as String : '',
       update: j['u'] == true,
+      icon: j['ic'] is String ? j['ic'] as String : '',
+      where: j['w'] is String ? j['w'] as String : '',
     );
   }
 }
@@ -1562,17 +1587,22 @@ class ReportedGame {
     this.source = '',
     this.id = '',
     this.sizeMb = 0,
+    this.drive = '',
   });
   final String title;
   final String source;
   final String id;
   final int sizeMb;
 
+  /// Build 312: the drive it's installed on ("C:", "D:", "/sdcard").
+  final String drive;
+
   Map<String, Object?> toJson() => {
     't': title,
     if (source.isNotEmpty) 's': source,
     if (id.isNotEmpty) 'i': id,
     if (sizeMb > 0) 'mb': sizeMb,
+    if (drive.isNotEmpty) 'dv': drive,
   };
 
   static ReportedGame? fromJson(Object? j) => j is Map && j['t'] is String
@@ -1581,8 +1611,46 @@ class ReportedGame {
           source: j['s'] is String ? j['s'] as String : '',
           id: j['i'] is String ? j['i'] as String : '',
           sizeMb: (j['mb'] as num?)?.toInt() ?? 0,
+          drive: j['dv'] is String ? j['dv'] as String : '',
         )
       : null;
+}
+
+/// Build 312: which of [mounts] holds [path] (the longest match), else ''.
+String driveOf(String path, Iterable<String> mounts) {
+  if (path.isEmpty) return '';
+  final p = path.replaceAll('\\', '/').toLowerCase();
+  var best = '';
+  for (final m in mounts) {
+    final k = m.replaceAll('\\', '/').toLowerCase();
+    if (k.isEmpty) continue;
+    final hit = k.endsWith(':') || k.endsWith('/')
+        ? p.startsWith(k)
+        : p == k || p.startsWith('$k/');
+    if (hit && k.length > best.length) best = m;
+  }
+  if (best.isEmpty && RegExp(r'^[a-z]:').hasMatch(p)) {
+    return path.substring(0, 2).toUpperCase();
+  }
+  return best;
+}
+
+/// Build 312: a drive as people say it: "C:", "SD card", "Phone".
+String driveLabel(String mount) {
+  final m = mount.toLowerCase();
+  if (m.isEmpty) return '';
+  if (RegExp(r'^[a-z]:\\?$').hasMatch(m)) {
+    return mount.substring(0, 2).toUpperCase();
+  }
+  if (m.contains('emulated') || m == '/data' || m == '/sdcard') return 'Phone';
+  if (m.startsWith('/storage/') ||
+      m.contains('sdcard') ||
+      m.contains('media/')) {
+    return 'SD card';
+  }
+  if (m == '/') return 'System';
+  final parts = mount.split(RegExp(r'[\\/]')).where((x) => x.isNotEmpty);
+  return parts.isEmpty ? mount : parts.last;
 }
 
 /// Build 308: one ROM folder cc found.
@@ -1679,6 +1747,12 @@ Device applyCompanionReport(Device d, Map<String, Object?> r, DateTime at) {
         SoftwareItem(
           a['name'] as String,
           version: a['version'] is String ? a['version'] as String : '',
+          // Build 312 (cc 12): the app's own icon; big ones are left out
+          // so the saved device stays small.
+          icon: a['icon'] is String && (a['icon'] as String).length < 60000
+              ? a['icon'] as String
+              : '',
+          where: a['source'] is String ? a['source'] as String : '',
         ),
   ];
   // Keep your update flags on apps you already had.
@@ -1689,6 +1763,10 @@ Device applyCompanionReport(Device d, Map<String, Object?> r, DateTime at) {
         a.name,
         version: a.version,
         update: had[a.name.toLowerCase()]?.update ?? false,
+        icon: a.icon.isNotEmpty
+            ? a.icon
+            : had[a.name.toLowerCase()]?.icon ?? '',
+        where: a.where,
       ),
     for (final x in d.software)
       if (!apps.any((a) => a.name.toLowerCase() == x.name.toLowerCase())) x,
@@ -1760,6 +1838,9 @@ Device applyCompanionReport(Device d, Map<String, Object?> r, DateTime at) {
             source: '${g['source'] ?? 'steam'}',
             id: '${g['id'] ?? ''}',
             sizeMb: (g['sizeMb'] as num?)?.toInt() ?? 0,
+            drive: driveOf('${g['path'] ?? ''}', [
+              for (final x in storage) '${x['mount'] ?? ''}',
+            ]),
           ),
     ],
     romSets: [

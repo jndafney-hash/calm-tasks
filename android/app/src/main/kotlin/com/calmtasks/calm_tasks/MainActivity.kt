@@ -70,6 +70,13 @@ class MainActivity : FlutterFragmentActivity() {
                     runOnUiThread { result.success(b) }
                 }.start()
                 "openApp" -> result.success(Apps.open(this, call.argument<String>("pkg") ?: ""))
+                // Build 312: bug report screenshots go to the top of the
+                // photos (Pictures/Calm Tasks), so they're the first one
+                // offered when you tap + in the Claude chat.
+                "toPhotos" -> Thread {
+                    val n = toPhotos(call.argument<List<String>>("files") ?: emptyList())
+                    runOnUiThread { result.success(n) }
+                }.start()
                 "share" -> result.success(
                     shareText(call.argument<String>("text"), call.argument<List<String>>("files") ?: emptyList()),
                 )
@@ -366,6 +373,34 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     /** Android's share sheet with plain text (Test run reports). */
+    private fun toPhotos(files: List<String>): Int {
+        if (android.os.Build.VERSION.SDK_INT < 29) return 0
+        var n = 0
+        val base = filesDir.canonicalPath
+        for (path in files) {
+            try {
+                val f = java.io.File(path)
+                // Only the app's own files (Test Run pictures).
+                if (!f.isFile || !f.canonicalPath.startsWith(base)) continue
+                val png = f.name.lowercase().endsWith(".png")
+                val v = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "Calm Tasks ${System.currentTimeMillis()}-$n" + if (png) ".png" else ".jpg")
+                    put(android.provider.MediaStore.Images.Media.MIME_TYPE, if (png) "image/png" else "image/jpeg")
+                    put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Calm Tasks")
+                    put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val r = contentResolver
+                val uri = r.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v) ?: continue
+                r.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } }
+                v.clear()
+                v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+                r.update(uri, v, null, null)
+                n++
+            } catch (_: Exception) {}
+        }
+        return n
+    }
+
     private fun shareText(text: String?, files: List<String> = emptyList()): Boolean {
         if (text.isNullOrEmpty()) return false
         // Only Test Run attachments (screenshots, files) are ever shared.

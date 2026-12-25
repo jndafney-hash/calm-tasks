@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -316,12 +318,21 @@ class AppIconSection extends StatelessWidget {
     List<(int, SoftwareItem)> mine,
   ) async {
     final at = mine.indexWhere((x) => x.$1 == i);
-    final c = await chooseGaming(context, knownApp(s.name)?.label ?? s.name, [
-      if (at > 0) '← Move earlier',
-      if (at < mine.length - 1) 'Move later →',
-      s.update ? 'Updated it' : 'Has an update',
-      'Remove',
-    ]);
+    final where = appWhereLabel(s.where);
+    final c = await chooseGaming(
+      context,
+      [
+        knownApp(s.name)?.label ?? s.name,
+        if (s.version.isNotEmpty) s.version,
+        if (where.isNotEmpty) 'found in $where',
+      ].join(' · '),
+      [
+        if (at > 0) '← Move earlier',
+        if (at < mine.length - 1) 'Move later →',
+        s.update ? 'Updated it' : 'Has an update',
+        'Remove',
+      ],
+    );
     if (c == null) return;
     final opts = [
       if (at > 0) 'earlier',
@@ -339,7 +350,7 @@ class AppIconSection extends StatelessWidget {
         list[i] = list[other];
         list[other] = t;
       case 'update':
-        list[i] = SoftwareItem(s.name, version: s.version, update: !s.update);
+        list[i] = s.copyWith(update: !s.update);
       default:
         list.removeAt(i);
     }
@@ -351,6 +362,32 @@ class AppIconSection extends StatelessWidget {
     );
   }
 }
+
+final _iconCache = <String, Uint8List?>{};
+
+/// Build 312: an app icon cc sent (base64 PNG), decoded once.
+Uint8List? appIconBytes(String b64) {
+  if (b64.isEmpty) return null;
+  if (_iconCache.length > 200) _iconCache.clear();
+  return _iconCache.putIfAbsent(b64, () {
+    try {
+      return base64Decode(b64);
+    } catch (_) {
+      return null;
+    }
+  });
+}
+
+/// Build 312: where cc found an app, in words.
+String appWhereLabel(String where) => switch (where) {
+  'installed' => 'Installed programs',
+  'start' => 'Start menu',
+  'store' => 'Microsoft Store',
+  'folder' => 'Emulator folder',
+  'steam' => 'Steam',
+  'android' => 'Android apps',
+  _ => '',
+};
 
 /// An app's tile: its color and letters, a dot when it has an update.
 /// Retro icons hop in steps; Modern ones float with a soft glow. The loop
@@ -411,12 +448,15 @@ class _AppIconState extends State<AppIcon> with SingleTickerProviderStateMixin {
     final short = k?.short ?? _initials(widget.item.name);
     final color = Color(k?.color ?? artColors(widget.item.name).$1);
     final glow = look?.a ?? Theme.of(context).colorScheme.primary;
+    final png = appIconBytes(widget.item.icon);
     final tile = Container(
       width: 54,
       height: 54,
       alignment: Alignment.center,
+      clipBehavior: png == null ? Clip.none : Clip.antiAlias,
       decoration: BoxDecoration(
-        color: color,
+        // Build 312: the app's own icon from cc sits on a soft tile.
+        color: png == null ? color : const Color(0xFF1E2238),
         borderRadius: BorderRadius.circular(retro ? 9 : 18),
         border: Border.all(color: glow.withValues(alpha: 0.45), width: 2),
         boxShadow: const [
@@ -427,14 +467,25 @@ class _AppIconState extends State<AppIcon> with SingleTickerProviderStateMixin {
           ),
         ],
       ),
-      child: Text(
-        short,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w900,
-          fontSize: 17,
-        ),
-      ),
+      child: png != null
+          ? Padding(
+              padding: const EdgeInsets.all(7),
+              child: Image.memory(
+                png,
+                key: ValueKey('app-real-icon-${widget.item.name}'),
+                filterQuality: FilterQuality.medium,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => Text(short),
+              ),
+            )
+          : Text(
+              short,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+                fontSize: 17,
+              ),
+            ),
     );
     return InkWell(
       onTap: widget.onTap,

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'glow_icons.dart';
 
+import 'device_here.dart';
 import 'gaming_look.dart';
 
 import '../../core/gaming.dart';
@@ -521,27 +522,14 @@ String stateLabel(DeviceState s) => switch (s) {
   DeviceState.attention => 'Needs attention',
 };
 
-/// Build 308: a small green "cc" tag: Calm Companion measured this.
+/// Build 308: a small tag: Calm Companion measured this. Build 312: the
+/// Calm Companion logo instead of the letters "cc".
 class CcBadge extends StatelessWidget {
   const CcBadge({super.key, this.size = 9.5});
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-    decoration: BoxDecoration(
-      color: const Color(0xFF2ED47A).withValues(alpha: 0.18),
-      borderRadius: BorderRadius.circular(99),
-    ),
-    child: Text(
-      'cc',
-      style: TextStyle(
-        color: const Color(0xFF5CF0A0),
-        fontWeight: FontWeight.w900,
-        fontSize: size,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => CcLogo(size: size * 1.6);
 }
 
 /// Build 308: what you call the device; empty = its name again.

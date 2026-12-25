@@ -9,6 +9,7 @@ import '../../core/device_photo.dart';
 import '../../platform/device_photo_fetch.dart';
 import '../../platform/links.dart';
 import 'device_photo_editor.dart';
+import 'device_here.dart';
 import 'gaming_look.dart';
 import 'gaming_widgets.dart';
 
@@ -306,6 +307,43 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
     return ScaleTransition(scale: a, child: child);
   }
 
+  /// Build 312: the Calm Companion logo with when it last answered.
+  Widget _ccPill(Device d) {
+    final on = deviceConnected(d);
+    final ago = ccAgo(d.companion?.lastSeen, DateTime.now());
+    return Container(
+      key: ValueKey('hero-cc-${on ? 'on' : 'off'}'),
+      padding: const EdgeInsets.fromLTRB(4, 3, 11, 3),
+      decoration: BoxDecoration(
+        color: on ? _lime : Colors.black.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CcLogo(
+            size: 20,
+            on: on,
+            message: on
+                ? 'Calm Companion connected'
+                : 'Calm Companion paired, not heard from lately',
+          ),
+          const SizedBox(width: 6),
+          Text(
+            on
+                ? 'Connected${ago.isEmpty ? '' : ' · $ago'}'
+                : 'Paired · offline',
+            style: TextStyle(
+              color: on ? const Color(0xFF13210C) : Colors.white70,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _pill(String text, Color bg, Color fg) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
     decoration: BoxDecoration(
@@ -463,18 +501,7 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                           Positioned(
                             top: 2,
                             right: 0,
-                            child: _pop(
-                              pi++,
-                              _pill(
-                                deviceConnected(d)
-                                    ? '● cc connected'
-                                    : '● cc paired',
-                                deviceConnected(d)
-                                    ? _lime
-                                    : Colors.white.withValues(alpha: 0.3),
-                                const Color(0xFF13210C),
-                              ),
-                            ),
+                            child: _pop(pi++, _ccPill(d)),
                           ),
                         if (d.batteryHealth >= 0)
                           Positioned(

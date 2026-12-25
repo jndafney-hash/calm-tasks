@@ -339,7 +339,10 @@ Future<bool> sendToClaude(
                 key: const ValueKey('send-chat'),
                 leading: const Icon(Icons.forum_rounded),
                 title: Text('Open the ${r.appName} chat'),
-                subtitle: const Text('Text copied; attach the files there'),
+                subtitle: Text(
+                  'Text copied; ${files.length == 1 ? 'the picture goes' : 'the pictures go'} '
+                  'to the top of your photos to attach',
+                ),
                 onTap: () => Navigator.pop(c, true),
               ),
               ListTile(
@@ -359,9 +362,20 @@ Future<bool> sendToClaude(
     if (direct) {
       await Clipboard.setData(ClipboardData(text: text));
       lastSentTo = chat;
+      // Build 312: a chat link can't carry files, so the pictures go to
+      // the top of the phone's photos: tap + in the chat and they're first.
+      final saved = await Links.toPhotos(files);
       await Links.open(uri);
       messenger.showSnackBar(
-        SnackBar(content: Text('Copied. Paste it into the ${r.appName} chat.')),
+        SnackBar(
+          duration: Duration(seconds: saved > 0 ? 8 : 4),
+          content: Text(
+            saved > 0
+                ? 'Copied. Paste it into the ${r.appName} chat, then tap ＋ '
+                      '→ Photos: your ${saved == 1 ? 'screenshot is' : '$saved screenshots are'} first.'
+                : 'Copied. Paste it into the ${r.appName} chat.',
+          ),
+        ),
       );
       return true;
     }
