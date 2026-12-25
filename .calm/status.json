@@ -1,7 +1,7 @@
 {
-  "state": "idle",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T20:00:43Z",
+  "updated": "2026-12-25T20:04:59Z",
   "coming": [
     {
       "build": 355,
@@ -20,10 +20,11 @@
       "stage": "planned",
       "eta": "~2 h",
       "items": [
-        "Vibe Code page: no Waiting on me / ready to test banners",
-        "Build ring on top, bigger, small \ud83e\uddea test chip",
+        "Vibe Code page: banners gone, build ring on top",
+        "Small progress rings; tap one to focus it",
+        "What's new in each build",
         "Tabs with icons on phones",
-        "What's new in each build: tap a build's ring"
+        "Same build view on the Today card and project cards"
       ]
     },
     {
@@ -40,12 +41,12 @@
   ],
   "renders": [
     {
-      "id": "r-vibe-whats-new-2",
-      "title": "Vibe Code page: what's new + progress rings",
-      "image": ".calm/renders/r-vibe-whats-new-2.webp",
-      "about": "Small build rings are progress rings with no number; tapping one puts it in focus in the big ring (with %) and lists its changes.",
+      "id": "r-vibe-today-cards",
+      "title": "Today card and project card: the same build view",
+      "image": ".calm/renders/r-vibe-today-cards.webp",
+      "about": "The Vibe page's build view (focus ring, small progress rings, what's new) on the Vibe coding Today card and an app's project card; no Waiting on me / ready to test boxes.",
       "build": 357,
-      "added": "2026-12-25T20:00:43Z"
+      "added": "2026-12-25T20:04:59Z"
     }
   ]
 }
