@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T06:41:53Z",
+  "updated": "2026-12-25T06:46:15Z",
   "coming": [
     {
       "build": 324,
@@ -87,13 +87,21 @@
       "id": "r-clay-library",
       "title": "Clay Library: brand › line › color",
       "image": ".calm/renders/r-clay-library.webp",
-      "options": [
-        "Swipe brands (tabs)",
-        "Brand dropdown"
-      ],
       "about": "Clay inventory by brand and line with clay-ball swatches; projects pick colors from it; low or missing opens compare + cart",
       "build": 328,
       "added": "2026-12-25T06:41:53Z"
+    },
+    {
+      "id": "r-clay-brand-switch",
+      "title": "Clay Library: swipe vs dropdown for brands",
+      "image": ".calm/renders/r-clay-brand-switch.webp",
+      "options": [
+        "Swipe (tabs)",
+        "Dropdown"
+      ],
+      "about": "How you change brand in the Clay Library",
+      "build": 328,
+      "added": "2026-12-25T06:46:15Z"
     }
   ]
 }
