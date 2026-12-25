@@ -30,6 +30,15 @@ enum GlowGlyph {
   link,
   layers,
   pulse,
+  // Build 310: Vibe Coding status icons.
+  hammer,
+  flask,
+  question,
+  failed,
+  rocket,
+  branch,
+  terminal,
+  code,
 }
 
 /// The icon for a Gaming card, by its id.
@@ -472,6 +481,139 @@ class _GlowPainter extends CustomPainter {
           ..lineTo(15.5, 10)
           ..lineTo(17, 12.5)
           ..lineTo(22, 12.5),
+      ],
+      const [],
+    ),
+    GlowGlyph.hammer => (
+      [
+        Path()
+          ..moveTo(13, 4)
+          ..lineTo(20, 11)
+          ..lineTo(17.5, 13.5)
+          ..lineTo(10.5, 6.5)
+          ..close(),
+        Path()
+          ..moveTo(14, 10)
+          ..lineTo(4, 20),
+      ],
+      const [],
+    ),
+    GlowGlyph.flask => (
+      [
+        Path()
+          ..moveTo(9, 3)
+          ..lineTo(15, 3)
+          ..moveTo(10, 3)
+          ..lineTo(10, 9.5)
+          ..lineTo(4.8, 18.4)
+          ..cubicTo(4.1, 19.6, 5, 21, 6.4, 21)
+          ..lineTo(17.6, 21)
+          ..cubicTo(19, 21, 19.9, 19.6, 19.2, 18.4)
+          ..lineTo(14, 9.5)
+          ..lineTo(14, 3),
+        Path()
+          ..moveTo(7.5, 15)
+          ..lineTo(16.5, 15),
+      ],
+      const [],
+    ),
+    GlowGlyph.question => (
+      [
+        Path()
+          ..addRRect(RRect.fromLTRBR(3, 4, 21, 17, const Radius.circular(2.5))),
+        Path()
+          ..moveTo(8, 17)
+          ..lineTo(8, 21)
+          ..lineTo(12, 17),
+        Path()
+          ..moveTo(9.8, 8.6)
+          ..cubicTo(10.2, 6.6, 13.8, 6.6, 14.2, 8.6)
+          ..cubicTo(14.5, 10.2, 12, 10.6, 12, 12.2),
+      ],
+      const [(Offset(12, 14.4), 1.1)],
+    ),
+    GlowGlyph.failed => (
+      [
+        Path()
+          ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 9)),
+        Path()
+          ..moveTo(8.8, 8.8)
+          ..lineTo(15.2, 15.2)
+          ..moveTo(15.2, 8.8)
+          ..lineTo(8.8, 15.2),
+      ],
+      const [],
+    ),
+    GlowGlyph.rocket => (
+      [
+        Path()
+          ..moveTo(12, 2.5)
+          ..cubicTo(16, 5.5, 17, 10, 15.5, 15.5)
+          ..lineTo(8.5, 15.5)
+          ..cubicTo(7, 10, 8, 5.5, 12, 2.5)
+          ..close(),
+        Path()
+          ..moveTo(8.5, 12)
+          ..lineTo(5.5, 15)
+          ..lineTo(6.5, 18.5)
+          ..lineTo(9.5, 15.5)
+          ..moveTo(15.5, 12)
+          ..lineTo(18.5, 15)
+          ..lineTo(17.5, 18.5)
+          ..lineTo(14.5, 15.5),
+        Path()
+          ..moveTo(10.5, 18.5)
+          ..lineTo(12, 21.5)
+          ..lineTo(13.5, 18.5),
+      ],
+      const [(Offset(12, 9), 1.6)],
+    ),
+    GlowGlyph.branch => (
+      [
+        Path()
+          ..moveTo(7, 6)
+          ..lineTo(7, 18),
+        Path()
+          ..moveTo(17, 8)
+          ..cubicTo(17, 13, 7, 11, 7, 16),
+        Path()
+          ..addOval(Rect.fromCircle(center: const Offset(7, 4.5), radius: 2)),
+        Path()
+          ..addOval(Rect.fromCircle(center: const Offset(17, 6), radius: 2)),
+        Path()
+          ..addOval(Rect.fromCircle(center: const Offset(7, 19.5), radius: 2)),
+      ],
+      const [],
+    ),
+    GlowGlyph.terminal => (
+      [
+        Path()..addRRect(
+          RRect.fromLTRBR(2.5, 4, 21.5, 20, const Radius.circular(3)),
+        ),
+        Path()
+          ..moveTo(7, 9)
+          ..lineTo(10.5, 12)
+          ..lineTo(7, 15),
+        Path()
+          ..moveTo(12.5, 15.5)
+          ..lineTo(17, 15.5),
+      ],
+      const [],
+    ),
+    GlowGlyph.code => (
+      [
+        Path()
+          ..moveTo(8.5, 4)
+          ..cubicTo(6, 4, 6.5, 6.5, 6.5, 8.5)
+          ..cubicTo(6.5, 10.5, 5.5, 12, 3.5, 12)
+          ..cubicTo(5.5, 12, 6.5, 13.5, 6.5, 15.5)
+          ..cubicTo(6.5, 17.5, 6, 20, 8.5, 20),
+        Path()
+          ..moveTo(15.5, 4)
+          ..cubicTo(18, 4, 17.5, 6.5, 17.5, 8.5)
+          ..cubicTo(17.5, 10.5, 18.5, 12, 20.5, 12)
+          ..cubicTo(18.5, 12, 17.5, 13.5, 17.5, 15.5)
+          ..cubicTo(17.5, 17.5, 18, 20, 15.5, 20),
       ],
       const [],
     ),

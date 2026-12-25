@@ -27,7 +27,8 @@ void main() {
       kind: ListKind.project,
       parentId: hobby.id,
     );
-    expect(pageThemeOf(store, p.id)?.id, 'code');
+    // Build 310: coding pages default to the Terminal look.
+    expect(pageThemeOf(store, p.id)?.id, 'terminal');
     await store.setPref('theme.${p.id}', 'stars');
     expect(pageThemeOf(store, p.id)?.id, 'stars');
     await store.setPref('theme.${hobby.id}', 'none');

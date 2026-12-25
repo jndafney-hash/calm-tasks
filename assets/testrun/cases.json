@@ -74,6 +74,75 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-vibe-terminal",
+   "build": 310,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 1,
+   "title": "Vibe Coding wears the Terminal look",
+   "why": "You liked the terminal style best",
+   "steps": [
+    "Open the Vibe Coding page",
+    "Look at the Vibe card on Today"
+   ],
+   "expect": "Green phosphor on near-black, monospace text, ~/vibe-coding heading with a blinking cursor, status lines like '▸ building #310 · ~2 h' and '? waiting on you'. Faint code drifts up and a glow sweeps by for about 30 seconds, then it rests."
+  },
+  {
+   "id": "c-vibe-pick-look",
+   "build": 310,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 1,
+   "title": "Switch between Terminal, Neon IDE and Classic",
+   "why": "A theme option without losing anything",
+   "steps": [
+    "On the Vibe Coding page tap Neon IDE at the top",
+    "Then tap Classic, then Terminal"
+   ],
+   "expect": "Neon IDE: purple, pink and cyan with code-style status (build(310), await you(), throw Failed). Classic is the old look. Building/Testing, Needs you, My apps, Momentum, Coming up and the rest work the same in all three; the Today card follows your pick."
+  },
+  {
+   "id": "c-vibe-glow-icons",
+   "build": 310,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 2,
+   "title": "Glow status icons",
+   "why": "See at a glance what each app is doing",
+   "steps": [
+    "Open the Vibe Coding page in Terminal or Neon IDE",
+    "Find an app that is building, one with a question and one ready to test"
+   ],
+   "expect": "A hammer that gently pulses while building, a speech bubble ? in amber for questions, a flask for ready to test, a red x for failed, a rocket when idle. Building apps get a striped bar that scrolls."
+  },
+  {
+   "id": "c-wish-share",
+   "build": 310,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Share a game from a store app",
+   "why": "Adding games to the wishlist was copy and paste only",
+   "steps": [
+    "In the Steam, GOG, Epic, Xbox, PlayStation, Nintendo or Humble app (or a browser), open a game",
+    "Tap Share and pick Calm Tasks"
+   ],
+   "expect": "Calm Tasks opens and says '💸 Added <game> to your wishlist' with an Open button; the game shows on the Gaming page's wishlist with prices after a moment."
+  },
+  {
+   "id": "c-wish-history",
+   "build": 310,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Price history on each game",
+   "why": "See if a sale is really a good price",
+   "steps": [
+    "Open the wishlist and tap a game that has been on it a few days"
+   ],
+   "expect": "A green price line draws itself in under 'Lowest ever', with how many days it covers and the low price; the lowest point has a dot."
+  },
+  {
    "id": "c-dev-specs-cc",
    "build": 308,
    "added": "2026-12-24",

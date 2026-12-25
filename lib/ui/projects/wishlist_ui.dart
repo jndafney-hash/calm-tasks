@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/gaming.dart';
 import '../../core/wishlist.dart';
+import '../../data/task_store.dart';
 import '../../data/wishlist_store.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
@@ -314,6 +315,8 @@ Future<void> showWish(BuildContext context, int listId, String id) =>
                     style: TextStyle(color: scheme.outline),
                   ),
                 const SizedBox(height: 8),
+                // Build 310: how the price moved since it went on the list.
+                if (i.history.length >= 2) PriceHistory(item: i),
                 for (final d in i.deals)
                   ListTile(
                     key: ValueKey('wish-deal-${d.store}'),
@@ -663,6 +666,60 @@ Future<void> addWish(BuildContext context, int listId) async {
   await WishlistStore.refresh(store, listId, force: true);
 }
 
+/// Build 310: the page whose wishlist a shared link goes on: the Gaming
+/// page that already has one, else the first Gaming page.
+int? wishlistHome(TaskStore store) {
+  int? first;
+  for (final (l, _) in store.index.listTree()) {
+    if (!showsGaming(store, l.id)) continue;
+    if (WishlistStore.items(store, l.id).isNotEmpty) return l.id;
+    first ??= l.id;
+  }
+  return first;
+}
+
+/// Build 310: a game shared from a store app (Steam, GOG, Epic, Xbox,
+/// PlayStation, Nintendo, Humble) goes straight on the wishlist.
+Future<void> addSharedWish(BuildContext context, String text) async {
+  final store = StoreScope.read(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final link = parseStoreLink(text);
+  final home = wishlistHome(store);
+  if (link == null || home == null) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          link == null
+              ? 'That isn\'t a game store link'
+              : 'Make a Gaming page first, then share games to it',
+        ),
+      ),
+    );
+    return;
+  }
+  final added = await WishlistStore.addLink(store, home, text);
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        added == null
+            ? 'Couldn\'t add that game'
+            : '💸 Added ${wishTitle(added)} to your wishlist',
+      ),
+      action: context.mounted
+          ? SnackBarAction(
+              label: 'Open',
+              onPressed: () {
+                if (context.mounted) openWishlistPage(context, home);
+              },
+            )
+          : null,
+    ),
+  );
+  if (added != null) {
+    await WishlistStore.refresh(store, home, force: true);
+  }
+}
+
 class _AddWish extends StatefulWidget {
   const _AddWish();
   @override
@@ -809,4 +866,131 @@ class _AddWishState extends State<_AddWish> {
       ),
     );
   }
+}
+
+/// Build 310: the price since the game went on the list, as a glowing
+/// line that draws itself in; the lowest point gets a dot and a label.
+class PriceHistory extends StatelessWidget {
+  const PriceHistory({super.key, required this.item});
+  final WishItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final h = item.history;
+    final low = h.map((p) => p.price).reduce((a, b) => a < b ? a : b);
+    final days = h.last.at.difference(h.first.at).inDays;
+    return Container(
+      key: const ValueKey('wish-history'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text(
+                '📈 Price history',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const Spacer(),
+              Text(
+                '${days < 1 ? 'today' : '$days days'} · low ${money(low)}',
+                style: TextStyle(fontSize: 12, color: scheme.outline),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (_, t, _) => SizedBox(
+              height: 70,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _HistoryPainter(
+                  [for (final p in h) p.price],
+                  t,
+                  const Color(0xFF1E9E6A),
+                  scheme.outline,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryPainter extends CustomPainter {
+  _HistoryPainter(this.v, this.t, this.color, this.muted);
+  final List<double> v;
+  final double t;
+  final Color color, muted;
+
+  @override
+  void paint(Canvas canvas, Size z) {
+    final hi = v.reduce((a, b) => a > b ? a : b);
+    final lo = v.reduce((a, b) => a < b ? a : b);
+    final span = hi - lo < 0.01 ? 1.0 : hi - lo;
+    Offset at(int i) => Offset(
+      v.length == 1 ? 0 : z.width * i / (v.length - 1),
+      6 + (z.height - 12) * (1 - (v[i] - lo) / span),
+    );
+    // A step line: prices hold until the next check.
+    final line = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var i = 1; i < v.length; i++) {
+      line
+        ..lineTo(at(i).dx, at(i - 1).dy)
+        ..lineTo(at(i).dx, at(i).dy);
+    }
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, z.width * t, z.height));
+    final fill = Path.from(line)
+      ..lineTo(z.width, z.height)
+      ..lineTo(0, z.height)
+      ..close();
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withValues(alpha: 0.28), color.withValues(alpha: 0)],
+        ).createShader(Offset.zero & z),
+    );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = color.withValues(alpha: 0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.restore();
+    if (t > 0.95) {
+      final i = v.lastIndexOf(lo);
+      canvas.drawCircle(at(i), 4.5, Paint()..color = color);
+      canvas.drawCircle(at(i), 2, Paint()..color = Colors.white);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HistoryPainter o) => o.t != t || o.v != v;
 }

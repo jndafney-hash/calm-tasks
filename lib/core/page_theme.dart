@@ -57,6 +57,29 @@ const pageThemes = <PageTheme>[
     ink: 0xFFB9F6CA,
     blurb: 'Code drifting by, a blinking cursor',
   ),
+  // Build 300: Vibe Coding's looks (Terminal default, IDE; Techy = Classic).
+  PageTheme(
+    'terminal',
+    'Terminal',
+    PageMotif.code,
+    top: 0xFF0A1A14,
+    bottom: 0xFF06100C,
+    ink: 0xFF39FF9A,
+    accent: 0xFF39FF9A,
+    accent2: 0xFF8BE9FD,
+    blurb: 'Green phosphor, scanlines, a blinking cursor',
+  ),
+  PageTheme(
+    'ide',
+    'Neon IDE',
+    PageMotif.code,
+    top: 0xFF2A1650,
+    bottom: 0xFF0F0A1E,
+    ink: 0xFFF1EDFF,
+    accent: 0xFFFF79C6,
+    accent2: 0xFF8BE9FD,
+    blurb: 'An editor at night: code colors on deep purple',
+  ),
   // Build 277: cyberpunk takes on Techy (the user's pick from a render).
   PageTheme(
     'neon',

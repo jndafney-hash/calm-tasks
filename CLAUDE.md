@@ -1982,6 +1982,26 @@ run's branch and the branches pushed last. It turns the project yellow
   note editor Dictate. Not in password/key/number fields.
 - No audio is kept from voice typing (the recognizer has the mic).
 
+## Build 310: Vibe Coding looks + wishlist sharing
+
+- `ui/projects/vibe_look.dart`: `VibeStyle` terminal (default) / ide /
+  classic, pref `vibe.style.<hobby id>` ('' = terminal). `VibeLook` =
+  colors, fonts (JetBrainsMono, OFL, `assets/fonts/`), headings
+  (`~/vibe-coding`, `const vibeCoding`), status lines and status colors;
+  handed down by `VibeLookScope` (VibeTodayCard, VibeHobbyPanel). Every
+  feature is the same in each look; only looks and words change.
+- `pageThemeOf`: a page named for coding wears its hobby's look
+  ('terminal' / 'ide' / 'code' = Classic PageThemes).
+- Motion: `VibeMotion` (drifting code, scanlines, CRT sweep; IDE: brackets
+  + purple glow; 30 s then rests), `BlinkCursor`, `StripeBar`,
+  `VibeStatusIcon` (pulses while building). All still under FLUTTER_TEST
+  and reduce motion.
+- Glow glyphs: hammer, flask, question, failed, rocket, branch,
+  terminal, code (`vibeGlyph` maps a status).
+- Wishlist: text/plain SEND → `shared_text:` → `addSharedWish` (Gaming
+  page with a wishlist, else first Gaming page: `wishlistHome`).
+  `PriceHistory` step chart in the game sheet (`WishItem.history`).
+
 ## Build 308: devices redesign (with cc build 11)
 
 - No Retro/Modern on devices: device page look is always Modern, the

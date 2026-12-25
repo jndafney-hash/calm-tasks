@@ -19,6 +19,7 @@ import 'ui/habits/log_sheet.dart';
 import 'ui/plants/plants_screen.dart';
 import 'ui/projects/project_screen.dart';
 import 'ui/projects/vibe_panel.dart';
+import 'ui/projects/wishlist_ui.dart' show addSharedWish;
 import 'ui/store_scope.dart';
 import 'ui/task/task_detail_screen.dart';
 import 'ui/theme.dart';
@@ -208,6 +209,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         files: files,
         asFeature: () => shareToIdea(nav.context, files),
       );
+    } else if (action.startsWith('shared_text:')) {
+      // Build 310: a game shared from a store app goes on the wishlist.
+      nav.popUntil((r) => r.isFirst);
+      addSharedWish(nav.context, arg);
     } else if (action == 'plants') {
       nav.popUntil((r) => r.isFirst);
       nav.push(PlantsScreen.route());

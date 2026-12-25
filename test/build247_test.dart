@@ -40,7 +40,8 @@ void main() {
     final p = await store.addList('Vibe Coding', kind: ListKind.project);
     await store.addTask(title: 'Ship it', listId: p.id);
     await _open(tester, store, p.id);
-    expect(find.byKey(const ValueKey('themed-page-code')), findsOneWidget);
+    // Build 310: coding pages default to the Terminal look.
+    expect(find.byKey(const ValueKey('themed-page-terminal')), findsOneWidget);
     final scaffold = tester.widget<Scaffold>(
       find.descendant(
         of: find.byType(ProjectScreen),
@@ -62,6 +63,6 @@ void main() {
     final p = await store.addList('Vibe Coding', kind: ListKind.project);
     await store.setPref('theme.${p.id}', 'none');
     await _open(tester, store, p.id);
-    expect(find.byKey(const ValueKey('themed-page-code')), findsNothing);
+    expect(find.byKey(const ValueKey('themed-page-terminal')), findsNothing);
   });
 }

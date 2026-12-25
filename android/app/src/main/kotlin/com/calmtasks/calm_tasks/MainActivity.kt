@@ -479,9 +479,19 @@ class MainActivity : FlutterFragmentActivity() {
 
     private fun actionOf(intent: Intent?): String? = try {
         if (isImageShare(intent)) sharedImages(intent!!)
+        else if (isTextShare(intent)) sharedText(intent!!)
         else if (LaunchKey.trusted(this, intent)) readAction(intent) else null
     } catch (_: RuntimeException) {
         null
+    }
+
+    private fun isTextShare(intent: Intent?): Boolean =
+        intent?.action == Intent.ACTION_SEND && (intent.type ?: "") == "text/plain"
+
+    /** Build 310: text shared from a store app (a game's link) for the wishlist. */
+    private fun sharedText(intent: Intent): String? {
+        val text = (intent.getStringExtra(Intent.EXTRA_TEXT) ?: "").trim().take(2000)
+        return if (text.isEmpty()) null else "shared_text:" + text.replace("\n", " ")
     }
 
     private fun isImageShare(intent: Intent?): Boolean =

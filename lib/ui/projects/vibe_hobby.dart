@@ -16,6 +16,8 @@ import 'project_logo.dart';
 import 'project_screen.dart';
 import 'question_box.dart';
 import 'vibe_panel.dart';
+import 'glow_icons.dart';
+import 'vibe_look.dart';
 
 /// Vibe Coding as a hobby (build 263): one card on Today with the apps in a
 /// row (tap = its info in the card, tap again = its page), and a page with
@@ -99,7 +101,8 @@ class VibeAppIcon extends StatelessWidget {
     final store = StoreScope.of(context);
     final st = VibeSync.of(store).stateOf(app.id);
     final busy = st?.kind == VibeKind.building || st?.kind == VibeKind.working;
-    const ink = Color(0xFFB9F6CA);
+    final look = VibeLookScope.of(context);
+    final ink = look.ink;
     const size = 50.0;
     final face = ProjectLogo(
       path: logoPathOf(store, app.id),
@@ -188,15 +191,16 @@ class VibeAppIcon extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                app.name,
+                look.appName(app.name),
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontFamily: look.terminal ? VibeLook.mono : null,
+                  fontSize: look.terminal ? 10.5 : 11,
                   height: 1.15,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                  color: selected ? ink : const Color(0xFFCFD6E4),
+                  color: selected ? ink : look.text.withValues(alpha: 0.85),
                 ),
               ),
             ],
@@ -347,49 +351,53 @@ class VibeBubble extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-    decoration: BoxDecoration(
-      color: color ?? Colors.white.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (title != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title!,
-                    style: const TextStyle(
-                      fontFamily: 'Manrope',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                      color: Colors.white,
+  Widget build(BuildContext context) {
+    final look = VibeLookScope.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: color ?? look.panel,
+        borderRadius: BorderRadius.circular(look.radius),
+        border: Border.all(color: look.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title!,
+                      style: TextStyle(
+                        fontFamily: look.headFont,
+                        fontWeight: FontWeight.w800,
+                        fontSize: look.terminal ? 14 : 15,
+                        color: look.classic ? Colors.white : look.ink,
+                      ),
                     ),
                   ),
-                ),
-                if (trailing != null)
-                  Text(
-                    trailing!,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFFB9F6CA),
+                  if (trailing != null)
+                    Text(
+                      trailing!,
+                      style: TextStyle(
+                        fontFamily: look.statusFont,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: look.ink2,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-        child,
-      ],
-    ),
-  );
+          child,
+        ],
+      ),
+    );
+  }
 }
 
 /// One app line: logo, name, status; tap opens its page.
@@ -411,6 +419,8 @@ class VibeAppLine extends StatelessWidget {
     final store = StoreScope.of(context);
     final st = VibeSync.of(store).stateOf(app.id);
     final q = st?.kind == VibeKind.question;
+    final look = VibeLookScope.of(context);
+    final busy = st?.kind == VibeKind.building || st?.kind == VibeKind.working;
     return InkWell(
       key: ValueKey('vibe-line-${app.id}'),
       borderRadius: BorderRadius.circular(12),
@@ -448,36 +458,52 @@ class VibeAppLine extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          app.name,
+                          look.appName(app.name),
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
+                            fontFamily: look.terminal ? VibeLook.mono : null,
                             fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
-                            color: Colors.white,
+                            fontSize: look.terminal ? 13 : 13.5,
+                            color: look.text,
                           ),
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Container(
-                        width: 9,
-                        height: 9,
-                        decoration: BoxDecoration(
-                          color: vibeLight(st),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
+                      if (look.classic)
+                        Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            color: vibeLight(st),
+                            shape: BoxShape.circle,
+                          ),
+                        )
+                      else
+                        VibeStatusIcon(state: st, look: look, size: 17),
                     ],
                   ),
                   Text(
-                    sub ?? vibeStatusText(st),
+                    sub ?? look.status(st),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: Color(0xFFAAB3C5),
+                    style: TextStyle(
+                      fontFamily: sub == null ? look.statusFont : null,
+                      fontSize: sub == null && !look.classic ? 11 : 11.5,
+                      color: sub == null && !look.classic
+                          ? look.statusColor(st)
+                          : look.sub,
                     ),
                   ),
-                  if (progress != null)
+                  if (progress != null && busy && !look.classic)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: StripeBar(
+                        value: progress!,
+                        look: look,
+                        color: look.statusColor(st),
+                      ),
+                    )
+                  else if (progress != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 5),
                       child: ClipRRect(
@@ -501,16 +527,15 @@ class VibeAppLine extends StatelessWidget {
                 borderRadius: BorderRadius.circular(99),
                 border: q
                     ? null
-                    : Border.all(
-                        color: const Color(0xFFB9F6CA).withValues(alpha: 0.5),
-                      ),
+                    : Border.all(color: look.ink.withValues(alpha: 0.5)),
               ),
               child: Text(
                 action ?? (q ? 'Answer' : 'Open'),
                 style: TextStyle(
+                  fontFamily: look.terminal ? VibeLook.mono : null,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
-                  color: q ? Colors.white : const Color(0xFFB9F6CA),
+                  color: q ? Colors.white : look.ink,
                 ),
               ),
             ),
@@ -560,7 +585,8 @@ class _VibeTodayCardState extends State<VibeTodayCard> {
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final sync = VibeSync.of(store);
-    final theme = pageThemeById('code')!;
+    final look = VibeLook(vibeStyleOf(store, widget.area.id));
+    final theme = pageThemeById(vibeThemeId(look.style))!;
     final apps = vibeSorted(store, vibeApps(store, widget.area.id));
     // An app that needs you opens by itself, until you pick or close.
     final auto = apps
@@ -581,15 +607,26 @@ class _VibeTodayCardState extends State<VibeTodayCard> {
       for (final a in apps)
         if (a.id != sel && (sync.stateOf(a.id)?.needsYou ?? false)) a,
     ];
-    const ink = Color(0xFFB9F6CA);
-    const sub = Color(0xFFAAB3C5);
+    final ink = look.ink;
+    final sub = look.sub;
+    final nBuilding = apps
+        .where(
+          (a) =>
+              sync.stateOf(a.id)?.kind == VibeKind.building ||
+              sync.stateOf(a.id)?.kind == VibeKind.working,
+        )
+        .length;
+    final nNeeds = apps
+        .where((a) => sync.stateOf(a.id)?.kind == VibeKind.question)
+        .length;
 
     Widget stat(String big, String small, {bool warn = false}) => Expanded(
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(14),
+          color: look.panel,
+          borderRadius: BorderRadius.circular(look.terminal ? 10 : 14),
+          border: look.classic ? null : Border.all(color: look.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -597,17 +634,21 @@ class _VibeTodayCardState extends State<VibeTodayCard> {
             Text(
               big,
               style: TextStyle(
-                fontFamily: 'Manrope',
+                fontFamily: look.headFont,
                 fontWeight: FontWeight.w800,
                 fontSize: 15,
-                color: warn ? const Color(0xFFFF8A80) : Colors.white,
+                color: warn ? const Color(0xFFFF8A80) : look.text,
               ),
             ),
             Text(
               small,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: sub),
+              style: TextStyle(
+                fontFamily: look.statusFont,
+                fontSize: 11,
+                color: sub,
+              ),
             ),
           ],
         ),
@@ -623,162 +664,217 @@ class _VibeTodayCardState extends State<VibeTodayCard> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(theme.top), Color(theme.bottom)],
+            colors: [look.top, look.bottom],
           ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(color: Color(0xFFE8ECF5)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                GestureDetector(
-                  key: ValueKey('vibe-card-${widget.area.id}'),
-                  onTap: () => _openApp(context, widget.area.id),
-                  child: ThemedHeader(
-                    theme: theme,
-                    onPage: true,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 90),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.area.name,
-                            style: const TextStyle(
-                              fontFamily: 'Manrope',
-                              fontWeight: FontWeight.w800,
-                              fontSize: 17,
-                              color: ink,
-                            ),
-                          ),
-                          Text(
-                            '${apps.length} apps · 🛠️ Building · 🧪 Testing',
-                            style: const TextStyle(fontSize: 12.5, color: sub),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+        child: Stack(
+          children: [
+            Positioned.fill(child: VibeMotion(look: look)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
+              child: DefaultTextStyle.merge(
+                style: TextStyle(
+                  color: look.text,
+                  fontFamily: look.terminal ? VibeLook.mono : null,
                 ),
-                VibeAppRow(
-                  apps: apps,
-                  selected: sel,
-                  onTap: (a) {
-                    if (a.id == sel) {
-                      // Second tap: the app's own page.
-                      _openApp(context, a.id);
-                    } else {
-                      setState(() {
-                        _picked = a.id;
-                        _closed = false;
-                      });
-                    }
-                  },
-                ),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 280),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: selApp == null
-                      ? const SizedBox(width: double.infinity)
-                      : Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: _AppDetails(
-                            key: ValueKey('vibe-details-${selApp.id}'),
-                            app: selApp,
-                            onClose: () => setState(() => _closed = true),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    GestureDetector(
+                      key: ValueKey('vibe-card-${widget.area.id}'),
+                      onTap: () => _openApp(context, widget.area.id),
+                      child: ThemedHeader(
+                        theme: theme,
+                        onPage: true,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 90),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  if (!look.classic) ...[
+                                    GlowIcon(
+                                      look.terminal
+                                          ? GlowGlyph.terminal
+                                          : GlowGlyph.code,
+                                      size: 20,
+                                      color: look.terminal ? ink : look.ink2,
+                                      accent: ink,
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  Flexible(
+                                    child: Text(
+                                      look.title(widget.area.name),
+                                      key: const ValueKey('vibe-card-title'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: look.headFont,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: look.terminal ? 16 : 17,
+                                        color: ink,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      look.summary(
+                                        apps: apps.length,
+                                        building: nBuilding,
+                                        testing: toTest,
+                                        needs: nNeeds,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: look.statusFont,
+                                        fontSize: look.classic ? 12.5 : 11.5,
+                                        color: sub,
+                                      ),
+                                    ),
+                                  ),
+                                  if (look.terminal)
+                                    BlinkCursor(
+                                      color: ink,
+                                      height: 13,
+                                      live: nBuilding > 0,
+                                    ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
-                ),
-                if (others.isNotEmpty) ...[
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(2, 10, 0, 4),
-                    child: Text(
-                      'NEEDS YOU',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.7,
-                        color: Color(0xFF8F9BB3),
                       ),
                     ),
-                  ),
-                  for (final a in others.take(3))
-                    VibeAppLine(
-                      app: a,
-                      sub: switch (sync.stateOf(a.id)) {
-                        final s? when s.kind == VibeKind.question =>
-                          '“${s.text}”',
-                        final s => vibeStatusText(s),
+                    VibeAppRow(
+                      apps: apps,
+                      selected: sel,
+                      onTap: (a) {
+                        if (a.id == sel) {
+                          // Second tap: the app's own page.
+                          _openApp(context, a.id);
+                        } else {
+                          setState(() {
+                            _picked = a.id;
+                            _closed = false;
+                          });
+                        }
                       },
                     ),
-                ],
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    stat(
-                      '${shippedThisWeek(store, apps.map((a) => a.id))}',
-                      'builds this week',
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: selApp == null
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: _AppDetails(
+                                key: ValueKey('vibe-details-${selApp.id}'),
+                                app: selApp,
+                                onClose: () => setState(() => _closed = true),
+                              ),
+                            ),
                     ),
-                    const SizedBox(width: 8),
-                    stat('$toTest', 'cases to test'),
-                    const SizedBox(width: 8),
-                    stat('$failed', 'failed', warn: failed > 0),
+                    if (others.isNotEmpty) ...[
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(2, 10, 0, 4),
+                        child: Text(
+                          'NEEDS YOU',
+                          key: ValueKey('vibe-needs-you'),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.7,
+                            color: Color(0xFF8F9BB3),
+                          ),
+                        ),
+                      ),
+                      for (final a in others.take(3))
+                        VibeAppLine(
+                          app: a,
+                          sub: switch (sync.stateOf(a.id)) {
+                            final s? when s.kind == VibeKind.question =>
+                              '“${s.text}”',
+                            final s => look.status(s),
+                          },
+                        ),
+                    ],
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        stat(
+                          '${shippedThisWeek(store, apps.map((a) => a.id))}',
+                          'builds this week',
+                        ),
+                        const SizedBox(width: 8),
+                        stat('$toTest', 'cases to test'),
+                        const SizedBox(width: 8),
+                        stat('$failed', 'failed', warn: failed > 0),
+                      ],
+                    ),
+                    // Build 290: the apps row, like every hobby card.
+                    const SizedBox(height: 12),
+                    ShortcutDock(
+                      store: store,
+                      listId: widget.area.id,
+                      onCard: true,
+                    ),
                   ],
                 ),
-                // Build 290: the apps row, like every hobby card.
-                const SizedBox(height: 12),
-                ShortcutDock(
-                  store: store,
-                  listId: widget.area.id,
-                  onCard: true,
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Padding(padding: const EdgeInsets.only(top: 22), child: body),
-        Positioned(
-          left: 14,
-          top: 0,
-          child: Container(
-            width: 54,
-            height: 54,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: const Color(0xFF2E3A55),
-              borderRadius: BorderRadius.circular(17),
-              border: Border.all(
-                color: Theme.of(context).colorScheme.surface,
-                width: 3,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.12),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+    return VibeLookScope(
+      look: look,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Padding(padding: const EdgeInsets.only(top: 22), child: body),
+          Positioned(
+            left: 14,
+            top: 0,
+            child: Container(
+              width: 54,
+              height: 54,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: look.classic ? const Color(0xFF2E3A55) : look.top,
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.surface,
+                  width: 3,
                 ),
-              ],
-            ),
-            child: const Text(
-              '</>',
-              style: TextStyle(
-                fontFamily: 'monospace',
-                fontWeight: FontWeight.w900,
-                fontSize: 18,
-                color: ink,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Text(
+                look.terminal ? '>_' : '</>',
+                style: TextStyle(
+                  fontFamily: VibeLook.mono,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 18,
+                  color: ink,
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -837,7 +933,7 @@ class _AppDetails extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '· ${vibeStatusText(st)}',
+                      '· ${VibeLookScope.of(context).status(st)}',
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 12,
@@ -936,126 +1032,207 @@ class VibeHobbyPanel extends StatelessWidget {
       }
     }
 
-    return Padding(
-      key: ValueKey('vibe-hobby-$listId'),
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SegmentedButton<bool>(
-            key: const ValueKey('vibe-mode'),
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: Text('🛠️ Building')),
-              ButtonSegment(value: true, label: Text('🧪 Testing')),
-            ],
-            selected: {testing},
-            onSelectionChanged: (s) =>
-                store.setPref('vibe.mode.$listId', s.first ? 'testing' : ''),
-          ),
-          VibeAppRow(
-            apps: apps,
-            selected: null,
-            onTap: (a) => _openApp(context, a.id),
-          ),
-          const SizedBox(height: 8),
-          if (!testing) ...[
-            if (needs.isNotEmpty)
-              VibeBubble(
-                title: 'Needs you',
-                trailing: '${needs.length}',
-                child: Column(
-                  children: [
-                    for (final a in needs)
-                      VibeAppLine(
-                        app: a,
-                        sub: states[a.id]?.kind == VibeKind.question
-                            ? '“${states[a.id]!.text}”'
-                            : vibeStatusText(states[a.id]),
-                        action: switch (states[a.id]?.kind) {
-                          VibeKind.question => 'Answer',
-                          VibeKind.ready => 'Test',
-                          _ => 'Open',
-                        },
-                      ),
-                  ],
-                ),
-              ),
-            if (building.isNotEmpty)
-              VibeBubble(
-                title: 'Building now',
-                trailing: 'live',
-                child: _onDark(
-                  context,
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+    final look = VibeLook(vibeStyleOf(store, listId));
+    return VibeLookScope(
+      look: look,
+      child: Padding(
+        key: ValueKey('vibe-hobby-$listId'),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Build 310: the page's look (Terminal, Neon IDE or Classic).
+            VibeStylePicker(listId: listId, look: look),
+            const SizedBox(height: 8),
+            SegmentedButton<bool>(
+              key: const ValueKey('vibe-mode'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: false, label: Text('🛠️ Building')),
+                ButtonSegment(value: true, label: Text('🧪 Testing')),
+              ],
+              selected: {testing},
+              onSelectionChanged: (s) =>
+                  store.setPref('vibe.mode.$listId', s.first ? 'testing' : ''),
+            ),
+            VibeAppRow(
+              apps: apps,
+              selected: null,
+              onTap: (a) => _openApp(context, a.id),
+            ),
+            const SizedBox(height: 8),
+            if (!testing) ...[
+              if (needs.isNotEmpty)
+                VibeBubble(
+                  title: 'Needs you',
+                  trailing: '${needs.length}',
+                  child: Column(
                     children: [
-                      for (final a in building) ...[
-                        VibeAppLine(app: a, sub: states[a.id]?.text),
-                        BuildsBox(listId: a.id),
-                      ],
+                      for (final a in needs)
+                        VibeAppLine(
+                          app: a,
+                          sub: states[a.id]?.kind == VibeKind.question
+                              ? '“${states[a.id]!.text}”'
+                              : vibeStatusText(states[a.id]),
+                          action: switch (states[a.id]?.kind) {
+                            VibeKind.question => 'Answer',
+                            VibeKind.ready => 'Test',
+                            _ => 'Open',
+                          },
+                        ),
                     ],
                   ),
                 ),
-              ),
-            VibeBubble(
-              title: 'My apps',
-              trailing: '${apps.length}',
-              child: Column(
-                children: [for (final a in apps) VibeAppLine(app: a)],
-              ),
-            ),
-            if (days.isNotEmpty)
+              if (building.isNotEmpty)
+                VibeBubble(
+                  title: 'Building now',
+                  trailing: 'live',
+                  child: _onDark(
+                    context,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final a in building) ...[
+                          VibeAppLine(app: a, sub: states[a.id]?.text),
+                          BuildsBox(listId: a.id),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
               VibeBubble(
-                title: 'Momentum',
-                trailing:
-                    '${shippedThisWeek(store, apps.map((a) => a.id))} builds this week',
-                child: _Heat(now: store.now, counts: dayCount),
-              ),
-            if (coming.isNotEmpty)
-              VibeBubble(
-                title: 'Coming up',
-                trailing: 'all apps',
+                title: 'My apps',
+                trailing: '${apps.length}',
                 child: Column(
-                  children: [
-                    for (final (a, c) in coming.take(6))
-                      VibeAppLine(
-                        app: a,
-                        sub:
-                            'Build ${c.build}${c.eta.isEmpty ? '' : ' · ${c.eta}'}'
-                            '${c.items.isEmpty ? '' : ' · ${c.items.join(', ')}'}',
-                        action: c.stage.isEmpty ? 'planned' : c.stage,
-                      ),
-                  ],
+                  children: [for (final a in apps) VibeAppLine(app: a)],
                 ),
               ),
-          ] else ...[
-            _ReadyToTest(apps: apps),
-            _IdeasInbox(apps: apps),
-            VibeBubble(
-              title: 'Failed builds',
-              child: () {
-                final bad = [
-                  for (final a in apps)
-                    if (states[a.id]?.kind == VibeKind.failed) a,
-                ];
-                if (bad.isEmpty) {
-                  return const Text(
-                    'None right now 🎉',
-                    style: TextStyle(color: Color(0xFFAAB3C5)),
+              if (days.isNotEmpty)
+                VibeBubble(
+                  title: 'Momentum',
+                  trailing:
+                      '${shippedThisWeek(store, apps.map((a) => a.id))} builds this week',
+                  child: _Heat(now: store.now, counts: dayCount),
+                ),
+              if (coming.isNotEmpty)
+                VibeBubble(
+                  title: 'Coming up',
+                  trailing: 'all apps',
+                  child: Column(
+                    children: [
+                      for (final (a, c) in coming.take(6))
+                        VibeAppLine(
+                          app: a,
+                          sub:
+                              'Build ${c.build}${c.eta.isEmpty ? '' : ' · ${c.eta}'}'
+                              '${c.items.isEmpty ? '' : ' · ${c.items.join(', ')}'}',
+                          action: c.stage.isEmpty ? 'planned' : c.stage,
+                        ),
+                    ],
+                  ),
+                ),
+            ] else ...[
+              _ReadyToTest(apps: apps),
+              _IdeasInbox(apps: apps),
+              VibeBubble(
+                title: 'Failed builds',
+                child: () {
+                  final bad = [
+                    for (final a in apps)
+                      if (states[a.id]?.kind == VibeKind.failed) a,
+                  ];
+                  if (bad.isEmpty) {
+                    return const Text(
+                      'None right now 🎉',
+                      style: TextStyle(color: Color(0xFFAAB3C5)),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (final a in bad)
+                        VibeAppLine(app: a, action: 'Tell Claude'),
+                    ],
                   );
-                }
-                return Column(
-                  children: [
-                    for (final a in bad)
-                      VibeAppLine(app: a, action: 'Tell Claude'),
-                  ],
-                );
-              }(),
-            ),
+                }(),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
+    );
+  }
+}
+
+/// Build 310: Terminal / Neon IDE / Classic, as three little previews.
+class VibeStylePicker extends StatelessWidget {
+  const VibeStylePicker({super.key, required this.listId, required this.look});
+  final int listId;
+  final VibeLook look;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    return Row(
+      children: [
+        for (final st in VibeStyle.values) ...[
+          if (st != VibeStyle.terminal) const SizedBox(width: 8),
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                final l = VibeLook(st);
+                final on = st == look.style;
+                return AnimatedScale(
+                  scale: on ? 1 : 0.96,
+                  duration: const Duration(milliseconds: 380),
+                  curve: Curves.easeOutBack,
+                  child: InkWell(
+                    key: ValueKey('vibe-style-${st.name}'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => store.setPref(
+                      'vibe.style.$listId',
+                      st == VibeStyle.terminal ? '' : st.name,
+                    ),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        gradient: LinearGradient(colors: [l.top, l.bottom]),
+                        border: Border.all(
+                          color: on
+                              ? l.ink
+                              : Colors.white.withValues(alpha: 0.1),
+                          width: on ? 2 : 1,
+                        ),
+                        boxShadow: [
+                          if (on)
+                            BoxShadow(
+                              color: l.ink.withValues(alpha: 0.3),
+                              blurRadius: 12,
+                            ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        vibeStyleLabel(st),
+                        style: TextStyle(
+                          fontFamily: st == VibeStyle.classic
+                              ? 'Manrope'
+                              : VibeLook.mono,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                          color: l.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
