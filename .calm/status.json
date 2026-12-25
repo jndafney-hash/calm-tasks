@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T13:04:18Z",
+  "updated": "2026-12-25T13:08:37Z",
   "coming": [
     {
       "build": 334,
@@ -23,16 +23,16 @@
   ],
   "renders": [
     {
-      "id": "r-vibe-merge-v2",
-      "title": "One place for building your apps v2: Current, Queue, Entries, Tests",
-      "image": ".calm/renders/r-vibe-merge-v2.webp",
+      "id": "r-vibe-merge-v3",
+      "title": "Current tab: decide right there (renders, questions, plan approval)",
+      "image": ".calm/renders/r-vibe-merge-v3.webp",
       "options": [
         "Tab order as you said: Current \u00b7 Queue \u00b7 Entries \u00b7 Tests",
         "Tab order that follows the flow: Entries \u00b7 Queue \u00b7 Current \u00b7 Tests"
       ],
-      "about": "The first merge render updated with your voice note: new tab names, a Queue you can reorder, edit and delete, Entries with search and filters, a clean Tests tab; Vibe Coding look kept",
+      "about": "Renders, questions and Claude's plan sit at the top of Current under Decide now; notifications land on the exact item. In your notes: should Claude wait for Approve before a build, or just show the plan?",
       "build": 336,
-      "added": "2026-12-25T13:04:18Z"
+      "added": "2026-12-25T13:08:37Z"
     }
   ]
 }
