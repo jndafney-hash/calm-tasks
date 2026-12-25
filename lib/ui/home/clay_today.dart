@@ -216,6 +216,9 @@ class _ClayTodayCardState extends State<ClayTodayCard>
                             id,
                             pottery: pottery,
                           ),
+                    onLongPress: going.length > 4 || pottery
+                        ? null
+                        : () => addClayPieceFromPicture(context, store, id),
                   ),
                 ),
                 for (var i = going.take(4).length; i < 3; i++)
@@ -613,13 +616,22 @@ class _PieceRing extends StatelessWidget {
 }
 
 class _AddRing extends StatelessWidget {
-  const _AddRing({super.key, required this.label, required this.onTap});
+  const _AddRing({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.onLongPress,
+  });
   final String label;
   final VoidCallback onTap;
+
+  /// Build 359: hold for a new piece from a picture.
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
+    onLongPress: onLongPress,
     borderRadius: BorderRadius.circular(8),
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -653,6 +665,15 @@ class _AddRing extends StatelessWidget {
               color: _mat,
             ),
           ),
+          if (onLongPress != null)
+            const Text(
+              'hold · 📷',
+              style: TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 8,
+                color: Color(0xFF6A7A72),
+              ),
+            ),
         ],
       ),
     ),

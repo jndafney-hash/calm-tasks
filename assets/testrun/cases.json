@@ -74,6 +74,82 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-clay-plan-ai",
+   "build": 359,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "✨ Plan a piece with Claude",
+   "why": "Claude plans the parts, steps, tools and shapes from your inspo pictures",
+   "steps": [
+    "Open a clay piece › parts tab",
+    "Tap ✨ Plan it with Claude (add your key if asked)",
+    "Tap Plan it and wait about a minute"
+   ],
+   "expect": "A purple How to make this card shows Claude's blurb and a drawing of the finished piece. Parts each show a drawing of what to roll, matched to your Clay Stash colors. Techniques to try appear with + step. Your photos and ticked steps are still there. The button now says ↻ Plan again"
+  },
+  {
+   "id": "c-clay-step-shapes",
+   "build": 359,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Steps show what to roll and before → after",
+   "why": "See exactly what to make for each step",
+   "steps": [
+    "Plan a piece with ✨ first",
+    "Go to the steps tab",
+    "Look at the current step box",
+    "Scroll the build-up strip under STEPS"
+   ],
+   "expect": "The current step shows ✨ ROLL THESE with drawings of its parts, BEFORE → AFTER drawings of the whole piece, and a 💡 tip. The build-up strip shows the piece after every step, done ones ticked and the current one outlined. Drawings pop in with a little bounce"
+  },
+  {
+   "id": "c-clay-from-picture",
+   "build": 359,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Start a piece from a picture",
+   "why": "Begin with the picture you're copying",
+   "steps": [
+    "On the Clay page, tap the picture icon next to + Piece (or hold the new ring on the Today card)",
+    "Pick or take a picture",
+    "Name it and pick the kind"
+   ],
+   "expect": "The new piece opens on its parts tab with your picture as the front inspo. With your key saved, ✨ starts planning right away; without one, it shows the built-in basics"
+  },
+  {
+   "id": "c-clay-find-pictures",
+   "build": 359,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 2,
+   "title": "✨ Find pictures for each angle",
+   "why": "Find reference views for the angles you're missing",
+   "steps": [
+    "Open a piece › inspo tab",
+    "Tap ✨ Find for each angle",
+    "Tap a found link"
+   ],
+   "expect": "After a bit, ✨ FOUND PICTURES lists pages for the empty angles. A link opens in your browser; copy the picture there, then tap the slot › Paste. Nothing is downloaded by itself"
+  },
+  {
+   "id": "c-clay-basics",
+   "build": 359,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 2,
+   "title": "Built-in basics without a key",
+   "why": "Helpful tips even if you never use Claude",
+   "steps": [
+    "Open a piece you haven't planned › parts tab",
+    "Look under the parts",
+    "Tap + step on a technique"
+   ],
+   "expect": "A BASICS list for the kind of piece (like Eye sockets for a head piece). + step adds it as a step before the bake, then shows added ✓"
+  },
+  {
    "id": "c-vibe-build-focus",
    "build": 357,
    "added": "2026-12-24",

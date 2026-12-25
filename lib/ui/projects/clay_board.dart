@@ -6,6 +6,7 @@ import '../../core/clay.dart';
 import '../../data/task_store.dart';
 import '../store_scope.dart';
 import 'clay_library.dart';
+import 'clay_drawing.dart';
 import 'clay_piece_parts.dart';
 import 'clay_ui.dart';
 
@@ -155,6 +156,47 @@ Future<void> addClayPiece(
   );
 }
 
+/// Build 359: a new piece from a picture. The picture becomes its front
+/// inspo; with a ✨ key, Claude plans it right away on its parts tab.
+Future<void> addClayPieceFromPicture(
+  BuildContext context,
+  TaskStore store,
+  int listId,
+) async {
+  final path = await ClayPhotos.pick(context, paste: true);
+  if (path == null || !context.mounted) return;
+  final name = await clayAsk(context, 'What is it?', hint: 'Bob the tomato');
+  if (name == null || !context.mounted) return;
+  final kind = await pickPieceKind(context);
+  final d = clayOf(store, listId);
+  final now = store.now;
+  final id = DateTime.now().microsecondsSinceEpoch.toString();
+  await saveClay(
+    store,
+    listId,
+    d.copyWith(
+      pieces: [
+        ...d.pieces,
+        withTemplate(
+          ClayPiece(
+            id: id,
+            name: name,
+            emoji: _pieceEmoji[name.length % _pieceEmoji.length],
+            started: now,
+            basedOn: name,
+            inspo: {'front': path},
+            log: [ClayLogEntry(now, 'Started from a picture', photo: path)],
+          ),
+          kind ?? PieceKind.other,
+        ),
+      ],
+    ),
+  );
+  if (!context.mounted) return;
+  await Navigator.of(context)
+      .push(ClayPiecePage.route(listId, id, tab: 2, autoPlan: true));
+}
+
 /// The Mat board: a paper header (name, counts, the oven), then one
 /// column per stage group with the pieces as cutouts. Long-press and drag
 /// a cutout to another column, or tap › to move it one stage along.
@@ -262,6 +304,17 @@ class ClayMatBoard extends StatelessWidget {
                           ),
                           child: const Text('+ Piece'),
                         ),
+                        if (!pottery)
+                          IconButton(
+                            key: const ValueKey('clay-add-pic'),
+                            tooltip: 'Start from a picture',
+                            onPressed: () =>
+                                addClayPieceFromPicture(context, store, listId),
+                            icon: const Icon(
+                              Icons.add_photo_alternate_outlined,
+                              color: clayMat,
+                            ),
+                          ),
                       ],
                     ),
                     Text('// $going going · $done finished', style: clayMono()),
@@ -728,6 +781,7 @@ class ClayPiecePage extends StatefulWidget {
     required this.listId,
     required this.pieceId,
     this.tab = 0,
+    this.autoPlan = false,
   });
   final int listId;
   final String pieceId;
@@ -735,11 +789,22 @@ class ClayPiecePage extends StatefulWidget {
   /// The tab it opens on: 0 steps, 1 inspo, 2 parts, 3 clay, 4 log.
   final int tab;
 
-  static Route<void> route(int listId, String pieceId, {int tab = 0}) =>
-      MaterialPageRoute(
-        builder: (_) =>
-            ClayPiecePage(listId: listId, pieceId: pieceId, tab: tab),
-      );
+  /// Build 359: start a ✨ plan right away (started from a picture).
+  final bool autoPlan;
+
+  static Route<void> route(
+    int listId,
+    String pieceId, {
+    int tab = 0,
+    bool autoPlan = false,
+  }) => MaterialPageRoute(
+    builder: (_) => ClayPiecePage(
+      listId: listId,
+      pieceId: pieceId,
+      tab: tab,
+      autoPlan: autoPlan,
+    ),
+  );
 
   @override
   State<ClayPiecePage> createState() => _ClayPiecePageState();
@@ -881,7 +946,11 @@ class _ClayPiecePageState extends State<ClayPiecePage> {
                       child: switch (p.pottery && _tab > 0 ? _tab + 2 : _tab) {
                         0 => _now(p, d, now, save),
                         1 => ClayInspoTab(listId: widget.listId, piece: p),
-                        2 => ClayPartsTab(listId: widget.listId, piece: p),
+                        2 => ClayPartsTab(
+                          listId: widget.listId,
+                          piece: p,
+                          autoPlan: widget.autoPlan,
+                        ),
                         3 => _colors(p, d),
                         _ => _log(p),
                       },
@@ -1104,6 +1173,7 @@ class _ClayPiecePageState extends State<ClayPiecePage> {
                     ),
                   ),
                 ),
+                ..._stepPictures(p, d, c),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -1142,6 +1212,7 @@ class _ClayPiecePageState extends State<ClayPiecePage> {
           ),
         ],
         _sec('STEPS'),
+        if (p.steps.any((s) => s.after.isNotEmpty)) _buildUp(p),
         if (p.steps.isEmpty)
           Text('Steps to finish it, like "Sand the edges".', style: clayMono()),
         for (final (i, s) in p.steps.indexed) _stepRow(p, d, now, save, i, s),
@@ -1173,6 +1244,125 @@ class _ClayPiecePageState extends State<ClayPiecePage> {
       ],
     );
   }
+
+  /// Build 359: the step's ✨ tip, the shapes to roll and before → after.
+  List<Widget> _stepPictures(ClayPiece p, ClayData d, int c) {
+    final s = p.steps[c];
+    final before = c > 0 ? p.steps[c - 1].after : const <ClayShape>[];
+    Widget label(String t) => Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
+      child: Text(t, style: clayMono().copyWith(fontWeight: FontWeight.w700)),
+    );
+    Widget frame(Widget child, String caption) => Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF3EFE6),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: child,
+        ),
+        const SizedBox(height: 2),
+        Text(caption, style: clayMono(size: 8.5)),
+      ],
+    );
+    return [
+      if (s.roll.isNotEmpty) ...[
+        label('// ✨ ROLL THESE'),
+        Wrap(
+          key: const ValueKey('clay-step-roll'),
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final i in s.roll)
+              if (i < p.parts.length)
+                frame(
+                  ClayDrawing(shapes: partShapes(d, p.parts[i]), size: 62),
+                  [
+                    p.parts[i].count > 1
+                        ? '${p.parts[i].name} ×${p.parts[i].count}'
+                        : p.parts[i].name,
+                    if (p.parts[i].size.isNotEmpty) p.parts[i].size,
+                  ].join(' · '),
+                ),
+          ],
+        ),
+      ],
+      if (s.after.isNotEmpty) ...[
+        label(before.isEmpty ? '// ✨ AFTER THIS STEP' : '// ✨ BEFORE → AFTER'),
+        Row(
+          key: const ValueKey('clay-step-after'),
+          children: [
+            if (before.isNotEmpty) ...[
+              frame(ClayDrawing(shapes: before, size: 84), 'before'),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  '→',
+                  style: TextStyle(fontSize: 20, color: clayMat),
+                ),
+              ),
+            ],
+            frame(ClayDrawing(shapes: s.after, size: 84), 'after'),
+          ],
+        ),
+      ],
+      if (s.tip.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Container(
+          key: const ValueKey('clay-step-tip'),
+          width: double.infinity,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF6D9),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            '💡 ${s.tip}',
+            style: const TextStyle(fontSize: 12, height: 1.35),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  /// Build 359: the whole piece after every step, done ones ticked.
+  Widget _buildUp(ClayPiece p) => SingleChildScrollView(
+    key: const ValueKey('clay-buildup'),
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      children: [
+        for (final (i, s) in p.steps.indexed)
+          if (s.after.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: 6, bottom: 6),
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(
+                    color: i == p.currentStep
+                        ? const Color(0xFFFFB347)
+                        : const Color(0x22000000),
+                    width: i == p.currentStep ? 2 : 1,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    ClayDrawing(shapes: s.after, size: 46, pop: false),
+                    Text(
+                      '${s.done ? '✓ ' : ''}${i + 1}',
+                      style: clayMono(size: 8.5),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+      ],
+    ),
+  );
 
   ClayData _toggle(ClayData d, ClayPiece p, int i, DateTime now) => updatePiece(
     d,

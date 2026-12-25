@@ -829,3 +829,14 @@ Future<void> showHintSettings(
     );
   },
 );
+
+/// Build 359: the key setup on its own (for ✨ Clay).
+Future<void> showAiKeySheet(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (s) => SizedBox(
+    height: MediaQuery.sizeOf(s).height * 0.7,
+    child: const _KeySetup(),
+  ),
+);

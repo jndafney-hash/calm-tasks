@@ -10,7 +10,9 @@ import '../../platform/file_vault.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import 'clay_board.dart';
+import 'clay_drawing.dart';
 import 'clay_library.dart';
+import 'clay_plan_ui.dart';
 import 'clay_ui.dart';
 
 /// Build 355 (render r-clay-full-flow): what a piece page knows beyond
@@ -509,6 +511,8 @@ class ClayInspoTab extends StatelessWidget {
           'press a slot to clear it.',
           style: clayMono(size: 9.5),
         ),
+        const SizedBox(height: 8),
+        ClayFindPictures(listId: listId, piece: p, angles: angles),
       ],
     );
   }
@@ -517,9 +521,15 @@ class ClayInspoTab extends StatelessWidget {
 /// The parts tab: each part with its shape, size and exact color, a mix
 /// from clay you have when you don't have that color, then the tools.
 class ClayPartsTab extends StatelessWidget {
-  const ClayPartsTab({super.key, required this.listId, required this.piece});
+  const ClayPartsTab({
+    super.key,
+    required this.listId,
+    required this.piece,
+    this.autoPlan = false,
+  });
   final int listId;
   final ClayPiece piece;
+  final bool autoPlan;
 
   @override
   Widget build(BuildContext context) {
@@ -535,7 +545,8 @@ class ClayPartsTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sec('PARTS · ${p.parts.length}', top: 0),
+        ClayPlanCard(listId: listId, piece: p, autoPlan: autoPlan),
+        _sec('PARTS · ${p.parts.length}', top: 4),
         if (p.parts.isEmpty)
           Text('What it is made of, like "Eyes ×2".', style: clayMono()),
         for (final (i, x) in p.parts.indexed) ...[
@@ -616,6 +627,7 @@ class ClayPartsTab extends StatelessWidget {
           },
           child: const Text('+ Part'),
         ),
+        ClayTechniques(listId: listId, piece: p),
         _sec('🛠 TOOLS FOR THIS PIECE'),
         if (p.tools.isEmpty) Text('None listed yet.', style: clayMono()),
         for (final (i, t) in p.tools.indexed)
@@ -752,16 +764,47 @@ class _PartRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            c == null
-                ? Container(
-                    width: 28,
-                    height: 28,
+            // Build 359: what to roll, drawn as clay, with its color.
+            SizedBox(
+              width: 48,
+              height: 44,
+              child: Stack(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: claySub),
+                      color: const Color(0xFFF3EFE6),
+                      borderRadius: BorderRadius.circular(4),
                     ),
-                  )
-                : ClayBall(color: Color(c.color), finish: c.finish, size: 28),
+                    child: ClayDrawing(
+                      key: ValueKey('clay-part-drawing-${x.name}'),
+                      shapes: partShapes(data, x),
+                      size: 44,
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: c == null
+                        ? Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                              border: Border.all(color: claySub),
+                            ),
+                          )
+                        : ClayBall(
+                            color: Color(c.color),
+                            finish: c.finish,
+                            size: 14,
+                          ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(

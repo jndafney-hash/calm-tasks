@@ -7,8 +7,10 @@ library;
 import 'dart:math' as math;
 
 import 'clay_catalog.dart';
+import 'clay_shapes.dart';
 
 export 'clay_catalog.dart';
+export 'clay_shapes.dart';
 
 const moldingStages = ['Idea', 'Shaped', 'Baking', 'Sanding', 'Glazed'];
 const potteryStages = ['Thrown', 'Drying', 'Bisque', 'Glazed', 'Fired'];
@@ -30,6 +32,11 @@ class ClayPiece {
     this.inspo = const {},
     this.parts = const [],
     this.tools = const [],
+    this.blurb = '',
+    this.techniques = const [],
+    this.finishedLook = const [],
+    this.found = const {},
+    this.planned = false,
   });
   final String id;
   final String name;
@@ -64,6 +71,21 @@ class ClayPiece {
 
   /// Tools it needs (or that are nice to have).
   final List<ClayTool> tools;
+
+  /// Build 359: ✨ "How to make it" from Claude ('' = not asked yet).
+  final String blurb;
+
+  /// Techniques to try (✨ plan, or built in for the kind).
+  final List<ClayTechnique> techniques;
+
+  /// ✨ A drawing of the finished piece.
+  final List<ClayShape> finishedLook;
+
+  /// ✨ Pages with pictures for each inspo angle (links only).
+  final Map<String, List<FoundLink>> found;
+
+  /// Whether a ✨ plan filled it in.
+  final bool planned;
 
   /// The piece's picture: the newest step photo, else an inspo picture
   /// (the front first), else null.
@@ -109,6 +131,11 @@ class ClayPiece {
     PieceKind? kind,
     String? size,
     String? basedOn,
+    String? blurb,
+    List<ClayTechnique>? techniques,
+    List<ClayShape>? finishedLook,
+    Map<String, List<FoundLink>>? found,
+    bool? planned,
   }) => ClayPiece(
     id: id,
     name: name ?? this.name,
@@ -125,6 +152,11 @@ class ClayPiece {
     inspo: inspo ?? this.inspo,
     parts: parts ?? this.parts,
     tools: tools ?? this.tools,
+    blurb: blurb ?? this.blurb,
+    techniques: techniques ?? this.techniques,
+    finishedLook: finishedLook ?? this.finishedLook,
+    found: found ?? this.found,
+    planned: planned ?? this.planned,
   );
 
   Map<String, Object?> toJson() => {
@@ -143,6 +175,15 @@ class ClayPiece {
     if (inspo.isNotEmpty) 'in': inspo,
     if (parts.isNotEmpty) 'pt': [for (final x in parts) x.toJson()],
     if (tools.isNotEmpty) 'tl': [for (final x in tools) x.toJson()],
+    if (blurb.isNotEmpty) 'bl': blurb,
+    if (techniques.isNotEmpty) 'tq': [for (final x in techniques) x.toJson()],
+    if (finishedLook.isNotEmpty) 'fl': shapesToJson(finishedLook),
+    if (found.isNotEmpty)
+      'fd': {
+        for (final e in found.entries)
+          e.key: [for (final l in e.value) l.toJson()],
+      },
+    if (planned) 'pl': true,
   };
 
   static ClayPiece? fromJson(Object? j) {
@@ -190,26 +231,63 @@ class ClayPiece {
         if (j['tl'] is List)
           for (final x in j['tl'] as List) ?ClayTool.fromJson(x),
       ],
+      blurb: j['bl'] is String ? j['bl'] as String : '',
+      techniques: [
+        if (j['tq'] is List)
+          for (final x in j['tq'] as List) ?ClayTechnique.fromJson(x),
+      ],
+      finishedLook: shapesFromJson(j['fl']),
+      found: {
+        if (j['fd'] is Map)
+          for (final e in (j['fd'] as Map).entries)
+            if (e.key is String && e.value is List)
+              e.key as String: [
+                for (final l in e.value as List) ?FoundLink.fromJson(l),
+              ],
+      },
+      planned: j['pl'] == true,
     );
   }
 }
 
 /// One line of a piece's checklist ("Sand the edges").
 class ClayStep {
-  const ClayStep(this.text, {this.done = false, this.photos = const []});
+  const ClayStep(
+    this.text, {
+    this.done = false,
+    this.photos = const [],
+    this.tip = '',
+    this.roll = const [],
+    this.after = const [],
+  });
   final String text;
   final bool done;
 
   /// Photos taken at this step (build 355), oldest first.
   final List<String> photos;
 
-  ClayStep copyWith({bool? done, List<String>? photos}) =>
-      ClayStep(text, done: done ?? this.done, photos: photos ?? this.photos);
+  /// Build 359 (✨ plan): a one-line tip, the parts (indexes into
+  /// [ClayPiece.parts]) to roll for it, and a drawing of the piece after.
+  final String tip;
+  final List<int> roll;
+  final List<ClayShape> after;
+
+  ClayStep copyWith({bool? done, List<String>? photos}) => ClayStep(
+    text,
+    done: done ?? this.done,
+    photos: photos ?? this.photos,
+    tip: tip,
+    roll: roll,
+    after: after,
+  );
 
   Map<String, Object?> toJson() => {
     't': text,
     if (done) 'd': true,
     if (photos.isNotEmpty) 'ph': photos,
+    if (tip.isNotEmpty) 'tp': tip,
+    if (roll.isNotEmpty) 'ro': roll,
+    if (after.isNotEmpty) 'af': shapesToJson(after),
   };
 
   static ClayStep? fromJson(Object? j) => j is Map && j['t'] is String
@@ -221,8 +299,53 @@ class ClayStep {
               for (final p in j['ph'] as List)
                 if (p is String) p,
           ],
+          tip: j['tp'] is String ? j['tp'] as String : '',
+          roll: [
+            if (j['ro'] is List)
+              for (final r in j['ro'] as List)
+                if (r is num) r.toInt(),
+          ],
+          after: shapesFromJson(j['af']),
         )
       : null;
+}
+
+/// A technique to try on a piece ("Skin texture: dab with a toothbrush").
+class ClayTechnique {
+  const ClayTechnique(this.name, this.how);
+  final String name;
+  final String how;
+
+  Map<String, Object?> toJson() => {'n': name, 'h': how};
+
+  static ClayTechnique? fromJson(Object? j) =>
+      j is Map && j['n'] is String && j['h'] is String
+      ? ClayTechnique(j['n'] as String, j['h'] as String)
+      : null;
+}
+
+/// A page with pictures for an inspo angle (✨ find). Only https links
+/// are kept; the app opens them in the browser and never downloads them.
+class FoundLink {
+  const FoundLink(this.title, this.url);
+  final String title;
+  final String url;
+
+  Map<String, Object?> toJson() => {'t': title, 'u': url};
+
+  static FoundLink? fromJson(Object? j) =>
+      j is Map && j['t'] is String && j['u'] is String
+      ? safeLink(j['t'] as String, j['u'] as String)
+      : null;
+}
+
+/// [url] as a [FoundLink] if it is a plain https web address.
+FoundLink? safeLink(String title, String url) {
+  final u = Uri.tryParse(url.trim());
+  if (u == null || u.scheme != 'https' || u.host.isEmpty) return null;
+  if (u.userInfo.isNotEmpty) return null;
+  final t = title.trim().isEmpty ? u.host : title.trim();
+  return FoundLink(t.length > 80 ? '${t.substring(0, 79)}…' : t, u.toString());
 }
 
 /// What kind of piece it is (build 355).
@@ -289,6 +412,7 @@ class ClayPart {
     this.size = '',
     this.color = '',
     this.mix = '',
+    this.drawing = const [],
   });
   final String name;
   final int count;
@@ -304,6 +428,9 @@ class ClayPart {
   /// ("2 Burnt Umber + 1 Ultramarine Blue Hue"), or ''.
   final String mix;
 
+  /// Build 359: ✨ what to roll, drawn as clay ([] = drawn from [shape]).
+  final List<ClayShape> drawing;
+
   ClayPart copyWith({String? color, String? mix}) => ClayPart(
     name,
     count: count,
@@ -311,6 +438,7 @@ class ClayPart {
     size: size,
     color: color ?? this.color,
     mix: mix ?? this.mix,
+    drawing: drawing,
   );
 
   Map<String, Object?> toJson() => {
@@ -320,6 +448,7 @@ class ClayPart {
     if (size.isNotEmpty) 'z': size,
     if (color.isNotEmpty) 'k': color,
     if (mix.isNotEmpty) 'm': mix,
+    if (drawing.isNotEmpty) 'dr': shapesToJson(drawing),
   };
 
   static ClayPart? fromJson(Object? j) => j is Map && j['n'] is String
@@ -330,6 +459,7 @@ class ClayPart {
           size: j['z'] is String ? j['z'] as String : '',
           color: j['k'] is String ? j['k'] as String : '',
           mix: j['m'] is String ? j['m'] as String : '',
+          drawing: shapesFromJson(j['dr']),
         )
       : null;
 }
@@ -1184,3 +1314,30 @@ List<ClayPart> partsToMix(ClayData d, ClayPiece p) => [
         (clayColor(d, x.color)?.count ?? 0) <= 0)
       x,
 ];
+
+/// The Clay Stash key closest to [argb]: a color you have if one is
+/// close (ΔE under 12), else the closest in the catalog or your stash.
+String? nearestClay(ClayData d, int argb) {
+  final t = _lab(argb);
+  String? best;
+  var bestE = double.infinity;
+  for (final s in d.library) {
+    if (s.count <= 0) continue;
+    final e = _deltaE(_lab(s.color), t);
+    if (e < bestE) (bestE, best) = (e, s.key);
+  }
+  if (best != null && bestE < 12) return best;
+  for (final b in clayCatalog.entries) {
+    for (final l in b.value.entries) {
+      for (final c in l.value) {
+        final e = _deltaE(_lab(c.color), t);
+        if (e < bestE) (bestE, best) = (e, clayKey(b.key, l.key, c.name));
+      }
+    }
+  }
+  for (final s in d.library) {
+    final e = _deltaE(_lab(s.color), t);
+    if (e < bestE) (bestE, best) = (e, s.key);
+  }
+  return best;
+}

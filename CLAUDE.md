@@ -2169,6 +2169,41 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
+## Build 359: ✨ Clay plans, shape drawings, from a picture, find pictures
+
+- `core/clay_shapes.dart`: `ClayShape` (kind from `clayShapeKinds`: ball,
+  oval, teardrop, snake, disc, cone, log, sheet, cube; color, x/y center
+  and w/h in a unit square, rot) + `looseShapes` for parts without one.
+  `ui/projects/clay_drawing.dart` `ClayDrawing` paints them as shaded
+  clay (pops in once; still with reduced motion). `partShapes(d, part)`.
+- Model: `ClayPart.drawing` (`dr`), `ClayStep.tip/roll/after`
+  (`tp`/`ro`/`af`), `ClayPiece.blurb/techniques/finishedLook/found/
+  planned` (`bl`/`tq`/`fl`/`fd`/`pl`), `ClayTechnique`, `FoundLink`
+  (`safeLink`: https, no user info). `nearestClay(d, argb)`: owned color
+  within ΔE 12, else the closest catalog/stash color.
+- `core/clay_ai.dart`: `clayPlanRequest` (json_schema output, effort
+  medium, ≤3 inspo pictures, stash color names; nothing else) →
+  `parseClayPlan` → `applyPlan` (parts matched to the stash and redrawn
+  in that color; steps with the same words keep ticks/photos; photo'd
+  steps not in the plan stay). `clayFindRequest` uses web search and
+  returns links only (`parseClayFind`); the app never downloads them.
+  `basicTechniques(kind)` without a key.
+- `data/clay_ai_store.dart` `ClayAi.plan/find`: your AiKey, only
+  api.anthropic.com, through `HintStore.http` (tests swap it); continues
+  `pause_turn` up to twice.
+- UI: `ClayPlanCard` (`clay-plan`, confirm `clay-plan-ok`, busy
+  `clay-plan-busy`) + `ClayTechniques` (`clay-tech-step-<i>` inserts
+  before the first undone bake step) on the parts tab; part rows show
+  `clay-part-drawing-<name>`. Steps tab current box: `clay-step-roll`,
+  `clay-step-after`, `clay-step-tip`; `clay-buildup` strip.
+  `ClayFindPictures` (`clay-inspo-find`, links `clay-found-<angle>-<i>`).
+  `addClayPieceFromPicture` (board `clay-add-pic`, Today new ring hold)
+  → front inspo, opens parts tab with `autoPlan` (only with a key).
+  `showAiKeySheet` (hint_chat_screen.dart) for setting the key.
+- Vibe code page (357): the project chips and On track pill are gone on
+  `isVibeHobby` pages; New project is the ＋ ring (`vibe-new-project`)
+  after the app rings (`VibeAppRow.onAdd`).
+
 ## Build 357: Vibe Code build view
 
 - `BuildRings` (build_rings.dart) now: big focus ring (%, ✓ or ✕, breathing
