@@ -1,22 +1,12 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-25T02:17:00Z",
+ "updated": "2026-12-25T02:52:04Z",
  "coming": [
-  {
-   "build": 308,
-   "stage": "building",
-   "eta": "~25 min",
-   "items": [
-    "Devices: big bubbly tiles, nickname, cc dot, red update count",
-    "Device page: no Retro/Modern, filled from cc, games on this device in Storage",
-    "Right specs from cc (Legion Go 2 fix) + cc build"
-   ]
-  },
   {
    "build": 310,
    "stage": "planned",
-   "eta": "~10 h",
+   "eta": "~3 h",
    "items": [
     "Vibe Coding themes: Terminal (default), Neon IDE, Classic; every feature kept",
     "Glow coding icons colored by status",
