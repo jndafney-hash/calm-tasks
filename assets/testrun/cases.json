@@ -74,6 +74,35 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-device-battery-cell",
+   "build": 338,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Device page: live battery cell",
+   "why": "See a device's charge at a glance, in style",
+   "steps": [
+    "Open Gaming › a device paired with Calm Companion",
+    "Look beside the device picture",
+    "Plug the device in, wait for the next report"
+   ],
+   "expect": "A glass battery fills to the % with a sloshing top. Green over 50 %, amber under, red and pulsing under 20 %. While charging, bubbles rise and a ⚡ pulses with 'charging'. Retro devices get chunky pixel steps and the pixel font"
+  },
+  {
+   "id": "c-device-battery-today",
+   "build": 338,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Today: battery badge on each device",
+   "why": "Know what needs charging before you grab it",
+   "steps": [
+    "Open Today › the Gaming card's devices",
+    "Look at each device bubble"
+   ],
+   "expect": "A ring around each device fills to its battery % with a small pill (⚡ while charging, red glow under 20 %). A device not heard from in an hour goes gray and shows how old the number is. Devices without a battery show none"
+  },
+  {
    "id": "c-vibe-four-tabs",
    "build": 336,
    "added": "2026-12-24",

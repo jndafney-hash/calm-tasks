@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/gaming.dart';
 import '../widgets/bouncy.dart';
 import 'device_here.dart';
+import 'battery_cell.dart';
 import 'gaming_widgets.dart';
 
 /// Build 308: how many games are on [d]: what cc found installed (or the
@@ -62,6 +63,7 @@ class DeviceBubbleTile extends StatelessWidget {
       if (roms > 0) '$roms ROMs',
     ].join(' · ');
     final pic = DeviceIcon(d, size: hasPhoto ? 74 : 66);
+    final battery = batteryOf(d);
     return Bouncy(
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0.85, end: 1),
@@ -125,7 +127,24 @@ class DeviceBubbleTile extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              // Build 338: the battery ring and % pill.
+                              if (battery != null)
+                                BatteryRing(
+                                  key: ValueKey('device-tile-battery-${d.id}'),
+                                  battery: battery,
+                                  size: 80,
+                                ),
                               pic,
+                              if (battery != null)
+                                Positioned(
+                                  bottom: 0,
+                                  child: BatteryPill(
+                                    key: ValueKey(
+                                      'device-tile-battery-pill-${d.id}',
+                                    ),
+                                    battery: battery,
+                                  ),
+                                ),
                             ],
                           ),
                         ),

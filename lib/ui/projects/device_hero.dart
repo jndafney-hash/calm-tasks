@@ -8,6 +8,7 @@ import '../../core/gaming.dart';
 import '../../core/device_photo.dart';
 import '../../platform/device_photo_fetch.dart';
 import '../../platform/links.dart';
+import 'battery_cell.dart';
 import 'device_photo_editor.dart';
 import 'device_here.dart';
 import 'gaming_look.dart';
@@ -438,96 +439,120 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
             padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
             child: Column(
               children: [
-                GestureDetector(
-                  key: const ValueKey('device-picture'),
-                  onTap: _pictureMenu,
-                  child: SizedBox(
-                    height: 200 * d.photoScale,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        AnimatedBuilder(
-                          animation: _loop,
-                          builder: (_, _) {
-                            final t = _loop.value * 2 * math.pi;
-                            double r(double p) => 110 + 30 * math.sin(t + p);
-                            return Container(
-                              width: 260 * d.photoScale.clamp(0.8, 1.35),
-                              height: 180 * d.photoScale.clamp(0.8, 1.35),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.only(
-                                  topLeft: Radius.elliptical(r(0), r(1)),
-                                  topRight: Radius.elliptical(r(2), r(3)),
-                                  bottomLeft: Radius.elliptical(r(4), r(5)),
-                                  bottomRight: Radius.elliptical(r(1), r(4)),
+                // Build 338: the battery cell stands beside the device.
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        key: const ValueKey('device-picture'),
+                        onTap: _pictureMenu,
+                        child: SizedBox(
+                          height: 200 * d.photoScale,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              AnimatedBuilder(
+                                animation: _loop,
+                                builder: (_, _) {
+                                  final t = _loop.value * 2 * math.pi;
+                                  double r(double p) =>
+                                      110 + 30 * math.sin(t + p);
+                                  return Container(
+                                    width: 260 * d.photoScale.clamp(0.8, 1.35),
+                                    height: 180 * d.photoScale.clamp(0.8, 1.35),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.only(
+                                        topLeft: Radius.elliptical(r(0), r(1)),
+                                        topRight: Radius.elliptical(r(2), r(3)),
+                                        bottomLeft: Radius.elliptical(
+                                          r(4),
+                                          r(5),
+                                        ),
+                                        bottomRight: Radius.elliptical(
+                                          r(1),
+                                          r(4),
+                                        ),
+                                      ),
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          tint,
+                                          const Color(0xFFE0559B),
+                                          const Color(0xFFF2A65A),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                              AnimatedBuilder(
+                                animation: _loop,
+                                builder: (_, child) {
+                                  final t = _loop.value * 2 * math.pi * 2;
+                                  return Transform.translate(
+                                    offset: Offset(0, -5 + 5 * math.sin(t)),
+                                    child: Transform.rotate(
+                                      angle: 0.025 * math.sin(t + 1),
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                                child: picture,
+                              ),
+                              if (_busy.isNotEmpty)
+                                Positioned(
+                                  bottom: 4,
+                                  child: _pill(
+                                    _busy,
+                                    Colors.black.withValues(alpha: 0.55),
+                                    Colors.white,
+                                  ),
                                 ),
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    tint,
-                                    const Color(0xFFE0559B),
-                                    const Color(0xFFF2A65A),
-                                  ],
+                              if (d.companion != null)
+                                Positioned(
+                                  top: 2,
+                                  right: 0,
+                                  child: _pop(pi++, _ccPill(d)),
                                 ),
-                              ),
-                            );
-                          },
+                              if (d.batteryHealth >= 0)
+                                Positioned(
+                                  bottom: 6,
+                                  left: 0,
+                                  child: _pop(
+                                    pi++,
+                                    _pill(
+                                      'Battery ${d.batteryHealth}%',
+                                      Colors.white,
+                                      _Hue.top,
+                                    ),
+                                  ),
+                                ),
+                              if (!hasPhoto && _busy.isEmpty)
+                                Positioned(
+                                  bottom: 4,
+                                  child: _pill(
+                                    'Tap to add a photo',
+                                    Colors.white.withValues(alpha: 0.14),
+                                    Colors.white,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                        AnimatedBuilder(
-                          animation: _loop,
-                          builder: (_, child) {
-                            final t = _loop.value * 2 * math.pi * 2;
-                            return Transform.translate(
-                              offset: Offset(0, -5 + 5 * math.sin(t)),
-                              child: Transform.rotate(
-                                angle: 0.025 * math.sin(t + 1),
-                                child: child,
-                              ),
-                            );
-                          },
-                          child: picture,
-                        ),
-                        if (_busy.isNotEmpty)
-                          Positioned(
-                            bottom: 4,
-                            child: _pill(
-                              _busy,
-                              Colors.black.withValues(alpha: 0.55),
-                              Colors.white,
-                            ),
-                          ),
-                        if (d.companion != null)
-                          Positioned(
-                            top: 2,
-                            right: 0,
-                            child: _pop(pi++, _ccPill(d)),
-                          ),
-                        if (d.batteryHealth >= 0)
-                          Positioned(
-                            bottom: 6,
-                            left: 0,
-                            child: _pop(
-                              pi++,
-                              _pill(
-                                'Battery ${d.batteryHealth}%',
-                                Colors.white,
-                                _Hue.top,
-                              ),
-                            ),
-                          ),
-                        if (!hasPhoto && _busy.isEmpty)
-                          Positioned(
-                            bottom: 4,
-                            child: _pill(
-                              'Tap to add a photo',
-                              Colors.white.withValues(alpha: 0.14),
-                              Colors.white,
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
-                  ),
+                    if (batteryOf(d) case final b?)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8, right: 4),
+                        child: BatteryCell(
+                          battery: b,
+                          retro: d.retro,
+                          height: (150 * d.photoScale).clamp(110.0, 190.0),
+                        ),
+                      ),
+                  ],
                 ),
                 if (hasPhoto && d.photoCredit.isNotEmpty)
                   Text(

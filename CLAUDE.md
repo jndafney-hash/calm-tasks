@@ -2152,6 +2152,18 @@ one's meaning so every project's chat understands it):
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
 
+## Build 338
+
+- **Device battery** (`ui/projects/battery_cell.dart`, render
+  r-device-battery, user picked A): `batteryOf(device)` reads Calm
+  Companion's `health` (`batteryPercent`, `charging`); stale = not
+  connected in the last hour (`deviceConnected`). `BatteryCell` (glass
+  cell, wave or pixel steps for `device.retro`, bubbles + ⚡ charging, red
+  pulse < 20 %) sits beside the picture in `DeviceHero`. `BatteryRing` +
+  `BatteryPill` on `DeviceBubbleTile` (Today card, device lists).
+  Not yet: "full at / time left" (needs a few reports kept) and the
+  low-battery notification.
+
 ## Build 336
 
 - **Four tabs** on a vibe app's page (`ui/projects/vibe_tabs.dart`,
