@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:45:38Z",
+  "updated": "2026-12-25T19:47:21Z",
   "coming": [
     {
       "build": 355,
@@ -23,23 +23,9 @@
         "Inspo model sheet",
         "Start from a picture + AI research",
         "AI part and shape drawings",
-        "Clay Stash page as a shelf (pick 2) + barcode scan"
+        "Clay Stash shelf: packets on hooks (B), true finishes, barcode scan"
       ]
     }
   ],
-  "renders": [
-    {
-      "id": "r-clay-shelf-looks",
-      "title": "Clay shelf: three looks for the colors",
-      "image": ".calm/renders/r-clay-shelf-looks.webp",
-      "options": [
-        "Soft clay blocks",
-        "Packets on hooks",
-        "Clay balls on tags"
-      ],
-      "about": "Redo of the shelf's color blocks; finishes (speckle, pearl, metallic, translucent) drawn true, plus Match my block from a photo.",
-      "build": 357,
-      "added": "2026-12-25T19:45:38Z"
-    }
-  ]
+  "renders": []
 }
