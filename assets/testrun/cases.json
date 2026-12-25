@@ -74,6 +74,124 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-brainstorm-tag",
+   "build": 344,
+   "added": "2026-12-24",
+   "area": "Test Run",
+   "priority": 2,
+   "title": "#brainstorm shortcut on the bug report page",
+   "why": "Mark things to think through together instead of building right away",
+   "steps": [
+    "Open a bug report page",
+    "Look at the # shortcuts"
+   ],
+   "expect": "#brainstorm is listed (if you haven't changed your list), meaning: add it to my Brainstorm list, don't build it yet"
+  },
+  {
+   "id": "c-vibe-today-pop",
+   "build": 344,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Today card: rings and a tabbed pop-out per app",
+   "why": "See each app's builds at a glance and know whose info you're looking at",
+   "steps": [
+    "Open Today and find the Vibe Code card",
+    "Look at the app icons",
+    "Tap a different app's icon",
+    "Tap the same icon again"
+   ],
+   "expect": "Each icon sits centered in a thin progress ring (blue building, green out, amber you, red failed) with a faint key under the row. The tapped icon becomes a tab joined to a panel that pops in with a little bounce: that app's builds from Current as small rings, what's in the moving one, its shortcuts and \"Open <app> ›\". The panel stays the same size and spot for every app. Tapping the picked icon again opens its page"
+  },
+  {
+   "id": "c-vibe-pop-build",
+   "build": 344,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 2,
+   "title": "Tap a build in the pop-out to open it",
+   "why": "Jump straight to the build you care about",
+   "steps": [
+    "On the Today card, pick an app with a build running",
+    "Tap one of the small build rings in its panel"
+   ],
+   "expect": "The app's page opens on Current with that build's ring picked"
+  },
+  {
+   "id": "c-vibe-page-overview",
+   "build": 344,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Vibe Code page: one overview with Just shipped",
+   "why": "See everything across your apps in one place",
+   "steps": [
+    "Open the Vibe Code page",
+    "Scroll down the page"
+   ],
+   "expect": "The status line with a blinking cursor, the ring row and faint key, then Needs you, Building now, Ready to test, Coming up, Just shipped (each line opens that app's History) and Failed builds if any. No Building/Testing switch, Momentum or My apps. Code drifts behind the ring row"
+  },
+  {
+   "id": "c-vibe-themes",
+   "build": 344,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "🎨 Themes: presets repaint every coding page",
+   "why": "Pick a vibe for the Today card, the Vibe Code page and every app page",
+   "steps": [
+    "On the Vibe Code page tap 🎨 Themes",
+    "Tap Cyberpunk",
+    "Go back to Today, then open an app's page",
+    "Open Themes again and tap Layout's own"
+   ],
+   "expect": "The layout picker (Terminal / Neon IDE / Classic) is at the top. Cyberpunk turns the card, the page and app pages pink and cyan; Layout's own brings the old colors back"
+  },
+  {
+   "id": "c-vibe-themes-ai",
+   "build": 344,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Describe a vibe: Claude makes 3 themes",
+   "why": "Make your own theme from a few words",
+   "steps": [
+    "Open 🎨 Themes",
+    "Type 'ocean at night' and tap ✨ Make 3 options",
+    "Tap More like this on one",
+    "Tap Apply to Vibe Code on one"
+   ],
+   "expect": "Three live previews appear (title, rings, body text, all readable). More like this makes three new ones close to it. Apply repaints the coding pages and the theme is kept in the list. With no Anthropic key it says to add one first"
+  },
+  {
+   "id": "c-related-counts",
+   "build": 344,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Related: counts that open one kind at a time",
+   "why": "See how many things link to this page without a long list",
+   "steps": [
+    "Open the Vibe Code page or an app's page and scroll to Related",
+    "Tap Notes",
+    "Tap Notes again"
+   ],
+   "expect": "Chips show a count per kind (zeros dimmed). Tapping one opens only that kind: its items, '＋ Task' (where it can make one) and 'Open all Notes ›'. Tapping again closes it. Link something is still there"
+  },
+  {
+   "id": "c-app-page-no-dock",
+   "build": 344,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 2,
+   "title": "App page: no shortcuts row, key under the rings",
+   "why": "Less clutter on the app page; shortcuts live on the Today card",
+   "steps": [
+    "Open an app's page (Calm Tasks)"
+   ],
+   "expect": "No shortcuts row at the top. On Current, a faint color key sits under the build rings"
+  },
+  {
    "id": "c-build-rings",
    "build": 342,
    "added": "2026-12-24",

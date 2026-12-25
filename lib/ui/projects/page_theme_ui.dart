@@ -7,6 +7,7 @@ import '../../core/page_theme.dart';
 import '../../data/task_store.dart';
 import '../store_scope.dart';
 import 'vibe_hobby.dart' show CodeBackdrop;
+import '../../core/vibe_palette.dart';
 import 'vibe_look.dart' show vibeThemeId, vibeStyleNamed;
 
 /// The theme [listId]'s page wears: its own choice, else its name, else
@@ -24,8 +25,22 @@ PageTheme? pageThemeOf(TaskStore store, int listId) {
     if (named != null) {
       // Build 310: coding pages wear their Vibe look (Terminal by default).
       if (named.id == 'code') {
-        return pageThemeById(
+        final base = pageThemeById(
           vibeThemeId(vibeStyleNamed(store.pref('vibe.style.${l.id}'))),
+        )!;
+        // Build 344: a picked theme repaints every coding page.
+        final p = decodePalette(store.pref(vibePaletteKey(l.id)));
+        if (p == null) return base;
+        return PageTheme(
+          base.id,
+          base.label,
+          base.motif,
+          top: p.top,
+          bottom: p.bottom,
+          ink: base.id == 'ide' ? p.text : p.ink,
+          accent: p.ink,
+          accent2: p.ink2,
+          blurb: p.blurb,
         );
       }
       return _gameMode(store, l.id, named);

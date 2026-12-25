@@ -7,6 +7,11 @@ import '../notes/note_editor_screen.dart';
 import '../tools/shopping_screen.dart';
 import '../../data/task_store.dart';
 import '../appointments/appointments.dart';
+import '../hub/all_projects_screen.dart';
+import '../hub/all_tasks_screen.dart';
+import '../lists/list_detail_screen.dart';
+import '../lists/lists_screen.dart';
+import '../notes/notes_screen.dart';
 import '../home/home_screen.dart';
 import '../projects/project_screen.dart';
 import '../store_scope.dart';
@@ -102,13 +107,18 @@ void openRef(BuildContext context, String ref) {
 /// At the bottom of a task, appointment or project: what's linked to it
 /// (tap to open), and two buttons that make the other kinds, linked.
 class RelatedCard extends StatelessWidget {
-  const RelatedCard({super.key, required this.ref});
+  const RelatedCard({super.key, required this.ref, this.counts = false});
 
   /// This entry (`task:12`, `list:4`).
   final String ref;
 
+  /// Build 344 (Vibe Code page and app pages): a count per kind; tapping
+  /// one opens just that kind.
+  final bool counts;
+
   @override
   Widget build(BuildContext context) {
+    if (counts) return RelatedCounts(ref: ref);
     final store = StoreScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     final me = kindOfRef(store, ref);
@@ -214,6 +224,193 @@ class RelatedCard extends StatelessWidget {
                   ),
                 ],
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The full place for a kind ("Open all Notes ›").
+Route<void> allOfKind(TaskStore store, RelatedKind k) => switch (k) {
+  RelatedKind.task => AllTasksScreen.route(),
+  RelatedKind.appointment => ListDetailScreen.route(appointmentListId(store)),
+  RelatedKind.project => AllProjectsScreen.route(),
+  RelatedKind.list => ListsScreen.route(),
+  RelatedKind.note => MaterialPageRoute(builder: (_) => const NotesScreen()),
+  RelatedKind.shopping => ShoppingScreen.route(),
+};
+
+String _plural(RelatedKind k) => switch (k) {
+  RelatedKind.shopping => 'To buy',
+  _ => '${k.label}s',
+};
+
+/// Build 344: "Tasks 2 · Notes 1 · …" chips (zeros dimmed). Tap one and
+/// only that kind opens: its items, "＋ (kind)" and "Open all (kind) ›";
+/// tap again to close it.
+class RelatedCounts extends StatefulWidget {
+  const RelatedCounts({super.key, required this.ref});
+  final String ref;
+
+  @override
+  State<RelatedCounts> createState() => _RelatedCountsState();
+}
+
+class _RelatedCountsState extends State<RelatedCounts> {
+  RelatedKind? _open;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final ref = widget.ref;
+    final me = kindOfRef(store, ref);
+    if (me == null) return const SizedBox.shrink();
+    final byKind = <RelatedKind, List<String>>{
+      for (final k in RelatedKind.values) k: [],
+    };
+    for (final r in store.relatedOf(ref)) {
+      if (kindOfRef(store, r) case final k?) byKind[k]!.add(r);
+    }
+    final total = byKind.values.fold(0, (a, l) => a + l.length);
+    final open = _open;
+    Future<void> add(RelatedKind k) => switch (k) {
+      RelatedKind.task => newTask(
+        context,
+        relatedTo: ref,
+        listId: me == RelatedKind.project ? parseRef(ref)!.$2 : null,
+      ),
+      RelatedKind.appointment => newTask(
+        context,
+        relatedTo: ref,
+        appointment: true,
+      ),
+      RelatedKind.project => newProject(context, relatedTo: ref),
+      _ => Future<void>.value(),
+    };
+    return BubbleCard(
+      child: Padding(
+        key: ValueKey('related-counts-$ref'),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.link_rounded, color: scheme.primary),
+                const SizedBox(width: 8),
+                Text('Related', style: Theme.of(context).textTheme.titleMedium),
+                const Spacer(),
+                Text(
+                  '$total linked',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final k in RelatedKind.values)
+                  Opacity(
+                    opacity: byKind[k]!.isEmpty && open != k ? 0.45 : 1,
+                    child: FilterChip(
+                      key: ValueKey('related-chip-${k.name}'),
+                      shape: const StadiumBorder(),
+                      showCheckmark: false,
+                      selected: open == k,
+                      selectedColor: k.color.withValues(alpha: 0.18),
+                      avatar: Icon(k.icon, size: 16, color: k.color),
+                      label: Text('${_plural(k)} ${byKind[k]!.length}'),
+                      onSelected: (_) =>
+                          setState(() => _open = open == k ? null : k),
+                    ),
+                  ),
+              ],
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: open == null
+                  ? const SizedBox(width: double.infinity)
+                  : Column(
+                      key: ValueKey('related-open-${open.name}'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 6),
+                        if (byKind[open]!.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Text(
+                              'No ${_plural(open).toLowerCase()} linked yet.',
+                              style: TextStyle(color: scheme.onSurfaceVariant),
+                            ),
+                          ),
+                        for (final r in byKind[open]!)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            leading: CircleAvatar(
+                              radius: 15,
+                              backgroundColor: open.color.withValues(
+                                alpha: 0.16,
+                              ),
+                              child: Icon(
+                                open.icon,
+                                size: 17,
+                                color: open.color,
+                              ),
+                            ),
+                            title: Text(titleOfRef(store, r)),
+                            onTap: () => openRef(context, r),
+                            trailing: IconButton(
+                              tooltip: 'Unlink',
+                              icon: const Icon(
+                                Icons.link_off_rounded,
+                                size: 20,
+                              ),
+                              onPressed: () => store.unlink(ref, r),
+                            ),
+                          ),
+                        Row(
+                          children: [
+                            if (RelatedKind.makeable.contains(open) &&
+                                open != me)
+                              TextButton(
+                                key: ValueKey('related-add-${open.name}'),
+                                onPressed: () => add(open),
+                                child: Text('＋ ${open.label}'),
+                              ),
+                            const Spacer(),
+                            TextButton(
+                              key: ValueKey('related-all-${open.name}'),
+                              onPressed: () =>
+                                  Navigator.of(context)
+                                      .push(allOfKind(store, open)),
+                              child: Text('Open all ${_plural(open)} ›'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+            ),
+            const SizedBox(height: 6),
+            OutlinedButton.icon(
+              key: const ValueKey('related-link'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(42),
+                shape: const StadiumBorder(),
+              ),
+              onPressed: () async {
+                final other = await pickRelated(context, except: ref);
+                if (other != null) await store.link(ref, other);
+              },
+              icon: const Icon(Icons.add_link_rounded),
+              label: const Text('Link something'),
             ),
           ],
         ),

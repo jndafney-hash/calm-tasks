@@ -27,6 +27,12 @@ const defaultShortcuts = [
     "I'm looking for ideas: show me what's possible for what I describe, "
         'using what you know about me and my projects',
   ),
+  // Build 344: the user's new shorthand.
+  BugShortcut(
+    'brainstorm',
+    'something I need to think out and flesh out with you: add it to my '
+        "Brainstorm list, don't build it yet",
+  ),
 ];
 
 /// Quick picks for what a pen color means.

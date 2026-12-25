@@ -76,20 +76,16 @@ void main() {
     await tester.scrollUntilVisible(icon, 100, scrollable: main);
     await tester.drag(main, const Offset(0, -150));
     await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('vibe-details-${a.id}')), findsNothing);
-    await tester.tap(icon);
-    await tester.pumpAndSettle();
+    // Build 344: one app is always picked, its pop-out showing.
     expect(find.byKey(ValueKey('vibe-details-${a.id}')), findsOneWidget);
-    // Second tap opens the app's page.
+    // Tapping the picked app opens its page.
     await tester.tap(icon);
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('vibe-today-${area.id}')), findsNothing);
     expect(find.text('Alpha App'), findsWidgets);
   });
 
-  testWidgets('Vibe Coding page: Building / Testing, tap opens an app', (
-    tester,
-  ) async {
+  testWidgets('Vibe Coding page: overview, tap opens an app', (tester) async {
     final store = await _store();
     final area = await store.addList('Vibe code', kind: ListKind.folder);
     final a = await store.addList(
@@ -115,10 +111,7 @@ void main() {
     nav.push(ProjectScreen.route(area.id));
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('vibe-hobby-${area.id}')), findsOneWidget);
-    expect(find.text('My apps'), findsOneWidget);
-    await tester.tap(find.text('🧪 Testing'));
-    await tester.pumpAndSettle();
-    expect(store.pref('vibe.mode.${area.id}'), 'testing');
+    // Build 344: one overview page (no Building / Testing switch).
     expect(find.text('Ready to test'), findsOneWidget);
     expect(find.text('Ideas inbox'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('vibe-app-${a.id}')));

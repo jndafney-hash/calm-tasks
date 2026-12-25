@@ -8,7 +8,7 @@ import '../store_scope.dart';
 import 'project_test_run.dart' show ProjectTestRunCard;
 import 'question_box.dart';
 import 'render_review.dart';
-import 'vibe_hobby.dart' show isVibeHobby;
+import 'vibe_hobby.dart' show isVibeHobby, VibeRingKey;
 import 'vibe_look.dart';
 import 'build_rings.dart';
 import 'vibe_history.dart';
@@ -30,7 +30,7 @@ Future<void> setVibeTab(TaskStore store, int listId, int tab) =>
 VibeLook vibeLookFor(TaskStore store, int listId) {
   for (final l in store.index.listPath(listId).reversed) {
     if (l.id != listId && isVibeHobby(store, l.id)) {
-      return VibeLook(vibeStyleOf(store, l.id));
+      return vibeLookOf(store, l.id);
     }
   }
   return const VibeLook(VibeStyle.terminal);
@@ -281,7 +281,14 @@ class _CurrentTab extends StatelessWidget {
       // Build 342: rings; tap one for its steps and changelog.
       VibePanel(
         listId: listId,
-        builds: BuildRings(listId: listId, run: run),
+        // Build 344: the same faint key as the Today card's rings.
+        builds: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            BuildRings(listId: listId, run: run),
+            const VibeRingKey(),
+          ],
+        ),
       ),
     ],
   );

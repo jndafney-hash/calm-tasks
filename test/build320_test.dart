@@ -110,9 +110,10 @@ void main() {
       'broken',
       'disappointed',
       'collab',
+      'brainstorm',
       'asap',
     ]);
-    expect(decodeShortcuts(null).length, 6);
+    expect(decodeShortcuts(null).length, 7);
     expect(decodeMeanings(encodeMeanings({0xFFFF4D5E: 'Hard to read'})), {
       0xFFFF4D5E: 'Hard to read',
     });

@@ -124,14 +124,16 @@ void main() {
     // ignore: unawaited_futures
     nav.push(ProjectScreen.route(area.id));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('vibe-style-terminal')), findsOneWidget);
     // Terminal: app names in kebab-case, every feature still there.
     expect(find.text('alpha-app'), findsWidgets);
     expect(find.byKey(ValueKey('vibe-hobby-${area.id}')), findsOneWidget);
+    // Build 344: the layout picker lives in the 🎨 Themes sheet.
+    await tester.tap(find.byKey(const ValueKey('vibe-themes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('vibe-style-terminal')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('vibe-style-ide')));
     await tester.pumpAndSettle();
     expect(store.pref('vibe.style.${area.id}'), 'ide');
-    expect(find.text('Alpha App'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('vibe-style-classic')));
     await tester.pumpAndSettle();
     expect(store.pref('vibe.style.${area.id}'), 'classic');

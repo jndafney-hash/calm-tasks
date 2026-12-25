@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/vibe.dart';
+import '../../core/vibe_palette.dart';
 import '../../data/task_store.dart';
 import 'glow_icons.dart';
 
@@ -31,6 +32,14 @@ String vibeThemeId(VibeStyle s) => switch (s) {
 VibeStyle vibeStyleOf(TaskStore store, int hobbyId) =>
     vibeStyleNamed(store.pref('vibe.style.$hobbyId'));
 
+/// Build 344: the hobby's theme (colors), if one is picked.
+VibePalette? vibePaletteOf(TaskStore store, int hobbyId) =>
+    decodePalette(store.pref(vibePaletteKey(hobbyId)));
+
+/// The look and its theme.
+VibeLook vibeLookOf(TaskStore store, int hobbyId) =>
+    VibeLook(vibeStyleOf(store, hobbyId), vibePaletteOf(store, hobbyId));
+
 String vibeStyleLabel(VibeStyle s) => switch (s) {
   VibeStyle.terminal => 'Terminal',
   VibeStyle.ide => 'Neon IDE',
@@ -39,8 +48,11 @@ String vibeStyleLabel(VibeStyle s) => switch (s) {
 
 /// Colors, fonts and words for one look.
 class VibeLook {
-  const VibeLook(this.style);
+  const VibeLook(this.style, [this.palette]);
   final VibeStyle style;
+
+  /// Build 344: a theme from the 🎨 Themes sheet repaints the look.
+  final VibePalette? palette;
 
   bool get terminal => style == VibeStyle.terminal;
   bool get ide => style == VibeStyle.ide;
@@ -56,50 +68,70 @@ class VibeLook {
   /// look (Terminal keeps mono for titles and status lines).
   String get readFont => 'Manrope';
 
-  Color get top => switch (style) {
-    VibeStyle.terminal => const Color(0xFF0B1F17),
-    VibeStyle.ide => const Color(0xFF2A1650),
-    VibeStyle.classic => const Color(0xFF1E2433),
-  };
-  Color get bottom => switch (style) {
-    VibeStyle.terminal => const Color(0xFF06110C),
-    VibeStyle.ide => const Color(0xFF120B24),
-    VibeStyle.classic => const Color(0xFF2E3A55),
-  };
+  Color get top => palette != null
+      ? Color(palette!.top)
+      : switch (style) {
+          VibeStyle.terminal => const Color(0xFF0B1F17),
+          VibeStyle.ide => const Color(0xFF2A1650),
+          VibeStyle.classic => const Color(0xFF1E2433),
+        };
+  Color get bottom => palette != null
+      ? Color(palette!.bottom)
+      : switch (style) {
+          VibeStyle.terminal => const Color(0xFF06110C),
+          VibeStyle.ide => const Color(0xFF120B24),
+          VibeStyle.classic => const Color(0xFF2E3A55),
+        };
 
   /// Headings and selected things.
-  Color get ink => switch (style) {
-    VibeStyle.terminal => const Color(0xFF39FF9A),
-    VibeStyle.ide => const Color(0xFFFF79C6),
-    VibeStyle.classic => const Color(0xFFB9F6CA),
-  };
+  Color get ink => palette != null
+      ? Color(palette!.ink)
+      : switch (style) {
+          VibeStyle.terminal => const Color(0xFF39FF9A),
+          VibeStyle.ide => const Color(0xFFFF79C6),
+          VibeStyle.classic => const Color(0xFFB9F6CA),
+        };
 
   /// Second accent (cyan in both new looks).
-  Color get ink2 => switch (style) {
-    VibeStyle.classic => const Color(0xFFB9F6CA),
-    _ => const Color(0xFF8BE9FD),
-  };
-  Color get text => switch (style) {
-    VibeStyle.terminal => const Color(0xFFD9FBE8),
-    VibeStyle.ide => const Color(0xFFF1EDFF),
-    VibeStyle.classic => Colors.white,
-  };
-  Color get sub => switch (style) {
-    VibeStyle.terminal => const Color(0xFF7FB89A),
-    VibeStyle.ide => const Color(0xFFA99BD1),
-    VibeStyle.classic => const Color(0xFFAAB3C5),
-  };
-  Color get panel => switch (style) {
-    VibeStyle.terminal => const Color(0xFF39FF9A).withValues(alpha: 0.05),
-    VibeStyle.ide => Colors.white.withValues(alpha: 0.06),
-    VibeStyle.classic => Colors.white.withValues(alpha: 0.08),
-  };
-  Color get border => switch (style) {
-    VibeStyle.terminal => const Color(0xFF39FF9A).withValues(alpha: 0.28),
-    VibeStyle.ide => const Color(0xFFBD93F9).withValues(alpha: 0.28),
-    VibeStyle.classic => Colors.white.withValues(alpha: 0.07),
-  };
+  Color get ink2 => palette != null
+      ? Color(palette!.ink2)
+      : switch (style) {
+          VibeStyle.classic => const Color(0xFFB9F6CA),
+          _ => const Color(0xFF8BE9FD),
+        };
+  Color get text => palette != null
+      ? Color(palette!.text)
+      : switch (style) {
+          VibeStyle.terminal => const Color(0xFFD9FBE8),
+          VibeStyle.ide => const Color(0xFFF1EDFF),
+          VibeStyle.classic => Colors.white,
+        };
+  Color get sub => palette != null
+      ? Color(palette!.sub)
+      : switch (style) {
+          VibeStyle.terminal => const Color(0xFF7FB89A),
+          VibeStyle.ide => const Color(0xFFA99BD1),
+          VibeStyle.classic => const Color(0xFFAAB3C5),
+        };
+  Color get panel => palette != null
+      ? Color(palette!.ink).withValues(alpha: 0.05)
+      : switch (style) {
+          VibeStyle.terminal => const Color(0xFF39FF9A).withValues(alpha: 0.05),
+          VibeStyle.ide => Colors.white.withValues(alpha: 0.06),
+          VibeStyle.classic => Colors.white.withValues(alpha: 0.08),
+        };
+  Color get border => palette != null
+      ? Color(palette!.ink).withValues(alpha: 0.28)
+      : switch (style) {
+          VibeStyle.terminal => const Color(0xFF39FF9A).withValues(alpha: 0.28),
+          VibeStyle.ide => const Color(0xFFBD93F9).withValues(alpha: 0.28),
+          VibeStyle.classic => Colors.white.withValues(alpha: 0.07),
+        };
   double get radius => terminal ? 14 : 18;
+
+  /// Build 344: the Today card's pop-out panel and its tab (one color, so
+  /// they read as joined).
+  Color get pop => Color.alphaBlend(ink.withValues(alpha: 0.07), top);
 
   /// A heading: "~/vibe-coding", "const vibeCoding" or the name.
   String title(String name) {
@@ -637,5 +669,6 @@ class VibeLookScope extends InheritedWidget {
       const VibeLook(VibeStyle.classic);
 
   @override
-  bool updateShouldNotify(VibeLookScope old) => old.look.style != look.style;
+  bool updateShouldNotify(VibeLookScope old) =>
+      old.look.style != look.style || old.look.palette != look.palette;
 }

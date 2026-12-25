@@ -618,15 +618,18 @@ class _ProjectScreenState extends State<ProjectScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Build 261: apps and websites for this project, on top.
-                  ShortcutDock(
-                    store: store,
-                    listId: project.id,
-                    suggest: [
-                      for (final r in extras.research)
-                        if (r.url.isNotEmpty) r.url,
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+                  // Build 344: an app's shortcuts live on the Today card.
+                  if (!vibeApp) ...[
+                    ShortcutDock(
+                      store: store,
+                      listId: project.id,
+                      suggest: [
+                        for (final r in extras.research)
+                          if (r.url.isNotEmpty) r.url,
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   // A hobby's page: its projects, one tap away. Build 284:
                   // Gaming's page leads with Playing now instead (its
                   // projects show here only if it has any).
@@ -779,7 +782,11 @@ class _ProjectScreenState extends State<ProjectScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             sliver: SliverToBoxAdapter(
-              child: RelatedCard(ref: 'list:${widget.listId}'),
+              child: RelatedCard(
+                ref: 'list:${widget.listId}',
+                // Build 344: counts that open one kind at a time.
+                counts: isVibeHobby(store, widget.listId) || vibeApp,
+              ),
             ),
           ),
           TestRunLink.sliver('Projects'),

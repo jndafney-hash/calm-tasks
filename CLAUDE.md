@@ -2084,6 +2084,9 @@ one's meaning so every project's chat understands it):
 - `#collab`: I'm seeking ideas: show what's possible for what I describe,
   using what you know about me and my projects (answer with options /
   renders, don't just build).
+- `#brainstorm` (build 344): something the user needs to think out and
+  flesh out: add it to "Brainstorm" below, don't build it until talked
+  through.
 - Suggested (offered, user to confirm): `#space` wasted/cramped space,
   `#readable` hard to read, `#bubbly` make it more animated, `#hidden` hard
   to find (move it somewhere obvious), `#slow`, `#controller` (pad/touch on
@@ -2151,6 +2154,46 @@ one's meaning so every project's chat understands it):
   hobby cards render on hold; Craft mat keeps all its motion, plus the
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
+
+## Brainstorm (#brainstorm)
+
+The user's Brainstorm list: things to think through together before
+building (newest last; take one off once it's talked out and planned):
+1. Bug report / features process (revamp).
+2. Testing process (revamp).
+3. Apply the Vibe Code revamp (Today card = glance, project page =
+   overview, app page = detail, styles + themes) to the other projects:
+   Clay (Crafty), Gaming (Arcade), etc., one at a time, render first.
+4. Notifications (revamp).
+5. Bring this Brainstorm list into the app itself (#collab: ideas first).
+
+## Build 344
+
+- Today Vibe card: icons centered in thin progress rings (`vibeRing`:
+  blue building, ink = out/ready, amber = you, red failed; spins with no
+  bar), faint `VibeRingKey`. One app is always picked (needs-you, else
+  first): its icon is a tab (`look.pop`) joined to `VibeAppPop` (pops in,
+  easeOutBack on scale only): that app's builds from Current
+  (`_popBuilds`, ≤3; tap = `pickRingKey` + Current tab + open), what's in
+  the moving one, its ShortcutDock, "Open <app> ›", CodeBackdrop behind.
+  Stats row, NEEDS YOU list and the area dock are gone.
+- Vibe Code page (`VibeHobbyPanel`): status line + cursor, 🎨 Themes,
+  ring row + key on code, Needs you, Building now, Ready to test, Coming
+  up, Just shipped (`justShipped`, opens History tab 4), Failed, Ideas
+  inbox. No Building/Testing switch, Momentum or My apps.
+- Themes: `core/vibe_palette.dart` (`VibePalette`, presets Matrix /
+  Cyberpunk / Retro tech / Ice, `readable()` contrast fix, Messages API
+  request with structured JSON, `parsePaletteReply`). Pref
+  `vibe.palette.<hobby id>`; `vibeLookOf` and `pageThemeOf` apply it to
+  the card, the page and every app page. `vibe_themes.dart`: sheet with
+  the layout picker, swatches, "Describe a vibe" → `PaletteMaker` (AiKey,
+  api.anthropic.com only, only the words go out), Apply / More like this;
+  made ones kept in `vibe.palettes.mine.<id>` (6).
+- Related: `RelatedCard(counts: true)` → `RelatedCounts` (chips per kind,
+  zeros dimmed, one kind open at a time, ＋ kind, "Open all" = `allOfKind`)
+  on the Vibe Code page and app pages. App pages drop the ShortcutDock;
+  Current shows the key under the build rings.
+- `#brainstorm` added to the bug report shortcuts' defaults.
 
 ## Build 342
 
