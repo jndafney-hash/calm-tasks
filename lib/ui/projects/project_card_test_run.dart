@@ -108,7 +108,7 @@ class CardNextBuildBox extends StatelessWidget {
   final int listId;
   final Color color;
 
-  /// Build 314: on the Vibe coding card (always dark), its look's colors,
+  /// Build 318: on the Vibe coding card (always dark), its look's colors,
   /// so the box is easy to read there.
   final VibeLook? look;
 
@@ -189,7 +189,7 @@ class CardNextBuildBox extends StatelessWidget {
                     key: ValueKey('card-next-send-$listId'),
                     style: FilledButton.styleFrom(
                       backgroundColor: color,
-                      // Build 314: always light words on the app's color.
+                      // Build 318: always light words on the app's color.
                       foregroundColor:
                           ThemeData.estimateBrightnessForColor(color) ==
                               Brightness.dark

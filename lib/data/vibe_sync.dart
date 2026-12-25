@@ -388,10 +388,181 @@ class VibeSync {
 
   /// What the project needs now; null if it isn't a vibe project.
   VibeState? stateOf(int listId) {
-    final s = snapshotOf(listId);
+    var s = snapshotOf(listId);
     if (s == null || repoOf(listId) == null) return null;
-    return vibeState(s, tested: testedOf(listId), now: store.now);
+    // Build 318: a question you went to answer stops showing (Claude may
+    // take a while to update its note); a new question shows again.
+    final n = s.note;
+    if (n != null &&
+        n.asks &&
+        n.question.trim() == (store.pref('vibe.answered.$listId') ?? '')) {
+      s = VibeSnapshot(
+        repo: s.repo,
+        note: VibeNote(
+          state: 'working',
+          build: n.build,
+          session: n.session,
+          updated: n.updated,
+          coming: n.coming,
+          renders: n.renders,
+        ),
+        runs: s.runs,
+        release: s.release,
+        at: s.at,
+        commitDays: s.commitDays,
+      );
+    }
+    final w = waitingRenders(listId);
+    return vibeState(
+      s,
+      tested: testedOf(listId),
+      now: store.now,
+      renders: w.length,
+      renderTitle: w.isEmpty ? '' : w.first.title,
+    );
   }
+
+  /// You went to answer Claude's question (Answer in Claude).
+  Future<void> markAnswered(int listId) async {
+    final q = snapshotOf(listId)?.note;
+    if (q == null || !q.asks) return;
+    await store.setPref('vibe.answered.$listId', q.question.trim());
+    await writeWidget();
+  }
+
+  // ---- Build 318: renders to review ----
+
+  /// Every render this project listed (newest first), with your answers.
+  /// Pref `vibe.renders.<id>`; parsed once per saved value.
+  List<VibeRender> rendersOf(int listId) {
+    final raw = store.pref('vibe.renders.$listId');
+    final hit = _renders[listId];
+    if (hit != null && identical(hit.$1, raw)) return hit.$2;
+    final r = decodeRenders(raw);
+    _renders[listId] = (raw, r);
+    return r;
+  }
+
+  final _renders = <int, (String?, List<VibeRender>)>{};
+
+  List<VibeRender> waitingRenders(int listId) => [
+    for (final r in rendersOf(listId))
+      if (r.waiting) r,
+  ];
+
+  /// Your answer, kept with the render (it then shows under Answered).
+  Future<void> answerRender(
+    int listId,
+    String id, {
+    int pick = -1,
+    String notes = '',
+  }) => _saveRenders(listId, [
+    for (final r in rendersOf(listId))
+      r.id == id
+          ? r.copyWith(pick: pick, notes: notes.trim(), answered: store.now)
+          : r,
+  ]);
+
+  Future<void> _saveRenders(int listId, List<VibeRender> rs) async {
+    final raw = encodeRenders(rs);
+    if (raw == store.pref('vibe.renders.$listId')) return;
+    await store.setPref('vibe.renders.$listId', raw);
+    await writeWidget();
+  }
+
+  /// Takes the renders the status notes list now ([read]: branch → its
+  /// note, every branch read this round). New ones: picture saved and a
+  /// notification. Nothing read (offline): nothing changes.
+  Future<void> _takeRenders(int listId, List<(String, VibeNote)> read) async {
+    if (read.isEmpty) return;
+    final fresh = <VibeRender>[];
+    // Newest note first, so its copy of a render wins.
+    final notes = [...read]
+      ..sort(
+        (a, b) => (b.$2.updated ?? DateTime(0)).compareTo(
+          a.$2.updated ?? DateTime(0),
+        ),
+      );
+    for (final (branch, n) in notes) {
+      for (final r in n.renders) {
+        if (fresh.any((f) => f.id == r.id)) continue;
+        fresh.add(r.copyWith(branch: branch));
+      }
+    }
+    final first = store.pref('vibe.renders.$listId') == null;
+    final (all, added) = mergeRenders(rendersOf(listId), fresh);
+    await _saveRenders(listId, all);
+    for (final r in added) {
+      unawaited(renderFile(listId, r.id));
+    }
+    final l = store.index.list(listId);
+    if (first || added.isEmpty || l == null) return;
+    if (!AppNotify.of(store, listId).question) return;
+    final r = added.first;
+    unawaited(
+      Notifications.post(
+        '🖼️ ${l.name}: ${added.length == 1 ? 'a render' : '${added.length} renders'} to review',
+        r.options.length > 1
+            ? '${r.title} · ${r.options.length} options to pick from'
+            : r.title,
+      ).then<void>((_) {}, onError: (_) {}),
+    );
+  }
+
+  final _fetching = <String, Future<String?>>{};
+
+  /// The render's picture on this phone, fetched once (null if it can't
+  /// be had right now).
+  Future<String?> renderFile(int listId, String id) {
+    final key = '$listId/$id';
+    return _fetching[key] ??= () async {
+      try {
+        final r = rendersOf(listId).where((x) => x.id == id).firstOrNull;
+        final repo = repoOf(listId);
+        if (r == null || repo == null) return null;
+        if (r.file.isNotEmpty && await File(r.file).exists()) return r.file;
+        final uri = r.imageUri(repo);
+        if (uri == null) return null;
+        final (c, b) = await _get(uri);
+        if (c != 200 || !_isPicture(b)) return null;
+        final path = await saveRender(id, r.image.split('.').last, b);
+        if (path == null) return null;
+        await _saveRenders(listId, [
+          for (final x in rendersOf(listId))
+            x.id == id ? x.copyWith(file: path) : x,
+        ]);
+        return path;
+      } finally {
+        _fetching.remove(key);
+      }
+    }();
+  }
+
+  /// Saves a render's picture; tests replace it.
+  Future<String?> Function(String id, String ext, List<int> bytes) saveRender =
+      _saveRenderFile;
+
+  static Future<String?> _saveRenderFile(
+    String id,
+    String ext,
+    List<int> bytes,
+  ) async {
+    try {
+      return await FileVault().storeBytes('renders', '$id.$ext', bytes);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// PNG, JPEG or WebP.
+  static bool _isPicture(List<int> b) =>
+      _isPng(b) ||
+      (b.length > 3 && b[0] == 0xFF && b[1] == 0xD8) ||
+      (b.length > 12 &&
+          b[0] == 0x52 &&
+          b[1] == 0x49 &&
+          b[8] == 0x57 &&
+          b[9] == 0x45);
 
   /// The Claude chat to continue: your saved link, else the newest one
   /// Claude put in the status file.
@@ -562,6 +733,7 @@ class VibeSync {
       if (runs.isNotEmpty && runs.first.branch.isNotEmpty) runs.first.branch,
     };
     final notes = <VibeNote?>[];
+    final read = <(String, VibeNote)>[];
     // Build 243: out of (or low on) GitHub API calls, or the API said
     // no: read the files straight off GitHub's file host, which has no
     // hourly limit, so the status never gets stuck.
@@ -575,7 +747,9 @@ class VibeSync {
           ),
         );
         if (c == 200) {
-          notes.add(VibeNote.parse(utf8.decode(body, allowMalformed: true)));
+          final n = VibeNote.parse(utf8.decode(body, allowMalformed: true));
+          notes.add(n);
+          if (n != null) read.add((b, n));
         }
         continue;
       }
@@ -592,10 +766,13 @@ class VibeSync {
           final raw = utf8.decode(
             base64.decode((j['content'] as String).replaceAll('\n', '')),
           );
-          notes.add(VibeNote.parse(raw));
+          final n = VibeNote.parse(raw);
+          notes.add(n);
+          if (n != null) read.add((b, n));
         }
       } catch (_) {}
     }
+    await _takeRenders(id, read);
     // A build finishing (or every few rounds): has a release come out?
     final finished = runs.any(
       (r) =>
@@ -736,14 +913,19 @@ class VibeSync {
     };
     await store.setQuietPref('vibe.branches.$id', branches.join(','));
     final notes = <VibeNote?>[];
+    final read = <(String, VibeNote)>[];
     for (final b in branches) {
       final (c, body) = await _get(
         Uri.parse(
           'https://raw.githubusercontent.com/${r.fullName}/$b/.calm/status.json',
         ),
       );
-      if (c == 200) notes.add(VibeNote.parse(utf8.decode(body)));
+      if (c != 200) continue;
+      final n = VibeNote.parse(utf8.decode(body, allowMalformed: true));
+      notes.add(n);
+      if (n != null) read.add((b, n));
     }
+    await _takeRenders(id, read);
     // Its Test Run: changelog and cases the project publishes (this app
     // ships its own).
     if (r.fullName == ownRepo) {

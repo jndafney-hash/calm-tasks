@@ -317,7 +317,7 @@ class GamingLook extends InheritedWidget {
         iconColor: c,
         subtitleTextStyle: TextStyle(color: sub, fontSize: 13.5),
       ),
-      // Build 314: sheets and dialogs on Gaming pages are dark too (they
+      // Build 318: sheets and dialogs on Gaming pages are dark too (they
       // kept the app's light color under the look's white words).
       bottomSheetTheme: base.bottomSheetTheme.copyWith(
         backgroundColor: Color.alphaBlend(panel2, bg),

@@ -36,7 +36,7 @@ class GamePage extends StatelessWidget {
         if (g.emulated ? d.emulation : d.modern) d,
     ];
     final scheme = Theme.of(context).colorScheme;
-    // Build 314: the game's own Retro / Modern switch sets the page look
+    // Build 318: the game's own Retro / Modern switch sets the page look
     // (like a device page), not the Gaming tab's.
     final look = GamingLook.forEra(store, const SizedBox(), retro: g.emulated);
     final info = gameMediaInfo(g);
@@ -893,7 +893,7 @@ MediaInfo gameMediaInfo(Game g) {
   );
 }
 
-/// Build 314: Retro | Modern for one game. It turns the game's page and
+/// Build 318: Retro | Modern for one game. It turns the game's page and
 /// its piece on the shelf (cart or disc / case).
 class GameEraSwitch extends StatelessWidget {
   const GameEraSwitch({

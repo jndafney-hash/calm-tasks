@@ -19,6 +19,7 @@ import 'vibe_hobby.dart';
 
 import 'page_theme_ui.dart';
 import 'question_box.dart';
+import 'render_review.dart';
 import '../../core/vibe.dart';
 import '../../core/page_theme.dart';
 
@@ -507,15 +508,11 @@ class _ProjectScreenState extends State<ProjectScreen> {
                             icon: projectIconOf(store, project.id),
                           ),
                         ),
-                        if (asksYou(context, project.id))
-                          Positioned(
-                            right: -6,
-                            top: -6,
-                            child: GestureDetector(
-                              onTap: () => answerQuestion(context, project.id),
-                              child: const HandBadge(size: 30),
-                            ),
-                          ),
+                        Positioned(
+                          right: -6,
+                          top: -6,
+                          child: ProjectHand(listId: project.id, size: 30),
+                        ),
                       ],
                     ),
                     const SizedBox(width: 16),
@@ -581,6 +578,14 @@ class _ProjectScreenState extends State<ProjectScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
                 child: QuestionBox(listId: project.id),
+              ),
+            ),
+          // Build 318: a render waiting for you, pinned the same way.
+          if (rendersWaiting(context, project.id).isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+                child: RenderPeek(listId: project.id),
               ),
             ),
           SliverToBoxAdapter(

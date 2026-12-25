@@ -5,6 +5,7 @@ import '../../data/vibe_sync.dart';
 import '../places/saved_places.dart';
 
 import '../../platform/notifications.dart';
+import '../projects/render_review.dart';
 import '../store_scope.dart';
 import '../widgets/when_picker.dart';
 import '../widgets/update_controls.dart';
@@ -223,6 +224,16 @@ class _VibeCardState extends State<VibeCard> {
             onChanged: (on) => v.setOn(on),
           ),
           if (v.on) ...[
+            ListTile(
+              key: const ValueKey('vibe-renders'),
+              leading: const SizedBox(width: 24),
+              title: const Text('Renders'),
+              subtitle: const Text(
+                'Mockups Claude made for you, and your picks',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => openRenders(context),
+            ),
             ListTile(
               key: const ValueKey('vibe-user'),
               leading: const SizedBox(width: 24),

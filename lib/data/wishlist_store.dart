@@ -115,7 +115,7 @@ class WishlistStore {
   /// (once known to be out, Steam isn't asked again).
   static Future<WishItem> details(WishItem i, DateTime now) async {
     if (i.steamAppId.isEmpty) return i;
-    // Build 314: also asked once for the picture address.
+    // Build 318: also asked once for the picture address.
     final known =
         i.releaseDay != null ||
         (i.title.isNotEmpty && (i.releaseInfo?.isOut(now) ?? false));

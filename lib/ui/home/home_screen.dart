@@ -36,6 +36,7 @@ import '../projects/project_card_test_run.dart';
 import '../projects/project_extras_ui.dart';
 import '../projects/hold_refresh.dart';
 import '../projects/question_box.dart';
+import '../projects/render_review.dart';
 import '../projects/project_screen.dart';
 import '../../data/task_store.dart';
 import '../widgets/big_add_button.dart';
@@ -806,6 +807,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       // Two or more questions from Claude: one strip that leads to them.
       const SliverToBoxAdapter(child: _QuestionsStrip()),
+      // Build 318: renders waiting for you (blue hand) → the Renders page.
+      const SliverToBoxAdapter(child: RendersStrip()),
       if (folders.isEmpty && loose.isEmpty && kind == AreaKind.hobby)
         const SliverToBoxAdapter(child: _AreasIntro()),
       if (folders.isNotEmpty || loose.isNotEmpty) ...[
@@ -1446,12 +1449,11 @@ class _FoldedProjects extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (asksYou(context, l.id))
-                          const Positioned(
-                            right: -5,
-                            top: -5,
-                            child: HandBadge(size: 20),
-                          ),
+                        Positioned(
+                          right: -5,
+                          top: -5,
+                          child: ProjectHand(listId: l.id, size: 20),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 3),
@@ -2100,6 +2102,12 @@ class _ProjectCard extends StatelessWidget {
               onTap: () => answerQuestion(context, l.id),
               child: const HandBadge(size: 26),
             ),
+          )
+        else if (l != null && handColor(context, l.id) != null)
+          Positioned(
+            right: -6,
+            top: -6,
+            child: ProjectHand(listId: l.id, size: 26),
           ),
       ],
     );
@@ -2652,7 +2660,7 @@ class _QuestionsStrip extends StatelessWidget {
                 const Text(
                   'Go ›',
                   style: TextStyle(
-                    color: Color(0xFF2B62B5),
+                    color: Color(0xFFB25E00),
                     fontWeight: FontWeight.w700,
                   ),
                 ),

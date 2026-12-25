@@ -450,7 +450,7 @@ class _GameShelfState extends State<GameShelf> {
                           ? itemW
                           : itemW.clamp(0, 76).toDouble(),
                       onTap: () => widget.onOpen(e, info),
-                      // Build 314: Retro / Modern is switched on the
+                      // Build 318: Retro / Modern is switched on the
                       // game's page now, not by a long press here.
                       onLongPress: () {},
                     ),

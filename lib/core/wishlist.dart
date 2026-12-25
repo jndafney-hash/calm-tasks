@@ -102,7 +102,7 @@ class WishItem {
   /// The Calendar task made for the release day.
   final int? calendarTask;
 
-  /// Build 314: Steam's own picture address (newer games and DLC keep
+  /// Build 318: Steam's own picture address (newer games and DLC keep
   /// their art at addresses that can't be guessed from the app id).
   final String art;
 

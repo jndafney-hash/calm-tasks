@@ -156,6 +156,7 @@ class VibeLook {
         '▸ building #$b${left.isEmpty ? '' : ' · $left'}',
       (VibeStyle.terminal, VibeKind.working) => '▸ claude is working…',
       (VibeStyle.terminal, VibeKind.question) => '? waiting on you',
+      (VibeStyle.terminal, VibeKind.render) => '◧ render to review',
       (VibeStyle.terminal, VibeKind.ready) => '✓ build $b ready to test',
       (VibeStyle.terminal, VibeKind.failed) => '× build $b failed',
       (VibeStyle.terminal, _) => '\$ idle',
@@ -163,6 +164,7 @@ class VibeLook {
         'build($b)${left.isEmpty ? '' : ' // $left'}',
       (VibeStyle.ide, VibeKind.working) => 'await claude.work()',
       (VibeStyle.ide, VibeKind.question) => 'await you() // 1 question',
+      (VibeStyle.ide, VibeKind.render) => 'review(render) // ${s?.build ?? 1}',
       (VibeStyle.ide, VibeKind.ready) => "test('build $b')",
       (VibeStyle.ide, VibeKind.failed) => 'throw Failed($b)',
       (VibeStyle.ide, _) => 'idle()',
@@ -171,6 +173,7 @@ class VibeLook {
 
   static String _classic(VibeState? s) => switch (s?.kind) {
     VibeKind.question => 'waiting on you',
+    VibeKind.render => renderCountText(s!.build),
     VibeKind.failed => 'build ${s!.build} failed',
     VibeKind.ready => 'build ${s!.build} ready to test',
     VibeKind.building => 'building ${s!.build}',
@@ -181,6 +184,7 @@ class VibeLook {
   /// The status's color (status lines and icons).
   Color statusColor(VibeState? s) => switch (s?.kind) {
     VibeKind.question => const Color(0xFFFFB86C),
+    VibeKind.render => const Color(0xFF7AB8FF),
     VibeKind.failed => const Color(0xFFFF5C6C),
     VibeKind.ready =>
       terminal ? const Color(0xFF8BE9FD) : const Color(0xFF50FA7B),
@@ -194,7 +198,7 @@ class VibeLook {
 GlowGlyph vibeGlyph(VibeState? s) => switch (s?.kind) {
   VibeKind.building || VibeKind.working => GlowGlyph.hammer,
   VibeKind.ready => GlowGlyph.flask,
-  VibeKind.question => GlowGlyph.question,
+  VibeKind.question || VibeKind.render => GlowGlyph.question,
   VibeKind.failed => GlowGlyph.failed,
   _ => GlowGlyph.rocket,
 };

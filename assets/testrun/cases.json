@@ -74,8 +74,96 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-question-dismiss",
+   "build": 318,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 1,
+   "title": "A question goes away once you answer it",
+   "why": "The question box and hand stayed after you answered",
+   "steps": [
+    "Wait for a project with a question (orange hand)",
+    "Tap Answer in Claude and answer in the chat",
+    "Come back to Calm Tasks"
+   ],
+   "expect": "The question box and the orange hand are gone on the project page and the Today card"
+  },
+  {
+   "id": "c-release-neon-sheet",
+   "build": 318,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Release day sheet in Neon edge colors",
+   "why": "The day's games sheet was hard to read",
+   "steps": [
+    "Open Gaming > Coming soon",
+    "Tap a day with a release"
+   ],
+   "expect": "A dark sheet with a glowing top edge, a glowing title, pink dates and a neon outline + Calendar button"
+  },
+  {
+   "id": "c-renders-review",
+   "build": 318,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 1,
+   "title": "Renders to review show up in the app",
+   "why": "Mockups got lost in the chat and it was hard to say which one you liked",
+   "steps": [
+    "Wait for a project to show a blue hand (Claude posted the release sheet and calendar renders)",
+    "Tap the blue strip on Today: the Renders page opens",
+    "Open one, pinch or tap Full screen to zoom",
+    "Pick an option, write a note, tap Send to Claude",
+    "Paste in the chat and send"
+   ],
+   "expect": "The picture loads, the pick and note are copied in one message, and the render moves to Answered with your pick"
+  },
+  {
+   "id": "c-renders-notify",
+   "build": 318,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 2,
+   "title": "A new render notifies you within about a minute",
+   "why": "So you know right away there's something to look at",
+   "steps": [
+    "Keep Calm Tasks open on Today",
+    "Ask Claude for a render in a project chat"
+   ],
+   "expect": "A notification says the project has a render to review, and the project's logo gets a blue hand"
+  },
+  {
+   "id": "c-questions-orange",
+   "build": 318,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 2,
+   "title": "Questions are orange, renders are blue",
+   "why": "Two kinds of waiting, easy to tell apart",
+   "steps": [
+    "Look at a project with a question from Claude",
+    "Look at one with a render waiting"
+   ],
+   "expect": "Questions show an orange hand and box; renders show a blue hand and a picture peek"
+  },
+  {
+   "id": "c-renders-list",
+   "build": 318,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 2,
+   "title": "All renders live in one place",
+   "why": "Nothing gets lost after you answer",
+   "steps": [
+    "Settings > Vibe code projects > Renders",
+    "Switch to Answered"
+   ],
+   "expect": "Every render you answered is there with what you picked and your note"
+  },
+  {
    "id": "c-wish-dlc-art",
-   "build": 314,
+   "build": 318,
    "added": "2026-12-24",
    "area": "Gaming",
    "priority": 1,
@@ -90,7 +178,7 @@
   },
   {
    "id": "c-gaming-dark-sheets",
-   "build": 314,
+   "build": 318,
    "added": "2026-12-24",
    "area": "Gaming",
    "priority": 1,
@@ -105,7 +193,7 @@
   },
   {
    "id": "c-game-era-switch",
-   "build": 314,
+   "build": 318,
    "added": "2026-12-24",
    "area": "Gaming",
    "priority": 1,
@@ -121,7 +209,7 @@
   },
   {
    "id": "c-vibe-next-readable",
-   "build": 314,
+   "build": 318,
    "added": "2026-12-24",
    "area": "Vibe",
    "priority": 1,

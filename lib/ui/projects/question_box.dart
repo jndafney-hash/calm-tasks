@@ -10,8 +10,10 @@ import '../../platform/links.dart';
 import '../store_scope.dart';
 import '../widgets/copy_text.dart';
 
-/// Claude is waiting on an answer (build 219): blue, with a hand.
-const askColor = Color(0xFF4A8FE7);
+/// Claude is waiting on an answer (build 219), with a hand. Build 318:
+/// questions are orange and renders to review are blue.
+const askColor = Color(0xFFF08A24);
+const renderColor = Color(0xFF4A8FE7);
 
 /// Claude asked this project something and is waiting.
 bool asksYou(BuildContext context, int listId) =>
@@ -25,6 +27,8 @@ Future<void> answerQuestion(BuildContext context, int listId) async {
   watchForAnswer(sync, listId);
   final session = sync.sessionOf(listId);
   final q = sync.stateOf(listId)?.text ?? '';
+  // Build 318: answered = the box and hand go away right away.
+  unawaited(sync.markAnswered(listId));
   if (session.isEmpty) {
     await copyText(context, q, what: 'the question');
     await Links.open(Uri.parse('https://claude.ai/code'));
@@ -41,7 +45,8 @@ final _watching = <int, Timer>{};
 /// After you go to answer: check that project every 20 s for 5 min, so
 /// the blue hand goes back to its usual color soon after Claude carries
 /// on (instead of at the next 15-minute sync).
-void watchForAnswer(VibeSync sync, int listId) {
+/// [untilChange] false (a render answer): keep checking the 5 minutes.
+void watchForAnswer(VibeSync sync, int listId, {bool untilChange = true}) {
   _watching.remove(listId)?.cancel();
   var left = 15;
   _watching[listId] = Timer.periodic(const Duration(seconds: 20), (t) async {
@@ -49,7 +54,8 @@ void watchForAnswer(VibeSync sync, int listId) {
     try {
       await sync.liveCheck(listId);
     } catch (_) {}
-    if (left <= 0 || sync.stateOf(listId)?.kind != VibeKind.question) {
+    if (left <= 0 ||
+        (untilChange && sync.stateOf(listId)?.kind != VibeKind.question)) {
       t.cancel();
       _watching.remove(listId);
     }
@@ -106,22 +112,23 @@ class WavingHandState extends State<WavingHand>
 
 /// The hand in a little blue badge (on a logo, or the status dot).
 class HandBadge extends StatelessWidget {
-  const HandBadge({super.key, this.size = 24});
+  const HandBadge({super.key, this.size = 24, this.color = askColor});
   final double size;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: askColor,
+      color: color,
       shape: BoxShape.circle,
       border: Border.all(
         color: Theme.of(context).colorScheme.surface,
         width: 2.5,
       ),
       boxShadow: [
-        BoxShadow(color: askColor.withValues(alpha: 0.35), blurRadius: 6),
+        BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 6),
       ],
     ),
     alignment: Alignment.center,
@@ -145,7 +152,7 @@ class QuestionBox extends StatelessWidget {
     final at = sync.snapshotOf(listId)?.note?.updated;
     final ago = at == null ? '' : _ago(store.now.difference(at.toLocal()));
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFA9C8F3) : const Color(0xFF2B62B5);
+    final ink = dark ? const Color(0xFFFFC48A) : const Color(0xFFB25E00);
     return Container(
       key: ValueKey('question-$listId'),
       width: double.infinity,

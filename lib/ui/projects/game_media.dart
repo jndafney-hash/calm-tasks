@@ -42,7 +42,7 @@ class CoverArt extends StatelessWidget {
   final String art;
   final double width;
 
-  /// Build 314: tried when [art] doesn't load (e.g. Steam DLC has no tall
+  /// Build 318: tried when [art] doesn't load (e.g. Steam DLC has no tall
   /// library picture, only its header).
   final String fallback;
 

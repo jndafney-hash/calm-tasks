@@ -917,6 +917,21 @@ run's branch and the branches pushed last. It turns the project yellow
 - Commit `.calm/status.json` on its own (CI ignores `.calm/**`, so it
   doesn't make a build or shift build numbers). Only the fields above:
   no secrets, emails or other personal data (the repo is public).
+- **Renders** (mockups for the user to look at and pick from): don't
+  only send them in chat. Save the picture as
+  `.calm/renders/<id>.webp` (or `.png`/`.jpg`; under ~500 KB; ids use
+  letters, digits, `.`, `-`, `_`; a changed picture gets a new id) and
+  list it in the status note: `"renders": [{"id": "r-release-sheet",
+  "title": "Release day sheet", "image": ".calm/renders/r-release-sheet.webp",
+  "options": ["Page indigo", "Neon edge"], "about": "<the bug or idea>",
+  "build": 314, "added": "<UTC ISO time>"}]` (options get letters A, B, C…
+  in order; leave `options` out when there's nothing to pick). Commit
+  the picture and status note together, on their own, and push to your
+  working branch: Calm Tasks shows a blue ✋ (questions are orange) and a
+  notification within about a minute. The user's answer comes back in
+  chat as "🖼️ Render answer: <title> (<id>) / Pick: C · … / Notes: …".
+  Once answered, take that entry off `renders` (keep the picture).
+  Mockups only: no personal data in pictures (the repo is public).
 - Builds to test and failed builds come from GitHub releases and CI by
   themselves; don't write them here.
 
@@ -2045,7 +2060,10 @@ run's branch and the branches pushed last. It turns the project yellow
   screenshot is first in the chat's photo picker; a chat link can't carry
   files.
 
-## Build 314
+## Build 318
+
+- Renders (`core/renders.dart` `VibeRender`, `ui/projects/render_review.dart`): `"renders"` in `.calm/status.json`, merged across every branch read (`VibeSync._takeRenders`, same ETag'd live checks: no extra calls). Saved per project in pref `vibe.renders.<id>` with your answer (`pk`/`nt`/`at`) and the picture file (`f`, FileVault `renders/`, fetched once from raw.githubusercontent, ≤ 2 MB, PNG/JPEG/WebP only, path must be `.calm/renders/<safe>.<ext>`). Gone from the note = closed (reopens if back).
+- `VibeKind.render` (after question): blue ✋ (`renderColor`), questions now orange (`askColor`). `ProjectHand`, `RenderPeek` (project page + Today card), `RendersStrip` on Today → `RendersPage` (Waiting/Answered; also Settings › Vibe › Renders), `RenderReviewPage` (zoom, options A…, notes, Send = save, copy `answerText`, open the chat, `watchForAnswer(untilChange: false)`). New renders notify (per app's question setting).
 
 - Game page: `GameEraSwitch` (Retro | Modern, keys `game-era-retro|modern`)
   sets `Game.emulated`; the page look is `GamingLook.forEra(retro:

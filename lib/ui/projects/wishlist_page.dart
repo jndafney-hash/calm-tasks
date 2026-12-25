@@ -533,37 +533,107 @@ class ReleaseDays extends StatelessWidget {
   }
 }
 
+/// Build 318: the day's games in the "Neon edge" sheet: darker than the
+/// page, a glowing top edge and title in the look's main neon, pink
+/// dates and a neon outline ＋ Calendar.
 Future<void> _showDay(
   BuildContext context,
   int listId,
   DateTime d,
   List<WishItem> out,
-) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  builder: (sheet) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Out ${_monthsLong[d.month]} ${d.day}',
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+) {
+  final store = StoreScope.read(context);
+  final look = GamingLook.forList(store, listId, const SizedBox());
+  final glow = look.a;
+  final bg = Color.lerp(look.bg, Colors.black, 0.28)!;
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (sheet) => Theme(
+      data: look.theme(Theme.of(context)),
+      child: Container(
+        key: const ValueKey('release-day-sheet'),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheet).height * 0.7,
+        ),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border(top: BorderSide(color: glow, width: 2)),
+          boxShadow: [
+            BoxShadow(
+              color: glow.withValues(alpha: 0.35),
+              blurRadius: 26,
+              offset: const Offset(0, -6),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: look.sub.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                  ),
+                ),
+                Text(
+                  'Out ${_monthsLong[d.month]} ${d.day}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    color: glow,
+                    shadows: [
+                      Shadow(
+                        color: glow.withValues(alpha: 0.6),
+                        blurRadius: 12,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final i in out)
+                        ReleaseRow(listId: listId, item: i, neon: look.c),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          for (final i in out) ReleaseRow(listId: listId, item: i),
-        ],
+        ),
       ),
     ),
-  ),
-);
+  );
+}
 
 /// One upcoming game with ＋ Calendar.
 class ReleaseRow extends StatelessWidget {
-  const ReleaseRow({super.key, required this.listId, required this.item});
+  const ReleaseRow({
+    super.key,
+    required this.listId,
+    required this.item,
+    this.neon,
+  });
   final int listId;
   final WishItem item;
+
+  /// Build 318: the neon outline ＋ Calendar (the day sheet).
+  final Color? neon;
 
   @override
   Widget build(BuildContext context) {
@@ -598,7 +668,7 @@ class ReleaseRow extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFFFF9FDD),
+                            color: Color(0xFFFF6FD8),
                           ),
                         ),
                         Text(
@@ -648,6 +718,16 @@ class ReleaseRow extends StatelessWidget {
                     )
                   : TextButton(
                       key: ValueKey('release-cal-${fresh.id}'),
+                      style: neon == null
+                          ? null
+                          : TextButton.styleFrom(
+                              foregroundColor: neon,
+                              side: BorderSide(color: neon!, width: 1.5),
+                              shape: const StadiumBorder(),
+                              textStyle: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                       onPressed: () async {
                         await WishlistStore.toCalendar(store, listId, fresh);
                         if (context.mounted) {

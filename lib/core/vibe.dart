@@ -6,6 +6,9 @@ library;
 import 'dart:convert';
 
 import 'build_progress.dart';
+import 'renders.dart';
+
+export 'renders.dart';
 
 /// One of your public repos.
 class VibeRepo {
@@ -107,7 +110,11 @@ class VibeNote {
     this.session = '',
     this.updated,
     this.coming = const [],
+    this.renders = const [],
   });
+
+  /// Build 318: pictures for you to review (not saved with the note).
+  final List<VibeRender> renders;
 
   /// What's in the next builds (Claude's plan), soonest first.
   final List<ComingBuild> coming;
@@ -135,6 +142,7 @@ class VibeNote {
           if (j['coming'] case final List l)
             for (final c in l) ?ComingBuild.parse(c),
         ]..sort((a, b) => a.build.compareTo(b.build)),
+        renders: parseRenders(j['renders']),
       );
     } catch (_) {
       return null;
@@ -245,6 +253,9 @@ enum VibeKind {
   /// Claude asked you something and is waiting.
   question,
 
+  /// Build 318: a render (mockup) is waiting for you to look at.
+  render,
+
   /// The last build failed.
   failed,
 
@@ -346,15 +357,26 @@ class VibeState {
   /// Needs you (turns the light yellow).
   bool get needsYou =>
       kind == VibeKind.question ||
+      kind == VibeKind.render ||
       kind == VibeKind.failed ||
       kind == VibeKind.ready;
 }
 
 /// [tested]: the newest build you said you tried (or have installed).
-VibeState vibeState(VibeSnapshot s, {required int tested, DateTime? now}) {
+/// [renders]: how many renders wait for you ([renderTitle] the newest).
+VibeState vibeState(
+  VibeSnapshot s, {
+  required int tested,
+  DateTime? now,
+  int renders = 0,
+  String renderTitle = '',
+}) {
   final note = s.note;
   if (note != null && note.asks) {
     return VibeState(VibeKind.question, text: note.question.trim());
+  }
+  if (renders > 0) {
+    return VibeState(VibeKind.render, text: renderTitle, build: renders);
   }
   final runs = s.runs;
   // A failure counts until a newer run works. A branch check that failed

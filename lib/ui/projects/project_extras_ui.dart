@@ -11,6 +11,7 @@ import '../../platform/links.dart';
 import '../store_scope.dart';
 import 'idea_page.dart';
 import 'question_box.dart';
+import 'render_review.dart';
 import 'vibe_panel.dart' show runFor, readyButtons;
 import '../../core/testrun.dart';
 import '../../data/test_run.dart';
@@ -1197,6 +1198,11 @@ class _HoldupBannerState extends State<HoldupBanner> {
           ? QuestionBox(listId: listId, dense: true)
           : const SizedBox.shrink();
     }
+    if (h.auto?.kind == VibeKind.render) {
+      return dense
+          ? RenderPeek(listId: listId, dense: true)
+          : const SizedBox.shrink();
+    }
     final c = statusColor(h.status);
     final task = h.taskId == null ? null : store.index.task(h.taskId!);
     final days = h.since == null
@@ -1229,6 +1235,7 @@ class _HoldupBannerState extends State<HoldupBanner> {
               ? Icons.front_hand_outlined
               : switch (h.auto?.kind) {
                   VibeKind.question => Icons.chat_bubble_outline_rounded,
+                  VibeKind.render => Icons.image_outlined,
                   VibeKind.failed => Icons.error_outline_rounded,
                   VibeKind.ready => Icons.system_update_rounded,
                   _ => Icons.hourglass_top_rounded,

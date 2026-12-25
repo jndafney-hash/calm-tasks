@@ -38,6 +38,7 @@ bool isVibeHobby(TaskStore store, int areaId) =>
 
 Color vibeLight(VibeState? s) => switch (s?.kind) {
   VibeKind.question => askColor,
+  VibeKind.render => renderColor,
   VibeKind.failed => const Color(0xFFE5534B),
   VibeKind.ready => const Color(0xFFF2C94C),
   VibeKind.building || VibeKind.working => const Color(0xFFF0A04B),
@@ -46,6 +47,7 @@ Color vibeLight(VibeState? s) => switch (s?.kind) {
 
 String vibeStatusText(VibeState? s) => switch (s?.kind) {
   VibeKind.question => 'waiting on you',
+  VibeKind.render => renderCountText(s!.build),
   VibeKind.failed => 'build ${s!.build} failed',
   VibeKind.ready => 'build ${s!.build} ready to test',
   VibeKind.building => 'building ${s!.build}',
@@ -55,6 +57,7 @@ String vibeStatusText(VibeState? s) => switch (s?.kind) {
 
 int _order(VibeState? s) => switch (s?.kind) {
   VibeKind.question => 0,
+  VibeKind.render => 0,
   VibeKind.failed => 1,
   VibeKind.ready => 2,
   VibeKind.building => 3,
@@ -183,7 +186,8 @@ class VibeAppIcon extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (st?.kind == VibeKind.question)
+                      if (st?.kind == VibeKind.question ||
+                          st?.kind == VibeKind.render)
                         const Positioned(left: -4, top: -8, child: _Wave()),
                     ],
                   ),
@@ -1080,6 +1084,7 @@ class VibeHobbyPanel extends StatelessWidget {
                               : vibeStatusText(states[a.id]),
                           action: switch (states[a.id]?.kind) {
                             VibeKind.question => 'Answer',
+                            VibeKind.render => 'Review',
                             VibeKind.ready => 'Test',
                             _ => 'Open',
                           },
