@@ -987,7 +987,11 @@ class _AppDetails extends StatelessWidget {
                   style: const TextStyle(fontSize: 13, color: Colors.white),
                 ),
               ),
-            CardNextBuildBox(listId: app.id, color: Color(app.color)),
+            CardNextBuildBox(
+              listId: app.id,
+              color: Color(app.color),
+              look: VibeLookScope.of(context),
+            ),
             VibePanel(listId: app.id, dense: true),
           ],
         ),

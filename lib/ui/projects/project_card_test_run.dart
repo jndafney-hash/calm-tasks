@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'vibe_look.dart';
 import '../../core/testrun.dart';
 import '../../data/test_run.dart';
 import '../settings/test_run_home.dart' show checkout, nextBuildNumber;
@@ -102,13 +103,19 @@ class CardNextBuildBox extends StatelessWidget {
     super.key,
     required this.listId,
     required this.color,
+    this.look,
   });
   final int listId;
   final Color color;
 
+  /// Build 314: on the Vibe coding card (always dark), its look's colors,
+  /// so the box is easy to read there.
+  final VibeLook? look;
+
   @override
   Widget build(BuildContext context) {
     final run = runFor(StoreScope.of(context), listId);
+    final v = look;
     return ListenableBuilder(
       listenable: run,
       builder: (context, _) {
@@ -119,13 +126,19 @@ class CardNextBuildBox extends StatelessWidget {
         ];
         if (lines.isEmpty) return const SizedBox.shrink();
         final next = nextBuildNumber(run);
-        final ink = Color.lerp(color, Colors.black, 0.35)!;
+        final ink = v?.text ?? Color.lerp(color, Colors.black, 0.35)!;
+        final head = v?.ink ?? ink;
+        final sub = v?.sub ?? ink;
+        final font = v?.bodyFont;
         return Container(
           key: ValueKey('card-next-$listId'),
           margin: const EdgeInsets.only(top: 10, right: 8),
           padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
+            color: v == null
+                ? color.withValues(alpha: 0.1)
+                : Colors.black.withValues(alpha: 0.35),
+            border: v == null ? null : Border.all(color: v.border),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
@@ -136,15 +149,19 @@ class CardNextBuildBox extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: next == 0 ? 'NEXT BUILD' : 'NEXT · BUILD $next',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.8,
+                        color: head,
                       ),
                     ),
-                    TextSpan(text: ' · ${lines.length} queued'),
+                    TextSpan(
+                      text: ' · ${lines.length} queued',
+                      style: TextStyle(color: sub),
+                    ),
                   ],
                 ),
-                style: TextStyle(fontSize: 12, color: ink),
+                style: TextStyle(fontSize: 12, color: ink, fontFamily: font),
               ),
               const SizedBox(height: 3),
               for (final l in lines.take(3))
@@ -152,12 +169,16 @@ class CardNextBuildBox extends StatelessWidget {
                   '• $l',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, color: ink),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: ink,
+                    fontFamily: font,
+                  ),
                 ),
               if (lines.length > 3)
                 Text(
                   '+${lines.length - 3} more',
-                  style: TextStyle(fontSize: 12, color: ink),
+                  style: TextStyle(fontSize: 12, color: sub, fontFamily: font),
                 ),
               const SizedBox(height: 6),
               Wrap(
@@ -168,6 +189,12 @@ class CardNextBuildBox extends StatelessWidget {
                     key: ValueKey('card-next-send-$listId'),
                     style: FilledButton.styleFrom(
                       backgroundColor: color,
+                      // Build 314: always light words on the app's color.
+                      foregroundColor:
+                          ThemeData.estimateBrightnessForColor(color) ==
+                              Brightness.dark
+                          ? Colors.white
+                          : const Color(0xFF14182A),
                       visualDensity: VisualDensity.compact,
                       shape: const StadiumBorder(),
                     ),
@@ -181,6 +208,7 @@ class CardNextBuildBox extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                       shape: const StadiumBorder(),
                       foregroundColor: ink,
+                      side: v == null ? null : BorderSide(color: v.border),
                     ),
                     onPressed: () async {
                       final nav = Navigator.of(context);

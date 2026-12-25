@@ -74,6 +74,20 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-vibe-next-readable",
+   "build": 314,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 1,
+   "title": "Next build box easy to read on the Vibe coding card",
+   "why": "Its dark blue words were hard to read on the dark card",
+   "steps": [
+    "Queue an idea for a project",
+    "Open Home and look at that project on the Vibe coding card"
+   ],
+   "expect": "NEXT · BUILD is bright green (Terminal), the items light, queued and +N more soft, on a darker panel with a thin edge"
+  },
+  {
    "id": "c-bug-photo-attach",
    "build": 312,
    "added": "2026-12-24",
