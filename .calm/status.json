@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T05:05:10Z",
+  "updated": "2026-12-25T05:18:31Z",
   "coming": [
     {
       "build": 318,
@@ -20,11 +20,11 @@
       "stage": "planned",
       "eta": "~3 h",
       "items": [
+        "Bug report page: color meanings, note, # shortcuts",
         "Release calendar: several games a day (pick A or B)",
         "Prices, with clearly marked estimates",
         "Bake timer notification",
-        "Hint chat screenshots",
-        "Jokes & Quotes"
+        "Hint chat screenshots"
       ]
     },
     {
@@ -34,11 +34,24 @@
       "items": [
         "Vault",
         "General fields",
+        "Jokes & Quotes",
         "Hobby cards in the Vibe style (if you say yes)"
       ]
     }
   ],
   "renders": [
+    {
+      "id": "r-bug-report-page",
+      "title": "Bug report page with color meanings",
+      "image": ".calm/renders/r-bug-report-page.webp",
+      "options": [
+        "Build it like this",
+        "Change it (say how in notes)"
+      ],
+      "about": "Markup page becomes the bug report page",
+      "build": 320,
+      "added": "2026-12-25T05:18:31Z"
+    },
     {
       "id": "r-release-calendar",
       "title": "Release calendar: several games a day",
