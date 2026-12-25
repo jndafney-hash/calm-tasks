@@ -63,7 +63,6 @@ class GameShelfPage extends StatelessWidget {
     final store = StoreScope.of(context);
     final data = gamingOf(store, listId);
     final look = GamingLook.forList(store, listId, const SizedBox());
-    final count = GameShelf.everything(store, listId).length;
     return Scaffold(
       key: const ValueKey('shelf-page'),
       extendBodyBehindAppBar: true,
@@ -111,14 +110,6 @@ class GameShelfPage extends StatelessWidget {
                               fontSize: 24,
                               color: Colors.white,
                             ),
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          '$count in all',
-                          style: const TextStyle(
-                            color: Color(0xFFAAB3C5),
-                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],

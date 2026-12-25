@@ -74,6 +74,33 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-shelf-all-kind",
+   "build": 304,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Shelf switch has All, Games and ROMs",
+   "why": "See everything together, or just one kind",
+   "steps": [
+    "Open the Game shelf",
+    "Tap each icon on the right edge: shelves, controller, floppy"
+   ],
+   "expect": "Opens on All (games and ROMs together, A–Z); the other two show only games or only ROMs"
+  },
+  {
+   "id": "c-shelf-icons-only",
+   "build": 304,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Switch shows icons only, title in full",
+   "why": "Less clutter, no squeezed words at big text sizes",
+   "steps": [
+    "Open the Game shelf with your usual text size"
+   ],
+   "expect": "The switch has just icons (hold one to see its name) and the title reads Game shelf in full"
+  },
+  {
    "id": "c-shelf-bookcase",
    "build": 302,
    "added": "2026-12-24",

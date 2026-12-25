@@ -62,7 +62,9 @@ void main() {
     }
     // Build 302: ROMs are behind the side switch.
     await tester.tap(find.byKey(const ValueKey('shelf-kind-roms')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
     expect(
       find.byKey(const ValueKey('library-card-Chrono Trigger')),
       findsOneWidget,

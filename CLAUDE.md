@@ -1947,3 +1947,13 @@ run's branch and the branches pushed last. It turns the project yellow
   shelves, then "Show more".
 - The All/Modern/Retro segment is gone (the switch replaces it); long
   press still switches one game between Retro and Modern.
+
+## Build 304: shelf switch All / Games / ROMs
+
+- `_Kind { all, games, roms }`, opens on All; switch is icons only
+  (library / controller / disk GlowIcons, Tooltip + Semantics labels),
+  keys `shelf-kind-all|games|roms`; RB/LB step through the three.
+- One ScrollController per view (the outgoing shelf fades out on its own).
+- Chips keys are `g:<source>` / `r:<system>`. In All, carts and discs
+  stand at their own size (≤ 76) beside the cases.
+- Shelf page header: title only (counts are in the line below).

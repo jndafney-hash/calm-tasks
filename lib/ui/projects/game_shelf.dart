@@ -81,12 +81,18 @@ const _letters = [
   'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
 ];
 
+enum _Kind { all, games, roms }
+
 class _GameShelfState extends State<GameShelf> {
   String _q = '';
-  bool _roms = false;
+  // Build 304: All (default), Games or ROMs.
+  _Kind _kind = _Kind.all;
+  bool get _roms => _kind == _Kind.roms;
   String _chip = '';
   int _rowsShown = 10;
-  final _scroll = ScrollController();
+  // One per view, so the outgoing shelf (fading out) keeps its own.
+  final _scrolls = {for (final k in _Kind.values) k: ScrollController()};
+  ScrollController get _scroll => _scrolls[_kind]!;
   final _at = ValueNotifier<String>('#');
   String? _bubble;
   Timer? _bubbleOff;
@@ -99,13 +105,17 @@ class _GameShelfState extends State<GameShelf> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_key);
-    _scroll.addListener(_track);
+    for (final c in _scrolls.values) {
+      c.addListener(_track);
+    }
   }
 
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_key);
-    _scroll.dispose();
+    for (final c in _scrolls.values) {
+      c.dispose();
+    }
     _at.dispose();
     _bubbleOff?.cancel();
     super.dispose();
@@ -116,16 +126,18 @@ class _GameShelfState extends State<GameShelf> {
     if (e is! KeyDownEvent || !mounted) return false;
     if (e.logicalKey == LogicalKeyboardKey.gameButtonLeft1 ||
         e.logicalKey == LogicalKeyboardKey.gameButtonRight1) {
-      _setRoms(!_roms);
+      final k = _Kind.values;
+      final step = e.logicalKey == LogicalKeyboardKey.gameButtonRight1 ? 1 : -1;
+      _setKind(k[(_kind.index + step) % k.length]);
       return true;
     }
     return false;
   }
 
-  void _setRoms(bool v) {
-    if (v == _roms) return;
+  void _setKind(_Kind v) {
+    if (v == _kind) return;
     setState(() {
-      _roms = v;
+      _kind = v;
       _chip = '';
       _rowsShown = 10;
     });
@@ -195,70 +207,78 @@ class _GameShelfState extends State<GameShelf> {
     );
   }
 
-  /// Games / ROMs as a pill: tall on the side of the page, flat in a card.
+  /// All / Games / ROMs as a pill of icons (build 304): tall on the side
+  /// of the page, flat in a card.
   Widget _kindSwitch({required bool tall}) {
-    Widget seg(bool roms, String label, GlowGlyph glyph) {
-      final on = _roms == roms;
-      final c = roms ? const Color(0xFFFF6F7A) : const Color(0xFF6AB0FF);
-      final child = Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GlowIcon(
-            glyph,
-            size: 20,
-            color: on ? Colors.white : const Color(0xFFB9B2D4),
-            accent: on ? Colors.white : c,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.5,
-              color: on ? Colors.white : const Color(0xFFB9B2D4),
+    Widget seg(_Kind k, String label, GlowGlyph glyph, List<Color> grad) {
+      final on = _kind == k;
+      return KeyedSubtree(
+        child: Tooltip(
+          message: label,
+          child: Semantics(
+            button: true,
+            selected: on,
+            label: label,
+            child: GestureDetector(
+              key: ValueKey('shelf-kind-${k.name}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _setKind(k),
+              // Bounce lives in the scale; shadows can't overshoot.
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutCubic,
+                height: tall ? 52 : 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  gradient: on
+                      ? LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: grad,
+                        )
+                      : null,
+                  boxShadow: on
+                      ? [
+                          BoxShadow(
+                            color: grad.last.withValues(alpha: 0.55),
+                            blurRadius: 14,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: AnimatedScale(
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutBack,
+                  scale: on ? 1.15 : 1,
+                  child: GlowIcon(
+                    glyph,
+                    size: 24,
+                    color: on ? Colors.white : const Color(0xFFB9B2D4),
+                    accent: on ? Colors.white : grad.last,
+                  ),
+                ),
+              ),
             ),
           ),
-        ],
-      );
-      // Bounce lives in the scale; shadows can't overshoot.
-      final box = AnimatedContainer(
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-        height: tall ? 64 : 48,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: on
-              ? LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: roms
-                      ? const [Color(0xFFFF9A5A), Color(0xFFFF5F8A)]
-                      : const [Color(0xFF6AD0FF), Color(0xFF7A8CFF)],
-                )
-              : null,
-          boxShadow: on
-              ? [BoxShadow(color: c.withValues(alpha: 0.55), blurRadius: 14)]
-              : null,
         ),
-        child: AnimatedScale(
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutBack,
-          scale: on ? 1.08 : 1,
-          child: child,
-        ),
-      );
-      return GestureDetector(
-        key: ValueKey('shelf-kind-${roms ? 'roms' : 'games'}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _setRoms(roms),
-        child: box,
       );
     }
 
-    final a = seg(false, 'GAMES', GlowGlyph.controller);
-    final b = seg(true, 'ROMS', GlowGlyph.disk);
+    final segs = [
+      seg(_Kind.all, 'All games and ROMs', GlowGlyph.library, const [
+        Color(0xFFFFD166),
+        Color(0xFFFF9A5A),
+      ]),
+      seg(_Kind.games, 'Games', GlowGlyph.controller, const [
+        Color(0xFF6AD0FF),
+        Color(0xFF7A8CFF),
+      ]),
+      seg(_Kind.roms, 'ROMs', GlowGlyph.disk, const [
+        Color(0xFFFF9A5A),
+        Color(0xFFFF5F8A),
+      ]),
+    ];
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -267,12 +287,20 @@ class _GameShelfState extends State<GameShelf> {
         border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
       child: tall
-          ? Column(children: [a, const SizedBox(height: 4), b])
+          ? Column(
+              children: [
+                for (final (i, w) in segs.indexed) ...[
+                  if (i > 0) const SizedBox(height: 4),
+                  w,
+                ],
+              ],
+            )
           : Row(
               children: [
-                Expanded(child: a),
-                const SizedBox(width: 4),
-                Expanded(child: b),
+                for (final (i, w) in segs.indexed) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  Expanded(child: w),
+                ],
               ],
             ),
     );
@@ -334,7 +362,9 @@ class _GameShelfState extends State<GameShelf> {
             child: ChoiceChip(
               key: ValueKey('shelf-chip-${k.isEmpty ? 'all' : k}'),
               label: Text(
-                k.isEmpty ? 'All' : '${_roms ? k : sourceLabel(k)} · $n',
+                k.isEmpty
+                    ? 'All'
+                    : '${k.startsWith('r:') ? k.substring(2) : sourceLabel(k.substring(2))} · $n',
               ),
               selected: _chip == k,
               onSelected: (_) => setState(() {
@@ -377,7 +407,11 @@ class _GameShelfState extends State<GameShelf> {
     final store = StoreScope.read(context);
     final from = row * _per;
     final items = _sorted.sublist(from, (from + _per).clamp(0, _sorted.length));
-    final glow = _roms ? const Color(0xFFFF7A59) : const Color(0xFF4FD8FF);
+    final glow = switch (_kind) {
+      _Kind.roms => const Color(0xFFFF7A59),
+      _Kind.games => const Color(0xFF4FD8FF),
+      _Kind.all => const Color(0xFFFFD166),
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -417,7 +451,10 @@ class _GameShelfState extends State<GameShelf> {
                     _ShelfItem(
                       key: ValueKey('library-card-${e.title}'),
                       info: info,
-                      width: itemW,
+                      // In All, carts and discs keep their own smaller size.
+                      width: info.media == GameMedia.gameCase
+                          ? itemW
+                          : itemW.clamp(0, 76).toDouble(),
                       onTap: () => widget.onOpen(e, info),
                       onLongPress: () => _switch(store, info),
                     ),
@@ -453,11 +490,19 @@ class _GameShelfState extends State<GameShelf> {
     ];
     final nGames = pieces.where((x) => x.$2.media == GameMedia.gameCase).length;
     final nRoms = pieces.length - nGames;
-    String chipOf(LibraryEntry e) =>
-        _roms ? (e.system.isEmpty ? 'Other' : e.system) : e.source;
+    final romTitles = {
+      for (final x in pieces)
+        if (x.$2.media != GameMedia.gameCase) x.$1.title,
+    };
+    bool isRom(LibraryEntry e) => romTitles.contains(e.title);
+    String chipOf(LibraryEntry e) => isRom(e)
+        ? 'r:${e.system.isEmpty ? 'Other' : e.system}'
+        : 'g:${e.source}';
     final mine = [
       for (final x in pieces)
-        if ((x.$2.media != GameMedia.gameCase) == _roms) x,
+        if (_kind == _Kind.all ||
+            (x.$2.media != GameMedia.gameCase) == (_kind == _Kind.roms))
+          x,
     ];
     final counts = <String, int>{};
     for (final x in mine) {
@@ -480,6 +525,7 @@ class _GameShelfState extends State<GameShelf> {
               ? la - lb
               : a.$1.title.toLowerCase().compareTo(b.$1.title.toLowerCase());
         });
+    // All: cases set the shelf height; carts stand smaller beside them.
     final itemW = _roms ? 74.0 : 96.0;
     final pieceH = _roms ? itemW * 1.12 : itemW * 1.42;
     _rowH = pieceH + 18 + 12 + 16;
@@ -493,7 +539,11 @@ class _GameShelfState extends State<GameShelf> {
       decoration: InputDecoration(
         isDense: true,
         prefixIcon: const Icon(Icons.search_rounded),
-        hintText: _roms ? 'Search $nRoms ROMs' : 'Search $nGames games',
+        hintText: switch (_kind) {
+          _Kind.roms => 'Search $nRoms ROMs',
+          _Kind.games => 'Search $nGames games',
+          _Kind.all => 'Search ${nGames + nRoms}',
+        },
         filled: true,
         fillColor: Colors.white.withValues(alpha: 0.08),
         border: OutlineInputBorder(
@@ -594,7 +644,7 @@ class _GameShelfState extends State<GameShelf> {
                               ),
                             ),
                             child: ListView.builder(
-                              key: ValueKey('shelf-rows-$_roms'),
+                              key: ValueKey('shelf-rows-${_kind.name}'),
                               controller: _scroll,
                               padding: const EdgeInsets.only(
                                 top: 16,

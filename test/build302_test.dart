@@ -104,6 +104,11 @@ void main() {
 
   testWidgets('bookcase: games on full shelves, A–Z, ROMs switch', (t) async {
     await _open(t);
+    // Build 304: opens on All; pick Games.
+    await t.tap(find.byKey(const ValueKey('shelf-kind-games')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
     // Games first, filed #, C, D… with letter tabs.
     expect(
       find.byKey(const ValueKey('library-card-7 Days to Die')),
@@ -139,6 +144,11 @@ void main() {
 
   testWidgets('system chips and the controller bumpers', (t) async {
     await _open(t);
+    // All → Games → ROMs with RB.
+    await t.sendKeyEvent(LogicalKeyboardKey.gameButtonRight1);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
     await t.sendKeyEvent(LogicalKeyboardKey.gameButtonRight1);
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
@@ -147,9 +157,9 @@ void main() {
       find.byKey(const ValueKey('library-card-Advance Wars')),
       findsOneWidget,
     );
-    await t.ensureVisible(find.byKey(const ValueKey('shelf-chip-GB')));
+    await t.ensureVisible(find.byKey(const ValueKey('shelf-chip-r:GB')));
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('shelf-chip-GB')));
+    await t.tap(find.byKey(const ValueKey('shelf-chip-r:GB')));
     await t.pump(const Duration(milliseconds: 400));
     expect(
       find.byKey(const ValueKey('library-card-Advance Wars')),
@@ -161,5 +171,23 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     await t.pump();
     expect(find.byKey(const ValueKey('library-card-Celeste')), findsOneWidget);
+  });
+
+  testWidgets('build 304: All shows games and ROMs; icons only', (t) async {
+    await _open(t);
+    // Every piece from # on, games and ROMs together.
+    expect(
+      find.byKey(const ValueKey('library-card-7 Days to Die')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('library-card-Advance Wars')),
+      findsOneWidget,
+    );
+    expect(find.text('GAMES'), findsNothing);
+    expect(find.text('ROMS'), findsNothing);
+    expect(find.byKey(const ValueKey('shelf-kind-all')), findsOneWidget);
+    expect(find.text('📚 Game shelf'), findsOneWidget);
+    await _shot(t, 'all');
   });
 }
