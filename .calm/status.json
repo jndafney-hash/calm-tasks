@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T06:19:42Z",
+  "updated": "2026-12-25T06:20:35Z",
   "coming": [
     {
       "build": 321,
@@ -28,9 +28,21 @@
       "items": [
         "Device setup status (ROM folders, cc up to date, background on)",
         "+ App: pick any app on the device for a card",
-        "Clay look for the Today card and page (pick C, D or E)",
+        "Clay: Craft mat look for the Today card (both modes) and page",
         "Release calendar: several games a day (pick A or B)",
         "Bake timer notification"
+      ]
+    },
+    {
+      "build": 328,
+      "stage": "planned",
+      "eta": "~8 h",
+      "items": [
+        "Prices, with clearly marked estimates",
+        "Hint chat screenshots",
+        "Vault",
+        "General fields",
+        "Jokes & Quotes"
       ]
     }
   ],
@@ -58,19 +70,6 @@
       "about": "Hobby cards should look like Vibe coding",
       "build": 323,
       "added": "2026-12-25T05:05:10Z"
-    },
-    {
-      "id": "r-clay-themes",
-      "title": "Clay: themed looks (one Today card for both modes)",
-      "image": ".calm/renders/r-clay-themes.webp",
-      "options": [
-        "Claymation",
-        "Craft mat",
-        "Oven bake"
-      ],
-      "about": "Same fields, stronger themes; Molding and Pottery share one Today card with a switch",
-      "build": 326,
-      "added": "2026-12-25T06:19:42Z"
     }
   ]
 }
