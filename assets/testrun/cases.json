@@ -74,6 +74,83 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-print-page",
+   "build": 363,
+   "added": "2026-12-24",
+   "area": "3D printing",
+   "priority": 1,
+   "title": "A 3D printing page of its own",
+   "why": "Prints, spools and printers in one place, in the build-plate look",
+   "steps": [
+    "Open your 3D printing project",
+    "Look at the Prints tab",
+    "Tap + Print › From a link, paste a MakerWorld link, save",
+    "Open the print, tap the stages Model › Sliced › Printing"
+   ],
+   "expect": "A dark textured build plate with blue painter's tape; cards look like printed parts. The print queue has Idea / Model / Sliced / Printing / Done columns, the one printing is outlined orange. Your old Print queue and Filament cards came over by themselves"
+  },
+  {
+   "id": "c-print-live",
+   "build": 363,
+   "added": "2026-12-24",
+   "area": "3D printing",
+   "priority": 1,
+   "title": "Your P1S live over Wi-Fi",
+   "why": "See the job, layer, time left, temps and AMS without opening Handy",
+   "steps": [
+    "Prints › Link (or Printer › + Link your printer)",
+    "Type the printer's IP, serial and access code (Settings › Network on the printer)",
+    "Tap Link it, then start or look at a print",
+    "Do the same for your second P1S"
+   ],
+   "expect": "Within a few seconds the dial shows Printing · <name>, time left in the ring (it fills as it prints, a little nozzle runs along it), layer x/y, nozzle/bed temps, and the AMS colors with the one feeding outlined. Read only: it never starts or stops anything, and Handy keeps working"
+  },
+  {
+   "id": "c-print-filament",
+   "build": 363,
+   "added": "2026-12-24",
+   "area": "3D printing",
+   "priority": 1,
+   "title": "Filament Stash",
+   "why": "Know what's left before you hit print",
+   "steps": [
+    "Prints › Filament: tap + and pick a color and type",
+    "Tap a spool, try −100 g / Set grams",
+    "Give a print its grams and spool, then tap Done on it"
+   ],
+   "expect": "Spools show what's left (the ring gets thinner), low ones get an orange ring. Done takes the print's grams off its spool with a ✅ note. NEEDS YOU lists low spools and prints that need more than is left, with buy › to add it to Shopping"
+  },
+  {
+   "id": "c-print-fails",
+   "build": 363,
+   "added": "2026-12-24",
+   "area": "3D printing",
+   "priority": 2,
+   "title": "Photos, fails and fixes on a print",
+   "why": "Keep what went wrong and what fixed it",
+   "steps": [
+    "Open a print",
+    "Tap 📷 Photo",
+    "Tap ⚠️ It failed, say what happened and what you'll try"
+   ],
+   "expect": "Photos land in Progress with the stage and time; the newest shows on the queue tile. Fails & fixes lists this print's and your other prints' fixes"
+  },
+  {
+   "id": "c-print-today",
+   "build": 363,
+   "added": "2026-12-24",
+   "area": "3D printing",
+   "priority": 2,
+   "title": "3D printing on Today, and app shortcuts",
+   "why": "See your printing at a glance",
+   "steps": [
+    "Go to Today › Projects",
+    "Find the 3D printing card",
+    "On the page, tap Bambu Handy, MakerWorld or Printables"
+   ],
+   "expect": "The card shows how many are printing / queued / low spools, the prints in progress (tap opens one), maintenance due and low filament. The app tiles open Handy (or its Play Store page) and the design sites"
+  },
+  {
    "id": "c-clay-shelf",
    "build": 361,
    "added": "2026-12-24",

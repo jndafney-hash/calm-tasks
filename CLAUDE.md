@@ -2169,6 +2169,40 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
+## Build 363: 3D printing page, live printers, Filament Stash
+
+- `core/print3d.dart` (pure): `PrintJob` (stages `printStages` idea →
+  done, link/file/printer/spools/grams/minutes, photos per stage, log,
+  `PrintFail`s), `Spool` (grams/full/lowAt), `PrinterInfo` (host must be
+  `isLanHost`: 10/8, 172.16/12, 192.168/16; serial `isSerial`; the access
+  code is never in this JSON), `PrintData` (pref `print.<listId>`),
+  `moveStage`, `useFilament` (Done takes grams off evenly), `shortSpools`,
+  `designLink`, `applyReport` (folds a Bambu report message, full or
+  delta; tray_now 254/255 = none), `timeLeft`.
+- `platform/bambu_lan.dart`: `PrinterLink.watch/release` (shared, closes
+  when nobody watches), `PrinterLink.connector` swappable
+  (`PrinterConnection`). MQTT over TLS to <host>:8883, user `bblp`,
+  subscribe `device/<serial>/report`, one `pushall` request. Never any
+  other command. Bambu's self-signed cert: SHA-256 pinned on first
+  connect (`print.pin.<id>`), others refused. Code in
+  `SealedKey(print.code.<id>)`, never logged. Package: `mqtt_client`
+  (approved).
+- `ui/projects/print_ui.dart`: `PrintPanel` (plate + tape + printed
+  parts, `print-mode-prints|printer`), `PrinterDial` (ring + nozzle while
+  printing; still in tests/reduced motion), queue `print-tile-<id>`,
+  NEEDS YOU `print-short-*`/`print-low-*`, `FilamentStash`
+  (`print-spool-tile-*`, `print-add-spool`, `print-type-*`), app tiles
+  (Bambu Handy `bbl.intl.bambulab.com`, MakerWorld, Printables),
+  `PrintPage` (`print-stage-<i>`, `print-photo`, `print-failed`,
+  `print-used` snackbar), `openPrinterSetup`. Printer mode keeps the
+  kit's maintenance/specs/parts cards (`HobbyKitPanel` with one mode =
+  no mode switch). `printOf` reads the old kit `queue`/`filament` cards
+  until the page is first saved (`fromKit`). Today card: `_print` in
+  hobby_today.dart.
+- Not yet (365): send to the printer through the PC (Calm Companion +
+  Bambu Studio), MakerWorld/Printables downloads on the PC, ✨ photo →
+  OpenSCAD model. Direct LAN printing stays off (needs Developer Mode).
+
 ## Build 361: Clay Stash shelf, true finishes, Match my block, scan
 
 - `core/clay_stash.dart`: `hueGroup` (rack groups in `hueGroups`),

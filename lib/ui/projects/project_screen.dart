@@ -18,6 +18,7 @@ import 'clay_ui.dart';
 
 import 'gaming_ui.dart';
 import 'hobby_kit_ui.dart';
+import 'print_ui.dart';
 import 'panel_home.dart';
 import 'vibe_hobby.dart';
 
@@ -722,6 +723,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
               SliverToBoxAdapter(child: ClayPanel(listId: project.id))
             else if (showsGaming(store, project.id))
               ...gamingSlivers(context, project.id)
+            else if (showsPrinting(store, project.id))
+              SliverToBoxAdapter(child: PrintPanel(listId: project.id))
             else if (kitFor(store, project.id) case final kit?)
               SliverToBoxAdapter(
                 child: HobbyKitPanel(listId: project.id, kit: kit),

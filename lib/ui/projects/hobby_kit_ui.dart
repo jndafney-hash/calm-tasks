@@ -54,18 +54,20 @@ class HobbyKitPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SegmentedButton<int>(
-            key: const ValueKey('kit-mode'),
-            showSelectedIcon: false,
-            segments: [
-              for (final (i, m) in kit.modes.indexed)
-                ButtonSegment(value: i, label: Text(m.label)),
-            ],
-            selected: {mode},
-            onSelectionChanged: (s) =>
-                store.setPref('kit.mode.$listId', '${s.first}'),
-          ),
-          const SizedBox(height: 10),
+          if (kit.modes.length > 1) ...[
+            SegmentedButton<int>(
+              key: const ValueKey('kit-mode'),
+              showSelectedIcon: false,
+              segments: [
+                for (final (i, m) in kit.modes.indexed)
+                  ButtonSegment(value: i, label: Text(m.label)),
+              ],
+              selected: {mode},
+              onSelectionChanged: (s) =>
+                  store.setPref('kit.mode.$listId', '${s.first}'),
+            ),
+            const SizedBox(height: 10),
+          ],
           for (final c in kit.modes[mode].cards)
             _KitCardView(
               card: c,

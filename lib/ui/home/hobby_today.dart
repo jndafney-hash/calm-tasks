@@ -14,6 +14,8 @@ import '../projects/gaming_widgets.dart'
     show GameArt, gamingOf, modernMode, stateColor;
 import '../projects/hobby_kit_ui.dart';
 import '../projects/page_theme_ui.dart';
+import '../../core/print3d.dart';
+import '../projects/print_ui.dart' show printOf, PrintPage;
 import '../projects/project_screen.dart';
 import '../store_scope.dart';
 import '../widgets/shortcut_dock.dart';
@@ -210,6 +212,7 @@ class HobbyTodayCard extends StatelessWidget {
       switch (m) {
         PageMotif.pixels => _gaming(context, store),
         PageMotif.clay || PageMotif.wheel => _clay(context, store),
+        PageMotif.printer => _print(context, store),
         _ => switch (kitFor(store, area.id)) {
           final kit? => _kit(context, store, kit),
           null => const _Info(),
@@ -338,6 +341,72 @@ class HobbyTodayCard extends StatelessWidget {
             lead: const Text('🎨', style: TextStyle(fontSize: 21)),
             title: pottery ? 'Glazes' : 'Clay Stash',
             sub: '${low.join(', ')} · low',
+            warn: true,
+          ),
+      ],
+    );
+  }
+
+  /// Build 363: prints from the 3D printing page, with the printer's
+  /// maintenance still from its kit.
+  _Info _print(BuildContext context, TaskStore store) {
+    final d = printOf(store, area.id);
+    final now = store.now;
+    final kit = kitDataOf(store, area.id);
+    final due = kit.dueNow(printingKit, now);
+    final printing = [
+      for (final p in d.prints)
+        if (p.stage == 3) p,
+    ];
+    final next = [
+      for (final p in d.prints)
+        if (p.stage > 0 && p.stage < 3) p,
+    ];
+    final low = d.lowSpools;
+    return _Info(
+      subtitle: '🧩 Prints · 🛠️ Printer',
+      stats: [
+        ('${printing.length}', 'printing', false),
+        ('${d.prints.where((p) => p.stage < 3).length}', 'in the queue', false),
+        (
+          '${low.length}',
+          low.length == 1 ? 'spool low' : 'spools low',
+          low.isNotEmpty,
+        ),
+      ],
+      itemsLabel: 'NOW',
+      items: [
+        for (final p in [...printing, ...next].take(2))
+          _Row(
+            key: ValueKey('hobby-print-${p.id}'),
+            lead: Text(p.emoji, style: const TextStyle(fontSize: 21)),
+            title: p.name,
+            dots: (p.stage, printStages.length),
+            pill: printStages[p.stage],
+            onTap: () =>
+                Navigator.of(context).push(PrintPage.route(area.id, p.id)),
+          ),
+        for (final i in due.take(2))
+          _Row(
+            key: ValueKey('hobby-due-${i.id}'),
+            lead: const Text('🧽', style: TextStyle(fontSize: 21)),
+            title: i.name,
+            sub: 'every ${i.every} days · tap when done',
+            pill: i.dueIn(now) < 0 ? '${-i.dueIn(now)} d late' : 'Today',
+            strong: true,
+            onTap: () => saveKitData(
+              store,
+              area.id,
+              kit.upsert('maintenance', i.copyWith(lastDone: now)),
+            ),
+          ),
+        if (low.isNotEmpty)
+          _Row(
+            key: const ValueKey('hobby-print-low'),
+            lead: const Text('🧵', style: TextStyle(fontSize: 21)),
+            title: 'Filament',
+            sub:
+                '${low.take(3).map((s) => '${s.name} ${s.grams} g').join(', ')} · low',
             warn: true,
           ),
       ],
