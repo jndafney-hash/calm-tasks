@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T22:35:15Z",
+  "updated": "2026-12-25T22:39:32Z",
   "coming": [
     {
       "build": 367,
@@ -13,8 +13,8 @@
     },
     {
       "build": 370,
-      "stage": "testing",
-      "eta": "~45 min",
+      "stage": "building",
+      "eta": "~40 min",
       "items": [
         "🔴 Current shows only builds on the way: soonest in front, tap a small ring to bring it forward",
         "🔴 Today card: just builds on the way + what's new + shortcuts",
