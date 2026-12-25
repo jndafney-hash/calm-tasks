@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T15:15:34Z",
+  "updated": "2026-12-25T15:17:58Z",
   "coming": [
     {
       "build": 340,
@@ -17,11 +17,12 @@
     {
       "build": 342,
       "stage": "testing",
-      "eta": "~50 min",
+      "eta": "~1 h",
       "items": [
-        "Build rings in Current",
-        "Tap a ring: that build's steps + changelog",
-        "History tab: every build, search, revert"
+        "Build rings in Current, tap one for its steps + changelog",
+        "\ud83d\udd14 on each ring; the notification opens that build",
+        "History tab: every build, search, revert",
+        "\u25b6 build by the app name on every tab"
       ]
     }
   ],
@@ -39,17 +40,12 @@
       "added": "2026-12-25T13:33:04Z"
     },
     {
-      "id": "r-build-header",
-      "title": "Build next to the app's name, on every tab",
-      "image": ".calm/renders/r-build-header.webp",
-      "options": [
-        "Two chips by the name",
-        "A slim live strip",
-        "Ring around the app icon"
-      ],
-      "about": "The build you're on and the one running (live %) by the app's name above the tabs, so it stays whichever tab is open.",
-      "build": 344,
-      "added": "2026-12-25T15:15:34Z"
+      "id": "r-build-bell",
+      "title": "Bell on each build ring + build by the name",
+      "image": ".calm/renders/r-build-bell.webp",
+      "about": "Bell per ring for a push when that build finishes; the notification opens the app page on that ring. '\u25b6 340' by the app name on every tab (no blue pill).",
+      "build": 342,
+      "added": "2026-12-25T15:17:58Z"
     }
   ]
 }
