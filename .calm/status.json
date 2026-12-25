@@ -1,8 +1,21 @@
 {
-  "state": "idle",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T16:14:16Z",
-  "coming": [],
+  "updated": "2026-12-25T16:15:30Z",
+  "coming": [
+    {
+      "build": 344,
+      "stage": "planned",
+      "eta": "~1.5 h",
+      "items": [
+        "Today card: icon rings + tabbed pop-out per app",
+        "Vibe Code page: rings, needs you, to test, coming up, shipped",
+        "Related counts that open one at a time",
+        "Themes: presets + describe a vibe",
+        "Code animation + color key throughout"
+      ]
+    }
+  ],
   "renders": [
     {
       "id": "r-vibe-merge-v4",
@@ -15,14 +28,6 @@
       "about": "Full layout with all your notes: Current (Decide now on top, then building, ready to test, decided), Queue, Entries, Tests. In your notes: should Claude wait for Approve before a build, or just show the plan?",
       "build": 336,
       "added": "2026-12-25T13:33:04Z"
-    },
-    {
-      "id": "r-vibe-today-7",
-      "title": "Today card: tabbed pop-out per app",
-      "image": ".calm/renders/r-vibe-today-7.webp",
-      "about": "Tap a ring: its icon becomes a tab joined to a pop-out panel with that app's builds from Current, shortcuts and Open; thinner lines; code animation behind every card and panel.",
-      "build": 344,
-      "added": "2026-12-25T16:14:16Z"
     }
   ]
 }
