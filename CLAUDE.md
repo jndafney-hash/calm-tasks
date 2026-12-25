@@ -1957,3 +1957,27 @@ run's branch and the branches pushed last. It turns the project yellow
 - Chips keys are `g:<source>` / `r:<system>`. In All, carts and discs
   stand at their own size (≤ 76) beside the cases.
 - Shelf page header: title only (counts are in the line below).
+
+## Build 306: bug reports and voice typing
+
+- `ui/bugs/bug_report.dart`: `openBugReport(files, screen, projectId,
+  asFeature)` sheet: app chip (Calm Tasks + vibe projects), build and
+  screen chips, pictures (tap = mark up), note box (autofocus + big mic),
+  Save to Test Run (`run.addIdea(bug: true)`, brief.files/now/areas) or
+  Send to Claude (`sendIdeas`). Shared screenshots (`shared_images:`)
+  open it; "It's a feature idea instead" → `shareToIdea`.
+- `ui/bugs/markup.dart`: `markUp(path, note)` → new PNG in
+  `testrun_files`; tools pen/highlight/arrow/circle/text/blur + undo,
+  5 colors; one `MarkupPainter` draws screen and file. Talk bar types
+  into the report's note.
+- `ui/bugs/bug_button.dart`: floating 🐞 (`bug.button`, `bug.pos`), grabs
+  `bugShotKey` (RepaintBoundary around the app, the bubble and Test Run
+  player stay outside); `BugScreenObserver` names the top page from its
+  widget type ("Gaming device page") or the tab.
+- `ui/voice.dart`: `speech_to_text` (package added, Android's recognizer,
+  `voice.local` = on-device first). `MicButton`, `micSuffix(context, c)`
+  (null when `voice.on` is off), `joinSpoken`. Tests swap `voiceEngine`.
+  Mics: quick add, task notes, habit/goal notes, appointments, shopping,
+  food, Game shelf search, Hint chat, Test Run editors, sticky notes,
+  note editor Dictate. Not in password/key/number fields.
+- No audio is kept from voice typing (the recognizer has the mic).

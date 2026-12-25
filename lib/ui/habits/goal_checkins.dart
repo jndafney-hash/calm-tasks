@@ -12,6 +12,7 @@ import '../store_scope.dart';
 import '../widgets/bubble_card.dart';
 import 'goal_board.dart';
 import 'goals_ui.dart';
+import '../voice.dart';
 
 /// Tests swap this to skip the system file picker.
 FileVault goalVault = FileVault();
@@ -630,7 +631,8 @@ class _CheckInSheetState extends State<_CheckInSheet> {
               minLines: 3,
               maxLines: 8,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
+                suffixIcon: micSuffix(context, _note),
                 labelText: 'How’s it going?',
                 hintText: 'What changed, what helped, how you feel…',
                 alignLabelWithHint: true,

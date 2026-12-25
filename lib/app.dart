@@ -33,8 +33,13 @@ import 'platform/weather_service.dart';
 import 'ui/food/food_journal_screen.dart';
 import 'ui/habits/water_card.dart';
 import 'ui/app_nav.dart';
+import 'ui/bugs/bug_button.dart';
+import 'ui/bugs/bug_report.dart';
 import 'ui/settings/test_run_player.dart';
 import 'data/goals.dart';
+
+/// Build 306: which page is on top, for bug reports.
+final _bugScreens = BugScreenObserver();
 
 class CalmTasksApp extends StatelessWidget {
   const CalmTasksApp({
@@ -194,9 +199,15 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         nav.push(ProjectScreen.route(id));
       }
     } else if (action.startsWith('shared_images:')) {
-      // Screenshots shared from another app: pick where the idea goes.
+      // Build 306: screenshots shared from another app are a bug report
+      // (note box open); it can still become a feature idea.
       nav.popUntil((r) => r.isFirst);
-      shareToIdea(nav.context, arg.split('|'));
+      final files = arg.split('|');
+      openBugReport(
+        nav.context,
+        files: files,
+        asFeature: () => shareToIdea(nav.context, files),
+      );
     } else if (action == 'plants') {
       nav.popUntil((r) => r.isFirst);
       nav.push(PlantsScreen.route());
@@ -240,6 +251,12 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    // Build 306: bug reports name the tab when no page is on top.
+    BugScreenObserver.rootTab.value = const [
+      'Home',
+      'Tools',
+      'Settings',
+    ][_tab.clamp(0, 2)];
     final store = StoreScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -507,12 +524,20 @@ class _ThemedAppState extends State<_ThemedApp> {
     // Scrolling anywhere nudges the water glass, the routine orb, etc.
     // and every page keeps its scroll place.
     navigatorKey: appNavigator,
+    navigatorObservers: [_bugScreens],
     scaffoldMessengerKey: appMessenger,
     // Pages no longer remember their scroll spot (user's call, build
     // 141): KeepPlace is left out on purpose.
     builder: (context, child) => ScrollSlosh(
       // Testing a case: its checklist floats over every page.
-      child: Stack(children: [child!, const TestRunPlayer()]),
+      // Build 306: the floating bug grabs what's inside the boundary.
+      child: Stack(
+        children: [
+          RepaintBoundary(key: bugShotKey, child: child!),
+          const TestRunPlayer(),
+          const BugButton(),
+        ],
+      ),
     ),
     home: widget.home,
   );

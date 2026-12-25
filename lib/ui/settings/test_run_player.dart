@@ -7,6 +7,7 @@ import '../store_scope.dart';
 import 'report_route.dart';
 import 'test_run_bits.dart';
 import 'test_run_screen.dart';
+import '../voice.dart';
 
 const _pass = Color(0xFF2F8F5B);
 const _meh = Color(0xFFE0A21E);
@@ -269,7 +270,8 @@ class _TestRunPlayerState extends State<TestRunPlayer> {
           minLines: 3,
           maxLines: 8,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
+            suffixIcon: micSuffix(context, t),
             hintText: 'Anything you notice while testing',
             border: OutlineInputBorder(),
           ),

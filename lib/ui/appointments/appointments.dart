@@ -20,6 +20,7 @@ import '../widgets/bubble_card.dart';
 import '../widgets/check_circle.dart';
 import '../widgets/keep_place.dart';
 import '../widgets/task_tile.dart';
+import '../voice.dart';
 
 /// Today's third tab: appointments. They are ordinary tasks in an
 /// "Appointments" list (so reminders, the calendar, widgets and backups
@@ -544,7 +545,8 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
               controller: _title,
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
+                suffixIcon: micSuffix(context, _title),
                 labelText: 'What',
                 hintText: 'Dentist, haircut, car service…',
                 border: OutlineInputBorder(),
@@ -627,7 +629,8 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
               minLines: 1,
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
+                suffixIcon: micSuffix(context, _note),
                 labelText: 'Notes (optional)',
                 hintText: 'Bring insurance card…',
                 border: OutlineInputBorder(),

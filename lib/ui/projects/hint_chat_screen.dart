@@ -11,6 +11,7 @@ import '../../platform/ai_key.dart';
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import 'gaming_widgets.dart';
+import '../voice.dart';
 
 const _purple = Color(0xFF6C5CE7);
 const _lilac = Color(0xFF9B7CF0);
@@ -563,6 +564,7 @@ class _Composer extends StatelessWidget {
                     maxLines: 4,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: InputDecoration(
+                      suffixIcon: micSuffix(context, text),
                       hintText: 'Where am I stuck…',
                       isDense: true,
                       filled: true,

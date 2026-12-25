@@ -6,6 +6,7 @@ import '../settings/test_run_link.dart';
 
 import '../../data/project_extras.dart';
 import '../store_scope.dart';
+import '../voice.dart';
 
 /// One project idea, with questions that help it grow: why, what it
 /// solves, what done looks like, what it takes, a first step… plus how
@@ -101,7 +102,8 @@ class _ProjectIdeaPageState extends State<ProjectIdeaPage> {
             maxLines: null,
             textCapitalization: TextCapitalization.sentences,
             style: Theme.of(context).textTheme.headlineSmall,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
+              suffixIcon: micSuffix(context, _title),
               hintText: 'The idea, in a few words',
               border: InputBorder.none,
             ),
@@ -112,7 +114,8 @@ class _ProjectIdeaPageState extends State<ProjectIdeaPage> {
             minLines: 1,
             maxLines: null,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
+              suffixIcon: micSuffix(context, _more),
               hintText: 'Anything else about it',
               border: InputBorder.none,
             ),

@@ -11,6 +11,7 @@ import '../tags/tag_text.dart';
 import 'repeat_picker.dart';
 import '../../core/smart_add.dart';
 import 'keep_place.dart';
+import '../voice.dart';
 
 /// Opens the quick-add sheet. New tasks default to [day] (else Today, or no
 /// date with [someday]) and to [listId].
@@ -164,6 +165,7 @@ class _QuickAddState extends State<_QuickAdd> {
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w700),
               decoration: InputDecoration(
+                suffixIcon: micSuffix(context, _title),
                 hintText: 'What needs doing? Try "pay rent every 1st 9am"',
                 hintStyle: TextStyle(
                   color: scheme.onSurfaceVariant.withValues(alpha: 0.7),

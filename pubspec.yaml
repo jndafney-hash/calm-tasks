@@ -43,6 +43,8 @@ dependencies:
   file_picker: ^13.6.3
   flutter_quill: ^11.6.0
   record: ^7.2.0
+  # Build 306: voice typing (Android's own speech recognizer, on-device when it can).
+  speech_to_text: ^7.5.0
   just_audio: ^0.10.6
   local_auth: ^3.0.4
   pdfrx: ^3.8.1

@@ -51,6 +51,8 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 14),
           const _TestRunCard(),
           const SizedBox(height: 14),
+          const _BugsAndVoiceCard(),
+          const SizedBox(height: 14),
           const VibeCard(),
           const SizedBox(height: 14),
           const _RemindersCard(),
@@ -276,6 +278,62 @@ class _VibeCardState extends State<VibeCard> {
                     },
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Build 306: the floating bug and voice typing.
+class _BugsAndVoiceCard extends StatelessWidget {
+  const _BugsAndVoiceCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    bool on(String k) => store.pref(k) != 'off';
+    Future<void> set(String k, bool v) => store.setPref(k, v ? 'on' : 'off');
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          SwitchListTile(
+            key: const ValueKey('set-bug-button'),
+            secondary: Icon(Icons.bug_report_outlined, color: scheme.primary),
+            title: const Text('Bug button'),
+            subtitle: const Text(
+              'Floats over every page: tap it to grab the screen into a bug '
+              'report. Drag it anywhere, hold it to hide it. Sharing a '
+              'screenshot to Calm Tasks works too.',
+            ),
+            value: on('bug.button'),
+            onChanged: (v) => set('bug.button', v),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            key: const ValueKey('set-voice'),
+            secondary: Icon(Icons.mic_none_rounded, color: scheme.primary),
+            title: const Text('Voice typing'),
+            subtitle: const Text(
+              'A mic in text boxes: tap it, talk, and your words type '
+              'themselves.',
+            ),
+            value: on('voice.on'),
+            onChanged: (v) => set('voice.on', v),
+          ),
+          if (on('voice.on'))
+            SwitchListTile(
+              key: const ValueKey('set-voice-local'),
+              secondary: const SizedBox(width: 24),
+              title: const Text('On this phone only'),
+              subtitle: const Text(
+                'Speech stays on the phone when it has the language; '
+                'otherwise Android’s normal speech service is used.',
+              ),
+              value: on('voice.local'),
+              onChanged: (v) => set('voice.local', v),
+            ),
         ],
       ),
     );

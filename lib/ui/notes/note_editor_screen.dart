@@ -27,6 +27,7 @@ import 'note_style.dart';
 import 'pdf_note.dart';
 import 'voice.dart';
 import '../../platform/secure_window.dart';
+import '../voice.dart';
 
 /// A note, full screen: title, then rich text (headings, bold, colors,
 /// bullet / numbered lists, checklists, photos). Saves as you type. Pin,
@@ -388,6 +389,74 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
+  /// Build 306: talk, and the words go in where the cursor is.
+  Future<void> _dictate() async {
+    final c = TextEditingController();
+    final text = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (s) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          20 + MediaQuery.viewInsetsOf(s).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Dictate', style: Theme.of(s).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            const Text('Tap the mic and talk; fix anything, then Insert.'),
+            const SizedBox(height: 12),
+            Stack(
+              children: [
+                TextField(
+                  key: const ValueKey('dictate-text'),
+                  controller: c,
+                  minLines: 3,
+                  maxLines: 8,
+                  decoration: InputDecoration(
+                    contentPadding: const EdgeInsets.fromLTRB(14, 14, 70, 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 8,
+                  bottom: 8,
+                  child: MicButton(controller: c, big: true),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const ValueKey('dictate-insert'),
+              onPressed: () => Navigator.pop(s, c.text),
+              child: const Text('Insert'),
+            ),
+          ],
+        ),
+      ),
+    );
+    c.dispose();
+    final t = text?.trim() ?? '';
+    if (t.isEmpty || !mounted) return;
+    var at = _quill.selection.baseOffset;
+    if (at < 0 || at > _quill.document.length - 1) {
+      at = _quill.document.length - 1;
+    }
+    _quill.replaceText(
+      at,
+      0,
+      t,
+      TextSelection.collapsed(offset: at + t.length),
+    );
+  }
+
   Future<void> _addPhotos() async {
     final paths = await _vault.pickNotePhotos();
     if (paths.isEmpty || !mounted) return;
@@ -726,6 +795,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               ),
               _Tool(Icons.draw_outlined, 'Handwriting', false, _addDrawing),
               _Tool(Icons.mic_none_rounded, 'Voice note', false, _addVoice),
+              if (voiceOn(StoreScope.of(context)))
+                _Tool(
+                  Icons.record_voice_over_outlined,
+                  'Dictate (type by talking)',
+                  false,
+                  _dictate,
+                ),
               _Tool(
                 Icons.title_rounded,
                 switch (_active(Attribute.header.key)?.value) {

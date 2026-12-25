@@ -180,6 +180,10 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Build 306: voice typing uses the phone's speech recognizer. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <!-- App shortcuts: see the apps you can open, to pick one. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />

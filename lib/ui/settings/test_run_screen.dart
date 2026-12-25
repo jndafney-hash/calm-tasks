@@ -26,6 +26,7 @@ import '../../core/trash.dart';
 import 'test_run_player.dart';
 import 'test_run_home.dart';
 import 'run_theme.dart';
+import '../voice.dart';
 
 const _ok = Color(0xFF2F8F5B);
 const _meh = Color(0xFFE0A21E);
@@ -1953,6 +1954,7 @@ class _CaseCardState extends State<_CaseCard>
                           );
                         },
                         decoration: InputDecoration(
+                          suffixIcon: micSuffix(context, _note),
                           hintText: r.verdict?.bad == true
                               ? 'What happened? What did you expect?'
                               : 'Notes',
@@ -2156,7 +2158,8 @@ class _CaseEditorState extends State<CaseEditor> {
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.next,
             onSubmitted: (_) => _stepsFocus.requestFocus(),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
+              suffixIcon: micSuffix(context, _title),
               labelText: 'What to test',
               hintText: 'Scan a barcode with the flashlight on',
               border: OutlineInputBorder(),
@@ -2254,7 +2257,8 @@ class _CaseEditorState extends State<CaseEditor> {
             minLines: 5,
             maxLines: 14,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
+              suffixIcon: micSuffix(context, _steps),
               labelText: 'Steps',
               helperText: 'One per line: they become a checklist.',
               hintText:
@@ -2271,7 +2275,8 @@ class _CaseEditorState extends State<CaseEditor> {
             minLines: 2,
             maxLines: 8,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
+              suffixIcon: micSuffix(context, _expect),
               labelText: 'What should happen',
               alignLabelWithHint: true,
               border: OutlineInputBorder(),
@@ -2915,7 +2920,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
               controller: _title,
               textCapitalization: TextCapitalization.sentences,
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
+                suffixIcon: micSuffix(context, _title),
                 labelText: 'Title',
                 hintText: 'Places shortcut in address boxes',
                 helperText: 'A few words. Shown bold on the card.',
@@ -3016,7 +3022,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
                 minLines: 2,
                 maxLines: null,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
+                  suffixIcon: micSuffix(context, _nowText),
                   labelText: 'What’s happening now',
                   hintText: 'What happens that shouldn’t…',
                   alignLabelWithHint: true,
@@ -3031,7 +3038,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
               minLines: 2,
               maxLines: null,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
+                suffixIcon: micSuffix(context, _expect),
                 labelText: 'What I expect',
                 hintText: 'How it should work when it’s done…',
                 alignLabelWithHint: true,
@@ -3045,7 +3053,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
               minLines: 2,
               maxLines: null,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
+                suffixIcon: micSuffix(context, _examples),
                 labelText: 'Examples',
                 hintText: 'Like how another app does it, a case to try…',
                 alignLabelWithHint: true,
@@ -3060,7 +3069,8 @@ class _IdeaEditorState extends State<IdeaEditor> {
               minLines: 3,
               maxLines: null,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
+                suffixIcon: micSuffix(context, _details),
                 labelText: 'Notes',
                 hintText: 'Anything else: why, where, what bugs you now…',
                 alignLabelWithHint: true,

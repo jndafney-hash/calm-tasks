@@ -8,6 +8,7 @@ import 'amount_dialog.dart';
 import 'habit_pickers.dart';
 import 'habit_style.dart';
 import '../tags/tag_text.dart';
+import '../voice.dart';
 
 /// Log [habit] on [day] (or edit [entry]): its fields, an amount for amount
 /// habits, and a note. Pace shows as you type for distance + time.
@@ -307,7 +308,8 @@ class _LogSheetState extends State<_LogSheet> {
               minLines: 2,
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
+                suffixIcon: micSuffix(context, _note),
                 labelText: 'Note',
                 hintText: 'How did it go? #tags work here',
                 alignLabelWithHint: true,

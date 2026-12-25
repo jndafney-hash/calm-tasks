@@ -27,6 +27,7 @@ import '../widgets/check_circle.dart';
 import '../widgets/keep_place.dart';
 import '../settings/test_run_link.dart';
 import '../widgets/task_tile.dart' show swipeThreshold;
+import '../voice.dart';
 
 const walmartBlue = Color(0xFF0071DC);
 const walmartYellow = Color(0xFFFFC220);
@@ -185,13 +186,19 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                         decoration: InputDecoration(
                           border: InputBorder.none,
                           hintText: 'Add an item  (“2 milk”)',
-                          suffixIcon: IconButton(
-                            tooltip: 'Add',
-                            icon: Icon(
-                              Icons.add_circle_rounded,
-                              color: walmartBlue,
-                            ),
-                            onPressed: () => _submit(list),
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ?micSuffix(context, _add),
+                              IconButton(
+                                tooltip: 'Add',
+                                icon: Icon(
+                                  Icons.add_circle_rounded,
+                                  color: walmartBlue,
+                                ),
+                                onPressed: () => _submit(list),
+                              ),
+                            ],
                           ),
                         ),
                       ),

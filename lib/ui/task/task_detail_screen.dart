@@ -28,6 +28,7 @@ import '../places/saved_places.dart';
 import '../../core/task_fields.dart';
 import '../../core/related.dart';
 import '../related/related_card.dart';
+import '../voice.dart';
 
 /// One task: title, when / list / priority, subtasks (renamed in place,
 /// dragged to reorder, each opens its own page, to any depth) and a note. Edits save as you type.
@@ -668,6 +669,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     onChanged: (_) => _scheduleSave(),
                     style: text.bodyMedium?.copyWith(height: 1.55),
                     decoration: InputDecoration(
+                      suffixIcon: micSuffix(context, _note),
                       hintText: 'Add details, links, ideas… #tags too',
                       hintStyle: TextStyle(
                         color: scheme.onSurfaceVariant.withValues(alpha: 0.7),

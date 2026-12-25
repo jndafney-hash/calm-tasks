@@ -12,6 +12,7 @@ import 'device_sections.dart';
 import 'game_media.dart';
 import 'gaming_widgets.dart';
 import 'glow_icons.dart';
+import '../voice.dart';
 
 /// Build 296: the Game shelf. Every game on the device as physical media
 /// on lit shelves: store games are cases, ROMs are carts, small carts or
@@ -85,6 +86,16 @@ enum _Kind { all, games, roms }
 
 class _GameShelfState extends State<GameShelf> {
   String _q = '';
+  // Build 306: typed or spoken (the mic sets the text, not onChanged).
+  late final TextEditingController _searchC = TextEditingController()
+    ..addListener(() {
+      if (_searchC.text != _q && mounted) {
+        setState(() {
+          _q = _searchC.text;
+          _rowsShown = 10;
+        });
+      }
+    });
   // Build 304: All (default), Games or ROMs.
   _Kind _kind = _Kind.all;
   bool get _roms => _kind == _Kind.roms;
@@ -112,6 +123,7 @@ class _GameShelfState extends State<GameShelf> {
 
   @override
   void dispose() {
+    _searchC.dispose();
     HardwareKeyboard.instance.removeHandler(_key);
     for (final c in _scrolls.values) {
       c.dispose();
@@ -532,11 +544,9 @@ class _GameShelfState extends State<GameShelf> {
 
     final search = TextField(
       key: const ValueKey('library-search'),
-      onChanged: (v) => setState(() {
-        _q = v;
-        _rowsShown = 10;
-      }),
+      controller: _searchC,
       decoration: InputDecoration(
+        suffixIcon: micSuffix(context, _searchC),
         isDense: true,
         prefixIcon: const Icon(Icons.search_rounded),
         hintText: switch (_kind) {

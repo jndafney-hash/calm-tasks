@@ -14,6 +14,7 @@ import '../widgets/scanner.dart';
 import 'food_editor_screen.dart';
 import 'food_journal_screen.dart' show ServingsPicker;
 import 'food_style.dart';
+import '../voice.dart';
 
 /// Find something to log (or, with [pick], an ingredient for a recipe):
 /// search your foods and online, scan a barcode, or pick from Recent,
@@ -680,7 +681,10 @@ class _QuickDialogState extends State<_QuickDialog> {
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'What (optional)'),
+          decoration: InputDecoration(
+            suffixIcon: micSuffix(context, _name),
+            labelText: 'What (optional)',
+          ),
         ),
         TextField(
           controller: _kcal,

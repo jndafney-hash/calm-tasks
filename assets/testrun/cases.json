@@ -74,6 +74,111 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-bug-share",
+   "build": 306,
+   "added": "2026-12-24",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Share a screenshot: it becomes a bug report",
+   "why": "Report bugs the way you already do: screenshot, scribble, send",
+   "steps": [
+    "Take a screenshot and scribble on it in Samsung's editor",
+    "Share it to Calm Tasks",
+    "Type a note, or tap the mic and talk",
+    "Tap Save to Test Run"
+   ],
+   "expect": "The note box opens right away; it's saved under Test Run › Bugs (View in the snackbar takes you there)"
+  },
+  {
+   "id": "c-bug-button",
+   "build": 306,
+   "added": "2026-12-24",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Floating bug button grabs the screen",
+   "why": "Report a Calm Tasks bug in two taps, on any page",
+   "steps": [
+    "Open any page",
+    "Tap the purple 🐞 bubble"
+   ],
+   "expect": "The page is grabbed into a bug report with the page's name filled in; the bubble isn't in the picture"
+  },
+  {
+   "id": "c-bug-markup",
+   "build": 306,
+   "added": "2026-12-24",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Mark up: pen, highlighter, arrow, circle, sticky note, blur",
+   "why": "Point at the problem and hide anything private",
+   "steps": [
+    "In a bug report tap Mark up (or the picture)",
+    "Try each tool and color, and Undo",
+    "Tap the mic and talk while you draw",
+    "Tap Done"
+   ],
+   "expect": "Your marks are saved on the picture; what you said is typed into the note"
+  },
+  {
+   "id": "c-bug-send",
+   "build": 306,
+   "added": "2026-12-24",
+   "area": "Test Run",
+   "priority": 1,
+   "title": "Send a bug report to Claude",
+   "why": "Get it to the right chat with the pictures",
+   "steps": [
+    "Make a bug report",
+    "Pick the app in the first chip",
+    "Tap Send to Claude"
+   ],
+   "expect": "It's saved as a bug in that app's Test Run and sent with its pictures, like Send now"
+  },
+  {
+   "id": "c-voice-typing",
+   "build": 306,
+   "added": "2026-12-24",
+   "area": "Everywhere",
+   "priority": 1,
+   "title": "Voice typing in text boxes",
+   "why": "Talk instead of typing",
+   "steps": [
+    "Quick add: tap the mic and say a task",
+    "Try the task notes, habit note, goal check-in, appointment, shopping add, Game shelf search, Hint chat, Test Run idea"
+   ],
+   "expect": "The mic pulses while it listens and your words appear in the box as you talk"
+  },
+  {
+   "id": "c-voice-dictate-note",
+   "build": 306,
+   "added": "2026-12-24",
+   "area": "Notes",
+   "priority": 2,
+   "title": "Dictate into a note",
+   "why": "Long notes without typing",
+   "steps": [
+    "Open a note",
+    "In the tool bar tap Dictate",
+    "Talk, fix anything, tap Insert"
+   ],
+   "expect": "The words go in where your cursor was"
+  },
+  {
+   "id": "c-bug-settings",
+   "build": 306,
+   "added": "2026-12-24",
+   "area": "Settings",
+   "priority": 2,
+   "title": "Bug button and voice typing switches",
+   "why": "Turn them off if they're in the way",
+   "steps": [
+    "Hold the bug bubble: it hides",
+    "Settings › Bug button: on again",
+    "Settings › Voice typing off: the mics disappear"
+   ],
+   "expect": "Each switch does what it says and is remembered"
+  },
+  {
    "id": "c-shelf-all-kind",
    "build": 304,
    "added": "2026-12-24",
