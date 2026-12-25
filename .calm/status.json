@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T15:09:45Z",
+  "updated": "2026-12-25T15:15:34Z",
   "coming": [
     {
       "build": 340,
@@ -16,11 +16,12 @@
     },
     {
       "build": 342,
-      "stage": "planned",
-      "eta": "~1 h",
+      "stage": "testing",
+      "eta": "~50 min",
       "items": [
         "Build rings in Current",
-        "Tap a ring: that build's steps + changelog"
+        "Tap a ring: that build's steps + changelog",
+        "History tab: every build, search, revert"
       ]
     }
   ],
@@ -38,17 +39,17 @@
       "added": "2026-12-25T13:33:04Z"
     },
     {
-      "id": "r-build-history",
-      "title": "Past builds: changelog + revert (where should it go?)",
-      "image": ".calm/renders/r-build-history.webp",
+      "id": "r-build-header",
+      "title": "Build next to the app's name, on every tab",
+      "image": ".calm/renders/r-build-header.webp",
       "options": [
-        "Current tab: rings scroll back + All builds timeline",
-        "Tests tab: By build headers with Revert",
-        "A fifth tab: History"
+        "Two chips by the name",
+        "A slim live strip",
+        "Ring around the app icon"
       ],
-      "about": "See what changed in every build and revert to one. Revert = a new build with the old build's code (Android won't install an older build number without wiping data). Confirm by typing the build number.",
+      "about": "The build you're on and the one running (live %) by the app's name above the tabs, so it stays whichever tab is open.",
       "build": 344,
-      "added": "2026-12-25T15:09:45Z"
+      "added": "2026-12-25T15:15:34Z"
     }
   ]
 }
