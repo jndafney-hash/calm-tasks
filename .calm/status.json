@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T21:12:39Z",
+  "updated": "2026-12-25T21:15:14Z",
   "coming": [
     {
       "build": 359,
-      "stage": "planned",
-      "eta": "~3 h",
+      "stage": "building",
+      "eta": "~25 min",
       "items": [
         "Clay: Inspo finds pictures for each angle (your Claude key)",
         "Clay: start a piece from a picture",
@@ -17,7 +17,7 @@
     {
       "build": 361,
       "stage": "planned",
-      "eta": "~6 h",
+      "eta": "~4 h",
       "items": [
         "Clay Stash shelf: packets on hooks (pick B)",
         "True finishes: speckle, pearl, metallic, glitter, translucent",
