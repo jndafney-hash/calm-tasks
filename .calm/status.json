@@ -1,7 +1,7 @@
 {
-  "state": "idle",
+  "state": "question",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T09:25:54Z",
+  "updated": "2026-12-25T12:49:14Z",
   "coming": [],
   "renders": [
     {
@@ -16,5 +16,6 @@
       "build": 330,
       "added": "2026-12-25T07:56:47Z"
     }
-  ]
+  ],
+  "question": "The voice note didn't come through: attach it again or paste its text"
 }
