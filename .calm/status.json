@@ -1,19 +1,8 @@
 {
-  "state": "working",
+  "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T13:14:56Z",
+  "updated": "2026-12-25T13:29:20Z",
   "coming": [
-    {
-      "build": 334,
-      "stage": "building",
-      "eta": "~20 min",
-      "items": [
-        "Notifications open the exact test, render or question",
-        "+ bubble: tap to add, hold for Today, \ud83d\udc1e and 2 shortcuts you pick",
-        "Bug report page: clean and light",
-        "Render review page: easier-to-read font and tag chips"
-      ]
-    },
     {
       "build": 336,
       "stage": "planned",
