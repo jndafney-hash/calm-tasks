@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T12:57:22Z",
+  "updated": "2026-12-25T13:04:18Z",
   "coming": [
     {
       "build": 334,
@@ -23,16 +23,16 @@
   ],
   "renders": [
     {
-      "id": "r-vibe-four-tabs",
-      "title": "Each app's page: Current, Queue, Entries, Tests",
-      "image": ".calm/renders/r-vibe-four-tabs.webp",
+      "id": "r-vibe-merge-v2",
+      "title": "One place for building your apps v2: Current, Queue, Entries, Tests",
+      "image": ".calm/renders/r-vibe-merge-v2.webp",
       "options": [
         "Tab order as you said: Current \u00b7 Queue \u00b7 Entries \u00b7 Tests",
         "Tab order that follows the flow: Entries \u00b7 Queue \u00b7 Current \u00b7 Tests"
       ],
-      "about": "Voice note: rename Now to Current and Inbox to Entries, add a Queue you can reorder, edit and delete, and a clean Tests tab you can sort by build or name",
+      "about": "The first merge render updated with your voice note: new tab names, a Queue you can reorder, edit and delete, Entries with search and filters, a clean Tests tab; Vibe Coding look kept",
       "build": 336,
-      "added": "2026-12-25T12:57:22Z"
+      "added": "2026-12-25T13:04:18Z"
     }
   ]
 }
