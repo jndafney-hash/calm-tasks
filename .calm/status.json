@@ -1,25 +1,26 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T04:15:46Z",
+  "updated": "2026-12-25T04:25:16Z",
   "coming": [
     {
       "build": 314,
       "stage": "planned",
-      "eta": "~4 h",
+      "eta": "~3 h",
       "items": [
+        "Retro | Modern switch on the game page (no shelf long press)",
         "Next build box readable on the Vibe coding card",
         "Bake timer notification",
         "Hint chat screenshots",
-        "Jokes & Quotes",
-        "Vault"
+        "Jokes & Quotes"
       ]
     },
     {
       "build": 316,
       "stage": "planned",
-      "eta": "~8 h",
+      "eta": "~7 h",
       "items": [
+        "Vault",
         "General fields"
       ]
     }
