@@ -1,21 +1,38 @@
 {
-  "state": "question",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T12:49:14Z",
-  "coming": [],
-  "renders": [
+  "updated": "2026-12-25T12:57:22Z",
+  "coming": [
     {
-      "id": "r-vibe-merge",
-      "title": "One place for building your apps (Test Run + Bug reports into Vibe Coding)",
-      "image": ".calm/renders/r-vibe-merge.webp",
-      "options": [
-        "Tabs on each app's page",
-        "One hub for all apps"
-      ],
-      "about": "Merge Test Run and bug reports into the Vibe Coding hobby without losing features; reorder/delete build lists; drop the page-bottom link",
-      "build": 330,
-      "added": "2026-12-25T07:56:47Z"
+      "build": 334,
+      "stage": "planned",
+      "eta": "~2 h",
+      "items": [
+        "Render review page: easier-to-read font and tag chips",
+        "Always-there bubble: + tap, hold for Today and \ud83d\udc1e, plus 2 shortcuts you pick"
+      ]
+    },
+    {
+      "build": 336,
+      "stage": "planned",
+      "eta": "after you pick the tab order",
+      "items": [
+        "Each app's page: Current, Queue, Entries, Tests tabs"
+      ]
     }
   ],
-  "question": "The voice note didn't come through: attach it again or paste its text"
+  "renders": [
+    {
+      "id": "r-vibe-four-tabs",
+      "title": "Each app's page: Current, Queue, Entries, Tests",
+      "image": ".calm/renders/r-vibe-four-tabs.webp",
+      "options": [
+        "Tab order as you said: Current \u00b7 Queue \u00b7 Entries \u00b7 Tests",
+        "Tab order that follows the flow: Entries \u00b7 Queue \u00b7 Current \u00b7 Tests"
+      ],
+      "about": "Voice note: rename Now to Current and Inbox to Entries, add a Queue you can reorder, edit and delete, and a clean Tests tab you can sort by build or name",
+      "build": 336,
+      "added": "2026-12-25T12:57:22Z"
+    }
+  ]
 }
