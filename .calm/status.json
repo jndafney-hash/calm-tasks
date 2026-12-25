@@ -1,15 +1,17 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T13:08:37Z",
+  "updated": "2026-12-25T13:14:56Z",
   "coming": [
     {
       "build": 334,
-      "stage": "planned",
-      "eta": "~2 h",
+      "stage": "building",
+      "eta": "~20 min",
       "items": [
-        "Render review page: easier-to-read font and tag chips",
-        "Always-there bubble: + tap, hold for Today and \ud83d\udc1e, plus 2 shortcuts you pick"
+        "Notifications open the exact test, render or question",
+        "+ bubble: tap to add, hold for Today, \ud83d\udc1e and 2 shortcuts you pick",
+        "Bug report page: clean and light",
+        "Render review page: easier-to-read font and tag chips"
       ]
     },
     {
@@ -17,7 +19,8 @@
       "stage": "planned",
       "eta": "after you pick the tab order",
       "items": [
-        "Each app's page: Current, Queue, Entries, Tests tabs"
+        "Each app's page: Current, Queue, Entries, Tests tabs",
+        "Current \u203a Decide now: renders, questions and plan approval right there"
       ]
     }
   ],
