@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T18:15:40Z",
+  "updated": "2026-12-25T18:27:39Z",
   "coming": [
     {
       "build": 349,
       "stage": "building",
-      "eta": "~25 min",
+      "eta": "~10 min",
       "items": [
         "Plan it fields",
         "Render feedback: draw, good/bad",
@@ -17,8 +17,8 @@
     },
     {
       "build": 351,
-      "stage": "planned",
-      "eta": "~3 h",
+      "stage": "building",
+      "eta": "~30 min",
       "items": [
         "\ud83e\udde9 Problem: I need ideas (describe what's wrong, Claude renders A/B/C fixes)",
         "Pick, mix or none of these, right in the idea's log",
