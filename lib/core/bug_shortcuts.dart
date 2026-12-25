@@ -109,9 +109,22 @@ String bugReportText({
   required List<MarkGroup> marks,
   required List<BugShortcut> shortcuts,
 }) {
+  final n = note.trim();
+  return [
+    if (n.isNotEmpty) n,
+    ...markLines(note: n, marks: marks, shortcuts: shortcuts),
+  ].join('\n');
+}
+
+/// Build 323: "Marks on the picture: …" and a "#tag = meaning" line for
+/// each shortcut [note] uses (the note itself not included).
+List<String> markLines({
+  required String note,
+  required List<MarkGroup> marks,
+  required List<BugShortcut> shortcuts,
+}) {
   final lines = <String>[];
   final n = note.trim();
-  if (n.isNotEmpty) lines.add(n);
   if (marks.isNotEmpty) {
     lines.add(
       'Marks on the picture: ${[for (final g in marks) '${g.number} ${g.name}${g.meaning.isEmpty ? '' : ' = ${g.meaning}'}${g.count > 1 ? ' (${g.count} marks)' : ''}'].join(' · ')}',
@@ -120,5 +133,5 @@ String bugReportText({
   for (final s in usedShortcuts(n, shortcuts)) {
     lines.add('#${s.tag} = ${s.means}');
   }
-  return lines.join('\n');
+  return lines;
 }

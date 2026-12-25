@@ -4,11 +4,16 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/bug_shortcuts.dart';
 import '../../core/vibe.dart';
+import '../../data/task_store.dart';
 import '../../data/vibe_sync.dart';
 import '../../platform/links.dart';
+import '../bugs/bug_page.dart';
+import '../bugs/markup_board.dart';
 import '../store_scope.dart';
 import 'question_box.dart';
+import 'vibe_look.dart';
 
 /// Build 318: renders (mockups) Claude posts for you to look at, pick
 /// from and answer, listed in the repo's `.calm/status.json`. Blue hand =
@@ -366,11 +371,14 @@ class RenderReviewPage extends StatefulWidget {
 class _RenderReviewPageState extends State<RenderReviewPage> {
   int _pick = -1;
   final _notes = TextEditingController();
+  final _mk = MarkupController();
+  bool _marking = false;
   bool _started = false;
 
   @override
   void dispose() {
     _notes.dispose();
+    _mk.dispose();
     super.dispose();
   }
 
@@ -380,7 +388,17 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
       .firstOrNull;
 
   Future<void> _send(VibeSync sync, VibeRender r) async {
-    final text = r.answerText(pick: _pick, notes: _notes.text);
+    final store = sync.store;
+    final text = r.answerText(
+      pick: _pick,
+      notes: _notes.text,
+      extra: markLines(
+        note: _notes.text,
+        marks: _mk.groups(markMeanings(store)),
+        shortcuts: bugShortcuts(store),
+      ),
+    );
+    final picture = await _mk.save('renders', 'marked-${r.id}.png');
     // Saved first: the answer is kept even if copying fails.
     await sync.answerRender(
       widget.listId,
@@ -389,6 +407,9 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
       notes: _notes.text,
     );
     await Clipboard.setData(ClipboardData(text: text));
+    // A chat link can't carry files: the marked picture goes to the top
+    // of your photos, ready to attach.
+    if (picture != null) await Links.toPhotos([picture]);
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final session = sync.sessionOf(widget.listId);
@@ -398,9 +419,14 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
     messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          duration: Duration(seconds: 4),
-          content: Text('Answer copied: paste it in the chat and send'),
+        SnackBar(
+          duration: const Duration(seconds: 4),
+          content: Text(
+            picture == null
+                ? 'Answer copied: paste it in the chat and send'
+                : 'Answer copied: paste it, attach the marked picture '
+                      '(first in your photos) and send',
+          ),
         ),
       );
     await Links.open(
@@ -433,12 +459,54 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
     ),
   );
 
+  /// Build 323: the page wears the Vibe look of the app's hobby.
+  VibeLook _look(TaskStore store) {
+    final parent = store.index.list(widget.listId)?.parentId;
+    return VibeLook(
+      parent == null ? VibeStyle.terminal : vibeStyleOf(store, parent),
+    );
+  }
+
+  MarkupPalette _palette(VibeLook l) => MarkupPalette(
+    bg: l.bottom,
+    panel: l.panel,
+    sub: l.sub,
+    text: l.text,
+    hot: l.ink,
+    hot2: l.ink2,
+    onHot: l.bottom,
+    chip: l.panel,
+    sheet: l.top,
+    outline: l.classic ? null : l.border,
+    font: l.bodyFont,
+    radius: l.radius,
+    section: l.classic ? null : l.section,
+  );
+
+  Future<void> _startMarking(VibeSync sync, VibeRender r) async {
+    if (_mk.image == null) {
+      var f = r.file;
+      if (f.isEmpty || !File(f).existsSync()) {
+        f = await sync.renderFile(widget.listId, r.id) ?? '';
+      }
+      if (f.isEmpty || !await _mk.load(f)) {
+        if (!mounted) return;
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('The picture isn\'t loaded yet')),
+        );
+        return;
+      }
+    }
+    if (mounted) setState(() => _marking = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final sync = VibeSync.of(store);
     final r = _render(sync);
-    final scheme = Theme.of(context).colorScheme;
+    final l = _look(store);
+    final p = _palette(l);
     if (r == null) {
       return Scaffold(
         appBar: AppBar(),
@@ -452,184 +520,372 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
     }
     _started = true;
     final project = store.index.list(widget.listId)?.name ?? '';
-    return Scaffold(
-      key: const ValueKey('render-review'),
-      appBar: AppBar(
-        title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          if (project.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Chip(
-                label: Text(project),
-                visualDensity: VisualDensity.compact,
-              ),
-            ),
-        ],
+    final glow = [
+      if (!l.classic)
+        Shadow(color: l.ink.withValues(alpha: 0.7), blurRadius: 12),
+    ];
+    final h = MediaQuery.sizeOf(context).height;
+    final marked = _mk.marks.isNotEmpty;
+    TextStyle body([double size = 14]) =>
+        TextStyle(color: l.text, fontFamily: l.bodyFont, fontSize: size);
+    Widget label(String t) => Padding(
+      padding: const EdgeInsets.fromLTRB(2, 16, 0, 8),
+      child: Text(
+        l.section(t),
+        style: TextStyle(
+          color: l.sub,
+          fontFamily: l.statusFont ?? l.bodyFont,
+          fontWeight: FontWeight.w700,
+          fontSize: 12.5,
+          letterSpacing: 0.4,
+        ),
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: [
-            GestureDetector(
-              key: const ValueKey('render-picture'),
-              onTap: () => _full(r),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * 0.5,
-                    minHeight: 160,
+    );
+    Widget pill(String t, {bool on = false, VoidCallback? onTap, Key? key}) =>
+        GestureDetector(
+          key: key,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: on ? l.ink : Colors.black.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: l.ink, width: 1.5),
+              boxShadow: [
+                if (!l.classic)
+                  BoxShadow(
+                    color: l.ink.withValues(alpha: 0.4),
+                    blurRadius: 10,
                   ),
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: ColoredBox(color: scheme.surfaceContainerHigh),
-                      ),
-                      Center(
-                        child: RenderPicture(
-                          listId: widget.listId,
-                          render: r,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                      Positioned(
-                        right: 8,
-                        bottom: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.6),
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: const Text(
-                            '⤢ Full screen',
-                            style: TextStyle(color: Colors.white, fontSize: 11),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                if (r.about.isNotEmpty) _chip(context, 'From: ${r.about}'),
-                if (r.build > 0) _chip(context, 'Build ${r.build}'),
-                if (r.added != null) _chip(context, _ago(r.added, store.now)),
-                if (r.answered != null)
-                  _chip(context, '✓ Answered ${_ago(r.answered, store.now)}'),
               ],
             ),
-            if (r.options.length > 1) ...[
-              const SizedBox(height: 16),
-              const Text(
-                'Pick one',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-              ),
-              const SizedBox(height: 8),
-              LayoutBuilder(
-                builder: (context, c) {
-                  final n = r.options.length;
-                  final per = n <= 4 ? n : (n <= 6 ? 3 : 4);
-                  final w = (c.maxWidth - (per - 1) * 8) / per;
-                  return Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final (i, o) in r.options.indexed)
-                        _Option(
-                          key: ValueKey('render-option-$i'),
-                          width: w,
-                          letter: VibeRender.letter(i),
-                          label: o,
-                          on: _pick == i,
-                          onTap: () =>
-                              setState(() => _pick = _pick == i ? -1 : i),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ],
-            const SizedBox(height: 16),
-            const Text(
-              'Notes',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              key: const ValueKey('render-notes'),
-              controller: _notes,
-              minLines: 3,
-              maxLines: 8,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: r.options.length > 1
-                    ? 'Anything to change? (optional)'
-                    : 'What do you think?',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+            child: Text(
+              t,
+              style: TextStyle(
+                color: on ? l.bottom : l.ink,
+                fontFamily: l.bodyFont,
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
               ),
             ),
-            const SizedBox(height: 18),
-            FilledButton.icon(
-              key: const ValueKey('render-send'),
-              style: FilledButton.styleFrom(
-                backgroundColor: renderColor,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                textStyle: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                ),
-              ),
-              onPressed: () => _send(sync, r),
-              icon: const Icon(Icons.send_rounded),
-              label: Text(r.answered == null ? 'Send to Claude' : 'Send again'),
+          ),
+        );
+    return VibeLookScope(
+      look: l,
+      child: Scaffold(
+        key: const ValueKey('render-review'),
+        backgroundColor: l.bottom,
+        extendBodyBehindAppBar: true,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          foregroundColor: l.text,
+          title: Text(
+            l.title(r.title),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: l.ink,
+              fontFamily: l.headFont,
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+              shadows: glow,
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Copies your answer and opens the chat: paste and send.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          ),
+          actions: const [
+            Padding(
+              padding: EdgeInsets.only(right: 14),
+              child: HandBadge(size: 28, color: renderColor),
             ),
           ],
+        ),
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [l.top, l.bottom],
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned.fill(child: VibeMotion(look: l)),
+              SafeArea(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  children: [
+                    Text(
+                      [
+                        l.section('render'),
+                        if (project.isNotEmpty) l.appName(project),
+                        if (r.build > 0) 'build ${r.build}',
+                        if (r.added != null) _ago(r.added, store.now),
+                        if (r.answered != null)
+                          '✓ answered ${_ago(r.answered, store.now)}',
+                      ].join(' · '),
+                      style: TextStyle(
+                        color: l.sub,
+                        fontFamily: l.statusFont ?? l.bodyFont,
+                        fontSize: 12,
+                      ),
+                    ),
+                    if (r.about.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(r.about, style: body(13).copyWith(color: l.sub)),
+                    ],
+                    const SizedBox(height: 10),
+                    if (_marking || marked)
+                      Stack(
+                        children: [
+                          MarkupBoard(
+                            key: const ValueKey('render-markup-board'),
+                            controller: _mk,
+                            palette: p,
+                            editing: _marking,
+                            maxHeight: h * 0.5,
+                          ),
+                          Positioned(
+                            right: 8,
+                            top: 8,
+                            child: pill(
+                              _marking
+                                  ? (l.terminal ? '✓ done' : '✓ Done')
+                                  : (l.terminal ? '✎ mark up' : '✎ Mark up'),
+                              on: _marking,
+                              key: const ValueKey('render-markup'),
+                              onTap: () => setState(() => _marking = !_marking),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      GestureDetector(
+                        key: const ValueKey('render-picture'),
+                        onTap: () => _full(r),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(l.radius + 2),
+                            border: Border.all(color: l.border, width: 1.5),
+                            boxShadow: [
+                              if (!l.classic)
+                                BoxShadow(
+                                  color: l.ink.withValues(alpha: 0.18),
+                                  blurRadius: 18,
+                                ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(l.radius),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight: h * 0.5,
+                                minHeight: 160,
+                              ),
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: ColoredBox(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                    ),
+                                  ),
+                                  Center(
+                                    child: RenderPicture(
+                                      listId: widget.listId,
+                                      render: r,
+                                      fit: BoxFit.contain,
+                                    ),
+                                  ),
+                                  Positioned(
+                                    left: 8,
+                                    bottom: 8,
+                                    child: pill(
+                                      l.terminal ? '⤢ full' : '⤢ Full screen',
+                                      onTap: () => _full(r),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    right: 8,
+                                    bottom: 8,
+                                    child: pill(
+                                      l.terminal ? '✎ mark up' : '✎ Mark up',
+                                      key: const ValueKey('render-markup'),
+                                      onTap: () => _startMarking(sync, r),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (r.options.length > 1) ...[
+                      label('Pick one'),
+                      LayoutBuilder(
+                        builder: (context, c) {
+                          final n = r.options.length;
+                          final per = n <= 4 ? n : (n <= 6 ? 3 : 4);
+                          final w = (c.maxWidth - (per - 1) * 8) / per;
+                          return Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final (i, o) in r.options.indexed)
+                                _Option(
+                                  key: ValueKey('render-option-$i'),
+                                  look: l,
+                                  width: w,
+                                  letter: VibeRender.letter(i),
+                                  label: o,
+                                  on: _pick == i,
+                                  onTap: () => setState(
+                                    () => _pick = _pick == i ? -1 : i,
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                    label('Notes'),
+                    TextField(
+                      key: const ValueKey('render-notes'),
+                      controller: _notes,
+                      minLines: 3,
+                      maxLines: 8,
+                      textCapitalization: TextCapitalization.sentences,
+                      cursorColor: l.ink,
+                      cursorWidth: l.terminal ? 8 : 2,
+                      style: body().copyWith(height: 1.45),
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        prefixText: l.terminal ? '> ' : null,
+                        prefixStyle: body().copyWith(color: l.ink),
+                        hintText: r.options.length > 1
+                            ? 'Anything to change? Add a #tag if it fits'
+                            : 'What do you think? Add a #tag if it fits',
+                        hintStyle: body(13).copyWith(color: l.sub),
+                        filled: true,
+                        fillColor: Colors.black.withValues(alpha: 0.3),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(l.radius),
+                          borderSide: BorderSide(color: l.border, width: 1.5),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(l.radius),
+                          borderSide: BorderSide(color: l.ink, width: 1.5),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ShortcutChips(
+                      note: _notes,
+                      palette: p,
+                      on: l.ink2,
+                      ink: l.ink2,
+                      onChanged: () => setState(() {}),
+                    ),
+                    const SizedBox(height: 20),
+                    _SendButton(
+                      look: l,
+                      label: r.answered == null
+                          ? (l.terminal
+                                ? '\$ send-to-claude'
+                                : 'Send to Claude')
+                          : (l.terminal ? '\$ send-again' : 'Send again'),
+                      onTap: () => _send(sync, r),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      marked
+                          ? 'Copies your answer and opens the chat; the marked '
+                                'picture goes to the top of your photos to attach.'
+                          : 'Copies your answer and opens the chat: paste and send.',
+                      textAlign: TextAlign.center,
+                      style: body(12).copyWith(color: l.sub),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _chip(BuildContext context, String t) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(99),
-    ),
-    child: Text(t, style: const TextStyle(fontSize: 11.5)),
-  );
+class _SendButton extends StatelessWidget {
+  const _SendButton({
+    required this.look,
+    required this.label,
+    required this.onTap,
+  });
+  final VibeLook look;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = look;
+    final r = BorderRadius.circular(l.radius + 2);
+    return Material(
+      color: Colors.transparent,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          gradient: l.ide
+              ? const LinearGradient(
+                  colors: [Color(0xFFFF79C6), Color(0xFFBD93F9)],
+                )
+              : null,
+          color: l.ide
+              ? null
+              : l.classic
+              ? renderColor
+              : l.ink.withValues(alpha: 0.12),
+          border: l.terminal ? Border.all(color: l.ink, width: 1.5) : null,
+          boxShadow: [
+            if (!l.classic)
+              BoxShadow(color: l.ink.withValues(alpha: 0.4), blurRadius: 16),
+          ],
+        ),
+        child: InkWell(
+          key: const ValueKey('render-send'),
+          borderRadius: r,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: l.terminal ? l.ink : (l.ide ? l.bottom : Colors.white),
+                fontFamily: l.headFont,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Option extends StatelessWidget {
   const _Option({
     super.key,
+    required this.look,
     required this.width,
     required this.letter,
     required this.label,
     required this.on,
     required this.onTap,
   });
+  final VibeLook look;
   final double width;
   final String letter;
   final String label;
@@ -638,7 +894,7 @@ class _Option extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final l = look;
     return AnimatedScale(
       scale: on ? 1.04 : 1,
       duration: const Duration(milliseconds: 260),
@@ -650,16 +906,13 @@ class _Option extends StatelessWidget {
           width: width,
           padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
           decoration: BoxDecoration(
-            color: on ? renderColor.withValues(alpha: 0.14) : scheme.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: on ? renderColor : scheme.outlineVariant,
-              width: 2,
-            ),
+            color: on ? l.ink.withValues(alpha: 0.14) : l.panel,
+            borderRadius: BorderRadius.circular(l.radius),
+            border: Border.all(color: on ? l.ink : l.border, width: 1.5),
             boxShadow: on
                 ? [
                     BoxShadow(
-                      color: renderColor.withValues(alpha: 0.25),
+                      color: l.ink.withValues(alpha: 0.35),
                       blurRadius: 10,
                     ),
                   ]
@@ -672,7 +925,8 @@ class _Option extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 19,
-                  color: on ? renderColor : null,
+                  fontFamily: l.headFont,
+                  color: on ? l.ink : l.text,
                 ),
               ),
               Text(
@@ -682,7 +936,8 @@ class _Option extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 11.5,
-                  color: scheme.onSurfaceVariant,
+                  fontFamily: l.bodyFont,
+                  color: on ? l.text : l.sub,
                 ),
               ),
             ],

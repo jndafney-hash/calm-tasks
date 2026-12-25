@@ -76,14 +76,17 @@ class VibeRender {
   }
 
   /// The text sent back to Claude.
-  String answerText({int? pick, String? notes}) {
+  /// [extra]: build 323's marks and #tag meanings, one per line.
+  String answerText({int? pick, String? notes, List<String> extra = const []}) {
     final p = pick ?? this.pick;
     final n = (notes ?? this.notes).trim();
     return [
       '🖼️ Render answer: $title ($id)',
       if (p >= 0 && p < options.length) 'Pick: ${letter(p)} · ${options[p]}',
       if (n.isNotEmpty) 'Notes: $n',
-      if ((p < 0 || p >= options.length) && n.isEmpty) 'Looks good.',
+      if ((p < 0 || p >= options.length) && n.isEmpty && extra.isEmpty)
+        'Looks good.',
+      if (extra.isNotEmpty) ...['', ...extra],
     ].join('\n');
   }
 
