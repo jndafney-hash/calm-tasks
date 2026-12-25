@@ -1,7 +1,7 @@
 {
   "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T17:23:30Z",
+  "updated": "2026-12-25T17:26:27Z",
   "coming": [],
   "renders": [
     {
@@ -23,6 +23,14 @@
       "about": "Priority (red, yellow, white) orders builds; sections default to the page you're on; New idea in the plus button; render feedback with drawing; renders shown in the log; quiet revert; all-apps Renders and Decisions on the Vibe Code page.",
       "build": 347,
       "added": "2026-12-25T17:23:30Z"
+    },
+    {
+      "id": "r-ideas-fields-3",
+      "title": "Ideas, take 3: Add and Plan it fields",
+      "image": ".calm/renders/r-ideas-fields-3.webp",
+      "about": "Add: title, priority, section, kind, thought, why it matters, tags, attachments, render request with what to show. Plan it: done when, must/nice to have, keep as is, which build from priority, split, render feedback.",
+      "build": 347,
+      "added": "2026-12-25T17:26:27Z"
     }
   ]
 }
