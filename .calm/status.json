@@ -1,17 +1,15 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T14:20:36Z",
+  "updated": "2026-12-25T14:34:14Z",
   "coming": [
     {
-      "build": 336,
+      "build": 338,
       "stage": "building",
-      "eta": "~20 min",
+      "eta": "~22 min",
       "items": [
-        "Each app's page: Current, Queue, Entries, Tests tabs",
-        "Current \u203a Decide now: renders, questions and Claude's plan right there",
-        "Live progress for every build (%, time left, done at)",
-        "Notifications open the exact card in Current"
+        "Device page: live battery cell beside the device",
+        "Today: battery ring and % on each device"
       ]
     }
   ],
@@ -40,19 +38,6 @@
       "about": "Every running build in Current gets a live bar with %, time left and done-at, including several at once and ones waiting their turn.",
       "build": 336,
       "added": "2026-12-25T14:01:22Z"
-    },
-    {
-      "id": "r-device-battery",
-      "title": "Device battery, live (device page + Today badges)",
-      "image": ".calm/renders/r-device-battery.webp",
-      "options": [
-        "Liquid cell beside the device",
-        "Energy halo around the device",
-        "Power-up blocks (pixel for Retro, HUD bar for Modern)"
-      ],
-      "about": "Battery % from Calm Companion shown in a themed way next to the device, plus a ring and % badge on each device shortcut on the Today card.",
-      "build": 338,
-      "added": "2026-12-25T14:20:36Z"
     }
   ]
 }
