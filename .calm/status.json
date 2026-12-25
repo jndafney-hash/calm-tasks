@@ -1,36 +1,32 @@
 {
-  "state": "idle",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T17:27:01Z",
-  "coming": [],
-  "renders": [
+  "updated": "2026-12-25T17:28:08Z",
+  "coming": [
     {
-      "id": "r-vibe-merge-v4",
-      "title": "The merge: all four tabs, decisions in Current",
-      "image": ".calm/renders/r-vibe-merge-v4.webp",
-      "options": [
-        "Tab order as you said: Current \u00b7 Queue \u00b7 Entries \u00b7 Tests",
-        "Tab order that follows the flow: Entries \u00b7 Queue \u00b7 Current \u00b7 Tests"
-      ],
-      "about": "Full layout with all your notes: Current (Decide now on top, then building, ready to test, decided), Queue, Entries, Tests. In your notes: should Claude wait for Approve before a build, or just show the plan?",
-      "build": 336,
-      "added": "2026-12-25T13:33:04Z"
+      "build": 347,
+      "stage": "building",
+      "eta": "~3 h",
+      "items": [
+        "Priority red/yellow/white with automatic build order",
+        "New idea in the plus button",
+        "Ideas tab: Add fields, sections, 4-step track",
+        "Discussion log on each idea",
+        "Quiet revert in History"
+      ]
     },
     {
-      "id": "r-ideas-flesh-2",
-      "title": "Ideas, take 2: priority, sections, plus button, render feedback",
-      "image": ".calm/renders/r-ideas-flesh-2.webp",
-      "about": "Priority (red, yellow, white) orders builds; sections default to the page you're on; New idea in the plus button; render feedback with drawing; renders shown in the log; quiet revert; all-apps Renders and Decisions on the Vibe Code page.",
-      "build": 347,
-      "added": "2026-12-25T17:23:30Z"
-    },
-    {
-      "id": "r-ideas-fields-4",
-      "title": "Ideas, take 3: fields plus pen colors with meaning",
-      "image": ".calm/renders/r-ideas-fields-4.webp",
-      "about": "Add and Plan it fields, plus a pen color key you set (remove, keep, move, question) that goes to Claude with the drawing; same key in bug report markup.",
-      "build": 347,
-      "added": "2026-12-25T17:27:01Z"
+      "build": 349,
+      "stage": "planned",
+      "eta": "~6 h",
+      "items": [
+        "Plan it fields",
+        "Render feedback: draw, good/bad",
+        "Pen colors with meanings you can edit",
+        "Renders and decisions in the log",
+        "All-apps Renders and Decisions on Vibe Code"
+      ]
     }
-  ]
+  ],
+  "renders": []
 }
