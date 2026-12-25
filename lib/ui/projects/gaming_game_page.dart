@@ -10,6 +10,7 @@ import 'hint_chat_screen.dart';
 import 'game_case_hero.dart';
 import 'game_media.dart';
 import 'gaming_look.dart';
+import 'glow_icons.dart';
 import 'gaming_widgets.dart';
 import '../../core/game_media.dart';
 
@@ -35,7 +36,9 @@ class GamePage extends StatelessWidget {
         if (g.emulated ? d.emulation : d.modern) d,
     ];
     final scheme = Theme.of(context).colorScheme;
-    final look = GamingLook.forList(store, listId, const SizedBox());
+    // Build 314: the game's own Retro / Modern switch sets the page look
+    // (like a device page), not the Gaming tab's.
+    final look = GamingLook.forEra(store, const SizedBox(), retro: g.emulated);
     final info = gameMediaInfo(g);
     return Scaffold(
       key: ValueKey('game-page-${g.id}'),
@@ -146,25 +149,10 @@ class GamePage extends StatelessWidget {
                         spacing: 6,
                         runSpacing: 6,
                         children: [
-                          ActionChip(
+                          GameEraSwitch(
                             key: const ValueKey('game-era'),
-                            label: Text(g.emulated ? 'Retro ⇄' : 'Modern ⇄'),
-                            labelStyle: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: g.emulated
-                                  ? const Color(0xFFFF7A59)
-                                  : const Color(0xFF4FD8FF),
-                            ),
-                            side: BorderSide(
-                              color:
-                                  (g.emulated
-                                          ? const Color(0xFFFF7A59)
-                                          : const Color(0xFF4FD8FF))
-                                      .withValues(alpha: 0.6),
-                            ),
-                            shape: const StadiumBorder(),
-                            onPressed: () =>
-                                save(g.copyWith(emulated: !g.emulated)),
+                            retro: g.emulated,
+                            onChanged: (r) => save(g.copyWith(emulated: r)),
                           ),
                           for (final t in [
                             if (g.system.isNotEmpty) g.system,
@@ -903,4 +891,70 @@ MediaInfo gameMediaInfo(Game g) {
     logo: steam.isEmpty ? '' : steamLogo(steam),
     media: mediaFor(retro: g.emulated, system: g.system),
   );
+}
+
+/// Build 314: Retro | Modern for one game. It turns the game's page and
+/// its piece on the shelf (cart or disc / case).
+class GameEraSwitch extends StatelessWidget {
+  const GameEraSwitch({
+    super.key,
+    required this.retro,
+    required this.onChanged,
+  });
+  final bool retro;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget seg(bool r, String label, GlowGlyph glyph, Color c) {
+      final on = retro == r;
+      return GestureDetector(
+        key: ValueKey('game-era-${r ? 'retro' : 'modern'}'),
+        onTap: on ? null : () => onChanged(r),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutBack,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: on ? c.withValues(alpha: 0.9) : Colors.transparent,
+            borderRadius: BorderRadius.circular(99),
+            boxShadow: on
+                ? [BoxShadow(color: c.withValues(alpha: 0.45), blurRadius: 12)]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlowIcon(glyph, size: 16, color: on ? Colors.white : c),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                  color: on ? Colors.white : c,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          seg(true, 'Retro', GlowGlyph.joystick, const Color(0xFFFF7A59)),
+          seg(false, 'Modern', GlowGlyph.controller, const Color(0xFF4FD8FF)),
+        ],
+      ),
+    );
+  }
 }

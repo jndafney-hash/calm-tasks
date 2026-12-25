@@ -74,6 +74,22 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-game-era-switch",
+   "build": 314,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Retro | Modern switch on the game page",
+   "why": "You wanted one switch on the game card, like the device card, instead of the shelf's automatic split and long press",
+   "steps": [
+    "Open a game from the shelf",
+    "Tap Retro, then Modern, under its title",
+    "Go back to the shelf",
+    "Long press a game on the shelf"
+   ],
+   "expect": "The whole game page turns Retro or Modern and its piece on the shelf follows; a long press on the shelf no longer switches anything"
+  },
+  {
    "id": "c-vibe-next-readable",
    "build": 314,
    "added": "2026-12-24",

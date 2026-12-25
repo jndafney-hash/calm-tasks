@@ -182,7 +182,7 @@ class _GameShelfState extends State<GameShelf> {
   static MediaInfo infoFor(LibraryEntry e, Map<String, bool> over, Game? g) {
     final retro = isRetro(
       e.source,
-      override: over[e.title.toLowerCase()] ?? g?.emulated,
+      override: g?.emulated ?? over[e.title.toLowerCase()],
     );
     final steam = e.source == 'steam' && e.id.isNotEmpty
         ? e.id
@@ -199,23 +199,6 @@ class _GameShelfState extends State<GameShelf> {
         system: e.system.isNotEmpty ? e.system : g?.system ?? '',
       ),
       faded: false,
-    );
-  }
-
-  Future<void> _switch(TaskStore store, MediaInfo i) async {
-    final over = GameShelf.overrides(store, widget.listId);
-    final nowRetro = i.media != GameMedia.gameCase;
-    over[i.title.toLowerCase()] = !nowRetro;
-    await store.setPref(
-      GameShelf.eraKey(widget.listId),
-      encodeEraOverrides(over),
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${i.title} is ${nowRetro ? 'Modern' : 'Retro'} now'),
-        duration: const Duration(seconds: 2),
-      ),
     );
   }
 
@@ -416,7 +399,6 @@ class _GameShelfState extends State<GameShelf> {
   /// One shelf: up to [_per] pieces standing on a plank, a letter tab on
   /// the first of each letter.
   Widget _shelf(BuildContext context, int row, double itemW, double pieceH) {
-    final store = StoreScope.read(context);
     final from = row * _per;
     final items = _sorted.sublist(from, (from + _per).clamp(0, _sorted.length));
     final glow = switch (_kind) {
@@ -468,7 +450,9 @@ class _GameShelfState extends State<GameShelf> {
                           ? itemW
                           : itemW.clamp(0, 76).toDouble(),
                       onTap: () => widget.onOpen(e, info),
-                      onLongPress: () => _switch(store, info),
+                      // Build 314: Retro / Modern is switched on the
+                      // game's page now, not by a long press here.
+                      onLongPress: () {},
                     ),
                   ],
                 ),
@@ -567,7 +551,6 @@ class _GameShelfState extends State<GameShelf> {
         '$nGames ${nGames == 1 ? 'game' : 'games'}',
         if (nRoms > 0 || (dev?.romCount ?? 0) > 0)
           '${nRoms > 0 ? nRoms : dev!.romCount} ROMs',
-        'long press to switch Retro/Modern',
       ].join(' · '),
       style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
     );

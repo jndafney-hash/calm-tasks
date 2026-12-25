@@ -2044,3 +2044,12 @@ run's branch and the branches pushed last. It turns the project yellow
   Pictures/Calm Tasks, API 29+, only the app's own files) so the
   screenshot is first in the chat's photo picker; a chat link can't carry
   files.
+
+## Build 314
+
+- Game page: `GameEraSwitch` (Retro | Modern, keys `game-era-retro|modern`)
+  sets `Game.emulated`; the page look is `GamingLook.forEra(retro:
+  g.emulated)`. Shelf long press no longer switches (no-op);
+  `infoFor` prefers the game's own `emulated` over old shelf overrides.
+- `CardNextBuildBox(look:)`: on the Vibe coding card it uses the look's
+  ink/text/sub colors on a darker panel (was dark blue on dark).

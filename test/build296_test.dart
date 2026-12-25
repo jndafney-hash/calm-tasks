@@ -126,12 +126,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byKey(const ValueKey('library-card-Hades')), findsNothing);
-    // Long press switches a ROM to Modern (it becomes a case).
+    // Build 314: a long press no longer switches Retro / Modern.
     await tester.longPress(
       find.byKey(const ValueKey('library-card-Chrono Trigger')),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(GameShelf.overrides(store, l.id)['chrono trigger'], isFalse);
+    expect(GameShelf.overrides(store, l.id)['chrono trigger'], isNull);
     await tester.tap(find.byKey(const ValueKey('shelf-kind-games')));
     await tester.pump(const Duration(milliseconds: 400));
     expect(
@@ -148,7 +148,7 @@ void main() {
     expect(find.byKey(const ValueKey('game-logo-text')), findsWidgets);
     await _shot(tester, 'game');
     // Modern ⇄ Retro on the page.
-    await tester.tap(find.byKey(const ValueKey('game-era')));
+    await tester.tap(find.byKey(const ValueKey('game-era-retro')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(gamingOf(store, l.id).game('h')!.emulated, isTrue);
     await tester.pumpWidget(const SizedBox());
