@@ -49,20 +49,27 @@ Future<void> openShelfEntry(
   );
 }
 
-void openShelfPage(BuildContext context, int listId) => Navigator.of(
-  context,
-).push(MaterialPageRoute<void>(builder: (_) => GameShelfPage(listId: listId)));
+void openShelfPage(BuildContext context, int listId, {String? deviceId}) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GameShelfPage(listId: listId, deviceId: deviceId),
+      ),
+    );
 
 /// Build 298: every game and ROM you have, from every device and store.
 class GameShelfPage extends StatelessWidget {
-  const GameShelfPage({super.key, required this.listId});
+  const GameShelfPage({super.key, required this.listId, this.deviceId});
   final int listId;
+
+  /// Build 308: just this device's games ("See all here").
+  final String? deviceId;
 
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final data = gamingOf(store, listId);
     final look = GamingLook.forList(store, listId, const SizedBox());
+    final dev = deviceId == null ? null : data.device(deviceId!);
     return Scaffold(
       key: const ValueKey('shelf-page'),
       extendBodyBehindAppBar: true,
@@ -99,12 +106,14 @@ class GameShelfPage extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const Flexible(
+                        Flexible(
                           child: Text(
-                            '📚 Game shelf',
+                            dev == null
+                                ? '📚 Game shelf'
+                                : '📚 On ${dev.displayName}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontFamily: 'Manrope',
                               fontWeight: FontWeight.w800,
                               fontSize: 24,
@@ -118,8 +127,13 @@ class GameShelfPage extends StatelessWidget {
                   Expanded(
                     child: GameShelf(
                       listId: listId,
-                      device: null,
-                      marked: data.games,
+                      device: dev,
+                      marked: dev == null
+                          ? data.games
+                          : [
+                              for (final g in data.games)
+                                if (g.installedOn.contains(dev.id)) g,
+                            ],
                       fill: true,
                       onOpen: (e, i) => openShelfEntry(context, listId, e, i),
                     ),

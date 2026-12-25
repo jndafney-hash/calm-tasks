@@ -2,12 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/gaming.dart';
 import '../../data/companion_sync.dart';
+import '../../data/library_store.dart';
 import '../store_scope.dart';
 import '../widgets/scanner.dart';
 import 'device_hero.dart';
 import 'device_sections.dart';
-import 'game_media.dart';
-import 'game_shelf.dart';
 import 'shelf_page.dart';
 import 'gaming_look.dart';
 import 'gaming_widgets.dart';
@@ -37,13 +36,17 @@ class _DevicePageState extends State<DevicePage> {
     }
     Future<void> save(Device n) =>
         saveGaming(store, widget.listId, data.withDevice(n));
-    // Build 298: the device's own Retro/Modern sets the look; switching it
-    // wipes the page over like the Gaming page's mode switch.
-    final look = GamingLook.forEra(store, const SizedBox(), retro: d.retro);
+    // Build 308: one look for every device (no Retro/Modern).
+    final look = GamingLook.forEra(store, const SizedBox(), retro: false);
     final games = [
       for (final g in data.games)
         if (g.installedOn.contains(d.id)) g,
     ];
+    final here = deviceLibrary(
+      LibraryStore.owned(store, widget.listId),
+      d,
+      games,
+    ).length;
     // Build 290: full screen. The bar is see-through over the page's own
     // color and shows no name (the hero already does).
     return Scaffold(
@@ -67,7 +70,9 @@ class _DevicePageState extends State<DevicePage> {
           PopupMenuButton<String>(
             key: const ValueKey('device-menu'),
             onSelected: (v) async {
-              if (v == 'rename') {
+              if (v == 'nickname') {
+                await editNickname(context, d, save);
+              } else if (v == 'rename') {
                 final t = await askGaming(context, 'Rename', initial: d.name);
                 if (t != null && t.isNotEmpty) await save(d.copyWith(name: t));
               } else if (v == 'lookup') {
@@ -122,6 +127,7 @@ class _DevicePageState extends State<DevicePage> {
               }
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(value: 'nickname', child: Text('Nickname')),
               PopupMenuItem(value: 'rename', child: Text('Rename')),
               PopupMenuItem(value: 'lookup', child: Text('Look up specs')),
               PopupMenuItem(value: 'shape', child: Text('Change drawing')),
@@ -148,24 +154,30 @@ class _DevicePageState extends State<DevicePage> {
                 ),
                 'storage' => GamingCard(
                   id: 'storage',
-                  title: '💾 Storage',
-                  child: d.drives.isNotEmpty
-                      ? DriveBars(device: d)
-                      : _manualStorage(context, d, save),
+                  title: '💾 Storage & games on this device',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      d.drives.isNotEmpty
+                          ? DriveBars(device: d)
+                          : _manualStorage(context, d, save),
+                      DeviceGamesHere(
+                        device: d,
+                        count: here,
+                        onSeeAll: () => openShelfPage(
+                          context,
+                          widget.listId,
+                          deviceId: d.id,
+                        ),
+                        onFullShelf: () =>
+                            openShelfPage(context, widget.listId),
+                      ),
+                    ],
+                  ),
                 ),
                 'emulators' => _apps(context, d, save, AppKind.emulator),
                 'tools' => _apps(context, d, save, AppKind.tool),
                 'platforms' => _apps(context, d, save, AppKind.platform),
-                'library' => GamingCard(
-                  id: 'device-games',
-                  title: 'Game shelf',
-                  child: GameShelf(
-                    listId: widget.listId,
-                    device: d,
-                    marked: games,
-                    onOpen: (e, i) => _openEntry(context, data, e, i),
-                  ),
-                ),
                 'specs' => GamingCard(
                   id: 'specs',
                   title: 'Specs',
@@ -180,6 +192,8 @@ class _DevicePageState extends State<DevicePage> {
                       _spec(
                         context,
                         'Chip',
+                        field: 'chip',
+                        device: d,
                         d.chip,
                         (v) => d.copyWith(chip: v),
                         save,
@@ -187,6 +201,8 @@ class _DevicePageState extends State<DevicePage> {
                       _spec(
                         context,
                         'Graphics',
+                        field: 'graphics',
+                        device: d,
                         d.graphics,
                         (v) => d.copyWith(graphics: v),
                         save,
@@ -194,6 +210,8 @@ class _DevicePageState extends State<DevicePage> {
                       _spec(
                         context,
                         'Memory',
+                        field: 'ram',
+                        device: d,
                         d.ramGb == 0 ? '' : '${d.ramGb} GB',
                         (v) => d.copyWith(
                           ramGb:
@@ -205,6 +223,8 @@ class _DevicePageState extends State<DevicePage> {
                       _spec(
                         context,
                         'Screen',
+                        field: 'screen',
+                        device: d,
                         d.screen,
                         (v) => d.copyWith(screen: v),
                         save,
@@ -212,6 +232,8 @@ class _DevicePageState extends State<DevicePage> {
                       _spec(
                         context,
                         'Battery',
+                        field: 'battery',
+                        device: d,
                         [
                           d.battery,
                           if (d.batteryHealth >= 0)
@@ -223,10 +245,31 @@ class _DevicePageState extends State<DevicePage> {
                       _spec(
                         context,
                         'System',
+                        field: 'os',
+                        device: d,
                         d.os,
                         (v) => d.copyWith(os: v),
                         save,
                       ),
+                      if (d.measured.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            children: [
+                              const CcBadge(),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'measured on the device. Anything you type stays and wins.',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: scheme.outline,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (sweetSpot(d).isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
@@ -238,26 +281,6 @@ class _DevicePageState extends State<DevicePage> {
                               fontSize: 12.5,
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                ),
-                'status' => GamingCard(
-                  id: 'status',
-                  title: 'Update status',
-                  child: Wrap(
-                    spacing: 6,
-                    children: [
-                      for (final s in DeviceState.values)
-                        ChoiceChip(
-                          key: ValueKey('state-${s.name}'),
-                          avatar: CircleAvatar(
-                            radius: 5,
-                            backgroundColor: stateColor(s),
-                          ),
-                          label: Text(stateLabel(s)),
-                          selected: d.state == s,
-                          onSelected: (_) => save(d.copyWith(state: s)),
                         ),
                     ],
                   ),
@@ -339,7 +362,7 @@ class _DevicePageState extends State<DevicePage> {
                   children: [
                     DeviceHero(
                       device: d,
-                      games: games.length + d.reportedGames.length,
+                      games: here,
                       save: save,
                       onVibe: () => _pickVibe(context, d, save),
                     ),
@@ -410,19 +433,6 @@ class _DevicePageState extends State<DevicePage> {
     );
   }
 
-  Future<void> _openEntry(
-    BuildContext context,
-    GamingData data,
-    LibraryEntry e,
-    MediaInfo info,
-  ) => openShelfEntry(
-    context,
-    widget.listId,
-    e,
-    info,
-    deviceId: widget.deviceId,
-  );
-
   Widget _companion(
     BuildContext context,
     Device d,
@@ -447,6 +457,16 @@ class _DevicePageState extends State<DevicePage> {
                 : 'Paired · checked ${_ago(seen)}',
             style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
           ),
+          // Build 308: say which parts of cc's check didn't come back.
+          if (link != null && d.problems.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Couldn’t read this time: ${d.problems.join(' · ')}',
+                key: const ValueKey('companion-problems'),
+                style: const TextStyle(fontSize: 12, color: Color(0xFFFF8A80)),
+              ),
+            ),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -603,14 +623,25 @@ class _DevicePageState extends State<DevicePage> {
     String label,
     String value,
     Device Function(String) apply,
-    Future<void> Function(Device) save,
-  ) {
+    Future<void> Function(Device) save, {
+    required String field,
+    required Device device,
+  }) {
     final scheme = Theme.of(context).colorScheme;
+    final fromCc = device.measured.contains(field) && value.isNotEmpty;
     return InkWell(
       key: ValueKey('spec-$label'),
       onTap: () async {
         final v = await askGaming(context, label, initial: value);
-        if (v != null) await save(apply(v));
+        if (v == null || v == value) return;
+        // Build 308: what you type wins over cc from now on.
+        final n = apply(v);
+        await save(
+          n.copyWith(
+            typed: {...n.typed, field},
+            measured: {...n.measured}..remove(field),
+          ),
+        );
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -629,6 +660,7 @@ class _DevicePageState extends State<DevicePage> {
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
+            if (fromCc) CcBadge(key: ValueKey('spec-cc-$field')),
           ],
         ),
       ),

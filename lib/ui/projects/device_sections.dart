@@ -20,9 +20,7 @@ const deviceSectionIds = [
   'emulators',
   'tools',
   'platforms',
-  'library',
   'specs',
-  'status',
   'accessories',
   'notes',
 ];
@@ -30,13 +28,11 @@ const deviceSectionIds = [
 String deviceSectionName(String id) => switch (id) {
   'companion' => '📡 Calm Companion',
   'health' => '🩺 Health',
-  'storage' => '💾 Storage',
+  'storage' => '💾 Storage & games',
   'emulators' => '🕹️ Emulators',
   'tools' => '🧰 Gaming tools',
   'platforms' => '🎮 Gaming platforms',
-  'library' => '📚 Game shelf',
   'specs' => '⚙️ Specs',
-  'status' => '🔄 Update status',
   'accessories' => '🎒 Accessories',
   'notes' => '📝 Notes',
   _ => id,
@@ -557,11 +553,42 @@ class LibraryEntry {
 
 /// Everything cc reported for [d] (with Steam art where it can), plus the
 /// games you marked as on it; one card per title.
+///
+/// Build 308: only what is installed on it (cc's installed games, else the
+/// titles it reported), never every game you own elsewhere.
 List<LibraryEntry> deviceLibrary(
   List<OwnedGame> owned,
   Device d,
   List<Game> marked,
-) => shelfLibrary(owned, [d], marked, only: d);
+) {
+  final art = {
+    for (final o in owned)
+      if (o.art.isNotEmpty) o.title.toLowerCase(): o.art,
+  };
+  final seen = <String>{};
+  final out = <LibraryEntry>[];
+  for (final e in shelfLibrary(const [], const [], marked)) {
+    if (seen.add(e.title.toLowerCase())) out.add(e);
+  }
+  final here = d.installed.isNotEmpty
+      ? d.installed
+      : [for (final t in d.reportedGames) ReportedGame(t, source: 'steam')];
+  for (final g in here) {
+    if (!seen.add(g.title.toLowerCase())) continue;
+    out.add(
+      LibraryEntry(
+        g.title,
+        g.source.isEmpty ? 'steam' : g.source,
+        id: g.id,
+        art:
+            art[g.title.toLowerCase()] ??
+            (g.source == 'steam' && g.id.isNotEmpty ? steamArt(g.id) : ''),
+      ),
+    );
+  }
+  out.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+  return out;
+}
 
 /// Build 298: everything you have, from every device and store, plus every
 /// game you added ([only] = just that device's).
@@ -996,6 +1023,214 @@ class DeviceHealthView extends StatelessWidget {
             ],
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Build 308: what is on this device: games vs ROMs vs everything else on
+/// its drives, the biggest things here, and the way into the shelf.
+class DeviceGamesHere extends StatelessWidget {
+  const DeviceGamesHere({
+    super.key,
+    required this.device,
+    required this.count,
+    required this.onSeeAll,
+    required this.onFullShelf,
+  });
+  final Device device;
+
+  /// Games on this device (installed, plus the ones you marked).
+  final int count;
+  final VoidCallback onSeeAll;
+  final VoidCallback onFullShelf;
+
+  static String size(int mb) => mb >= 1024 * 1024
+      ? '${(mb / 1024 / 1024).toStringAsFixed(1)} TB'
+      : mb >= 1024
+      ? '${(mb / 1024).round()} GB'
+      : '$mb MB';
+
+  @override
+  Widget build(BuildContext context) {
+    final d = device;
+    final look = GamingLook.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final games = d.gamesMb, roms = d.romsMb;
+    final used = d.drives.fold<int>(0, (n, x) => n + x.totalMb - x.freeMb);
+    final total = d.drives.fold<int>(0, (n, x) => n + x.totalMb);
+    final other = math.max(0, used - games - roms);
+    final cGames = look?.b ?? const Color(0xFF7C8CFF);
+    final cRoms = look?.a ?? const Color(0xFFFF6B9A);
+    const cOther = Color(0xFF9AA0C8);
+    final big = <(String, String, int, Color)>[
+      for (final g in d.installed)
+        if (g.sizeMb > 0) (g.title, sourceLabel(g.source), g.sizeMb, cGames),
+      for (final r in d.romSets)
+        if (r.sizeMb > 0)
+          (
+            '${r.system.toUpperCase()} ROMs · ${r.count}',
+            'ROMs',
+            r.sizeMb,
+            cRoms,
+          ),
+    ]..sort((a, b) => b.$3.compareTo(a.$3));
+    Widget dot(Color c, String t) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(
+            color: c,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          t,
+          style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+    return Column(
+      key: const ValueKey('device-games-here'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (total > 0 && (games > 0 || roms > 0)) ...[
+          const SizedBox(height: 12),
+          // One bar for every drive: games, ROMs, everything else, free.
+          ClipRRect(
+            key: const ValueKey('device-space-split'),
+            borderRadius: BorderRadius.circular(99),
+            child: SizedBox(
+              height: 12,
+              child: Row(
+                children: [
+                  for (final (mb, c) in [
+                    (games, cGames),
+                    (roms, cRoms),
+                    (other, cOther),
+                  ])
+                    if (mb > 0)
+                      Expanded(
+                        flex: math.max(1, mb * 1000 ~/ total),
+                        child: ColoredBox(color: c),
+                      ),
+                  Expanded(
+                    flex: math.max(1, (total - used) * 1000 ~/ total),
+                    child: ColoredBox(
+                      color: Colors.white.withValues(alpha: 0.1),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            children: [
+              if (games > 0) dot(cGames, 'Games ${size(games)}'),
+              if (roms > 0) dot(cRoms, 'ROMs ${size(roms)}'),
+              if (other > 0) dot(cOther, 'Other ${size(other)}'),
+            ],
+          ),
+        ],
+        if (big.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          const Text(
+            'Biggest here',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+          for (final (i, b) in big.take(5).indexed)
+            Padding(
+              key: ValueKey('device-big-$i'),
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [b.$4, b.$4.withValues(alpha: 0.45)],
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      b.$1.isEmpty ? '?' : b.$1.characters.first,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 17,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          b.$1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          b.$2,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    size(b.$3),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFFF2B544),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                key: const ValueKey('device-see-all'),
+                onPressed: count == 0 ? null : onSeeAll,
+                child: Text(
+                  count == 0 ? 'No games here yet' : 'See all $count here ›',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.tonal(
+                key: const ValueKey('device-full-shelf'),
+                onPressed: onFullShelf,
+                child: const Text(
+                  'Full Game shelf ›',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

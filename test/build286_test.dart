@@ -57,23 +57,20 @@ void main() {
     expect(find.byKey(const ValueKey('drive-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('app-emulator-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('app-platform-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('library-card-Hades')), findsOneWidget);
-    await tester.enterText(find.byKey(const ValueKey('library-search')), 'cel');
-    await tester.pump();
-    expect(find.byKey(const ValueKey('library-card-Hades')), findsNothing);
-    expect(find.byKey(const ValueKey('library-card-Celeste')), findsOneWidget);
-    // Move Library to the top.
+    // Build 308: games on it are counted in Storage; the shelf opens apart.
+    expect(find.text('See all 2 here ›'), findsOneWidget);
+    // Move Specs to the top.
     await tester.tap(find.byKey(const ValueKey('device-reorder-open')));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
     for (var i = 0; i < 6; i++) {
-      await tester.tap(find.byKey(const ValueKey('reorder-up-library')));
+      await tester.tap(find.byKey(const ValueKey('reorder-up-specs')));
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump();
     }
     final d = gamingOf(store, l.id).device('go')!;
-    expect(deviceSectionOrder(d).first, 'library');
+    expect(deviceSectionOrder(d).first, 'specs');
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -90,13 +87,13 @@ void main() {
       id: 'go',
       name: 'Legion Go',
       drives: const [DriveInfo('C:', 1000000, 250000)],
-      sectionOrder: const ['library', 'storage'],
+      sectionOrder: const ['specs', 'storage'],
     );
     final back = Device.fromJson(d.toJson())!;
     expect(back.drives.single.mount, 'C:');
     expect(back.drives.single.usedShare, closeTo(0.75, 0.001));
     final order = deviceSectionOrder(back);
-    expect(order.take(2), ['library', 'storage']);
+    expect(order.take(2), ['specs', 'storage']);
     expect(order.toSet(), deviceSectionIds.toSet());
   });
 

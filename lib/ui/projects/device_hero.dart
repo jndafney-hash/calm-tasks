@@ -8,10 +8,8 @@ import '../../core/gaming.dart';
 import '../../core/device_photo.dart';
 import '../../platform/device_photo_fetch.dart';
 import '../../platform/links.dart';
-import '../widgets/bouncy.dart';
 import 'device_photo_editor.dart';
 import 'gaming_look.dart';
-import 'glow_icons.dart';
 import 'gaming_widgets.dart';
 
 /// The top of a device's page (build 280): its real photo (looked up by
@@ -320,49 +318,6 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
     ),
   );
 
-  Widget _use(
-    String key,
-    String label,
-    bool on,
-    Color c,
-    VoidCallback tap, {
-    GlowGlyph? icon,
-  }) => Bouncy(
-    child: Material(
-      color: on ? c : Colors.white.withValues(alpha: 0.12),
-      shape: const StadiumBorder(),
-      child: InkWell(
-        key: ValueKey(key),
-        customBorder: const StadiumBorder(),
-        onTap: tap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                GlowIcon(
-                  icon,
-                  size: 18,
-                  color: on ? const Color(0xFF14101F) : Colors.white,
-                  accent: on ? const Color(0xFF14101F) : c,
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: on ? const Color(0xFF14101F) : Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-
   Widget _stat(String value, String label, Color c, {bool jiggle = false}) {
     Widget v = Text(
       value,
@@ -413,13 +368,16 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
             errorBuilder: (_, _, _) => DeviceIcon(d, size: 120),
           )
         : DeviceIcon(d, size: 120);
+    final roms = d.romSets.isNotEmpty
+        ? d.romSets.fold<int>(0, (n, r) => n + r.count)
+        : d.romCount;
     final stats = <Widget>[
-      if (d.freeGb >= 0) _stat('${d.freeGb} GB', 'free', _lime),
-      _stat('${widget.games}', widget.games == 1 ? 'game' : 'games', _pink),
+      _stat('${widget.games}', 'games here', _cyan),
+      if (roms > 0) _stat('$roms', 'ROMs here', _pink),
       _stat(
-        updates == 0 ? 'All set' : '↑ $updates',
-        updates == 1 ? 'update' : 'updates',
-        _gold,
+        updates == 0 ? 'All set' : '$updates',
+        updates == 0 ? 'updates' : 'updates to do',
+        updates == 0 ? _lime : const Color(0xFFFF5A6E),
         jiggle: updates > 0,
       ),
     ];
@@ -508,8 +466,12 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                             child: _pop(
                               pi++,
                               _pill(
-                                '● cc paired',
-                                _lime,
+                                deviceConnected(d)
+                                    ? '● cc connected'
+                                    : '● cc paired',
+                                deviceConnected(d)
+                                    ? _lime
+                                    : Colors.white.withValues(alpha: 0.3),
                                 const Color(0xFF13210C),
                               ),
                             ),
@@ -550,7 +512,8 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                   ),
                 const SizedBox(height: 6),
                 Text(
-                  d.name,
+                  d.displayName,
+                  key: const ValueKey('device-title'),
                   textAlign: TextAlign.center,
                   style:
                       _Hue.look?.title(
@@ -565,7 +528,11 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                 ),
                 Text(
                   [
-                    if (d.maker.isNotEmpty) d.maker,
+                    // Build 308: with a nickname, the real name goes here.
+                    if (d.nickname.trim().isNotEmpty)
+                      d.name
+                    else if (d.maker.isNotEmpty)
+                      d.maker,
                     if (d.year != 0) '${d.year}',
                     if (d.os.isNotEmpty) d.os,
                   ].join(' · '),
@@ -589,62 +556,17 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                         )
                       : _pill(d.vibeLabel, tint, Colors.white),
                 ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    _pop(
-                      pi++,
-                      _use(
-                        'device-use-emu',
-                        icon: GlowGlyph.joystick,
-                        'Retro',
-                        d.emulation,
-                        _pink,
-                        () => widget.save(
-                          d.copyWith(
-                            uses: d.emulation
-                                ? ({...d.uses}..remove(useEmulation))
-                                : {...d.uses, useEmulation},
-                          ),
-                        ),
-                      ),
-                    ),
-                    _pop(
-                      pi++,
-                      _use(
-                        'device-use-modern',
-                        icon: GlowGlyph.controller,
-                        'Modern',
-                        d.modern,
-                        _cyan,
-                        () => widget.save(
-                          d.copyWith(
-                            uses: d.modern
-                                ? ({...d.uses}..remove(useModern))
-                                : {...d.uses, useModern},
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                // Build 290: what kind of device this is (its look on the
-                // Today card); what it plays stays in the chips above.
-                const SizedBox(height: 8),
-                _pop(
-                  pi++,
-                  _use(
-                    'device-era',
-                    icon: GlowGlyph.handheld,
-                    d.retro ? 'Retro device ⇄' : 'Modern device ⇄',
-                    true,
-                    d.retro ? const Color(0xFFFF7A59) : const Color(0xFF4FD8FF),
-                    () => widget.save(
-                      d.copyWith(era: d.retro ? 'modern' : 'retro'),
-                    ),
+                const SizedBox(height: 6),
+                InkWell(
+                  key: const ValueKey('device-nickname'),
+                  borderRadius: BorderRadius.circular(99),
+                  onTap: () => editNickname(context, d, widget.save),
+                  child: _pill(
+                    d.nickname.trim().isEmpty
+                        ? '✎ Nickname'
+                        : '✎ ${d.nickname}',
+                    Colors.white.withValues(alpha: 0.1),
+                    _cyan,
                   ),
                 ),
                 const SizedBox(height: 12),

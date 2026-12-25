@@ -7,7 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/gaming.dart';
 import '../../core/models.dart';
 import '../projects/gaming_ui.dart' show openGame, openDevice;
-import '../projects/gaming_widgets.dart' show GameArt, DeviceIcon, gamingOf;
+import '../projects/device_tile.dart';
+import '../projects/gaming_widgets.dart' show GameArt, gamingOf;
 import '../projects/glow_icons.dart';
 import '../projects/project_screen.dart';
 import '../store_scope.dart';
@@ -133,7 +134,7 @@ class GamingTodayCard extends StatelessWidget {
                     '${d.devices.length} ›',
                   ),
                   SizedBox(
-                    height: 118,
+                    height: 190,
                     child: ListView(
                       key: const ValueKey('gaming-today-devices'),
                       scrollDirection: Axis.horizontal,
@@ -142,7 +143,12 @@ class GamingTodayCard extends StatelessWidget {
                         for (final x in d.devices)
                           Padding(
                             padding: const EdgeInsets.only(right: 10),
-                            child: _DeviceTile(device: x, listId: area.id),
+                            child: DeviceBubbleTile(
+                              key: ValueKey('gaming-today-device-${x.id}'),
+                              device: x,
+                              games: gamesHereCount(x, d.games),
+                              onTap: () => openDevice(context, area.id, x.id),
+                            ),
                           ),
                         _AddTile(
                           key: const ValueKey('gaming-today-add-device'),
@@ -182,10 +188,10 @@ class GamingTodayCard extends StatelessWidget {
 }
 
 class _Tag extends StatelessWidget {
-  const _Tag(this.text, {required this.retro, this.small = false});
+  const _Tag(this.text, {required this.retro});
   final String text;
   final bool retro;
-  final bool small;
+  bool get small => false;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -327,179 +333,6 @@ class _GameCard extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DeviceTile extends StatelessWidget {
-  const _DeviceTile({required this.device, required this.listId});
-  final Device device;
-  final int listId;
-
-  @override
-  Widget build(BuildContext context) {
-    final d = device;
-    final seen = d.companion?.lastSeen;
-    final online =
-        seen != null && DateTime.now().difference(seen).inMinutes < 60;
-    final dot = d.state != DeviceState.ok
-        ? GamingTodayCard.gold
-        : online
-        ? GamingTodayCard.lime
-        : null;
-    final free = d.drives.isNotEmpty
-        ? d.drives.fold<int>(0, (n, x) => n + x.freeMb) ~/ 1024
-        : d.freeGb;
-    final total = d.drives.isNotEmpty
-        ? d.drives.fold<int>(0, (n, x) => n + x.totalMb) ~/ 1024
-        : d.storageGb;
-    final sub = [
-      if (d.state != DeviceState.ok)
-        d.stateNote.isEmpty ? 'Update ready' : d.stateNote
-      else if (free >= 0)
-        '$free GB free',
-      if (d.romCount > 0) '${d.romCount} ROMs',
-    ].join(' · ');
-    final hasPhoto = d.photo.isNotEmpty && File(d.photo).existsSync();
-    // Build 290: Retro devices get the pixel font and a warm edge,
-    // Modern ones a round font and a cool glow.
-    final retro = d.retro;
-    final edge = retro ? GamingTodayCard.orange : GamingTodayCard.cyan;
-    final r = retro ? 8.0 : 18.0;
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(r),
-        border: Border.all(
-          color: edge.withValues(alpha: retro ? 0.45 : 0.35),
-          width: retro ? 2 : 1.5,
-        ),
-        boxShadow: retro
-            ? null
-            : [BoxShadow(color: edge.withValues(alpha: 0.14), blurRadius: 10)],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          key: ValueKey('gaming-today-device-${d.id}'),
-          borderRadius: BorderRadius.circular(r),
-          onTap: () => openDevice(context, listId, d.id),
-          child: SizedBox(
-            width: 128,
-            child: Padding(
-              padding: const EdgeInsets.all(9),
-              child: Stack(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        height: 40,
-                        child: Center(
-                          child: hasPhoto
-                              ? Image.file(
-                                  File(d.photo),
-                                  height: 40,
-                                  cacheHeight: 120,
-                                  fit: BoxFit.contain,
-                                )
-                              : DeviceIcon(d, size: 34),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        d.name,
-                        key: ValueKey(
-                          'gaming-today-device-${retro ? 'retro' : 'modern'}',
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: retro
-                            ? const TextStyle(
-                                fontFamily: 'PressStart2P',
-                                fontSize: 8.5,
-                                height: 1.6,
-                                color: Color(0xFFFFE3D2),
-                              )
-                            : const TextStyle(
-                                fontFamily: 'Manrope',
-                                fontWeight: FontWeight.w800,
-                                fontSize: 13.5,
-                              ),
-                      ),
-                      Text(
-                        sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: Colors.white.withValues(alpha: 0.75),
-                        ),
-                      ),
-                      const Spacer(),
-                      if (total > 0 && free >= 0)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: SizedBox(
-                            height: 4,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                const ColoredBox(color: Colors.white24),
-                                FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
-                                  widthFactor: (1 - free / total).clamp(0, 1),
-                                  child: const DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          GamingTodayCard.orange,
-                                          GamingTodayCard.cyan,
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    child: _Tag(
-                      retro ? 'RETRO' : 'MODERN',
-                      retro: retro,
-                      small: true,
-                    ),
-                  ),
-                  if (dot != null)
-                    Positioned(
-                      right: 0,
-                      top: 0,
-                      child: Container(
-                        width: 9,
-                        height: 9,
-                        decoration: BoxDecoration(
-                          color: dot,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: dot.withValues(alpha: 0.7),
-                              blurRadius: 6,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
           ),
         ),
       ),

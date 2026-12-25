@@ -74,6 +74,103 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-dev-specs-cc",
+   "build": 308,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Device specs come from the device itself",
+   "why": "The Legion Go 2 showed the 2023 Legion Go's specs",
+   "steps": [
+    "Update cc on the Legion Go to build 11",
+    "In Calm Tasks open the device and press Check now"
+   ],
+   "expect": "Name becomes Lenovo Legion Go 2 (2025); chip, graphics, memory, screen Hz, battery Wh and system are filled in with a green cc tag"
+  },
+  {
+   "id": "c-dev-typed-wins",
+   "build": 308,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "A spec you type stays",
+   "why": "Your fixes shouldn't be overwritten",
+   "steps": [
+    "Tap a spec on the device page and change it",
+    "Press Check now"
+   ],
+   "expect": "Your value stays and its cc tag is gone"
+  },
+  {
+   "id": "c-dev-tiles",
+   "build": 308,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Big bubbly device tiles",
+   "why": "Devices are easy to spot on the Today card and Gaming page",
+   "steps": [
+    "Look at Devices on the Gaming Today card and on the Gaming page"
+   ],
+   "expect": "Bigger tiles with the photo on a color blob, nickname, games and ROMs here, a green cc dot when connected (gray when not heard from), a red number for updates to do"
+  },
+  {
+   "id": "c-dev-nickname",
+   "build": 308,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Nicknames",
+   "why": "Call it what you call it",
+   "steps": [
+    "Open a device",
+    "Tap ✎ Nickname under the name and type one"
+   ],
+   "expect": "The nickname shows on the page and the tiles; the real name moves to the line below"
+  },
+  {
+   "id": "c-dev-no-retro-modern",
+   "build": 308,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Retro/Modern is gone from devices",
+   "why": "That split was replaced",
+   "steps": [
+    "Open a device page",
+    "Add a new device"
+   ],
+   "expect": "No Retro/Modern chips or Modern device switch, no Update status chips, and Add device doesn't ask what it's for"
+  },
+  {
+   "id": "c-dev-games-here",
+   "build": 308,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Storage & games on this device",
+   "why": "See only what's on THIS device",
+   "steps": [
+    "Open the device page",
+    "Look at Storage & games on this device",
+    "Tap See all here, then go back and tap Full Game shelf"
+   ],
+   "expect": "Drives, a Games / ROMs / Other split, the biggest games and ROM folders; See all shows only this device's games, Full Game shelf shows everything"
+  },
+  {
+   "id": "c-dev-cc-problems",
+   "build": 308,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Says what cc couldn't read",
+   "why": "Know why something is missing",
+   "steps": [
+    "If part of cc's check times out, open the device page"
+   ],
+   "expect": "The Calm Companion card names the part that didn't come back"
+  },
+  {
    "id": "c-bug-share",
    "build": 306,
    "added": "2026-12-24",

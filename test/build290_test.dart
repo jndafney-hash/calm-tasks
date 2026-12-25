@@ -99,14 +99,9 @@ void main() {
     expect(find.byKey(const ValueKey('glow-handheld')), findsOneWidget);
     expect(find.byKey(const ValueKey('glow-apps')), findsOneWidget);
     expect(find.byKey(const ValueKey('gaming-today-game-ct')), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('gaming-today-device-retro')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('gaming-today-device-modern')),
-      findsOneWidget,
-    );
+    // Build 308: one bubbly tile style for every device.
+    expect(find.byKey(const ValueKey('device-tile-name-go')), findsOneWidget);
+    expect(find.byKey(const ValueKey('device-tile-name-tb')), findsOneWidget);
     expect(find.byKey(ValueKey('card-dock-${l.id}')), findsOneWidget);
     final out = Platform.environment['SHOT'];
     if (out != null) {

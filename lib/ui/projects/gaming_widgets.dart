@@ -520,3 +520,48 @@ String stateLabel(DeviceState s) => switch (s) {
   DeviceState.update => 'Update ready',
   DeviceState.attention => 'Needs attention',
 };
+
+/// Build 308: a small green "cc" tag: Calm Companion measured this.
+class CcBadge extends StatelessWidget {
+  const CcBadge({super.key, this.size = 9.5});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+    decoration: BoxDecoration(
+      color: const Color(0xFF2ED47A).withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Text(
+      'cc',
+      style: TextStyle(
+        color: const Color(0xFF5CF0A0),
+        fontWeight: FontWeight.w900,
+        fontSize: size,
+      ),
+    ),
+  );
+}
+
+/// Build 308: what you call the device; empty = its name again.
+Future<void> editNickname(
+  BuildContext context,
+  Device d,
+  Future<void> Function(Device) save,
+) async {
+  final t = await askGaming(
+    context,
+    'Nickname',
+    initial: d.nickname,
+    hint: 'Big Go, Couch Deck…  (empty = ${d.name})',
+  );
+  if (t != null) await save(d.copyWith(nickname: t.trim()));
+}
+
+/// Build 308: cc answered in the last hour.
+bool deviceConnected(Device d, {DateTime? now}) {
+  final seen = d.companion?.lastSeen;
+  return seen != null &&
+      (now ?? DateTime.now()).difference(seen) < const Duration(hours: 1);
+}

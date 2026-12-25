@@ -7,7 +7,7 @@ import 'package:calm_tasks/core/models.dart';
 import 'package:calm_tasks/data/task_repository.dart';
 import 'package:calm_tasks/data/task_store.dart';
 import 'package:calm_tasks/ui/projects/game_shelf.dart';
-import 'package:calm_tasks/ui/projects/gaming_device_page.dart';
+import 'package:calm_tasks/ui/projects/shelf_page.dart';
 import 'package:calm_tasks/ui/projects/gaming_widgets.dart';
 import 'package:calm_tasks/ui/store_scope.dart';
 import 'package:flutter/rendering.dart';
@@ -112,24 +112,19 @@ void main() {
         child: MaterialApp(
           builder: (_, child) =>
               RepaintBoundary(key: const ValueKey('shot'), child: child),
-          home: DevicePage(listId: l!.id, deviceId: 'go'),
+          // Build 308: the device's shelf opens on its own page.
+          home: GameShelfPage(listId: l!.id, deviceId: 'go'),
         ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 1500));
-    final shelf = find.byKey(const ValueKey('game-shelf'));
-    await tester.scrollUntilVisible(
-      shelf,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Game shelf'), findsOneWidget);
+    expect(find.text('📚 On Legion Go'), findsOneWidget);
     // Build 302: Games and ROMs are switched, not stacked.
     expect(find.byKey(const ValueKey('library-card-Hades')), findsOneWidget);
     await _shot(tester, 'shelf');
     await tester.tap(find.byKey(const ValueKey('shelf-kind-roms')));
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byKey(const ValueKey('library-card-Hades')), findsNothing);
     // Long press switches a ROM to Modern (it becomes a case).
     await tester.longPress(

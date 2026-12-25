@@ -10,6 +10,7 @@ import 'gaming_game_page.dart';
 import 'gaming_look.dart';
 import 'shelf_page.dart';
 import 'glow_icons.dart';
+import 'device_tile.dart';
 import 'gaming_widgets.dart';
 import '../../data/companion_sync.dart';
 import 'stores_screen.dart';
@@ -277,34 +278,6 @@ void openDevice(BuildContext context, int listId, String deviceId) =>
 final _refreshed = <int>{};
 
 /// Orange bubble with how many apps on the device want an update; pops in.
-class _UpdateDot extends StatelessWidget {
-  const _UpdateDot({super.key, required this.count});
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: const Duration(milliseconds: 500),
-    curve: Curves.elasticOut,
-    builder: (_, v, child) => Transform.scale(scale: v, child: child),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFF8A3D),
-        borderRadius: BorderRadius.circular(99),
-        boxShadow: const [BoxShadow(color: Color(0x55FF8A3D), blurRadius: 6)],
-      ),
-      child: Text(
-        '⬆$count',
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    ),
-  );
-}
 
 class _Devices extends StatelessWidget {
   const _Devices({
@@ -320,8 +293,6 @@ class _Devices extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final mode = modern ? useModern : useEmulation;
     // Paired companions refresh quietly when the page opens (≤ every 30 min).
     if (data.devices.any((d) => d.companion != null) &&
         _refreshed.add(listId)) {
@@ -335,11 +306,8 @@ class _Devices extends StatelessWidget {
         ),
       );
     }
-    // This mode's devices first; the others stay, dimmed.
-    final list = [
-      ...data.devices.where((d) => d.uses.contains(mode)),
-      ...data.devices.where((d) => !d.uses.contains(mode)),
-    ];
+    // Build 308: every device the same (no Retro/Modern split).
+    final list = data.devices;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -354,28 +322,24 @@ class _Devices extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                '· shared by both modes',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, color: scheme.outline),
-              ),
-            ),
           ],
         ),
         const SizedBox(height: 6),
         SizedBox(
-          height: 128,
+          height: 190,
           child: ListView(
             key: const ValueKey('gaming-devices'),
             scrollDirection: Axis.horizontal,
             children: [
               for (final d in list)
-                _DeviceTile(
-                  device: d,
-                  dim: !d.uses.contains(mode),
-                  onTap: () => openDevice(context, listId, d.id),
+                Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: DeviceBubbleTile(
+                    key: ValueKey('device-${d.id}'),
+                    device: d,
+                    games: gamesHereCount(d, data.games),
+                    onTap: () => openDevice(context, listId, d.id),
+                  ),
                 ),
               _AddDeviceTile(
                 onTap: () async {
@@ -387,101 +351,6 @@ class _Devices extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _DeviceTile extends StatelessWidget {
-  const _DeviceTile({
-    required this.device,
-    required this.dim,
-    required this.onTap,
-  });
-  final Device device;
-  final bool dim;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final look = GamingLook.of(context);
-    return Opacity(
-      opacity: dim ? 0.45 : 1,
-      child: Container(
-        width: 112,
-        margin: const EdgeInsets.only(right: 8),
-        child: Material(
-          color: scheme.surfaceContainerLow,
-          borderRadius: look == null ? BorderRadius.circular(16) : null,
-          shape: look == null
-              ? null
-              : lookShape(
-                  look,
-                  side: look.retro ? look.ink : look.panel2,
-                  width: look.retro ? 2 : 1.5,
-                ),
-          child: InkWell(
-            key: ValueKey('device-${device.id}'),
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
-                  child: Column(
-                    children: [
-                      DeviceIcon(device, size: 46),
-                      const SizedBox(height: 2),
-                      Text(
-                        device.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                      VibePill(device, small: true),
-                      const Spacer(),
-                      if (device.emulation)
-                        const GlowIcon(
-                          GlowGlyph.joystick,
-                          size: 14,
-                          color: Color(0xFFFF7A59),
-                        ),
-                      if (device.emulation && device.modern)
-                        const SizedBox(width: 4),
-                      if (device.modern)
-                        const GlowIcon(GlowGlyph.controller, size: 14),
-                    ],
-                  ),
-                ),
-                if (device.software.any((s) => s.update))
-                  Positioned(
-                    top: 4,
-                    left: 6,
-                    child: _UpdateDot(
-                      key: ValueKey('device-updates-${device.id}'),
-                      count: device.software.where((s) => s.update).length,
-                    ),
-                  ),
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: stateColor(device.state),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -533,20 +402,7 @@ Future<Device?> addDeviceFlow(BuildContext context) async {
   final spec = lookupDevice(name);
   final id = newGamingId();
   var d = spec?.toDevice(id, name: name) ?? Device(id: id, name: name);
-  final uses = await chooseGaming(context, 'What is it for?', const [
-    '🕹️ Retro and 🎮 Modern',
-    '🕹️ Retro',
-    '🎮 Modern',
-  ]);
-  if (uses != null) {
-    d = d.copyWith(
-      uses: switch (uses) {
-        1 => const {useEmulation},
-        2 => const {useModern},
-        _ => const {useEmulation, useModern},
-      },
-    );
-  }
+  // Build 308: no "What is it for?" (Retro/Modern is gone).
   return d;
 }
 

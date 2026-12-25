@@ -162,13 +162,6 @@ void main() {
     expect(find.byKey(const ValueKey('device-hero')), findsOneWidget);
     expect(find.text('412 / 1000 GB free'), findsOneWidget);
     expect(find.byKey(const ValueKey('device-photo-credit')), findsOneWidget);
-    // Chips still switch uses.
-    await tester.tap(find.byKey(const ValueKey('device-use-emu')));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 20)),
-    );
-    await tester.pump();
-    expect(gamingOf(store, l.id).device('go')!.emulation, isFalse);
     // Drawing comes back on request.
     await tester.tap(find.byKey(const ValueKey('device-picture')));
     await tester.pump();

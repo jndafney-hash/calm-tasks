@@ -1981,3 +1981,24 @@ run's branch and the branches pushed last. It turns the project yellow
   food, Game shelf search, Hint chat, Test Run editors, sticky notes,
   note editor Dictate. Not in password/key/number fields.
 - No audio is kept from voice typing (the recognizer has the mic).
+
+## Build 308: devices redesign (with cc build 11)
+
+- No Retro/Modern on devices: device page look is always Modern, the
+  use/era chips, "What is it for?" and the Devices row dimming are gone
+  (`Device.uses`/`era` stay in JSON, unused by the device UI). Update
+  status chips and the device-page Game shelf section are gone too.
+- `Device.nickname` (`nk`, `displayName`), ✎ chip under the name + menu.
+- `ui/projects/device_tile.dart` `DeviceBubbleTile` (Today card + Gaming
+  page): photo on blob, nickname, games/ROMs here (`gamesHereCount`),
+  red updates count, cc dot (`deviceConnected` = seen < 1 h).
+- cc report → `specFromReport` (family, maker+model, then a CPU only one
+  catalog device has) re-picks the catalog entry; measured values win
+  (`cleanCpu`, `cleanGpu`, `ramGbFromMb`, screen Hz, battery designWh),
+  marked in `Device.measured` (green `CcBadge`); editing a spec adds it
+  to `Device.typed` and cc leaves it alone. `installed` (title, source,
+  id, size) and `romSets` from the report; `problems` shown on the
+  companion card.
+- Storage card = drives + `DeviceGamesHere` (split bar, biggest here,
+  "See all N here" → `GameShelfPage(deviceId)`, "Full Game shelf").
+  `deviceLibrary` = installed only, never every owned game.

@@ -140,11 +140,9 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('gaming-ask-ok')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('gaming-choice-1')));
-    await tester.pumpAndSettle();
+    // Build 308: no "What is it for?" question any more.
     final dev = gamingOf(store, l.id).devices.single;
     expect(dev.chip, 'Allwinner A133P');
-    expect(dev.uses, {useEmulation});
     // Want to emulate: a game, moved a stage on.
     await tester.tap(find.byKey(const ValueKey('gaming-add-want')));
     await tester.pumpAndSettle();

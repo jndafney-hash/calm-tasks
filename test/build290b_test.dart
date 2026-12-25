@@ -11,7 +11,6 @@ import 'package:calm_tasks/ui/store_scope.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:calm_tasks/ui/projects/gaming_look.dart';
 
 void main() {
   test('cc health lands on the device', () {
@@ -104,19 +103,7 @@ void main() {
       });
     }
     await tester.pump(const Duration(seconds: 3));
-    await tester.tap(find.byKey(const ValueKey('device-era')));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(gamingOf(store, l.id).devices.single.era, 'retro');
-    // Build 298: the page itself turns Retro (the backdrop wipes over).
-    expect(
-      tester.widget<GamingLook>(find.byType(GamingLook).first).retro,
-      isTrue,
-    );
-    await tester.tap(find.byKey(const ValueKey('device-era')));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(
-      tester.widget<GamingLook>(find.byType(GamingLook).first).retro,
-      isFalse,
-    );
+    // Build 308: no Retro/Modern on the device page.
+    expect(find.byKey(const ValueKey('device-era')), findsNothing);
   });
 }

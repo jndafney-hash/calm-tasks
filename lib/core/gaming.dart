@@ -255,7 +255,39 @@ class Device {
     this.era = '',
     this.health = const {},
     this.photoScale = 1.0,
+    this.nickname = '',
+    this.installed = const [],
+    this.romSets = const [],
+    this.measured = const {},
+    this.typed = const {},
+    this.problems = const [],
   });
+
+  /// Build 308: what you call it ("Big Go"); shown instead of [name].
+  final String nickname;
+
+  /// Build 308: games cc found installed on it, with sizes.
+  final List<ReportedGame> installed;
+
+  /// Build 308: each ROM folder cc found (system, count, size).
+  final List<RomSet> romSets;
+
+  /// Build 308: spec fields cc measured on the device ('chip', 'graphics',
+  /// 'ram', 'screen', 'battery', 'os', 'storage').
+  final Set<String> measured;
+
+  /// Build 308: spec fields you typed yourself; cc leaves them alone.
+  final Set<String> typed;
+
+  /// Build 308: parts of cc's last check that failed.
+  final List<String> problems;
+
+  /// The nickname if you gave one, else the name.
+  String get displayName => nickname.trim().isEmpty ? name : nickname.trim();
+
+  /// Size of the installed games cc reported, in MB.
+  int get gamesMb => installed.fold(0, (n, g) => n + g.sizeMb);
+  int get romsMb => romSets.fold(0, (n, r) => n + r.sizeMb);
 
   /// Build 294: how big the picture shows on the device page (0.7–1.8).
   final double photoScale;
@@ -368,6 +400,12 @@ class Device {
     double? photoScale,
     String? photo,
     String? photoCredit,
+    String? nickname,
+    List<ReportedGame>? installed,
+    List<RomSet>? romSets,
+    Set<String>? measured,
+    Set<String>? typed,
+    List<String>? problems,
   }) => Device(
     id: id,
     name: name ?? this.name,
@@ -403,6 +441,12 @@ class Device {
     photoScale: photoScale ?? this.photoScale,
     photo: photo ?? this.photo,
     photoCredit: photoCredit ?? this.photoCredit,
+    nickname: nickname ?? this.nickname,
+    installed: installed ?? this.installed,
+    romSets: romSets ?? this.romSets,
+    measured: measured ?? this.measured,
+    typed: typed ?? this.typed,
+    problems: problems ?? this.problems,
   );
 
   Map<String, Object?> toJson() => {
@@ -440,6 +484,12 @@ class Device {
     if (era.isNotEmpty) 'er': era,
     if (health.isNotEmpty) 'hl': health,
     if (photoScale != 1.0) 'pz': photoScale,
+    if (nickname.isNotEmpty) 'nk': nickname,
+    if (installed.isNotEmpty) 'ig': [for (final g in installed) g.toJson()],
+    if (romSets.isNotEmpty) 'rs': [for (final r in romSets) r.toJson()],
+    if (measured.isNotEmpty) 'ms': measured.toList()..sort(),
+    if (typed.isNotEmpty) 'ty': typed.toList()..sort(),
+    if (problems.isNotEmpty) 'pb': problems,
   };
 
   static Device? fromJson(Object? j) {
@@ -494,6 +544,17 @@ class Device {
       health: j['hl'] is Map
           ? (j['hl'] as Map).map((k, v) => MapEntry('$k', v))
           : const {},
+      nickname: s('nk'),
+      installed: [
+        for (final x in (j['ig'] as List?) ?? const [])
+          ?ReportedGame.fromJson(x),
+      ],
+      romSets: [
+        for (final x in (j['rs'] as List?) ?? const []) ?RomSet.fromJson(x),
+      ],
+      measured: l('ms').toSet(),
+      typed: l('ty').toSet(),
+      problems: l('pb'),
     );
   }
 }
@@ -1494,6 +1555,105 @@ bool isGamingApp(String name) {
   return _gamingApps.any(n.contains) || knownApp(name) != null;
 }
 
+/// Build 308: one game cc found installed on a device.
+class ReportedGame {
+  const ReportedGame(
+    this.title, {
+    this.source = '',
+    this.id = '',
+    this.sizeMb = 0,
+  });
+  final String title;
+  final String source;
+  final String id;
+  final int sizeMb;
+
+  Map<String, Object?> toJson() => {
+    't': title,
+    if (source.isNotEmpty) 's': source,
+    if (id.isNotEmpty) 'i': id,
+    if (sizeMb > 0) 'mb': sizeMb,
+  };
+
+  static ReportedGame? fromJson(Object? j) => j is Map && j['t'] is String
+      ? ReportedGame(
+          j['t'] as String,
+          source: j['s'] is String ? j['s'] as String : '',
+          id: j['i'] is String ? j['i'] as String : '',
+          sizeMb: (j['mb'] as num?)?.toInt() ?? 0,
+        )
+      : null;
+}
+
+/// Build 308: one ROM folder cc found.
+class RomSet {
+  const RomSet(this.system, {this.count = 0, this.sizeMb = 0});
+  final String system;
+  final int count;
+  final int sizeMb;
+
+  Map<String, Object?> toJson() => {
+    'sy': system,
+    if (count > 0) 'n': count,
+    if (sizeMb > 0) 'mb': sizeMb,
+  };
+
+  static RomSet? fromJson(Object? j) => j is Map && j['sy'] is String
+      ? RomSet(
+          j['sy'] as String,
+          count: (j['n'] as num?)?.toInt() ?? 0,
+          sizeMb: (j['mb'] as num?)?.toInt() ?? 0,
+        )
+      : null;
+}
+
+/// Build 308: which catalog device a cc report is, from what the device
+/// says about itself: the maker's model name ("Legion Go 2 8AHP2"), then
+/// maker + model, then the CPU. Null when it can't tell.
+DeviceSpec? specFromReport(Map<String, Object?> r, {String current = ''}) {
+  String s(String k) => r[k] is String ? (r[k] as String).trim() : '';
+  for (final n in [s('family'), '${s('maker')} ${s('model')}'.trim()]) {
+    if (n.isEmpty) continue;
+    final hit = lookupDevice(n);
+    if (hit != null) return hit;
+  }
+  final cpu = _norm(s('cpu'));
+  if (cpu.isEmpty) return null;
+  final byChip = [
+    for (final d in deviceCatalog)
+      if (d.chip.isNotEmpty && (' $cpu ').contains(' ${_norm(d.chip)} ')) d,
+  ];
+  if (byChip.length == 1) return byChip.single;
+  // Several share the chip: keep the one it's already called, if any.
+  final now = lookupDevice(current);
+  return byChip.contains(now) ? now : null;
+}
+
+/// "AMD Ryzen Z2 Extreme w/ Radeon 890M Graphics" → "AMD Ryzen Z2 Extreme".
+String cleanCpu(String cpu) => cpu
+    .replaceAll(RegExp(r'\s+(w/|with)\s.*$', caseSensitive: false), '')
+    .replaceAll(RegExp(r'\((R|TM)\)', caseSensitive: false), '')
+    .replaceAll(RegExp(r'\s+\d+-Core Processor$', caseSensitive: false), '')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
+/// "AMD Radeon(TM) 890M Graphics" → "AMD Radeon 890M".
+String cleanGpu(String gpu) => gpu
+    .replaceAll(RegExp(r'\((R|TM)\)', caseSensitive: false), '')
+    .replaceAll(RegExp(r'\s+Graphics$', caseSensitive: false), '')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
+/// Windows reports a little less memory than is fitted (31.3 GB for 32).
+int ramGbFromMb(num mb) {
+  const sizes = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256];
+  final gb = mb / 1024;
+  for (final x in sizes) {
+    if (x >= gb * 0.97) return x;
+  }
+  return gb.round();
+}
+
 /// [d] updated from a Calm Companion report (PROTOCOL.md v1). Fields the
 /// report doesn't have keep what you typed.
 Device applyCompanionReport(Device d, Map<String, Object?> r, DateTime at) {
@@ -1543,11 +1703,77 @@ Device applyCompanionReport(Device d, Map<String, Object?> r, DateTime at) {
     (n, x) => n + (x is Map ? (x['count'] as num?)?.toInt() ?? 0 : 0),
   );
   final os = [s('os'), s('osVersion')].whereType<String>().join(' · ');
+  // Build 308: the catalog entry is chosen from what the device says it is,
+  // so a Legion Go 2 named "Legion Go" gets the Go 2's specs.
+  final spec = specFromReport(r, current: d.name);
+  if (spec != null && lookupDevice(d.name) != spec) {
+    final c = spec.toDevice(d.id);
+    final t = d.typed;
+    d = d.copyWith(
+      name: lookupDevice(d.name) != null ? spec.name : null,
+      maker: c.maker,
+      year: c.year,
+      shape: c.shape,
+      graphics: t.contains('graphics') ? null : c.graphics,
+      screen: t.contains('screen') ? null : c.screen,
+      battery: t.contains('battery') ? null : c.battery,
+      ramGb: t.contains('ram') ? null : c.ramGb,
+      power: c.power,
+    );
+  }
+  final t = d.typed;
+  final display = r['display'] is Map ? r['display'] as Map : null;
+  final hz = (display?['refreshHz'] as num?)?.toInt() ?? 0;
+  final screenBase = d.screen.split(' · ').first;
+  final screen = hz > 1 && screenBase.isNotEmpty
+      ? '$screenBase · $hz Hz'
+      : null;
+  final designWh = (bat?['designWh'] as num?)?.toInt() ?? 0;
+  final gpu = s('gpu');
+  final cpu = s('cpu');
+  final measured = <String>{
+    if (cpu != null && !t.contains('chip')) 'chip',
+    if (gpu != null && !t.contains('graphics')) 'graphics',
+    if (r['ramMb'] is num && !t.contains('ram')) 'ram',
+    if (screen != null && !t.contains('screen')) 'screen',
+    if (designWh > 0 && !t.contains('battery')) 'battery',
+    if (os.isNotEmpty && !t.contains('os')) 'os',
+    if (totalMb > 0) 'storage',
+  };
   return d.copyWith(
-    os: os.isEmpty ? null : os,
+    os: os.isEmpty || t.contains('os') ? null : os,
     maker: d.maker.isEmpty ? s('maker') : null,
-    chip: s('cpu'),
-    ramGb: r['ramMb'] is num ? ((r['ramMb'] as num) / 1024).round() : null,
+    chip: cpu == null || t.contains('chip') ? null : cleanCpu(cpu),
+    graphics: gpu == null || t.contains('graphics') ? null : cleanGpu(gpu),
+    screen: t.contains('screen') ? null : screen,
+    battery: designWh > 0 && !t.contains('battery') ? '$designWh Wh' : null,
+    measured: measured,
+    problems: [
+      for (final p in (r['problems'] as List?) ?? const [])
+        if (p is String) p,
+    ],
+    installed: [
+      for (final g in (r['games'] as List?) ?? const [])
+        if (g is Map && g['title'] is String && g['installed'] != false)
+          ReportedGame(
+            (g['title'] as String).trim(),
+            source: '${g['source'] ?? 'steam'}',
+            id: '${g['id'] ?? ''}',
+            sizeMb: (g['sizeMb'] as num?)?.toInt() ?? 0,
+          ),
+    ],
+    romSets: [
+      for (final x in (r['roms'] as List?) ?? const [])
+        if (x is Map && ((x['count'] as num?) ?? 0) > 0)
+          RomSet(
+            '${x['system'] ?? ''}',
+            count: (x['count'] as num).toInt(),
+            sizeMb: ((x['sizeMb'] as num?) ?? 0).toInt(),
+          ),
+    ],
+    ramGb: r['ramMb'] is num && !t.contains('ram')
+        ? ramGbFromMb(r['ramMb'] as num)
+        : null,
     storageGb: totalMb > 0 ? (totalMb / 1024).round() : null,
     freeGb: totalMb > 0 ? (freeMb / 1024).round() : null,
     batteryHealth: (bat?['healthPercent'] as num?)?.toInt(),
