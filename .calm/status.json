@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T07:13:57Z",
+  "updated": "2026-12-25T07:17:03Z",
   "coming": [
     {
       "build": 326,
@@ -16,22 +16,32 @@
     },
     {
       "build": 328,
-      "stage": "planned",
-      "eta": "~7 h",
+      "stage": "testing",
+      "eta": "~1 h",
       "items": [
-        "Clay: Craft mat look, Clay Stash on the card, clay buddies (frog, blob, snail) taking random turns",
-        "Release calendar: week rows + Add to my calendar",
-        "Device setup status (ROM folders, cc up to date, background on)",
-        "+ App: pick any app on the device for a card",
-        "Bake timer notification"
+        "Clay: Craft mat Today card + Clay Stash on it, Molding/Pottery on one card",
+        "Clay buddies (frog, blob, snail) taking random turns, on the card and page",
+        "Bake timer notification (countdown + 'Out of the oven')",
+        "Release calendar week rows + ＋ Add to my calendar"
       ]
     },
     {
       "build": 330,
       "stage": "planned",
+      "eta": "~6 h",
+      "items": [
+        "Bug reports: send now or wait for one of the next 5 builds",
+        "One numbered contact sheet per batch (reports without pictures keep their number)",
+        "Device setup status card",
+        "+ App picker on cards",
+        "Prices with clearly marked estimates"
+      ]
+    },
+    {
+      "build": 332,
+      "stage": "planned",
       "eta": "~11 h",
       "items": [
-        "Prices, with clearly marked estimates",
         "Hint chat screenshots",
         "Vault",
         "Jokes & Quotes",
@@ -39,19 +49,5 @@
       ]
     }
   ],
-  "renders": [
-    {
-      "id": "r-bug-batches-clean",
-      "title": "Bug reports: send later in a build's batch (clean look)",
-      "image": ".calm/renders/r-bug-batches-clean.webp",
-      "options": [
-        "A One contact sheet",
-        "B Private inbox",
-        "A and B"
-      ],
-      "about": "Pick one of the next 5 builds per report, send the batch at once; reliable way to get screenshots to the chat",
-      "build": 330,
-      "added": "2026-12-25T07:13:57Z"
-    }
-  ]
+  "renders": []
 }
