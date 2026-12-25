@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T07:08:17Z",
+  "updated": "2026-12-25T07:13:57Z",
   "coming": [
     {
       "build": 326,
@@ -41,9 +41,9 @@
   ],
   "renders": [
     {
-      "id": "r-bug-batches",
-      "title": "Bug reports: send later in a build's batch",
-      "image": ".calm/renders/r-bug-batches.webp",
+      "id": "r-bug-batches-clean",
+      "title": "Bug reports: send later in a build's batch (clean look)",
+      "image": ".calm/renders/r-bug-batches-clean.webp",
       "options": [
         "A One contact sheet",
         "B Private inbox",
@@ -51,7 +51,7 @@
       ],
       "about": "Pick one of the next 5 builds per report, send the batch at once; reliable way to get screenshots to the chat",
       "build": 330,
-      "added": "2026-12-25T07:08:17Z"
+      "added": "2026-12-25T07:13:57Z"
     }
   ]
 }
