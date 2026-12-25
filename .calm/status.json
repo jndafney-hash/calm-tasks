@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:51:18Z",
+  "updated": "2026-12-25T19:54:37Z",
   "coming": [
     {
       "build": 355,
@@ -18,14 +18,37 @@
     {
       "build": 357,
       "stage": "planned",
-      "eta": "~3.5 h",
+      "eta": "~2 h",
       "items": [
-        "Inspo model sheet",
-        "Start from a picture + AI research",
+        "Vibe Code page: no Waiting on me / ready to test banners",
+        "Build ring on top, bigger, small \ud83e\uddea test chip",
+        "Phone tabs that fit (your pick)"
+      ]
+    },
+    {
+      "build": 359,
+      "stage": "planned",
+      "eta": "~4 h",
+      "items": [
+        "Inspo model sheet AI research",
+        "Start from a picture + AI steps",
         "AI part and shape drawings",
-        "Clay Stash shelf: packets on hooks (B), true finishes, barcode scan"
+        "Clay Stash shelf: packets (B), true finishes, barcode scan"
       ]
     }
   ],
-  "renders": []
+  "renders": [
+    {
+      "id": "r-vibe-build-first",
+      "title": "Vibe Code page: the build up front, tabs that fit",
+      "image": ".calm/renders/r-vibe-build-first.webp",
+      "options": [
+        "Tabs scroll sideways",
+        "Tabs with icons and short names"
+      ],
+      "about": "No more Waiting on me / ready to test banners; the build ring goes on top, bigger; a small test chip; phone tabs that fit.",
+      "build": 357,
+      "added": "2026-12-25T19:54:37Z"
+    }
+  ]
 }
