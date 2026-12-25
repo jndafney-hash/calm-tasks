@@ -1,23 +1,12 @@
 {
-  "state": "working",
+  "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T15:17:58Z",
+  "updated": "2026-12-25T15:27:02Z",
   "coming": [
     {
-      "build": 340,
+      "build": 342,
       "stage": "building",
       "eta": "~25 min",
-      "items": [
-        "Tap the battery: Battery page pops up",
-        "Retro mode: pixel-art battery",
-        "Time left / time to full + 6 h chart",
-        "Low and full battery alerts"
-      ]
-    },
-    {
-      "build": 342,
-      "stage": "testing",
-      "eta": "~1 h",
       "items": [
         "Build rings in Current, tap one for its steps + changelog",
         "\ud83d\udd14 on each ring; the notification opens that build",
@@ -38,14 +27,6 @@
       "about": "Full layout with all your notes: Current (Decide now on top, then building, ready to test, decided), Queue, Entries, Tests. In your notes: should Claude wait for Approve before a build, or just show the plan?",
       "build": 336,
       "added": "2026-12-25T13:33:04Z"
-    },
-    {
-      "id": "r-build-bell",
-      "title": "Bell on each build ring + build by the name",
-      "image": ".calm/renders/r-build-bell.webp",
-      "about": "Bell per ring for a push when that build finishes; the notification opens the app page on that ring. '\u25b6 340' by the app name on every tab (no blue pill).",
-      "build": 342,
-      "added": "2026-12-25T15:17:58Z"
     }
   ]
 }
