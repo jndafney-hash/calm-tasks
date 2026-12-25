@@ -1,37 +1,37 @@
 {
- "state": "working",
- "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-25T02:52:04Z",
- "coming": [
-  {
-   "build": 310,
-   "stage": "planned",
-   "eta": "~3 h",
-   "items": [
-    "Vibe Coding themes: Terminal (default), Neon IDE, Classic; every feature kept",
-    "Glow coding icons colored by status",
-    "Vibe motion like Gaming on the page and Today card",
-    "Wishlist: share from store apps, connect stores, price history"
-   ]
-  },
-  {
-   "build": 312,
-   "stage": "planned",
-   "eta": "~14 h",
-   "items": [
-    "Bake timer notification",
-    "Hint chat screenshots",
-    "Jokes & Quotes"
-   ]
-  },
-  {
-   "build": 314,
-   "stage": "planned",
-   "eta": "~18 h",
-   "items": [
-    "Vault",
-    "General fields"
-   ]
-  }
- ]
+  "state": "working",
+  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
+  "updated": "2026-12-25T03:08:34Z",
+  "coming": [
+    {
+      "build": 310,
+      "stage": "building",
+      "eta": "~25 min",
+      "items": [
+        "Vibe Coding looks: Terminal (default), Neon IDE, Classic",
+        "Glow status icons and Vibe motion",
+        "Share games from store apps to the wishlist",
+        "Price history on each game"
+      ]
+    },
+    {
+      "build": 312,
+      "stage": "planned",
+      "eta": "~3 h",
+      "items": [
+        "Bake timer notification",
+        "Hint chat screenshots",
+        "Jokes & Quotes"
+      ]
+    },
+    {
+      "build": 314,
+      "stage": "planned",
+      "eta": "later",
+      "items": [
+        "Vault",
+        "General fields"
+      ]
+    }
+  ]
 }
