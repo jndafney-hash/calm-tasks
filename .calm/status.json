@@ -1,7 +1,7 @@
 {
   "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T17:26:27Z",
+  "updated": "2026-12-25T17:27:01Z",
   "coming": [],
   "renders": [
     {
@@ -25,12 +25,12 @@
       "added": "2026-12-25T17:23:30Z"
     },
     {
-      "id": "r-ideas-fields-3",
-      "title": "Ideas, take 3: Add and Plan it fields",
-      "image": ".calm/renders/r-ideas-fields-3.webp",
-      "about": "Add: title, priority, section, kind, thought, why it matters, tags, attachments, render request with what to show. Plan it: done when, must/nice to have, keep as is, which build from priority, split, render feedback.",
+      "id": "r-ideas-fields-4",
+      "title": "Ideas, take 3: fields plus pen colors with meaning",
+      "image": ".calm/renders/r-ideas-fields-4.webp",
+      "about": "Add and Plan it fields, plus a pen color key you set (remove, keep, move, question) that goes to Claude with the drawing; same key in bug report markup.",
       "build": 347,
-      "added": "2026-12-25T17:26:27Z"
+      "added": "2026-12-25T17:27:01Z"
     }
   ]
 }
