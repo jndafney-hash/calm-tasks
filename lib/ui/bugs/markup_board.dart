@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -16,8 +17,51 @@ import 'markup.dart';
 
 const markMeaningsPref = 'bug.meanings';
 
-Map<int, String> markMeanings(TaskStore s) =>
-    decodeMeanings(s.pref(markMeaningsPref));
+/// Build 349: what the pens mean before you change anything.
+const defaultMeanings = {
+  0xFFFF4D5E: 'Remove / change this',
+  0xFF39E58C: 'Keep / love this',
+  0xFFFF9A3C: 'Move it here',
+  0xFF7FE3FF: 'Question / not sure',
+};
+
+/// Never set = the defaults; once you edit, your list is kept as is.
+Map<int, String> markMeanings(TaskStore s) {
+  final raw = s.pref(markMeaningsPref);
+  if (raw == null || raw.isEmpty) return Map.of(defaultMeanings);
+  return decodeMeanings(raw);
+}
+
+/// Build 349: pens you can add (＋ color), after the six built in.
+const extraMarkColors = [
+  Color(0xFFB98CFF),
+  Color(0xFFFF7EC8),
+  Color(0xFF2ED8C3),
+  Color(0xFFB07A4F),
+];
+
+const markColorsPref = 'bug.colors';
+
+/// Your added pens (from [extraMarkColors]).
+List<Color> addedMarkColors(TaskStore s) {
+  try {
+    final l = jsonDecode(s.pref(markColorsPref) ?? '[]');
+    return [
+      for (final c in extraMarkColors)
+        if (l is List && l.contains(c.toARGB32())) c,
+    ];
+  } on Object {
+    return const [];
+  }
+}
+
+List<Color> allMarkColors(TaskStore s) => [
+  ...markColors,
+  ...addedMarkColors(s),
+];
+
+Future<void> setAddedMarkColors(TaskStore s, List<Color> cs) =>
+    s.setPref(markColorsPref, jsonEncode([for (final c in cs) c.toARGB32()]));
 
 String colorName(Color c) => switch (c.toARGB32()) {
   0xFFFF4D5E => 'red',
@@ -25,6 +69,10 @@ String colorName(Color c) => switch (c.toARGB32()) {
   0xFFFFD166 => 'yellow',
   0xFF39E58C => 'green',
   0xFF7FE3FF => 'blue',
+  0xFFB98CFF => 'purple',
+  0xFFFF7EC8 => 'pink',
+  0xFF2ED8C3 => 'teal',
+  0xFFB07A4F => 'brown',
   _ => 'white',
 };
 
@@ -281,6 +329,12 @@ class _MarkupBoardState extends State<MarkupBoard> {
                     onPressed: () => Navigator.pop(s),
                     child: Text('Skip', style: TextStyle(color: p.sub)),
                   ),
+                  if (extraMarkColors.contains(c))
+                    TextButton(
+                      key: const ValueKey('pen-key-remove'),
+                      onPressed: () => Navigator.pop(s, '\u0000remove'),
+                      child: Text('Remove pen', style: TextStyle(color: p.sub)),
+                    ),
                   const Spacer(),
                   FilledButton(
                     key: const ValueKey('bug-meaning-done'),
@@ -302,8 +356,142 @@ class _MarkupBoardState extends State<MarkupBoard> {
       ),
     );
     text.dispose();
-    if (out != null) await _setMeaning(c, out);
+    if (out == '\u0000remove') {
+      await setAddedMarkColors(_store, [
+        for (final x in addedMarkColors(_store))
+          if (x != c) x,
+      ]);
+      await _setMeaning(c, '');
+      if (_c.color == c) _c.color = markColors.first;
+    } else if (out != null) {
+      await _setMeaning(c, out);
+    }
     widget.controller.notify();
+  }
+
+  /// ＋ color: the next pen you haven't added, then what it means.
+  Future<void> _addPen() async {
+    final had = addedMarkColors(_store);
+    final next = [
+      for (final c in extraMarkColors)
+        if (!had.contains(c)) c,
+    ].firstOrNull;
+    if (next == null) return;
+    await setAddedMarkColors(_store, [...had, next]);
+    setState(() => _c.color = next);
+    await _askMeaning(next);
+  }
+
+  /// Build 349: every pen with what it means. Tap a meaning to rename
+  /// it (and pick that pen); ＋ color adds a pen.
+  Widget _penKey(MarkupPalette p, Map<int, String> meanings) {
+    final all = allMarkColors(_store);
+    return Column(
+      key: const ValueKey('pen-key'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 12, 0, 6),
+          child: Text(
+            p.label('Pen key · tap to rename'),
+            style: TextStyle(
+              color: p.sub,
+              fontFamily: p.font,
+              fontSize: 12,
+              letterSpacing: 0.7,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final c in all)
+              _keyChip(
+                p,
+                c,
+                meanings[c.toARGB32()] ?? '',
+                _c.labels[c.toARGB32()],
+              ),
+            if (all.length < markColors.length + extraMarkColors.length)
+              ActionChip(
+                key: const ValueKey('pen-key-add'),
+                label: const Text('＋ color'),
+                backgroundColor: p.chip,
+                labelStyle: TextStyle(
+                  color: p.hot,
+                  fontFamily: p.font,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                ),
+                side: BorderSide(color: p.outline ?? p.chip),
+                onPressed: _addPen,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _keyChip(MarkupPalette p, Color c, String meaning, int? number) {
+    final on = _c.color == c;
+    return GestureDetector(
+      key: ValueKey('pen-key-${c.toARGB32()}'),
+      onTap: () {
+        setState(() => _c.color = c);
+        _askMeaning(c);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutBack,
+        padding: const EdgeInsets.fromLTRB(6, 5, 10, 5),
+        decoration: BoxDecoration(
+          color: p.panel,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(
+            color: on ? c : (p.outline ?? p.sub.withValues(alpha: 0.3)),
+            width: on ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 8,
+              backgroundColor: c,
+              child: number == null
+                  ? null
+                  : Text(
+                      '$number',
+                      style: TextStyle(
+                        color: c.computeLuminance() > 0.5
+                            ? const Color(0xFF1D2433)
+                            : Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+            ),
+            const SizedBox(width: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 170),
+              child: Text(
+                meaning.isEmpty ? 'Tap to name' : meaning,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: meaning.isEmpty ? p.sub : p.text,
+                  fontFamily: p.font,
+                  fontSize: 12.5,
+                  fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -347,7 +535,7 @@ class _MarkupBoardState extends State<MarkupBoard> {
           Wrap(
             alignment: WrapAlignment.center,
             children: [
-              for (final c in markColors)
+              for (final c in allMarkColors(_store))
                 GestureDetector(
                   key: ValueKey('color-${c.toARGB32()}'),
                   onTap: () => setState(() => _c.color = c),
@@ -379,8 +567,10 @@ class _MarkupBoardState extends State<MarkupBoard> {
                 ),
             ],
           ),
+          _penKey(p, meanings),
         ],
-        if (used.isNotEmpty) ...[
+        // Drawing: the pen key says it all; done: what each number means.
+        if (used.isNotEmpty && !widget.editing) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(2, 16, 0, 6),
             child: Text(

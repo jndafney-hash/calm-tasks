@@ -925,7 +925,9 @@ run's branch and the branches pushed last. It turns the project yellow
   "title": "Release day sheet", "image": ".calm/renders/r-release-sheet.webp",
   "options": ["Page indigo", "Neon edge"], "about": "<the bug or idea>",
   "build": 314, "added": "<UTC ISO time>"}]` (options get letters A, B, C…
-  in order; leave `options` out when there's nothing to pick). Commit
+  in order; leave `options` out when there's nothing to pick). Build 349:
+  add `"idea": "<the idea's ref (idea:…) or title>"` when a render is
+  for one idea, so it shows in that idea's Discussion log. Commit
   the picture and status note together, on their own, and push to your
   working branch: Calm Tasks shows a blue ✋ (questions are orange) and a
   notification within about a minute. The user's answer comes back in
@@ -2180,6 +2182,42 @@ building (newest last; take one off once it's talked out and planned):
    Clay (Crafty), Gaming (Arcade), etc., one at a time, render first.
 4. Notifications (revamp).
 5. Bring this Brainstorm list into the app itself (#collab: ideas first).
+
+6. The + bubble/icon: the user doesn't like how it works now; flesh out
+   what's wrong and a better way (render first).
+7. Collaboration in the idea flow (#collab #render): "I know the
+   problem but not the fix": describe the problem, Claude renders
+   solution ideas (A/B/C) into the idea's Discussion log to pick from,
+   mix or reject. Render r-problem-ideas. Approved ("Literally
+   perfect"): planned for build 351.
+
+## Build 349 (render r-ideas-fields-4)
+
+- **Pen key** (`markup_board.dart`): `markMeanings` = `defaultMeanings`
+  (red Remove / change this, green Keep / love this, orange Move it here,
+  blue Question / not sure) until you edit (pref `bug.meanings`). Every
+  pen shows with its meaning (`pen-key-<argb>`: picks it and renames);
+  ＋ color (`pen-key-add`) adds one of `extraMarkColors` (pref
+  `bug.colors`); Remove pen in its sheet. While drawing, the key replaces
+  the numbered "What the colors mean" list.
+- **Render feedback**: `VibeRender.good` / `bad` (`gd`/`bd`), 👍 / 👎 boxes
+  (drafts) on the render page; `answerText` adds "👍 Good:" / "👎 Change:";
+  `decision` is the one-line summary.
+- **Renders ↔ ideas**: status-note renders may carry `"idea"` (the idea's
+  `ref idea:…` from the sent text, or its title). `ideaForRender` uses
+  it, else an idea title (6+ letters) inside the render's title/about.
+  The idea log mixes in its renders (picture, ✋ waiting) and logs a
+  `decision` line when you answer (`logRenderDecision`).
+- **Plan it** (`showPlanIt`, `PlanItSheet`): Done when / Must have / Nice
+  to have / Keep as is (`IdeaBrief.doneWhen/must/nice/keep`, `dw mh nh
+  ka`), Which build (`planHint` by priority; next build = batch, or a
+  coming build = `planFor`), Split it? (one idea per line, same meta,
+  all planned). `_ideaBlock` now also sends kind, why, render wanted and
+  the plan fields. The Ideas tab's "+ plan" stays a quick add.
+- **Decisions**: `VibeSync.questionDecisions` (pref `vibe.decisions`,
+  noted by `markAnswered`) + answered renders. `RendersPage(decisions:)`
+  = "Renders · all apps" / "Decisions · all apps"; the Vibe Code page
+  has a "Renders & decisions" bubble (`vibe-all-renders/decisions`).
 
 ## Build 347 (renders r-idea-steps, r-ideas-fields-4)
 

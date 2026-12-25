@@ -74,6 +74,88 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-pen-key",
+   "build": 349,
+   "added": "2026-12-24",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "Pen key: every color means something, and you can rename it",
+   "why": "Draw with intention, and Claude knows what each color means",
+   "steps": [
+    "Open a bug report (or a render) and tap Mark up",
+    "Look under the colors",
+    "Tap Remove / change this and rename it",
+    "Tap ＋ color",
+    "Draw with a couple of pens and send"
+   ],
+   "expect": "A Pen key lists every pen with its meaning: red Remove / change this, green Keep / love this, orange Move it here, blue Question / not sure (yellow and white are yours to name). Tapping a meaning picks that pen and lets you rename it; it's remembered. ＋ color adds a new pen (purple, pink, teal, brown) and asks what it means; Remove pen takes it off. Sent marks list each color's number and meaning"
+  },
+  {
+   "id": "c-render-good-bad",
+   "build": 349,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Render feedback: 👍 Good and 👎 Change",
+   "why": "Say clearly what to keep and what to change",
+   "steps": [
+    "Open a render waiting for you (blue hand)",
+    "Fill in 👍 Good and 👎 Change",
+    "Draw on it if you like",
+    "Send to Claude"
+   ],
+   "expect": "Two boxes under the picture (green 👍, red 👎) keep what you type until you send. The copied answer has 👍 Good: … and 👎 Change: … lines, plus your pick, notes and the pen meanings. The render then shows under Decisions"
+  },
+  {
+   "id": "c-plan-it",
+   "build": 349,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Plan it: fields for planning it out",
+   "why": "Plan an idea properly before it goes in a build",
+   "steps": [
+    "Open an idea in an app's Ideas tab",
+    "Tap 📋 Plan it",
+    "Fill Done when, Must have, Nice to have, Keep as is",
+    "Look at Which build",
+    "Turn on Split it? and type two parts",
+    "Tap Plan for the next build"
+   ],
+   "expect": "Which build says where priority puts it (e.g. Medium goes in after the High ones · 1 ahead of it) and lets you pick a coming build instead. Each part becomes its own idea with the same priority; all go to Planned. The log notes Done when and the split. What you filled in goes to Claude with the idea"
+  },
+  {
+   "id": "c-log-renders",
+   "build": 349,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 2,
+   "title": "Renders and decisions in an idea's Discussion log",
+   "why": "See the mockups and what you decided right where the idea lives",
+   "steps": [
+    "Open an idea that has a render (Claude names the idea on it, or its title matches)",
+    "Look at the log",
+    "Tap the picture",
+    "Answer it and open the idea again"
+   ],
+   "expect": "The render shows in the log with its picture and ✋ waiting for you; tapping opens it. After you answer, a green decision line says what you picked, 👍 / 👎 and notes"
+  },
+  {
+   "id": "c-all-renders-decisions",
+   "build": 349,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 2,
+   "title": "Vibe Code page: Renders and Decisions for all apps",
+   "why": "One place to see every mockup and every choice you made",
+   "steps": [
+    "Open the Vibe Code page",
+    "Scroll to Renders & decisions",
+    "Tap Renders, then Decisions"
+   ],
+   "expect": "Renders shows what's waiting and how many in all, across every app. Decisions lists answered renders (pick, 👍, 👎, notes) and the questions you went to answer, newest first. Each app's own page still has its own"
+  },
+  {
    "id": "c-idea-priority",
    "build": 347,
    "added": "2026-12-24",

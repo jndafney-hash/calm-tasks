@@ -7,6 +7,7 @@ import '../../core/page_theme.dart';
 import '../../core/vibe.dart';
 import '../../data/task_store.dart';
 import '../../data/vibe_sync.dart';
+import 'render_review.dart' show openRenders;
 import '../store_scope.dart';
 import '../widgets/shortcut_dock.dart';
 import 'coming_up.dart';
@@ -1523,6 +1524,7 @@ class VibeHobbyPanel extends StatelessWidget {
                 ),
               ),
             _IdeasInbox(apps: apps),
+            _RendersAndDecisions(apps: apps),
           ],
         ),
       ),
@@ -1635,6 +1637,87 @@ class _ReadyToTest extends StatelessWidget {
               style: TextStyle(color: Color(0xFFAAB3C5)),
             )
           : Column(children: rows),
+    );
+  }
+}
+
+/// Build 349: every app's renders and decisions in one place (each
+/// app page keeps its own).
+class _RendersAndDecisions extends StatelessWidget {
+  const _RendersAndDecisions({required this.apps});
+  final List<TaskList> apps;
+
+  @override
+  Widget build(BuildContext context) {
+    final sync = VibeSync.of(StoreScope.of(context));
+    final all = [for (final a in apps) ...sync.rendersOf(a.id)];
+    final waiting = all.where((r) => r.waiting).length;
+    final ids = {for (final a in apps) a.id};
+    final decided =
+        all.where((r) => r.answered != null).length +
+        sync.questionDecisions.where((d) => ids.contains(d.listId)).length;
+    Widget line(String icon, String title, String sub, bool decisions) =>
+        InkWell(
+          key: ValueKey('vibe-all-${decisions ? 'decisions' : 'renders'}'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => openRenders(context, decisions: decisions),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+            child: Row(
+              children: [
+                Text(icon, style: const TextStyle(fontSize: 20)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFFAAB3C5),
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Text('›', style: TextStyle(color: Color(0xFFAAB3C5))),
+              ],
+            ),
+          ),
+        );
+    return VibeBubble(
+      title: 'Renders & decisions',
+      trailing: 'all apps',
+      child: Column(
+        children: [
+          line(
+            '🖼',
+            'Renders',
+            waiting == 0
+                ? '${all.length} in all · nothing waiting'
+                : '$waiting waiting for you · ${all.length} in all',
+            false,
+          ),
+          line(
+            '✅',
+            'Decisions',
+            decided == 0
+                ? 'Your picks and answers collect here'
+                : '$decided made · picks, notes and answers',
+            true,
+          ),
+        ],
+      ),
     );
   }
 }

@@ -253,6 +253,13 @@ void main() {
       () => tester.tap(find.byKey(const ValueKey('idea-log-plan'))),
     );
     await tester.pumpAndSettle();
+    // Build 349: Plan it opens its fields first.
+    expect(find.byKey(const ValueKey('plan-it-sheet')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('plan-save')));
+    await tester.runAsync(
+      () => tester.tap(find.byKey(const ValueKey('plan-save'))),
+    );
+    await tester.pumpAndSettle();
     expect(run.inBatch(k), isTrue);
     expect(find.byKey(const ValueKey('idea-steps-planned')), findsOneWidget);
     expect(find.byKey(const ValueKey('idea-log-plan')), findsNothing);

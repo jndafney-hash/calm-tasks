@@ -83,8 +83,11 @@ void main() {
     }
     expect(find.byKey(const ValueKey('bug-page')), findsOneWidget);
     expect(find.text('Device page'), findsOneWidget);
-    // Circle something in red: it asks what red means.
+    // Circle something in yellow (build 349: red already has a meaning):
+    // it asks what yellow means.
     await t.tap(find.byKey(const ValueKey('tool-circle')));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byKey(ValueKey('color-${0xFFFFD166}')));
     await t.pump(const Duration(milliseconds: 300));
     final c = t.getCenter(find.byKey(const ValueKey('markup-canvas')));
     await t.dragFrom(c - const Offset(30, 30), const Offset(60, 60));
@@ -95,7 +98,17 @@ void main() {
     await t.tap(find.byKey(const ValueKey('bug-meaning-done')));
     await t.pumpAndSettle();
     expect(find.text('Hard to read'), findsOneWidget);
+    // Build 349: the pen key lists every pen with its meaning.
+    expect(find.byKey(const ValueKey('pen-key')), findsOneWidget);
+    expect(find.text('Remove / change this'), findsOneWidget);
+    expect(find.text('Keep / love this'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pen-key-add')), findsOneWidget);
     // A note with a #shortcut, then save.
+    // The board is taller now (pen key) and a drag on it draws, so jump
+    // the page down instead.
+    final page = t.state<ScrollableState>(find.byType(Scrollable).first);
+    page.position.jumpTo(page.position.maxScrollExtent);
+    await t.pump();
     await t.enterText(
       find.byKey(const ValueKey('bug-note')),
       'Specs show the old model. Mine is the Go 2 ',
@@ -134,7 +147,7 @@ void main() {
     expect(bugs.single.text, contains('Mine is the Go 2 #render'));
     expect(bugs.single.brief.files.single, isNot(shot));
     expect(bugs.single.brief.areas, ['Device page']);
-    expect(bugs.single.brief.now, contains('1 red = Hard to read'));
+    expect(bugs.single.brief.now, contains('1 yellow = Hard to read'));
     expect(
       bugs.single.brief.now,
       contains('#render = make a mockup for me to review in the app first'),

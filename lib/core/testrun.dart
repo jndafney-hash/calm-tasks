@@ -450,8 +450,25 @@ class IdeaBrief {
     this.why = '',
     this.kind = '',
     this.render = '',
+    this.doneWhen = '',
+    this.must = '',
+    this.nice = '',
+    this.keep = '',
   });
   final String details;
+
+  /// Build 349, Plan it: how you'll know it's done; must have and nice
+  /// to have (one per line); what must stay as it is.
+  final String doneWhen;
+  final String must;
+  final String nice;
+  final String keep;
+
+  bool get hasPlan =>
+      doneWhen.trim().isNotEmpty ||
+      must.trim().isNotEmpty ||
+      nice.trim().isNotEmpty ||
+      keep.trim().isNotEmpty;
 
   /// Build 347: why it matters (one line).
   final String why;
@@ -493,7 +510,8 @@ class IdeaBrief {
       areas.isEmpty &&
       why.trim().isEmpty &&
       kind.isEmpty &&
-      render.trim().isEmpty;
+      render.trim().isEmpty &&
+      !hasPlan;
 
   List<String> get stepList => stepLines(steps);
 
@@ -509,6 +527,10 @@ class IdeaBrief {
     String? why,
     String? kind,
     String? render,
+    String? doneWhen,
+    String? must,
+    String? nice,
+    String? keep,
   }) => IdeaBrief(
     details: details ?? this.details,
     steps: steps ?? this.steps,
@@ -521,6 +543,10 @@ class IdeaBrief {
     why: why ?? this.why,
     kind: kind ?? this.kind,
     render: render ?? this.render,
+    doneWhen: doneWhen ?? this.doneWhen,
+    must: must ?? this.must,
+    nice: nice ?? this.nice,
+    keep: keep ?? this.keep,
   );
 
   Map<String, Object?> toJson() => {
@@ -535,6 +561,10 @@ class IdeaBrief {
     if (why.isNotEmpty) 'w': why,
     if (kind.isNotEmpty) 'k': kind,
     if (render.isNotEmpty) 'r': render,
+    if (doneWhen.isNotEmpty) 'dw': doneWhen,
+    if (must.isNotEmpty) 'mh': must,
+    if (nice.isNotEmpty) 'nh': nice,
+    if (keep.isNotEmpty) 'ka': keep,
   };
 
   static IdeaBrief fromJson(Object? j) {
@@ -549,6 +579,10 @@ class IdeaBrief {
       why: j['w'] as String? ?? '',
       kind: j['k'] as String? ?? '',
       render: j['r'] as String? ?? '',
+      doneWhen: j['dw'] as String? ?? '',
+      must: j['mh'] as String? ?? '',
+      nice: j['nh'] as String? ?? '',
+      keep: j['ka'] as String? ?? '',
       areas: [
         if (j['a'] case final List l)
           for (final x in l)
@@ -610,6 +644,26 @@ void _ideaBlock(
   if (ex.isNotEmpty) b.writeln('   Examples: ${indent(ex)}');
   final d = x.brief.details.trim();
   if (d.isNotEmpty) b.writeln('   Notes: ${indent(d)}');
+  // Build 349: the Add and Plan it fields.
+  final br = x.brief;
+  if (br.kind.isNotEmpty) {
+    b.writeln(
+      '   Kind: ${(ideaKinds[br.kind] ?? br.kind).replaceFirst(RegExp(r'^\S+ '), '')}',
+    );
+  }
+  for (final (label, v) in [
+    ('Why it matters', br.why),
+    ('Render wanted', br.render),
+    ('Done when', br.doneWhen),
+    ('Must have', br.must),
+    ('Nice to have', br.nice),
+    ('Keep as is', br.keep),
+  ]) {
+    if (v.trim().isNotEmpty) b.writeln('   $label: ${indent(v)}');
+  }
+  if (br.render.trim().isNotEmpty) {
+    b.writeln('   (Put "idea": "${x.key}" on the render in the status note.)');
+  }
   if (x.brief.stepList.isNotEmpty) b.writeln('   Steps:');
   for (final (j, st) in x.brief.stepList.indexed) {
     b.writeln('   ${j + 1}) $st');

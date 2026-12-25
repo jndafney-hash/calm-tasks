@@ -440,7 +440,45 @@ class VibeSync {
     final q = snapshotOf(listId)?.note;
     if (q == null || !q.asks) return;
     await store.setPref('vibe.answered.$listId', q.question.trim());
+    await _noteDecision(listId, q.question.trim());
     await writeWidget();
+  }
+
+  /// Build 349: questions you went to answer, newest first (with the
+  /// answered renders, the Decisions view). Pref `vibe.decisions`, 100.
+  List<({int listId, String question, DateTime at})> get questionDecisions {
+    try {
+      final l = jsonDecode(store.pref('vibe.decisions') ?? '[]');
+      return [
+        if (l is List)
+          for (final e in l)
+            if (e is Map && e['l'] is int && e['q'] is String && e['t'] is int)
+              (
+                listId: e['l'] as int,
+                question: e['q'] as String,
+                at: DateTime.fromMillisecondsSinceEpoch(e['t'] as int),
+              ),
+      ];
+    } on Object {
+      return const [];
+    }
+  }
+
+  Future<void> _noteDecision(int listId, String q) async {
+    final had = questionDecisions;
+    if (had.isNotEmpty &&
+        had.first.listId == listId &&
+        had.first.question == q) {
+      return;
+    }
+    await store.setPref(
+      'vibe.decisions',
+      jsonEncode([
+        {'l': listId, 'q': q, 't': store.now.millisecondsSinceEpoch},
+        for (final d in had.take(99))
+          {'l': d.listId, 'q': d.question, 't': d.at.millisecondsSinceEpoch},
+      ]),
+    );
   }
 
   // ---- Build 318: renders to review ----
@@ -469,12 +507,16 @@ class VibeSync {
     String id, {
     int pick = -1,
     String notes = '',
+    String good = '',
+    String bad = '',
   }) => _saveRenders(listId, [
     for (final r in rendersOf(listId))
       r.id == id
           ? r.copyWith(
               pick: pick,
               notes: notes.trim(),
+              good: good.trim(),
+              bad: bad.trim(),
               answered: store.now,
               reopened: false,
             )

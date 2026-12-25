@@ -13,6 +13,7 @@ import '../bugs/bug_page.dart';
 import '../bugs/markup_board.dart';
 import '../store_scope.dart';
 import '../widgets/keep_place.dart' show Draft;
+import 'idea_flow.dart' show logRenderDecision;
 import 'question_box.dart';
 import 'vibe_look.dart';
 
@@ -72,9 +73,13 @@ Future<void> openRender(BuildContext context, int listId, String id) =>
       ),
     );
 
-Future<void> openRenders(BuildContext context) =>
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const RendersPage()));
+/// [decisions]: open on Decisions (answered renders + questions).
+Future<void> openRenders(BuildContext context, {bool decisions = false}) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RendersPage(decisions: decisions),
+      ),
+    );
 
 String _ago(DateTime? t, DateTime now) {
   if (t == null) return '';
@@ -372,6 +377,11 @@ class RenderReviewPage extends StatefulWidget {
 class _RenderReviewPageState extends State<RenderReviewPage> {
   int _pick = -1;
   final _notes = TextEditingController();
+
+  /// Build 349: 👍 what's good, 👎 what to change.
+  final _good = TextEditingController();
+  final _bad = TextEditingController();
+  Draft? _goodDraft, _badDraft;
   final _mk = MarkupController();
   bool _marking = false;
   bool _started = false;
@@ -383,6 +393,10 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
   @override
   void dispose() {
     _draft?.dispose();
+    _goodDraft?.dispose();
+    _badDraft?.dispose();
+    _good.dispose();
+    _bad.dispose();
     _notes.dispose();
     _mk.dispose();
     super.dispose();
@@ -398,6 +412,8 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
     final text = r.answerText(
       pick: _pick,
       notes: _notes.text,
+      good: _good.text,
+      bad: _bad.text,
       extra: markLines(
         note: _notes.text,
         marks: _mk.groups(markMeanings(store)),
@@ -411,8 +427,13 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
       r.id,
       pick: _pick,
       notes: _notes.text,
+      good: _good.text,
+      bad: _bad.text,
     );
     _draft?.sent();
+    _goodDraft?.sent();
+    _badDraft?.sent();
+    await logRenderDecision(store, widget.listId, r.id);
     unawaited(store.setQuietPref('draft.$_key.pick', ''));
     await Clipboard.setData(ClipboardData(text: text));
     // A chat link can't carry files: the marked picture goes to the top
@@ -525,9 +546,13 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
       _started = true;
       _pick = r.pick;
       _notes.text = r.notes;
+      _good.text = r.good;
+      _bad.text = r.bad;
     }
     if (_draft == null) {
       _draft = Draft(store, _key, _notes);
+      _goodDraft = Draft(store, '$_key.good', _good);
+      _badDraft = Draft(store, '$_key.bad', _bad);
       final p = int.tryParse(store.pref('draft.$_key.pick') ?? '');
       if (p != null) _pick = p;
     }
@@ -768,6 +793,26 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
                         },
                       ),
                     ],
+                    label('What works · what to change'),
+                    _feedback(
+                      l,
+                      key: const ValueKey('render-good'),
+                      icon: '👍',
+                      tint: const Color(0xFF39E58C),
+                      controller: _good,
+                      hint: 'Good: what to keep',
+                      onChanged: () => setState(() {}),
+                    ),
+                    const SizedBox(height: 8),
+                    _feedback(
+                      l,
+                      key: const ValueKey('render-bad'),
+                      icon: '👎',
+                      tint: const Color(0xFFFF4D5E),
+                      controller: _bad,
+                      hint: 'Change: what to fix or drop',
+                      onChanged: () => setState(() {}),
+                    ),
                     label('Notes'),
                     TextField(
                       key: const ValueKey('render-notes'),
@@ -835,6 +880,46 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
     );
   }
 }
+
+/// Build 349: one 👍 / 👎 box.
+Widget _feedback(
+  VibeLook l, {
+  required Key key,
+  required String icon,
+  required Color tint,
+  required TextEditingController controller,
+  required String hint,
+  required VoidCallback onChanged,
+}) => TextField(
+  key: key,
+  controller: controller,
+  minLines: 1,
+  maxLines: 5,
+  textCapitalization: TextCapitalization.sentences,
+  cursorColor: l.ink,
+  style: TextStyle(color: l.text, fontFamily: l.readFont, fontSize: 14),
+  onChanged: (_) => onChanged(),
+  decoration: InputDecoration(
+    isDense: true,
+    prefixIcon: Padding(
+      padding: const EdgeInsets.only(left: 10, right: 6),
+      child: Text(icon, style: const TextStyle(fontSize: 18)),
+    ),
+    prefixIconConstraints: const BoxConstraints(minWidth: 0),
+    hintText: hint,
+    hintStyle: TextStyle(color: l.sub, fontFamily: l.readFont, fontSize: 13),
+    filled: true,
+    fillColor: tint.withValues(alpha: 0.08),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(l.radius),
+      borderSide: BorderSide(color: tint.withValues(alpha: 0.45)),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(l.radius),
+      borderSide: BorderSide(color: tint, width: 1.5),
+    ),
+  ),
+);
 
 class _SendButton extends StatelessWidget {
   const _SendButton({
@@ -969,14 +1054,17 @@ class _Option extends StatelessWidget {
 
 /// Every render, every project: Waiting and Answered.
 class RendersPage extends StatefulWidget {
-  const RendersPage({super.key});
+  const RendersPage({super.key, this.decisions = false});
+
+  /// Build 349: start on Decisions.
+  final bool decisions;
 
   @override
   State<RendersPage> createState() => _RendersPageState();
 }
 
 class _RendersPageState extends State<RendersPage> {
-  bool _answered = false;
+  late bool _answered = widget.decisions;
 
   @override
   Widget build(BuildContext context) {
@@ -997,9 +1085,41 @@ class _RendersPageState extends State<RendersPage> {
         if (!x.$2.waiting) x,
     ]..sort((a, b) => at(b.$2).compareTo(at(a.$2)));
     final shown = _answered ? done : waiting;
+    // Build 349: questions you went to answer are decisions too.
+    final asked = [
+      if (_answered)
+        for (final d in sync.questionDecisions)
+          if (store.index.list(d.listId) case final l? when !l.archived)
+            (d, l.name),
+    ];
+    final rows = <(DateTime, Widget)>[
+      for (final (id, r) in shown) (at(r), _row(context, store.now, id, r)),
+      for (final (d, name) in asked)
+        (
+          d.at,
+          Padding(
+            key: ValueKey('decision-q-${d.at.millisecondsSinceEpoch}'),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(16),
+              child: ListTile(
+                leading: const Text('❓', style: TextStyle(fontSize: 22)),
+                title: Text(d.question, maxLines: 3),
+                subtitle: Text(
+                  '$name · answered in the chat · '
+                  '${_ago(d.at, store.now)}',
+                ),
+              ),
+            ),
+          ),
+        ),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
     return Scaffold(
       key: const ValueKey('renders-page'),
-      appBar: AppBar(title: const Text('Renders')),
+      appBar: AppBar(
+        title: Text(_answered ? 'Decisions · all apps' : 'Renders · all apps'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
         children: [
@@ -1011,25 +1131,27 @@ class _RendersPageState extends State<RendersPage> {
               ),
               ButtonSegment(
                 value: true,
-                label: Text('Answered · ${done.length}'),
+                label: Text(
+                  'Decisions · ${done.length + sync.questionDecisions.length}',
+                ),
               ),
             ],
             selected: {_answered},
             onSelectionChanged: (s) => setState(() => _answered = s.first),
           ),
           const SizedBox(height: 10),
-          if (shown.isEmpty)
+          if (rows.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
               child: Text(
                 _answered
-                    ? 'Renders you answer show here.'
+                    ? 'Renders and questions you answer show here.'
                     : 'Nothing to review. When Claude makes a render for you, '
                           'it shows here with a blue hand.',
                 textAlign: TextAlign.center,
               ),
             ),
-          for (final (id, r) in shown) _row(context, store.now, id, r),
+          for (final (_, w) in rows) w,
         ],
       ),
     );

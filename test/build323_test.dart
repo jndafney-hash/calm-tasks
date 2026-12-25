@@ -111,6 +111,10 @@ void main() {
     }
     await t.tap(find.byKey(const ValueKey('tool-circle')));
     await t.pump(const Duration(milliseconds: 300));
+    // Build 349: red already means "Remove / change this"; yellow has
+    // no meaning yet, so it asks.
+    await t.tap(find.byKey(ValueKey('color-${0xFFFFD166}')));
+    await t.pump(const Duration(milliseconds: 300));
     final c = t.getCenter(find.byKey(const ValueKey('markup-canvas')));
     await t.dragFrom(c - const Offset(30, 30), const Offset(60, 60));
     await t.pumpAndSettle();
@@ -156,7 +160,7 @@ void main() {
     }
     await t.pump(const Duration(seconds: 1));
     expect(copied, contains('Notes: Dates #font'));
-    expect(copied, contains('1 red = Hard to read'));
+    expect(copied, contains('1 yellow = Hard to read'));
     expect(copied, contains("#font = I don't like the font choice"));
     expect(sync.rendersOf(p.id).single.notes, 'Dates #font');
   });

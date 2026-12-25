@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/renders.dart';
 import '../../core/testrun.dart';
+import '../../core/vibe.dart' show ComingBuild;
+import '../../data/task_store.dart';
 import '../../data/test_run.dart';
 import '../../data/vibe_sync.dart';
 import '../../platform/file_vault.dart';
@@ -11,6 +14,8 @@ import '../store_scope.dart';
 import '../voice.dart';
 import '../widgets/copy_text.dart';
 import '../widgets/keep_place.dart' show Draft;
+import 'render_review.dart' show RenderPicture, openRender;
+import 'vibe_panel.dart' show runFor;
 
 /// Build 347 (renders r-idea-steps, r-ideas-fields-4): ideas go
 /// Idea → Discussion → Planned → Finished inside each app's page. This
@@ -23,6 +28,68 @@ Color levelColor(int p) => switch (p) {
   3 => const Color(0xFFFFD166),
   _ => const Color(0xFFE8EEF0),
 };
+
+// ---- Build 349: renders and decisions in an idea's log ----
+
+String _ideaTitle(Suggestion s) =>
+    (s.brief.title.isNotEmpty ? s.brief.title : s.text).trim();
+
+/// Which idea a render is for. Claude's `idea` (the idea's ref or its
+/// title) wins; else the idea whose title the render's title or about
+/// mentions (the longest one, 6+ letters).
+Suggestion? ideaForRender(TestRun run, VibeRender r) =>
+    _matchRender(_titlesOf(run), r);
+
+List<(Suggestion, String)> _titlesOf(TestRun run) => [
+  for (final s in run.suggestions) (s, _ideaTitle(s).toLowerCase()),
+];
+
+Suggestion? _matchRender(List<(Suggestion, String)> ideas, VibeRender r) {
+  final want = r.idea.trim().toLowerCase();
+  if (want.isNotEmpty) {
+    for (final (s, t) in ideas) {
+      if (s.key.toLowerCase() == want || t == want) return s;
+    }
+  }
+  final hay = '${r.title} ${r.about}'.toLowerCase();
+  Suggestion? best;
+  var len = 0;
+  for (final (s, t) in ideas) {
+    if (t.length >= 6 && t.length > len && hay.contains(t)) {
+      best = s;
+      len = t.length;
+    }
+  }
+  return best;
+}
+
+/// The project whose renders [run] shares (Calm Tasks: its own repo).
+int? renderListOf(TaskStore store, TestRun run) =>
+    run.projectId ?? VibeSync.of(store).links[ownRepo];
+
+/// The renders made for idea [s].
+List<VibeRender> rendersForIdea(TaskStore store, TestRun run, Suggestion s) {
+  final listId = renderListOf(store, run);
+  if (listId == null) return const [];
+  final titles = _titlesOf(run);
+  return [
+    for (final r in VibeSync.of(store).rendersOf(listId))
+      if (_matchRender(titles, r)?.key == s.key) r,
+  ];
+}
+
+/// After you answer a render: the decision goes in its idea's log.
+Future<void> logRenderDecision(TaskStore store, int listId, String id) async {
+  final r = VibeSync.of(store)
+      .rendersOf(listId)
+      .where((x) => x.id == id)
+      .firstOrNull;
+  if (r == null) return;
+  final run = runFor(store, listId);
+  final s = ideaForRender(run, r);
+  if (s == null) return;
+  await run.logIdea(s.key, 'decision', '${r.title}: ${r.decision}');
+}
 
 /// The run for [projectId] (null = Calm Tasks itself).
 TestRun runOf(BuildContext context, int? projectId) {
@@ -644,9 +711,64 @@ class _IdeaLogSheetState extends State<IdeaLogSheet> {
           'planned' => 'planned',
           'sent' => 'sent',
           'render' => 'render',
+          'decision' => 'decision',
           'finished' => 'finished',
           _ => k,
         };
+        final store = StoreScope.of(context);
+        final renderList = renderListOf(store, run);
+        final renders = rendersForIdea(store, run, s);
+        // The log, newest first, with this idea's renders in among it.
+        final rows = <(DateTime, Widget Function(bool last))>[
+          for (final (i, e) in log.indexed)
+            (
+              e.at,
+              (last) => _LogLine(
+                key: ValueKey('idea-log-${log.length - 1 - i}'),
+                when: '${when(e.at)} · ${kindName(e.kind)}',
+                text: e.text,
+                color: switch (e.kind) {
+                  'render' => const Color(0xFF7AB8FF),
+                  'decision' => const Color(0xFF39E58C),
+                  'note' => const Color(0xFFFFB86C),
+                  _ => scheme.primary,
+                },
+                last: last,
+                onRemove: e.kind == 'note'
+                    ? () => run.removeLogEntry(s.key, log.length - 1 - i)
+                    : null,
+              ),
+            ),
+          for (final r in renders)
+            (
+              r.added ?? r.answered ?? DateTime(2000),
+              (last) => _LogLine(
+                key: ValueKey('idea-log-render-${r.id}'),
+                when:
+                    '${r.added == null ? '' : '${when(r.added!)} · '}render'
+                    '${r.waiting ? ' · ✋ waiting for you' : ''}',
+                text: r.waiting ? r.title : '${r.title} · ${r.decision}',
+                color: const Color(0xFF7AB8FF),
+                last: last,
+                child: GestureDetector(
+                  onTap: () => openRender(context, renderList, r.id),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      height: 120,
+                      width: double.infinity,
+                      color: scheme.surfaceContainerHighest,
+                      child: RenderPicture(
+                        listId: renderList!,
+                        render: r,
+                        cacheWidth: 600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ]..sort((a, b) => b.$1.compareTo(a.$1));
         return Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewInsetsOf(context).bottom,
@@ -705,26 +827,12 @@ class _IdeaLogSheetState extends State<IdeaLogSheet> {
                   onSubmitted: (_) => _addNote(),
                 ),
                 const SizedBox(height: 10),
-                if (log.isEmpty)
+                if (rows.isEmpty)
                   Text(
                     'Nothing logged yet.',
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
-                for (final (i, e) in log.indexed)
-                  _LogLine(
-                    key: ValueKey('idea-log-${log.length - 1 - i}'),
-                    when: '${when(e.at)} · ${kindName(e.kind)}',
-                    text: e.text,
-                    color: switch (e.kind) {
-                      'render' => const Color(0xFF7AB8FF),
-                      'note' => const Color(0xFFFFB86C),
-                      _ => scheme.primary,
-                    },
-                    last: i == log.length - 1,
-                    onRemove: e.kind == 'note'
-                        ? () => run.removeLogEntry(s.key, log.length - 1 - i)
-                        : null,
-                  ),
+                for (final (i, r) in rows.indexed) r.$2(i == rows.length - 1),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   key: const ValueKey('idea-log-chat'),
@@ -739,7 +847,7 @@ class _IdeaLogSheetState extends State<IdeaLogSheet> {
                       Expanded(
                         child: OutlinedButton.icon(
                           key: const ValueKey('idea-log-plan'),
-                          onPressed: () => run.addToBatch([s.key]),
+                          onPressed: () => showPlanIt(context, run, s.key),
                           icon: const Text('📋'),
                           label: const Text('Plan it'),
                         ),
@@ -852,7 +960,11 @@ class _LogLine extends StatelessWidget {
     required this.color,
     required this.last,
     this.onRemove,
+    this.child,
   });
+
+  /// Build 349: a render's picture under the line.
+  final Widget? child;
   final String when;
   final String text;
   final Color color;
@@ -902,6 +1014,7 @@ class _LogLine extends StatelessWidget {
                     ),
                   ),
                   Text(text, style: const TextStyle(fontSize: 13.5)),
+                  if (child != null) ...[const SizedBox(height: 6), child!],
                 ],
               ),
             ),
@@ -915,6 +1028,307 @@ class _LogLine extends StatelessWidget {
               icon: Icon(Icons.close_rounded, color: scheme.onSurfaceVariant),
             ),
         ],
+      ),
+    );
+  }
+}
+
+// ---- Build 349: Plan it ----
+
+/// Plan it: done when, must / nice to have, keep as is, which build
+/// (suggested by priority) and Split it.
+Future<void> showPlanIt(BuildContext context, TestRun run, String key) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => PlanItSheet(run: run, ideaKey: key),
+    );
+
+/// Where priority puts it: High first in the next build, then Medium,
+/// then None if there's room.
+String planHint(TestRun run, String key) {
+  final mine = run.levelOf(key);
+  final ahead = [
+    for (final k in run.batch)
+      if (k != key && run.levelOf(k) <= mine) k,
+  ].length;
+  final who = switch (mine) {
+    1 => '🔴 High goes in first',
+    3 => '🟡 Medium goes in after the High ones',
+    _ => '⚪ None goes in if there\'s room',
+  };
+  return ahead == 0
+      ? '$who · nothing ahead of it'
+      : '$who · $ahead ahead of it';
+}
+
+class PlanItSheet extends StatefulWidget {
+  const PlanItSheet({super.key, required this.run, required this.ideaKey});
+  final TestRun run;
+  final String ideaKey;
+
+  @override
+  State<PlanItSheet> createState() => _PlanItSheetState();
+}
+
+class _PlanItSheetState extends State<PlanItSheet> {
+  final _done = TextEditingController();
+  final _must = TextEditingController();
+  final _nice = TextEditingController();
+  final _keep = TextEditingController();
+  final _parts = TextEditingController();
+  late final List<Draft> _drafts;
+
+  /// null = the next build (by priority); else a coming build.
+  int? _build;
+  bool _split = false;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final b = widget.run.ideaByKey(widget.ideaKey)?.brief;
+    if (b != null) {
+      _done.text = b.doneWhen;
+      _must.text = b.must;
+      _nice.text = b.nice;
+      _keep.text = b.keep;
+    }
+  }
+
+  bool _draftsMade = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_draftsMade) return;
+    _draftsMade = true;
+    final k = 'idea.plan.${widget.ideaKey}';
+    _drafts = [
+      Draft.of(context, '$k.done', _done),
+      Draft.of(context, '$k.must', _must),
+      Draft.of(context, '$k.nice', _nice),
+      Draft.of(context, '$k.keep', _keep),
+      Draft.of(context, '$k.parts', _parts),
+    ];
+  }
+
+  @override
+  void dispose() {
+    for (final d in _drafts) {
+      d.dispose();
+    }
+    for (final c in [_done, _must, _nice, _keep, _parts]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  List<ComingBuild> _coming() {
+    final store = StoreScope.read(context);
+    final id = renderListOf(store, widget.run);
+    if (id == null) return const [];
+    return VibeSync.of(store).snapshotOf(id)?.note?.coming ??
+        const <ComingBuild>[];
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final run = widget.run;
+    final s = run.ideaByKey(widget.ideaKey);
+    if (s == null) return;
+    await run.saveBrief(
+      s.key,
+      s.brief.copyWith(
+        doneWhen: _done.text.trim(),
+        must: _must.text.trim(),
+        nice: _nice.text.trim(),
+        keep: _keep.text.trim(),
+      ),
+    );
+    if (_done.text.trim().isNotEmpty) {
+      await run.logIdea(s.key, 'planned', 'Done when: ${_done.text.trim()}');
+    }
+    final keys = [s.key];
+    if (_split) {
+      final parts = [
+        for (final l in _parts.text.split('\n'))
+          if (l.trim().isNotEmpty) l.trim(),
+      ];
+      final m = run.meta(s.key);
+      for (final p in parts) {
+        final k = await run.addIdea(
+          p,
+          brief: IdeaBrief(title: p, kind: s.brief.kind),
+          note: 'Split from “${_ideaTitle(s)}”',
+        );
+        if (k == null) continue;
+        await run.setMeta(k, m, log: false);
+        keys.add(k);
+      }
+      if (parts.isNotEmpty) {
+        await run.logIdea(
+          s.key,
+          'planned',
+          'Split into ${parts.length} part${parts.length == 1 ? '' : 's'}: '
+              '${parts.join(', ')}',
+        );
+      }
+    }
+    if (_build == null) {
+      await run.addToBatch(keys);
+    } else {
+      for (final k in keys) {
+        await run.planFor(k, _build);
+      }
+    }
+    for (final d in _drafts) {
+      d.sent();
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final run = widget.run;
+    final s = run.ideaByKey(widget.ideaKey);
+    if (s == null) return const SizedBox(height: 80);
+    final coming = _coming();
+    Widget label(String t, [String? hint]) => Padding(
+      padding: const EdgeInsets.fromLTRB(2, 14, 0, 6),
+      child: Row(
+        children: [
+          Text(
+            t,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (hint != null) ...[
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                hint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    Widget box(Key key, TextEditingController c, String hint, {int min = 1}) =>
+        TextField(
+          key: key,
+          controller: c,
+          minLines: min,
+          maxLines: null,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            hintText: hint,
+            isDense: true,
+            border: const OutlineInputBorder(),
+          ),
+        );
+    Widget chip(String t, bool on, VoidCallback tap, Key key) => ChoiceChip(
+      key: key,
+      label: Text(t),
+      selected: on,
+      showCheckmark: false,
+      onSelected: (_) => setState(tap),
+    );
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        key: const ValueKey('plan-it-sheet'),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('📋 Plan it', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 2),
+            Text(
+              _ideaTitle(s),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+            label('Done when', 'how you\'ll know it works'),
+            box(
+              const ValueKey('plan-done'),
+              _done,
+              'e.g. I can add an idea from any page in two taps',
+            ),
+            label('Must have', 'one per line'),
+            box(const ValueKey('plan-must'), _must, 'The parts it needs'),
+            label('Nice to have', 'if there\'s room'),
+            box(const ValueKey('plan-nice'), _nice, 'Extras that can wait'),
+            label('Keep as is', 'don\'t touch'),
+            box(const ValueKey('plan-keep'), _keep, 'What must not change'),
+            label('Which build'),
+            Text(
+              planHint(run, s.key),
+              key: const ValueKey('plan-hint'),
+              style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                chip(
+                  'Next build (by priority)',
+                  _build == null,
+                  () => _build = null,
+                  const ValueKey('plan-build-next'),
+                ),
+                for (final c in coming.take(4))
+                  chip(
+                    'Build ${c.build}',
+                    _build == c.build,
+                    () => _build = c.build,
+                    ValueKey('plan-build-${c.build}'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile(
+                key: const ValueKey('plan-split'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Split it?'),
+                subtitle: const Text('Each part becomes its own idea'),
+                value: _split,
+                onChanged: (v) => setState(() => _split = v),
+              ),
+            ),
+            if (_split)
+              box(
+                const ValueKey('plan-parts'),
+                _parts,
+                'One part per line',
+                min: 2,
+              ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              key: const ValueKey('plan-save'),
+              onPressed: _saving ? null : _save,
+              icon: const Text('📋'),
+              label: Text(
+                _build == null
+                    ? 'Plan for the next build'
+                    : 'Plan for build $_build',
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

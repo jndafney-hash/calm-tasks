@@ -26,7 +26,18 @@ class VibeRender {
     this.answered,
     this.file = '',
     this.reopened = false,
+    this.good = '',
+    this.bad = '',
+    this.idea = '',
   });
+
+  /// Build 349: your 👍 what's good and 👎 what to change.
+  final String good;
+  final String bad;
+
+  /// Build 349: the idea it's for (Claude's `idea`: the idea's title or
+  /// its id), so it shows in that idea's Discussion log.
+  final String idea;
 
   /// Build 328: you put it back under Waiting ("Republish"); it stays
   /// there even after Claude takes it off the status note.
@@ -74,6 +85,9 @@ class VibeRender {
     notes: notes,
     file: file,
     reopened: true,
+    good: good,
+    bad: bad,
+    idea: idea,
   );
 
   static const _letters = 'ABCDEFGHIJ';
@@ -98,14 +112,28 @@ class VibeRender {
 
   /// The text sent back to Claude.
   /// [extra]: build 323's marks and #tag meanings, one per line.
-  String answerText({int? pick, String? notes, List<String> extra = const []}) {
+  String answerText({
+    int? pick,
+    String? notes,
+    String? good,
+    String? bad,
+    List<String> extra = const [],
+  }) {
     final p = pick ?? this.pick;
     final n = (notes ?? this.notes).trim();
+    final g = (good ?? this.good).trim();
+    final b = (bad ?? this.bad).trim();
     return [
       '🖼️ Render answer: $title ($id)',
       if (p >= 0 && p < options.length) 'Pick: ${letter(p)} · ${options[p]}',
+      if (g.isNotEmpty) '👍 Good: $g',
+      if (b.isNotEmpty) '👎 Change: $b',
       if (n.isNotEmpty) 'Notes: $n',
-      if ((p < 0 || p >= options.length) && n.isEmpty && extra.isEmpty)
+      if ((p < 0 || p >= options.length) &&
+          n.isEmpty &&
+          g.isEmpty &&
+          b.isEmpty &&
+          extra.isEmpty)
         'Looks good.',
       if (extra.isNotEmpty) ...['', ...extra],
     ].join('\n');
@@ -137,6 +165,9 @@ class VibeRender {
       answered: DateTime.tryParse(s('at')),
       file: s('f'),
       reopened: j['ro'] == true,
+      good: s('gd'),
+      bad: s('bd'),
+      idea: s('idea').length > 160 ? s('idea').substring(0, 160) : s('idea'),
     );
   }
 
@@ -156,7 +187,26 @@ class VibeRender {
     if (answered != null) 'at': answered!.toUtc().toIso8601String(),
     if (file.isNotEmpty) 'f': file,
     if (reopened) 'ro': true,
+    if (good.isNotEmpty) 'gd': good,
+    if (bad.isNotEmpty) 'bd': bad,
+    if (idea.isNotEmpty) 'idea': idea,
   };
+
+  /// The decision you made, in a line ('' = not answered).
+  String get decision {
+    if (answered == null) return '';
+    final p = pick >= 0 && pick < options.length
+        ? 'Picked ${letter(pick)} · ${options[pick]}'
+        : '';
+    return [
+      if (p.isNotEmpty) p,
+      if (good.isNotEmpty) '👍 $good',
+      if (bad.isNotEmpty) '👎 $bad',
+      if (notes.isNotEmpty) '“$notes”',
+      if (p.isEmpty && good.isEmpty && bad.isEmpty && notes.isEmpty)
+        'Looks good',
+    ].join(' · ');
+  }
 
   VibeRender copyWith({
     String? title,
@@ -172,6 +222,9 @@ class VibeRender {
     DateTime? answered,
     String? file,
     bool? reopened,
+    String? good,
+    String? bad,
+    String? idea,
   }) => VibeRender(
     id: id,
     title: title ?? this.title,
@@ -187,6 +240,9 @@ class VibeRender {
     answered: answered ?? this.answered,
     file: file ?? this.file,
     reopened: reopened ?? this.reopened,
+    good: good ?? this.good,
+    bad: bad ?? this.bad,
+    idea: idea ?? this.idea,
   );
 }
 
@@ -231,6 +287,7 @@ List<VibeRender> parseRenders(Object? list, {String branch = ''}) => [
               added: f.added,
               branch: f.branch,
               closed: false,
+              idea: f.idea,
             ),
     );
   }
