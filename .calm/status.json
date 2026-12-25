@@ -1,15 +1,39 @@
 {
-  "state": "idle",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:21:39Z",
-  "coming": [],
+  "updated": "2026-12-25T19:31:47Z",
+  "coming": [
+    {
+      "build": 355,
+      "stage": "building",
+      "eta": "~1.5 h",
+      "items": [
+        "Piece types + size + based on",
+        "Steps with photos; newest photo = piece picture",
+        "Inspo model sheet",
+        "Parts: exact store shades + mixing",
+        "Tools for each piece + Shopping"
+      ]
+    },
+    {
+      "build": 357,
+      "stage": "planned",
+      "eta": "~3 h",
+      "items": [
+        "Start from a picture",
+        "AI research + model sheet",
+        "AI part and shape drawings"
+      ]
+    }
+  ],
   "renders": [
     {
-      "id": "r-clay-full-flow",
-      "title": "Clay: the whole flow, updated",
-      "image": ".calm/renders/r-clay-full-flow.webp",
-      "about": "Today card + Clay page use the newest step photo (else the inspo pic); piece tabs Inspo, Parts (exact store shades, mixing from what you have, tools), Steps, Clay, Log.",
-      "added": "2026-12-25T19:21:39Z"
+      "id": "r-clay-today-stash",
+      "title": "Clay Today card + Clay page with apps and Clay Stash",
+      "image": ".calm/renders/r-clay-today-stash.webp",
+      "about": "Today card keeps the Clay Stash row and app shortcuts; Clay page gets the Clay Stash under the Mat board. Pictures = newest step photo.",
+      "build": 355,
+      "added": "2026-12-25T19:31:47Z"
     }
   ]
 }
