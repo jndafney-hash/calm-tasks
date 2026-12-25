@@ -2169,7 +2169,20 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
-## Build 369: send prints through the PC (cc 16)
+## Build 370: Current = builds on the way (urgent, render r-current-active)
+
+- `focusRings` (build_rings.dart) lists only builds on the way: live runs
+  plus Claude's `coming` (planned / queued / testing, `RingBuild.stage`,
+  `eta`), soonest first; the newest released build only when nothing is
+  on the way. Failed builds drop once a later one is out or on the way.
+  Small rings show the wait (`build-ring-left-<id>-<n>`), a dashed ring
+  for builds not on CI; the row (`// on the way · N builds`) shows only
+  with 2+. A picked build that's out (bell notification) is added back.
+  Past builds: History tab only. Don't bring them back to Current.
+- Today card pop-out (`VibeAppPop`) passes `glance: true`: no steps chip,
+  steps list or self-update row; header says "N builds on the way".
+
+## Build 370: send prints through the PC (cc 16)
 
 - Print page `print-send-pc` (shown with a model file or a link) →
   `sendToPc(context, listId, p)` in print_ui.dart: picks a PC from

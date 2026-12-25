@@ -184,22 +184,18 @@ void main() {
     expect((l.kind, l.repo, l.arg), ('vibe_build', 'me/app', '342'));
   });
 
-  testWidgets('rings: one per build, tap shows that build\'s changes', (
+  testWidgets('rings: builds on the way, the running one first', (
     tester,
   ) async {
     final (store, id) = await _project();
     final run = runFor(store, id);
     await _pump(tester, store, BuildRings(listId: id, run: run));
-    expect(find.byKey(ValueKey('build-ring-$id-72')), findsOneWidget);
-    expect(find.byKey(ValueKey('build-ring-$id-70')), findsOneWidget);
+    // Build 370: only builds on the way; 70 (out) is in History.
+    expect(find.byKey(ValueKey('build-ring-$id-70')), findsNothing);
     // The running build is picked first, with a bell.
     expect(find.byKey(ValueKey('build-ring-detail-$id-72')), findsOneWidget);
     expect(find.byKey(ValueKey('bell-$id-72')), findsOneWidget);
     expect(find.byKey(ValueKey('bell-$id-70')), findsNothing);
-    await tester.tap(find.byKey(ValueKey('build-ring-$id-70')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('build-ring-detail-$id-70')), findsOneWidget);
-    expect(find.text('Launch bar learns times'), findsOneWidget);
     expect(find.text('Shuffle skips recent games'), findsNothing);
   });
 

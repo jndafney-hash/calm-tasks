@@ -222,8 +222,12 @@ void main() {
     // One app is always picked; its builds from Current show.
     expect(find.byKey(ValueKey('vibe-details-$a')), findsOneWidget);
     // Build 357: the build view (focus ring + small rings).
-    expect(find.byKey(ValueKey('build-ring-$a-70')), findsOneWidget);
-    expect(find.byKey(ValueKey('build-ring-$a-72')), findsOneWidget);
+    // Build 370: only builds on the way (72); 70 is out.
+    expect(find.byKey(ValueKey('build-focus-$a')), findsOneWidget);
+    expect(find.byKey(ValueKey('build-ring-$a-70')), findsNothing);
+    // At a glance: no CI steps or update row on the Today card.
+    expect(find.byKey(ValueKey('build-steps-$a')), findsNothing);
+    expect(find.textContaining('on the way'), findsWidgets);
     expect(find.text('Open Alpha App ›'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('vibe-app-$b')));
     await tester.pump(const Duration(milliseconds: 600));

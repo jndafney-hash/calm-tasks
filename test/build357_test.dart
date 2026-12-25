@@ -115,15 +115,16 @@ Future<void> _pump(WidgetTester tester, TaskStore store, Widget child) async {
 }
 
 void main() {
-  test('focus rings: live + history, newest first', () {
+  test('focus rings: nothing on the way = just the newest build', () {
+    // Build 370: past builds live in History, not here.
     final snap = VibeSnapshot(repo: 'me/x', runs: const [], release: 70);
     final rings = focusRings(snap, const [], const [
       BuildRecord(70),
       BuildRecord(68, ok: false),
       BuildRecord(66),
     ]);
-    expect(rings.map((r) => r.build), [70, 68, 66]);
-    expect(rings[1].failed, isTrue);
+    expect(rings.map((r) => r.build), [70]);
+    expect(rings.single.done, isTrue);
   });
 
   testWidgets('big ring has the %, small rings no number; tap to focus', (
@@ -145,26 +146,91 @@ void main() {
     expect(find.byKey(ValueKey('build-ring-pct-$id-72')), findsOneWidget);
     expect(find.textContaining('%'), findsOneWidget);
     expect(find.text('72 · building'), findsOneWidget);
-    // Small rings for every build, no numbers inside.
-    for (final b in [72, 70, 68, 66]) {
-      expect(find.byKey(ValueKey('build-ring-$id-$b')), findsOneWidget);
+    // Build 370: only builds on the way (just 72 here), so no small row;
+    // 70, 68, 66 are in History.
+    for (final b in [70, 68, 66]) {
+      expect(find.byKey(ValueKey('build-ring-$id-$b')), findsNothing);
     }
+    expect(find.byKey(ValueKey('build-ring-row-$id')), findsNothing);
     expect(find.byKey(ValueKey('build-ring-detail-$id-72')), findsOneWidget);
-    // Tap 70: the big ring and what's new both switch.
-    await tester.tap(find.byKey(ValueKey('build-ring-$id-70')));
-    await tester.pumpAndSettle();
-    expect(find.text('70 · done'), findsOneWidget);
-    expect(find.byKey(ValueKey('build-ring-pct-$id-70')), findsOneWidget);
-    expect(find.byKey(ValueKey('build-ring-detail-$id-70')), findsOneWidget);
-    expect(find.text('Launch bar learns times'), findsOneWidget);
-    // A failed build: red ✕.
-    await tester.tap(find.byKey(ValueKey('build-ring-$id-68')));
-    await tester.pumpAndSettle();
-    expect(find.text('68 · failed'), findsOneWidget);
     // Steps open from the chip.
     await tester.tap(find.byKey(ValueKey('build-steps-$id')));
     await tester.pump();
     expect(find.byKey(ValueKey('build-steps-list-$id')), findsOneWidget);
+  });
+
+  testWidgets('build 370: only builds on the way, soonest in front; tap a '
+      'small ring to bring it forward', (tester) async {
+    final (store, id) = await _project();
+    final snap = VibeSync.of(store).snapshotOf(id)!;
+    await tester.runAsync(
+      () => store.setPref(
+        'vibe.snap.$id',
+        jsonEncode(
+          VibeSnapshot(
+            repo: snap.repo,
+            runs: snap.runs,
+            release: 70,
+            note: const VibeNote(
+              coming: [
+                ComingBuild(build: 70, items: ['Old news']),
+                ComingBuild(
+                  build: 74,
+                  stage: 'queued',
+                  eta: '~1 h',
+                  items: ['Sculpt from shapes'],
+                ),
+                ComingBuild(build: 76, eta: '~3 h', items: ['Draw angles']),
+              ],
+            ),
+          ).toJson(),
+        ),
+      ),
+    );
+    final run = runFor(store, id);
+    await _pump(
+      tester,
+      store,
+      Column(
+        children: [
+          BuildRings(listId: id, run: run, part: BuildPart.top),
+          BuildRings(listId: id, run: run, part: BuildPart.news),
+        ],
+      ),
+    );
+    // Soonest (72, on CI) in front, with time left and when it's out.
+    expect(find.text('72 · building'), findsOneWidget);
+    expect(find.textContaining('min left · out ~'), findsOneWidget);
+    expect(find.text('// on the way · 3 builds'), findsOneWidget);
+    for (final b in [72, 74, 76]) {
+      expect(find.byKey(ValueKey('build-ring-$id-$b')), findsOneWidget);
+    }
+    // Released and failed builds aren't here (History has them).
+    for (final b in [70, 68, 66]) {
+      expect(find.byKey(ValueKey('build-ring-$id-$b')), findsNothing);
+    }
+    final xs = [
+      for (final b in [72, 74, 76])
+        tester.getTopLeft(find.byKey(ValueKey('build-ring-$id-$b'))).dx,
+    ];
+    expect(xs, orderedEquals([...xs]..sort()));
+    final left = tester.widget<Text>(
+      find.byKey(ValueKey('build-ring-left-$id-74')),
+    );
+    expect(left.data, '~1 h');
+    // Tap 74: it comes to the front with what's going into it.
+    await tester.tap(find.byKey(ValueKey('build-ring-$id-74')));
+    await tester.pumpAndSettle();
+    expect(find.text('74 · queued'), findsOneWidget);
+    expect(find.text('starts next · ~1 h'), findsOneWidget);
+    expect(find.text('next'), findsOneWidget);
+    expect(find.byKey(ValueKey('build-ring-detail-$id-74')), findsOneWidget);
+    expect(find.text('+ Sculpt from shapes'), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('build-ring-$id-76')));
+    await tester.pumpAndSettle();
+    expect(find.text('76 · planned'), findsOneWidget);
+    expect(find.text('+ Draw angles'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('🧪 chip when there are cases to test; +N more', (tester) async {
@@ -180,9 +246,6 @@ void main() {
     expect(find.byKey(ValueKey('card-builds-$id')), findsOneWidget);
     expect(find.byKey(ValueKey('build-test-$id')), findsOneWidget);
     expect(find.textContaining('🧪 test'), findsOneWidget);
-    await tester.tap(find.byKey(ValueKey('build-ring-$id-70')));
-    await tester.pumpAndSettle();
-    expect(find.text('Launch bar learns times'), findsOneWidget);
   });
 
   testWidgets('app page: no Waiting on me / ready banner, ring on top, '

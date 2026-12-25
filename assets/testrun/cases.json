@@ -74,8 +74,49 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-today-on-the-way",
+   "build": 370,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Today card: just builds on the way",
+   "why": "Quick at-a-glance info; the app page has the rest",
+   "steps": [
+    "On Today, tap an app in the vibe-code card"
+   ],
+   "expect": "The pop-out shows only builds being worked on (soonest in front, each small ring with its wait), what's new in the one in front, your app shortcuts and Open. No past builds, CI steps or update row"
+  },
+  {
+   "id": "c-current-on-the-way",
+   "build": 370,
+   "added": "2026-12-24",
+   "area": "Vibe code",
+   "priority": 1,
+   "title": "Current shows only builds on the way",
+   "why": "See how long you have to wait for each build without asking in chat",
+   "steps": [
+    "Open the Calm Tasks app page while builds are on the way",
+    "Look at the big ring and the small rings under it",
+    "Tap a small ring, then another"
+   ],
+   "expect": "Only builds being worked on show, soonest in front with time left and when it's out; each small ring shows its wait (~12m, ~1 h). Tapping one brings it to the front with what's going into it. Builds already out (359, 357…) are only in History"
+  },
+  {
+   "id": "c-current-idle",
+   "build": 370,
+   "added": "2026-12-24",
+   "area": "Vibe code",
+   "priority": 2,
+   "title": "Nothing on the way: just the newest build",
+   "why": "No old builds cluttering Current",
+   "steps": [
+    "Open an app page when nothing is building or planned"
+   ],
+   "expect": "Only its newest build shows (✓ out), no row of old rings. A build-out notification still opens on that build"
+  },
+  {
    "id": "c-print-send-pc",
-   "build": 369,
+   "build": 370,
    "added": "2026-12-24",
    "area": "3D printing",
    "priority": 1,
@@ -90,7 +131,7 @@
   },
   {
    "id": "c-print-open-pc",
-   "build": 369,
+   "build": 370,
    "added": "2026-12-24",
    "area": "3D printing",
    "priority": 2,

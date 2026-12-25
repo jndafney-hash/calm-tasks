@@ -1178,7 +1178,7 @@ class VibeAppPop extends StatelessWidget {
                             ? 'asks you'
                             : builds.isEmpty
                             ? look.status(st)
-                            : '${builds.length} build${builds.length == 1 ? '' : 's'} in Current'}',
+                            : '${builds.length} build${builds.length == 1 ? '' : 's'} on the way'}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: mono(10.5, look.sub, w: FontWeight.w500),
@@ -1226,6 +1226,7 @@ class VibeAppPop extends StatelessWidget {
                       run: runFor(store, app.id),
                       dense: true,
                       limit: 3,
+                      glance: true,
                     ),
                   )
                 else
