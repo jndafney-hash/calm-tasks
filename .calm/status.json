@@ -1,28 +1,16 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T05:28:13Z",
+  "updated": "2026-12-25T05:33:50Z",
   "coming": [
-    {
-      "build": 318,
-      "stage": "building",
-      "eta": "~15 min",
-      "items": [
-        "Renders to review in the app (blue hand)",
-        "Questions orange, gone once answered",
-        "Neon edge release day sheet",
-        "Readable Gaming menus + DLC cover art",
-        "Retro | Modern switch, readable Next build box"
-      ]
-    },
     {
       "build": 320,
       "stage": "planned",
       "eta": "~3 h",
       "items": [
+        "Edit plan button on the Builds card",
         "Bug report page: color meanings, note, # shortcuts",
         "Release calendar: several games a day (pick A or B)",
-        "Prices, with clearly marked estimates",
         "Bake timer notification",
         "Hint chat screenshots"
       ]
@@ -32,7 +20,7 @@
       "stage": "planned",
       "eta": "~7 h",
       "items": [
-        "Edit plan button on the Builds card (easy to find)",
+        "Prices, with clearly marked estimates",
         "Vault",
         "General fields",
         "Jokes & Quotes",
@@ -41,18 +29,6 @@
     }
   ],
   "renders": [
-    {
-      "id": "r-edit-plan-button",
-      "title": "Edit plan button on the Builds card",
-      "image": ".calm/renders/r-edit-plan-button.webp",
-      "options": [
-        "Build it like this",
-        "Change it (say how in notes)"
-      ],
-      "about": "Couldn't find the build plan editor",
-      "build": 322,
-      "added": "2026-12-25T05:28:13Z"
-    },
     {
       "id": "r-bug-report-page",
       "title": "Bug report page with color meanings",
