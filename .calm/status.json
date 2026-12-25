@@ -1,8 +1,17 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-24T23:07:36Z",
+ "updated": "2026-12-25T00:02:45Z",
  "coming": [
+  {
+   "build": 304,
+   "stage": "testing",
+   "eta": "~35 min",
+   "items": [
+    "Shelf switch: All / Games / ROMs, icons only",
+    "Game shelf title in full"
+   ]
+  },
   {
    "build": 300,
    "stage": "building",
@@ -15,17 +24,7 @@
    ]
   },
   {
-   "build": 302,
-   "stage": "building",
-   "eta": "~25 min",
-   "items": [
-    "Game shelf as a tall bookcase you scroll down",
-    "Games / ROMs switch on the side + A\u2013Z letters",
-    "Full shelves with letter tabs, store/system chips"
-   ]
-  },
-  {
-   "build": 304,
+   "build": 306,
    "stage": "planned",
    "eta": "~7 h",
    "items": [
@@ -36,7 +35,7 @@
    ]
   },
   {
-   "build": 306,
+   "build": 308,
    "stage": "planned",
    "eta": "~12 h",
    "items": [
@@ -46,7 +45,7 @@
    ]
   },
   {
-   "build": 308,
+   "build": 310,
    "stage": "planned",
    "eta": "~16 h",
    "items": [
