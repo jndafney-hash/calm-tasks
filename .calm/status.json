@@ -1,17 +1,26 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T15:03:14Z",
+  "updated": "2026-12-25T15:03:58Z",
   "coming": [
     {
       "build": 340,
-      "stage": "testing",
-      "eta": "~35 min",
+      "stage": "building",
+      "eta": "~25 min",
       "items": [
         "Tap the battery: Battery page pops up",
         "Retro mode: pixel-art battery",
         "Time left / time to full + 6 h chart",
         "Low and full battery alerts"
+      ]
+    },
+    {
+      "build": 342,
+      "stage": "planned",
+      "eta": "~1 h after your OK",
+      "items": [
+        "Build rings in Current",
+        "Tap a ring: that build's steps + changelog"
       ]
     }
   ],
