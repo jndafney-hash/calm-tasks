@@ -65,10 +65,11 @@ class HobbyTodayCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // The hobby's own animated motif plays behind its name,
-                  // like the Vibe Coding card (plays a while, then rests).
+                  // like the Vibe Coding card (build 323: keeps playing while Today shows).
                   ThemedHeader(
                     theme: theme,
                     onPage: true,
+                    loop: true,
                     child: Padding(
                       padding: const EdgeInsets.only(right: 90, bottom: 6),
                       child: Column(

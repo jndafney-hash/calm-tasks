@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -59,9 +60,15 @@ class ThemedHeader extends StatefulWidget {
     required this.theme,
     required this.child,
     this.onPage = false,
+    this.loop = false,
   });
   final PageTheme theme;
   final Widget child;
+
+  /// Build 323: keeps playing (Today's hobby cards) instead of resting
+  /// after 30 s. Stops by itself when Today isn't on screen or the app
+  /// is in the background.
+  final bool loop;
 
   /// The whole page wears the theme (build 247): no box of its own, the
   /// motif plays over the page's gradient.
@@ -83,6 +90,10 @@ class _ThemedHeaderState extends State<ThemedHeader>
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
       _c.value = 1;
+    } else if (widget.loop &&
+        !_c.isAnimating &&
+        !Platform.environment.containsKey('FLUTTER_TEST')) {
+      _c.repeat();
     } else if (!_c.isAnimating && _c.value == 0) {
       _c.forward();
     }

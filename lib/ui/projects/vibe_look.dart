@@ -461,8 +461,11 @@ class _StripePainter extends CustomPainter {
 /// glow sweep. Neon IDE: syntax-colored brackets drifting and a soft
 /// purple glow. Classic: nothing extra. Plays ~30 s, then rests.
 class VibeMotion extends StatefulWidget {
-  const VibeMotion({super.key, required this.look});
+  const VibeMotion({super.key, required this.look, this.loop = false});
   final VibeLook look;
+
+  /// Build 323: keeps playing (the Today card) instead of resting.
+  final bool loop;
 
   @override
   State<VibeMotion> createState() => _VibeMotionState();
@@ -480,6 +483,8 @@ class _VibeMotionState extends State<VibeMotion>
     super.didChangeDependencies();
     if (_testing || MediaQuery.disableAnimationsOf(context)) {
       _c.value = 0.35;
+    } else if (widget.loop && !_c.isAnimating) {
+      _c.repeat();
     } else if (!_c.isAnimating && _c.value == 0) {
       _c.forward();
     }

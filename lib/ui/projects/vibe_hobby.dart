@@ -673,7 +673,7 @@ class _VibeTodayCardState extends State<VibeTodayCard> {
         ),
         child: Stack(
           children: [
-            Positioned.fill(child: VibeMotion(look: look)),
+            Positioned.fill(child: VibeMotion(look: look, loop: true)),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
               child: DefaultTextStyle.merge(
