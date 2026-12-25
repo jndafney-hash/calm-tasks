@@ -1,12 +1,12 @@
 {
-  "state": "working",
+  "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:54:37Z",
+  "updated": "2026-12-25T19:58:06Z",
   "coming": [
     {
       "build": 355,
-      "stage": "testing",
-      "eta": "~45 min",
+      "stage": "building",
+      "eta": "~20 min",
       "items": [
         "Piece types + starter steps, parts and tools",
         "Step photos; newest photo = the piece's picture",
