@@ -3,6 +3,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'page_sections.dart';
+
 import '../../core/gaming.dart';
 import '../store_scope.dart';
 import 'gaming_device_page.dart';
@@ -226,32 +228,73 @@ class GamingRest extends StatelessWidget {
     final modern = modernMode(store, listId);
     final d = gamingOf(store, listId);
     Future<void> save(GamingData n) => saveGaming(store, listId, n);
+    final sections = PageSections(store, listId, modern ? 'modern' : 'retro');
+    // (id, label, build) in the default order.
+    final all = <(String, String, Widget Function())>[
+      if (!modern) ...[
+        (
+          'want',
+          'Want to emulate',
+          () => _WantToEmulate(listId: listId, data: d, save: save),
+        ),
+        ('transfers', 'Transfer queue', () => _Transfers(data: d, save: save)),
+        (
+          'updates',
+          'Updates',
+          () => _Updates(listId: listId, data: d, modern: false),
+        ),
+        (
+          'whats-on',
+          'What\'s on what',
+          () => _WhatsOnWhat(listId: listId, data: d),
+        ),
+      ] else ...[
+        (
+          'backlog',
+          'Backlog',
+          () => _Backlog(listId: listId, data: d, save: save),
+        ),
+        ('wishlist', 'Wishlist', () => WishlistCard(listId: listId)),
+        (
+          'updates',
+          'Updates',
+          () => _Updates(listId: listId, data: d, modern: true),
+        ),
+      ],
+      // Build 298: every game drifting by; tap for the Game shelf.
+      ('shelf', 'Game shelf strip', () => ShelfStrip(listId: listId)),
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              key: const ValueKey('gaming-hud-pick'),
-              onPressed: () => showGamingLooks(context, store, retro: !modern),
-              icon: const Icon(Icons.palette_rounded, size: 18),
-              label: Text(paletteOf(store, retro: !modern).name),
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              // Build 332: reorder / remove this page's fields, add
+              // general ones.
+              TextButton.icon(
+                key: const ValueKey('gaming-fields'),
+                onPressed: () => editPageSections(
+                  context,
+                  sections: sections,
+                  all: [for (final (id, label, _) in all) (id, label)],
+                ),
+                icon: const Icon(Icons.tune_rounded, size: 18),
+                label: const Text('Fields'),
+              ),
+              TextButton.icon(
+                key: const ValueKey('gaming-hud-pick'),
+                onPressed: () =>
+                    showGamingLooks(context, store, retro: !modern),
+                icon: const Icon(Icons.palette_rounded, size: 18),
+                label: Text(paletteOf(store, retro: !modern).name),
+              ),
+            ],
           ),
-          if (!modern) ...[
-            _WantToEmulate(listId: listId, data: d, save: save),
-            _Transfers(data: d, save: save),
-            _Updates(listId: listId, data: d, modern: false),
-            _WhatsOnWhat(listId: listId, data: d),
-          ] else ...[
-            _Backlog(listId: listId, data: d, save: save),
-            WishlistCard(listId: listId),
-            _Updates(listId: listId, data: d, modern: true),
-          ],
-          // Build 298: every game drifting by; tap for the Game shelf.
-          ShelfStrip(listId: listId),
+          for (final id in sections.shown([for (final x in all) x.$1]))
+            all.firstWhere((x) => x.$1 == id).$3(),
         ],
       ),
     );

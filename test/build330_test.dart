@@ -30,6 +30,7 @@ const _noDraft = {
   'lib/ui/projects/project_extras_ui.dart': 'short dialogs: Recently typed',
   'lib/ui/settings/test_run_player.dart': 'short dialogs: Recently typed',
   'lib/ui/tools/link_import_screen.dart': 'pasted links: Recently typed',
+  'lib/ui/vault/vault_screen.dart': 'secrets are never kept as drafts',
 };
 
 void main() {

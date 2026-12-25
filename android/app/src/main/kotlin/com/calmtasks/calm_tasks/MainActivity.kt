@@ -110,6 +110,21 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "seal" -> result.success(SecretBox.seal(call.argument<String>("text") ?: ""))
                 "unseal" -> result.success(SecretBox.open(call.argument<String>("text") ?: ""))
+                // Build 332: Vault (see VaultKey.kt). Values are never logged.
+                "vaultWrap" -> result.success(VaultKey.wrap(call.argument<String>("text") ?: ""))
+                "vaultUnwrap" -> result.success(VaultKey.unwrap(call.argument<String>("text") ?: ""))
+                "vaultDrop" -> {
+                    VaultKey.drop()
+                    result.success(null)
+                }
+                "copySecret" -> {
+                    VaultKey.copySecret(this, call.argument<String>("label") ?: "", call.argument<String>("text") ?: "")
+                    result.success(null)
+                }
+                "clearClipIf" -> {
+                    VaultKey.clearIf(this, call.argument<String>("text") ?: "")
+                    result.success(null)
+                }
                 // The camera app takes one photo into files/hint_shots (✨ hints).
                 "takePhoto" -> {
                     photoResult?.success(null)

@@ -8,6 +8,7 @@ import '../../core/testrun.dart';
 import '../../data/test_run.dart';
 import '../../data/vibe_sync.dart';
 import '../../platform/file_vault.dart';
+import '../../platform/secure_window.dart';
 import '../app_nav.dart';
 import '../settings/test_run_screen.dart';
 import '../store_scope.dart';
@@ -30,6 +31,8 @@ final bugShotKey = GlobalKey();
 /// The app as it looks right now, saved in Test Run files; null if it
 /// couldn't be taken.
 Future<String?> grabScreen() async {
+  // Never a picture of the Vault or a locked note.
+  if (SecureWindow.on) return null;
   final b = bugShotKey.currentContext?.findRenderObject();
   if (b is! RenderRepaintBoundary) return null;
   try {
@@ -55,6 +58,7 @@ Future<void> openBugReport(
   int? projectId,
   String? screen,
   VoidCallback? asFeature,
+  VoidCallback? asHint,
 }) {
   // Build 320: with a screenshot, the bug report page (mark up + note).
   if (files.isNotEmpty) {
@@ -66,6 +70,7 @@ Future<void> openBugReport(
           projectId: projectId,
           screen: screen,
           asFeature: asFeature,
+          asHint: asHint,
         ),
       ),
     );
@@ -80,6 +85,7 @@ Future<void> openBugReport(
       projectId: projectId,
       screen: screen,
       asFeature: asFeature,
+      asHint: asHint,
     ),
   );
 }
@@ -91,11 +97,15 @@ class BugReportSheet extends StatefulWidget {
     this.projectId,
     this.screen,
     this.asFeature,
+    this.asHint,
   });
   final List<String> files;
   final int? projectId;
   final String? screen;
   final VoidCallback? asFeature;
+
+  /// Build 332: a shared screenshot can go to a game's hint chat.
+  final VoidCallback? asHint;
 
   @override
   State<BugReportSheet> createState() => _BugReportSheetState();
@@ -438,6 +448,15 @@ class _BugReportSheetState extends State<BugReportSheet> {
                   widget.asFeature!();
                 },
                 child: const Text('It’s a feature idea instead'),
+              ),
+            if (widget.asHint != null)
+              TextButton(
+                key: const ValueKey('bug-as-hint'),
+                onPressed: () {
+                  Navigator.pop(context);
+                  widget.asHint!();
+                },
+                child: const Text('✨ Ask for a game hint instead'),
               ),
           ],
         ),

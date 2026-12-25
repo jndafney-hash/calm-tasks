@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/daily_lines.dart';
 import '../../data/daily_picks.dart';
+import '../../data/saved_lines.dart';
+import '../notes/jokes_quotes.dart' show JokesQuotesScreen;
 import '../../platform/links.dart';
 import '../store_scope.dart';
 import '../widgets/bubble_card.dart';
@@ -222,6 +224,7 @@ class _DailyCardState extends State<DailyCard> {
                           for (var k = 0; k < _pages.length; k++) k,
                         ])
                           _dot(i, color),
+                        SaveLineButton(kind: _kind, line: line, color: color),
                         IconButton(
                           key: const ValueKey('daily-share'),
                           tooltip: 'Share',
@@ -568,6 +571,60 @@ class _Favorites extends StatelessWidget {
             taste(dailyQuotes, quoteTags),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Build 332: 🔖 Save puts today's joke or quote in Notes › Jokes &
+/// Quotes; the bookmark pops and turns into ✓. Tap again to unsave.
+class SaveLineButton extends StatelessWidget {
+  const SaveLineButton({
+    super.key,
+    required this.kind,
+    required this.line,
+    required this.color,
+  });
+  final String kind;
+  final DailyLine line;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final saved = SavedLines(store);
+    final on = saved.isSaved(line);
+    return IconButton(
+      key: const ValueKey('daily-save'),
+      tooltip: on ? 'Saved · tap to unsave' : 'Save to Jokes & Quotes',
+      visualDensity: VisualDensity.compact,
+      onPressed: () async {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        final nav = Navigator.of(context);
+        final now = await saved.toggle(kind, line);
+        if (!now) return;
+        messenger?.hideCurrentSnackBar();
+        messenger?.showSnackBar(
+          SnackBar(
+            content: const Text('Saved to Jokes & Quotes'),
+            action: SnackBarAction(
+              label: 'Open',
+              onPressed: () => nav.push(JokesQuotesScreen.route()),
+            ),
+          ),
+        );
+      },
+      icon: TweenAnimationBuilder<double>(
+        key: ValueKey(on),
+        tween: Tween(begin: on ? 0.5 : 1, end: 1),
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.elasticOut,
+        builder: (context, s, child) => Transform.scale(scale: s, child: child),
+        child: Icon(
+          on ? Icons.bookmark_added_rounded : Icons.bookmark_add_outlined,
+          size: 19,
+          color: color,
+        ),
       ),
     );
   }

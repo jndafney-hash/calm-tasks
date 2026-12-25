@@ -8,6 +8,10 @@ class SecureWindow {
   static const _channel = MethodChannel('calm_tasks/files');
   static var _holds = 0;
 
+  /// Build 332: a private screen (Vault, locked note) is open: the bug
+  /// button takes no picture.
+  static bool get on => _holds > 0;
+
   static void hold() {
     if (_holds++ == 0) _set(true);
   }

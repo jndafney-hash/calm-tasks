@@ -17,6 +17,99 @@ import '../voice.dart';
 const _purple = Color(0xFF6C5CE7);
 const _lilac = Color(0xFF9B7CF0);
 
+/// Build 332: screenshots shared from another app → pick the game (Now
+/// Playing first, then the rest A–Z) → its hint chat with them attached.
+Future<void> shareToHint(BuildContext context, List<String> files) async {
+  final store = StoreScope.read(context);
+  final games = <(int, Game)>[];
+  for (final (l, _) in store.index.listTree()) {
+    if (!showsGaming(store, l.id)) continue;
+    for (final g in gamingOf(store, l.id).games) {
+      games.add((l.id, g));
+    }
+  }
+  games.sort((a, b) {
+    final pa = a.$2.status == GameStatus.playing ? 0 : 1;
+    final pb = b.$2.status == GameStatus.playing ? 0 : 1;
+    if (pa != pb) return pa - pb;
+    return a.$2.title.toLowerCase().compareTo(b.$2.title.toLowerCase());
+  });
+  if (games.isEmpty) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Add a game to a Gaming page first')),
+    );
+    return;
+  }
+  final pick = await showModalBottomSheet<(int, Game)>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (s) => _GamePick(games: games),
+  );
+  if (pick == null || !context.mounted) return;
+  openHintChat(context, pick.$1, pick.$2.id, images: files);
+}
+
+class _GamePick extends StatefulWidget {
+  const _GamePick({required this.games});
+  final List<(int, Game)> games;
+
+  @override
+  State<_GamePick> createState() => _GamePickState();
+}
+
+class _GamePickState extends State<_GamePick> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = [
+      for (final x in widget.games)
+        if (_q.isEmpty || x.$2.title.toLowerCase().contains(_q)) x,
+    ];
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.7,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '✨ Which game is it?',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const ValueKey('hint-pick-search'),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search_rounded),
+                hintText: 'Search your games',
+              ),
+              onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
+            ),
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final (listId, g) in shown)
+                    ListTile(
+                      key: ValueKey('hint-pick-${g.id}'),
+                      leading: const Icon(Icons.sports_esports_rounded),
+                      title: Text(g.title),
+                      subtitle: g.status == GameStatus.playing
+                          ? const Text('Now Playing')
+                          : null,
+                      onTap: () => Navigator.pop(context, (listId, g)),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 void openHintChat(
   BuildContext context,
   int listId,

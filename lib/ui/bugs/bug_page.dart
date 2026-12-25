@@ -33,11 +33,15 @@ class BugReportPage extends StatefulWidget {
     this.projectId,
     this.screen,
     this.asFeature,
+    this.asHint,
   });
   final List<String> files;
   final int? projectId;
   final String? screen;
   final VoidCallback? asFeature;
+
+  /// Build 332: a shared screenshot can go to a game's hint chat.
+  final VoidCallback? asHint;
 
   @override
   State<BugReportPage> createState() => _BugReportPageState();
@@ -272,6 +276,21 @@ class _BugReportPageState extends State<BugReportPage> {
                   ),
               ],
             ),
+            if (widget.asHint != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  key: const ValueKey('bug-as-hint'),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    widget.asHint!();
+                  },
+                  child: const Text(
+                    '✨ Ask for a game hint instead',
+                    style: TextStyle(color: Color(0xFFC9B8FF)),
+                  ),
+                ),
+              ),
             const Text(
               'Saved in Bug reports · Send copies it and opens the chat',
               textAlign: TextAlign.center,

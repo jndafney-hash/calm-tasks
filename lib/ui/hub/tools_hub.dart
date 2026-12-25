@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../vault/vault_screen.dart';
+
 import '../../data/plants.dart';
 import '../../data/shopping_list.dart';
 import '../../data/task_store.dart';
@@ -168,6 +170,13 @@ final List<ToolDef> allTools = [
     Icons.account_balance_wallet_rounded,
     moneyGreen,
     MoneyScreen.open,
+  ),
+  ToolDef(
+    'vault',
+    'Vault',
+    Icons.lock_rounded,
+    const Color(0xFF2F6BFF),
+    VaultScreen.open,
   ),
   ToolDef(
     'food',

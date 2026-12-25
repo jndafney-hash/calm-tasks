@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/daily_lines.dart' show DailyLine;
+import '../home/daily_card.dart' show SaveLineButton;
+
 import '../../core/dates.dart';
 import '../../core/goal_words.dart';
 import '../../core/goals.dart';
@@ -81,6 +84,17 @@ class GoalQuoteCard extends StatelessWidget {
                     ),
                 ],
               ),
+            ),
+            // Build 332: keep it in Notes › Jokes & Quotes.
+            SaveLineButton(
+              kind: 'q',
+              line: DailyLine(
+                'goal-${q.text.toLowerCase().replaceAll(RegExp('[^a-z]'), '')}',
+                'goals',
+                q.text,
+                q.by,
+              ),
+              color: goalGreen,
             ),
           ],
         ),

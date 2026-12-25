@@ -14,6 +14,7 @@ import '../store_scope.dart';
 import '../widgets/bouncy.dart';
 import '../money/money_screen.dart' show cash;
 import '../widgets/bubble_card.dart';
+import '../../data/vault_store.dart';
 import 'tools_hub.dart';
 
 /// How a tool shows on Home: a pill in the row, a card, or not at all.
@@ -166,6 +167,12 @@ class HomeShowPicker extends StatelessWidget {
       return (
         a.isEmpty ? 'Nothing on the way' : '${a.length} on the way',
         [for (final p in a.take(3)) '${p.title} · ${stageLabel(p.stage)}'],
+      );
+    case 'vault':
+      // Build 332: never what's inside, not even how many.
+      return (
+        VaultStore.of(store).exists ? '🔒 Locked' : 'Set up your Vault',
+        [],
       );
     case 'money':
       final m = MoneyStore.of(store);

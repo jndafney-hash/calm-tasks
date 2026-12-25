@@ -2152,6 +2152,33 @@ one's meaning so every project's chat understands it):
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
 
+## Build 332
+
+- **Vault** (`lib/core/vault.dart`, `data/vault_store.dart`,
+  `platform/vault_key.dart`, `ui/vault/vault_screen.dart`, Tools › Vault):
+  logins, API keys, cards, loyalty cards, secure notes, plus your locked
+  notes. Pref `vault.v1`: a random 256-bit data key, wrapped by an
+  Argon2id key from the master password (19 MiB, 2 passes), encrypts the
+  items with AES-256-GCM (AAD `calm-vault-*-v1`). Nothing is plain text at
+  rest; the password is never stored. Fingerprint unlock = the data key
+  wrapped again by an Android Keystore key (`VaultKey.kt`, user auth
+  required, invalidated by new fingerprints). 5 wrong tries → 30 s wait,
+  doubling, capped at 1 h. Locks on leaving the app and after idle
+  (`vault.autolock`, default 2 min). FLAG_SECURE while open
+  (`SecureWindow`), the bug button takes no picture (`SecureWindow.on`),
+  `NoTypingNet` keeps it out of Recently typed, no drafts. Copy uses a
+  sensitive clip that clears after 30 s. Never log or sync vault data.
+- **Jokes & Quotes** (`data/saved_lines.dart`, `ui/notes/jokes_quotes.dart`):
+  pref `lines.saved`; first read migrates `DailyPicks.liked`. Save buttons:
+  `SaveLineButton` on Today's joke/quote and the Goals quote. Pinned tile at
+  the top of Notes; search finds them.
+- **Hint chat screenshots:** the share sheet's "Ask for a game hint
+  instead" → `shareToHint` game picker → hint chat with the images.
+- **Page fields** (`ui/projects/page_sections.dart`): the Gaming page's
+  own sections reorder/hide per mode (`sections.<listId>.<mode>`); the
+  Fields sheet also adds general fields (Tasks, Notes, Files…) via
+  `ensureBlock`. Projects already reorder/remove their fields.
+
 ## Build 330
 
 - Never lose typing (user's request after losing a long note):

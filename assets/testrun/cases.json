@@ -74,6 +74,124 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-vault-setup",
+   "build": 332,
+   "added": "2026-12-24",
+   "area": "Vault",
+   "priority": 1,
+   "title": "Vault: make it and add a login",
+   "why": "One safe place for logins, API keys and cards",
+   "steps": [
+    "Tools › Vault",
+    "Make a master password (10+ characters), tick the box, Create",
+    "Add › Login: name, username, tap the dice for a password, Save"
+   ],
+   "expect": "The strength bar fills as you type. The new login is in the list; tap it, then Copy: the snackbar says it clears in 30 s"
+  },
+  {
+   "id": "c-vault-lock",
+   "build": 332,
+   "added": "2026-12-24",
+   "area": "Vault",
+   "priority": 1,
+   "title": "Vault locks itself and blocks screenshots",
+   "why": "Nobody can peek if you hand your phone over",
+   "steps": [
+    "Open the Vault, then switch to another app and back",
+    "Try a screenshot",
+    "Type a wrong password 5 times"
+   ],
+   "expect": "It's locked again when you come back. The screenshot is blocked (black). After 5 wrong tries it says to wait"
+  },
+  {
+   "id": "c-vault-fingerprint",
+   "build": 332,
+   "added": "2026-12-24",
+   "area": "Vault",
+   "priority": 1,
+   "title": "Vault: unlock with your fingerprint",
+   "why": "Quick to open but still secure",
+   "steps": [
+    "Open the Vault, tune button › turn on fingerprint or screen lock",
+    "Lock it (lock button)",
+    "Open it again"
+   ],
+   "expect": "Your phone asks for your fingerprint right away and the Vault opens. The master password still works too"
+  },
+  {
+   "id": "c-vault-cards",
+   "build": 332,
+   "added": "2026-12-24",
+   "area": "Vault",
+   "priority": 2,
+   "title": "Vault: cards, loyalty cards, API keys, secure notes",
+   "why": "Card numbers and keys you can copy",
+   "steps": [
+    "Add › Card: type a card number",
+    "Add › API key: tap the dice",
+    "Add › Secure note; check Locked notes at the bottom"
+   ],
+   "expect": "A good card number says the brand with a green check; a typo says so in red. The list shows 'Visa •••• 1234'. Your locked notes are listed and open with your phone lock"
+  },
+  {
+   "id": "c-jokes-quotes",
+   "build": 332,
+   "added": "2026-12-24",
+   "area": "Notes",
+   "priority": 1,
+   "title": "Jokes & Quotes in Notes",
+   "why": "Keep the ones you love and add your own",
+   "steps": [
+    "On Today's joke or quote card tap the bookmark",
+    "Open Notes: Jokes & Quotes is at the top",
+    "Open it, tap + and add your own joke with a punchline and #tag"
+   ],
+   "expect": "The bookmark pops and a snackbar says Saved, with Open. The section shows the newest two; the page filters All/Jokes/Quotes, tap shows the punchline, hold to share, copy, edit or delete. Thumbs-up jokes from before are already there"
+  },
+  {
+   "id": "c-goal-quote-save",
+   "build": 332,
+   "added": "2026-12-24",
+   "area": "Goals",
+   "priority": 2,
+   "title": "Save a goal's quote",
+   "why": "Quotes from Goals can be kept too",
+   "steps": [
+    "Open a goal, tap the bookmark on its quote"
+   ],
+   "expect": "It shows up in Notes › Jokes & Quotes"
+  },
+  {
+   "id": "c-hint-screenshot",
+   "build": 332,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Share a screenshot into a game hint chat",
+   "why": "Ask for help with exactly what's on screen",
+   "steps": [
+    "Take a screenshot in a game, Share › Calm Tasks",
+    "Tap 'Ask for a game hint instead'",
+    "Pick the game"
+   ],
+   "expect": "The hint chat opens with the screenshot attached and ready to send. Games you're playing now are at the top of the list"
+  },
+  {
+   "id": "c-page-fields",
+   "build": 332,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Gaming page: reorder and remove fields, add general ones",
+   "why": "Every page works like project fields",
+   "steps": [
+    "Open your Gaming page, tap Fields",
+    "Drag Wishlist above Backlog, switch Updates off",
+    "Under General fields tap Notes"
+   ],
+   "expect": "The page shows the new order without Updates (Retro and Modern each remember their own). Notes now shows on the page below. Switch Updates back on any time"
+  },
+  {
    "id": "c-never-lose-typing",
    "build": 330,
    "added": "2026-12-24",

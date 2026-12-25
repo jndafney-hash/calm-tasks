@@ -41,7 +41,10 @@ class TypingWatch with WidgetsBindingObserver {
   void _focus() {
     final ctx = FocusManager.instance.primaryFocus?.context;
     final state = ctx?.findAncestorStateOfType<EditableTextState>();
-    final c = state == null || skip(state.widget)
+    final c =
+        state == null ||
+            skip(state.widget) ||
+            ctx?.findAncestorWidgetOfExactType<NoTypingNet>() != null
         ? null
         : state.widget.controller;
     if (identical(c, _c)) return;
@@ -92,4 +95,14 @@ class TypingWatch with WidgetsBindingObserver {
       }
     }
   }
+}
+
+/// Build 332: nothing typed under this (the Vault) is ever kept by the
+/// safety net.
+class NoTypingNet extends StatelessWidget {
+  const NoTypingNet({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }

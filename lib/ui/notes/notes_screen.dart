@@ -13,6 +13,7 @@ import '../../platform/note_lock.dart';
 import '../store_scope.dart';
 import '../widgets/copy_text.dart';
 import '../widgets/search_button.dart';
+import 'jokes_quotes.dart';
 import 'folder_widgets.dart';
 import 'note_editor_screen.dart';
 import 'note_style.dart';
@@ -274,6 +275,9 @@ class _NotesScreenState extends State<NotesScreen> {
               ),
             ),
             SliverToBoxAdapter(child: Column(children: subRows)),
+            // Build 332: jokes and quotes you saved or added.
+            if (open == null)
+              SliverToBoxAdapter(child: JokesQuotesTile(query: _query.text)),
             if (notes.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
