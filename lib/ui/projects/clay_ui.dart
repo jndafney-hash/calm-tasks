@@ -9,6 +9,7 @@ import '../../core/page_theme.dart';
 import '../../data/task_store.dart';
 import '../../platform/notifications.dart';
 import '../store_scope.dart';
+import 'clay_board.dart';
 import 'clay_buddy.dart';
 import 'clay_library.dart';
 import 'page_theme_ui.dart';
@@ -63,46 +64,81 @@ class ClayPanel extends StatelessWidget {
     final pottery = potteryMode(store, listId);
     final d = clayOf(store, listId);
     Future<void> save(ClayData n) => saveClay(store, listId, n);
-    return Padding(
-      key: ValueKey('clay-$listId'),
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Build 328: the clay buddies take turns on the page too.
-          Container(
-            key: const ValueKey('clay-page-mat'),
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1F6B57),
-              borderRadius: BorderRadius.circular(18),
+    // Build 353: the whole page sits on the cutting mat (Craft mat, 2B).
+    return Theme(
+      data: clayTheme(context),
+      child: Container(
+        key: ValueKey('clay-$listId'),
+        margin: const EdgeInsets.fromLTRB(10, 4, 10, 6),
+        decoration: BoxDecoration(
+          color: clayMat,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: CustomPaint(
+          painter: const ClayMatPainter(),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Build 328: the clay buddies take turns on the page too.
+                const SizedBox(
+                  key: ValueKey('clay-page-mat'),
+                  child: ClayBuddyStage(height: 62),
+                ),
+                Row(
+                  key: const ValueKey('clay-mode'),
+                  children: [
+                    for (final (on, label) in const [
+                      (false, '🧸 Molding'),
+                      (true, '🏺 Pottery'),
+                    ]) ...[
+                      if (on) const SizedBox(width: 6),
+                      Expanded(
+                        child: Material(
+                          color: on == pottery
+                              ? const Color(0xFFFFD36B)
+                              : clayPaper,
+                          borderRadius: BorderRadius.circular(3),
+                          shadowColor: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => setPotteryMode(store, listId, on),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              child: Text(
+                                label,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                  color: clayMat,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 16),
+                ClayMatBoard(listId: listId, data: d, pottery: pottery),
+                const SizedBox(height: 14),
+                if (!pottery) ...[
+                  _Bake(data: d, save: save),
+                  _Library(data: d, listId: listId),
+                  _Recipes(data: d, save: save),
+                  _Molds(data: d, save: save),
+                ] else ...[
+                  _Skills(data: d, save: save),
+                  _Classes(data: d, save: save),
+                  _Glazes(data: d, save: save),
+                ],
+              ],
             ),
-            child: const ClayBuddyStage(height: 66),
           ),
-          SegmentedButton<bool>(
-            key: const ValueKey('clay-mode'),
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: Text('🧸 Molding')),
-              ButtonSegment(value: true, label: Text('🏺 Pottery')),
-            ],
-            selected: {pottery},
-            onSelectionChanged: (s) => setPotteryMode(store, listId, s.first),
-          ),
-          const SizedBox(height: 10),
-          _Pieces(data: d, pottery: pottery, save: save, listId: listId),
-          if (!pottery) ...[
-            _Bake(data: d, save: save),
-            _Library(data: d, listId: listId),
-            _Recipes(data: d, save: save),
-            _Molds(data: d, save: save),
-          ] else ...[
-            _Skills(data: d, save: save),
-            _Classes(data: d, save: save),
-            _Glazes(data: d, save: save),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -125,15 +161,12 @@ class _ClayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
       key: ValueKey('clay-card-$id'),
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(14, 10, 8, 12),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(18),
-      ),
+      // Build 353: paper on the cutting mat.
+      decoration: clayPaperBox(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -141,10 +174,13 @@ class _ClayCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  title,
+                  title.toUpperCase(),
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15.5,
+                    fontFamily: 'ChakraPetch',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    letterSpacing: 0.6,
+                    color: clayMat,
                   ),
                 ),
               ),
@@ -225,200 +261,6 @@ Future<int?> _choose(BuildContext context, String title, List<String> opts) =>
         ),
       ),
     );
-
-// ── Pieces ────────────────────────────────────────────────────────────
-
-const _pieceEmoji = ['🧩', '🐸', '🍄', '🌸', '☕', '🥣', '🏺', '💍', '🐱'];
-
-class _Pieces extends StatelessWidget {
-  const _Pieces({
-    required this.data,
-    required this.pottery,
-    required this.save,
-    required this.listId,
-  });
-  final int listId;
-  final ClayData data;
-  final bool pottery;
-  final _Save save;
-
-  Future<void> _add(BuildContext context) async {
-    final name = await _ask(
-      context,
-      pottery ? 'New pottery piece' : 'New piece',
-      hint: pottery ? 'Speckled mug' : 'Frog earrings',
-    );
-    if (name == null) return;
-    final emoji = _pieceEmoji[name.length % _pieceEmoji.length];
-    await save(
-      data.copyWith(
-        pieces: [
-          ...data.pieces,
-          ClayPiece(
-            id: DateTime.now().microsecondsSinceEpoch.toString(),
-            name: name,
-            emoji: pottery && emoji == '🧩' ? '🏺' : emoji,
-            pottery: pottery,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _open(BuildContext context, ClayPiece p) async {
-    final colorsAt = p.pottery ? -1 : p.stages.length;
-    final i = await _choose(context, p.name, [
-      for (final s in p.stages) '${s == p.stageLabel ? '● ' : ''}$s',
-      if (!p.pottery)
-        '🎨 Colors${p.colors.isEmpty ? '' : ' (${p.colors.length})'}',
-      'Remove piece',
-    ]);
-    if (i == null || !context.mounted) return;
-    if (i == colorsAt) return openPieceColors(context, listId, p.id);
-    await save(
-      data.copyWith(
-        pieces: [
-          for (final x in data.pieces)
-            if (x.id != p.id)
-              x
-            else if (i < p.stages.length)
-              x.copyWith(stage: i)
-            else if (i == colorsAt)
-              x,
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final list = data.piecesFor(pottery: pottery);
-    final going = list.where((p) => !p.finished).length;
-    final c =
-        DefaultTextStyle.of(context).style.color ??
-        Theme.of(context).colorScheme.onSurface;
-    return _ClayCard(
-      id: 'pieces',
-      title: pottery ? '🏺 Pieces' : '🧩 Pieces',
-      trailing: _addButton('piece', 'Piece', () => _add(context)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (list.isEmpty)
-            Text(
-              pottery
-                  ? 'Track each piece from the wheel to the kiln.'
-                  : 'Track each piece from idea to glaze.',
-              style: const TextStyle(fontSize: 13),
-            ),
-          for (final p in list)
-            InkWell(
-              key: ValueKey('clay-piece-${p.id}'),
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => _open(context, p),
-              // Tap the stage chip to move it one step along.
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      child: Text(
-                        p.emoji,
-                        style: const TextStyle(fontSize: 17),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            p.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13.5,
-                            ),
-                          ),
-                          if (!p.pottery && p.colors.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Row(
-                                key: ValueKey('clay-piece-colors-${p.id}'),
-                                children: [
-                                  for (final k in p.colors.take(8))
-                                    if (clayColor(data, k) case final c?)
-                                      ClayBall(
-                                        color: Color(c.color),
-                                        finish: c.finish,
-                                        size: 14,
-                                        status: c.status == ColorStatus.have
-                                            ? null
-                                            : c.status,
-                                      ),
-                                ],
-                              ),
-                            ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              for (var s = 0; s < p.stages.length; s++)
-                                Container(
-                                  width: 26,
-                                  height: 6,
-                                  margin: const EdgeInsets.only(right: 3),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(9),
-                                    color: s <= p.stage
-                                        ? c.withValues(alpha: 0.7)
-                                        : c.withValues(alpha: 0.12),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    ActionChip(
-                      key: ValueKey('clay-next-${p.id}'),
-                      label: Text(p.stageLabel),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: p.finished
-                          ? null
-                          : () => save(
-                              data.copyWith(
-                                pieces: [
-                                  for (final x in data.pieces)
-                                    x.id == p.id
-                                        ? x.copyWith(stage: x.stage + 1)
-                                        : x,
-                                ],
-                              ),
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          if (list.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '$going going · ${(pottery ? potteryStages : moldingStages).join(' → ')}',
-                style: TextStyle(fontSize: 11, color: c.withValues(alpha: 0.6)),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
 
 // ── Bake timer ────────────────────────────────────────────────────────
 

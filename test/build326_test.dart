@@ -127,7 +127,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('🎨 Clay Stash'), findsOneWidget);
+    expect(find.text('🎨 CLAY STASH'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('clay-open-library')));
     await tester.pumpAndSettle();
     expect(find.text('Clay Stash'), findsOneWidget);

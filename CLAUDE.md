@@ -2157,6 +2157,28 @@ one's meaning so every project's chat understands it):
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
 
+## Build 353
+
+- Clay redesign (render r-clay-redesign, user picked **2B · Mat board**;
+  "slight edits later"). `ui/projects/clay_board.dart`: `clayTheme`,
+  `clayPaperBox`, `ClayTape`, `ClayMatPainter` (still), `ClayMatBoard`
+  (paper header + oven row, columns from `boardColumns` in core,
+  `_Cutout` = LongPressDraggable, slides in when it changes column,
+  `clay-next-<id>` moves one stage, Needs you = low clay), `ClayOvenDial`
+  (ticks only while baking), `ClayPiecePage` (polaroid, `_Track` stage
+  dots, tabs now/colors/steps/log), `addClayPiece`.
+- `ClayPanel` sits on the mat; `_ClayCard`s are paper. The old `_Pieces`
+  card is gone.
+- `ClayPiece` gained `started` ('st'), `steps` (`ClayStep`, 'sp'), `log`
+  (`ClayLogEntry`, 'lg'); `progress`, `boardColumnOf`, `stageColorOf`,
+  `movePiece` (logs "Moved to X"), `updatePiece`.
+- Today card (`clay_today.dart`): stats row and Moving along replaced by
+  a status line, one `_PieceRing` per unfinished piece (`hobby-piece-<id>`,
+  stage color, fill = progress), ＋ ring, and `_PiecePanel` for the tapped
+  one (oven piece first): bar, next steps, Next / Open ›.
+- Not yet (render ideas to talk over): photos tab, buddy cheering,
+  renamed pottery stages.
+
 ## Build priority (user's standing rule, from build 346 on)
 
 Every idea, bug and feature has one of three priorities:

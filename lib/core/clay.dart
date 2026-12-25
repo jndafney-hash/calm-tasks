@@ -19,6 +19,9 @@ class ClayPiece {
     this.stage = 0,
     this.pottery = false,
     this.colors = const [],
+    this.started,
+    this.steps = const [],
+    this.log = const [],
   });
   final String id;
   final String name;
@@ -31,7 +34,21 @@ class ClayPiece {
   /// Clay Library keys ([ClayStock.key]) this piece needs.
   final List<String> colors;
 
+  /// When it was added (build 353; older pieces don't know).
+  final DateTime? started;
+
+  /// The piece page's checklist (build 353).
+  final List<ClayStep> steps;
+
+  /// What happened to it, oldest first (build 353): stage moves, steps.
+  final List<ClayLogEntry> log;
+
   List<String> get stages => pottery ? potteryStages : moldingStages;
+
+  /// How far along it is, 0 (just started) to 1 (finished).
+  double get progress => stages.length < 2
+      ? 1
+      : stage.clamp(0, stages.length - 1) / (stages.length - 1);
   String get stageLabel => stages[stage.clamp(0, stages.length - 1)];
   bool get finished => stage >= stages.length - 1;
 
@@ -40,6 +57,8 @@ class ClayPiece {
     String? emoji,
     int? stage,
     List<String>? colors,
+    List<ClayStep>? steps,
+    List<ClayLogEntry>? log,
   }) => ClayPiece(
     id: id,
     name: name ?? this.name,
@@ -47,6 +66,9 @@ class ClayPiece {
     stage: stage ?? this.stage,
     pottery: pottery,
     colors: colors ?? this.colors,
+    started: started,
+    steps: steps ?? this.steps,
+    log: log ?? this.log,
   );
 
   Map<String, Object?> toJson() => {
@@ -56,6 +78,9 @@ class ClayPiece {
     's': stage,
     if (pottery) 'p': true,
     if (colors.isNotEmpty) 'k': colors,
+    if (started != null) 'st': started!.millisecondsSinceEpoch,
+    if (steps.isNotEmpty) 'sp': [for (final x in steps) x.toJson()],
+    if (log.isNotEmpty) 'lg': [for (final x in log) x.toJson()],
   };
 
   static ClayPiece? fromJson(Object? j) {
@@ -73,9 +98,104 @@ class ClayPiece {
           for (final k in j['k'] as List)
             if (k is String) k,
       ],
+      started: j['st'] is num
+          ? DateTime.fromMillisecondsSinceEpoch((j['st'] as num).toInt())
+          : null,
+      steps: [
+        if (j['sp'] is List)
+          for (final x in j['sp'] as List) ?ClayStep.fromJson(x),
+      ],
+      log: [
+        if (j['lg'] is List)
+          for (final x in j['lg'] as List) ?ClayLogEntry.fromJson(x),
+      ],
     );
   }
 }
+
+/// One line of a piece's checklist ("Sand the edges").
+class ClayStep {
+  const ClayStep(this.text, {this.done = false});
+  final String text;
+  final bool done;
+
+  Map<String, Object?> toJson() => {'t': text, if (done) 'd': true};
+
+  static ClayStep? fromJson(Object? j) => j is Map && j['t'] is String
+      ? ClayStep(j['t'] as String, done: j['d'] == true)
+      : null;
+}
+
+/// One line of a piece's log ("Moved to Baking").
+class ClayLogEntry {
+  const ClayLogEntry(this.at, this.text);
+  final DateTime at;
+  final String text;
+
+  Map<String, Object?> toJson() => {'a': at.millisecondsSinceEpoch, 't': text};
+
+  static ClayLogEntry? fromJson(Object? j) =>
+      j is Map && j['a'] is num && j['t'] is String
+      ? ClayLogEntry(
+          DateTime.fromMillisecondsSinceEpoch((j['a'] as num).toInt()),
+          j['t'] as String,
+        )
+      : null;
+}
+
+/// The Mat board's columns (build 353): a label and the stages it holds.
+List<(String, List<int>)> boardColumns({required bool pottery}) => pottery
+    ? const [
+        ('THROW', [0, 1]),
+        ('BISQUE', [2]),
+        ('GLAZE', [3]),
+        ('DONE', [4]),
+      ]
+    : const [
+        ('SHAPE', [0, 1]),
+        ('BAKE', [2]),
+        ('FINISH', [3]),
+        ('DONE', [4]),
+      ];
+
+/// Which board column [p] sits in.
+int boardColumnOf(ClayPiece p) {
+  final cols = boardColumns(pottery: p.pottery);
+  for (final (i, (_, stages)) in cols.indexed) {
+    if (stages.contains(p.stage)) return i;
+  }
+  return cols.length - 1;
+}
+
+/// A piece's stage color: pink while shaping/throwing, orange in the
+/// oven or kiln, blue while finishing, green when done.
+int stageColorOf(ClayPiece p) =>
+    const [0xFFFF9FBE, 0xFFFFB347, 0xFF7FB8FF, 0xFF39C48A][boardColumnOf(p)];
+
+/// [d] with piece [id] moved to [stage], logged at [now].
+ClayData movePiece(ClayData d, String id, int stage, DateTime now) =>
+    d.copyWith(
+      pieces: [
+        for (final p in d.pieces)
+          if (p.id != id || p.stage == stage)
+            p
+          else
+            p.copyWith(
+              stage: stage.clamp(0, p.stages.length - 1),
+              log: [
+                ...p.log,
+                ClayLogEntry(
+                  now,
+                  'Moved to ${p.stages[stage.clamp(0, p.stages.length - 1)]}',
+                ),
+              ],
+            ),
+      ],
+    );
+
+/// [d] with piece [id] changed by [f].
+ClayData updatePiece(ClayData d, String id, ClayPiece Function(ClayPiece) f) =>
+    d.copyWith(pieces: [for (final p in d.pieces) p.id == id ? f(p) : p]);
 
 /// A clay color in the stash (or a glaze, with [note]).
 class ClayColor {

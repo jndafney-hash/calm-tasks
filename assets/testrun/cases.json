@@ -74,6 +74,56 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-clay-today-rings",
+   "build": 353,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Clay Today card: a ring per piece, tap one for its panel",
+   "why": "See every piece at a glance and act on one without opening the page",
+   "steps": [
+    "Have a few pieces going on your Clay project (one baking, if you can)",
+    "Look at the Clay card on Today",
+    "Tap a different piece's ring",
+    "Tap Next: <stage> in its panel",
+    "Tap Open ›"
+   ],
+   "expect": "One ring per unfinished piece: the ring's color is its stage (pink shaping, orange baking, blue finishing) and it fills as the piece moves along. The baking piece shows its time left and its panel is open first. Tapping a ring switches the panel. Next moves it one stage and the ring fills more. Open goes to the piece's own page. The ＋ ring adds a new piece"
+  },
+  {
+   "id": "c-clay-mat-board",
+   "build": 353,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Clay page on the cutting mat: the Mat board",
+   "why": "Your pieces laid out by stage, like the 2B render you picked",
+   "steps": [
+    "Open your Clay project",
+    "Look at the board under the Molding / Pottery switch",
+    "Tap next › on a piece",
+    "Hold a piece and drag it to another column"
+   ],
+   "expect": "The whole Clay area sits on the green cutting mat with paper cards. The board has Shape · Bake · Finish · Done columns (Throw · Bisque · Glaze · Done for Pottery). The piece in the oven has a yellow edge and the oven shows at the top. next › slides the piece into the next column. Dragging drops it into the column you let go over. Low clay shows under Needs you"
+  },
+  {
+   "id": "c-clay-piece-page",
+   "build": 353,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Each piece has its own page",
+   "why": "Track a piece's steps, colors and history in one place",
+   "steps": [
+    "Tap a piece on the board",
+    "Tap a dot on the stage track",
+    "Open the steps tab, add a step, tap it to check it off",
+    "Open the log tab",
+    "Open colors and tap Pick colors"
+   ],
+   "expect": "The page shows the piece's name, day count and start date, a polaroid, and a stage track along the ruler. Tapping a dot moves it there. Now shows the oven (if it's baking) and Next. Steps check off (hold one to remove it). Log lists Started, each move and each finished step, newest first. The ⋮ menu renames or removes the piece"
+  },
+  {
    "id": "c-problem-add",
    "build": 351,
    "added": "2026-12-24",

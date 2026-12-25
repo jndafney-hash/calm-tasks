@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/clay.dart';
 import '../../core/models.dart';
+import '../projects/clay_board.dart';
 import '../projects/clay_buddy.dart';
 import '../projects/clay_library.dart';
 import '../projects/clay_ui.dart';
@@ -34,6 +35,9 @@ const _sub = Color(0xFF6A7A72);
 
 class _ClayTodayCardState extends State<ClayTodayCard>
     with SingleTickerProviderStateMixin {
+  /// The ring tapped last (build 353); the oven's piece, else the first.
+  String? _picked;
+
   late final _c = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 6),
@@ -91,20 +95,12 @@ class _ClayTodayCardState extends State<ClayTodayCard>
                 (Color(s.color), s.finish, s.status == ColorStatus.low),
           ];
     final lowCount = pottery ? d.glazes.where((g) => g.low).length : sum.low;
-    final stats = <(String, String, bool)>[
-      ('${going.length}', 'pieces going', false),
-      if (!pottery && bake != null)
-        (
-          _mmss(bake.remaining(now)),
-          bake.running ? 'bake left' : 'bake paused',
-          false,
-        )
-      else if (next != null)
-        (_when(next.when, now), next.title, false)
-      else
-        ('${d.pieces.where((p) => p.finished).length}', 'finished', false),
-      ('$lowCount', 'running low', lowCount > 0),
-    ];
+    final picked =
+        going.where((p) => p.id == _picked).firstOrNull ??
+        going
+            .where((p) => !pottery && bake != null && bake.label == p.name)
+            .firstOrNull ??
+        going.firstOrNull;
 
     final paper = Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
@@ -168,50 +164,80 @@ class _ClayTodayCardState extends State<ClayTodayCard>
                 ],
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
+            Text(
+              '// ${going.length} going'
+              '${!pottery && bake != null
+                  ? ' · 1 in the oven'
+                  : next != null
+                  ? ' · ${next.title} ${_when(next.when, now)}'
+                  : ''}'
+              '${lowCount > 0 ? ' · $lowCount low' : ''}',
+              key: const ValueKey('clay-today-status'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 10.5,
+                color: _sub,
+              ),
+            ),
+            const SizedBox(height: 8),
+            // Build 353: one ring per piece (its stage color, filled as it
+            // moves along); tap one for its panel.
             Row(
               children: [
-                for (final (i, (big, small, warn)) in stats.indexed) ...[
-                  if (i > 0) const SizedBox(width: 6),
+                for (final p in going.take(4))
                   Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(9, 7, 6, 7),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: _mat.withValues(alpha: 0.35)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            big,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'ChakraPetch',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 17,
-                              color: warn ? const Color(0xFFD94A3A) : _mat,
-                            ),
-                          ),
-                          Text(
-                            small,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: 'JetBrainsMono',
-                              fontSize: 9.5,
-                              color: _sub,
-                            ),
-                          ),
-                        ],
-                      ),
+                    child: _PieceRing(
+                      key: ValueKey('hobby-piece-${p.id}'),
+                      piece: p,
+                      picked: p.id == picked?.id,
+                      sub: !pottery && bake != null && bake.label == p.name
+                          ? 'bake ${_mmss(bake.remaining(now))}'
+                          : p.stageLabel.toLowerCase(),
+                      onTap: () => setState(() => _picked = p.id),
                     ),
                   ),
-                ],
+                Expanded(
+                  child: _AddRing(
+                    key: const ValueKey('clay-today-add'),
+                    label: going.length > 4 ? '+${going.length - 4}' : 'new',
+                    onTap: going.length > 4
+                        ? () =>
+                              Navigator.of(context)
+                                  .push(ProjectScreen.route(id))
+                        : () => addClayPiece(
+                            context,
+                            store,
+                            id,
+                            pottery: pottery,
+                          ),
+                  ),
+                ),
+                for (var i = going.take(4).length; i < 3; i++)
+                  const Expanded(child: SizedBox()),
               ],
             ),
+            if (picked != null)
+              _PiecePanel(
+                key: ValueKey('clay-today-panel-${picked.id}'),
+                piece: picked,
+                bake: !pottery && bake != null && bake.label == picked.name
+                    ? bake
+                    : null,
+                now: now,
+                onNext: picked.finished
+                    ? null
+                    : () => saveClay(
+                        store,
+                        id,
+                        movePiece(d, picked.id, picked.stage + 1, now),
+                      ),
+                onOpen: () =>
+                    Navigator.of(context)
+                        .push(ClayPiecePage.route(id, picked.id)),
+              ),
             _label(pottery ? 'GLAZES' : 'CLAY STASH'),
             _Tap(
               key: const ValueKey('clay-today-stash'),
@@ -264,80 +290,6 @@ class _ClayTodayCardState extends State<ClayTodayCard>
                 ],
               ),
             ),
-            if (going.isNotEmpty) _label('MOVING ALONG'),
-            for (final p in going.take(3))
-              Padding(
-                key: ValueKey('hobby-piece-${p.id}'),
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(4),
-                    border: const Border(
-                      left: BorderSide(color: Color(0xFFFF9FBE), width: 4),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Text(p.emoji, style: const TextStyle(fontSize: 20)),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              p.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 13.5,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                for (var s = 0; s < p.stages.length; s++)
-                                  Container(
-                                    width: 15,
-                                    height: 5,
-                                    margin: const EdgeInsets.only(right: 3),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(1),
-                                      color: s <= p.stage
-                                          ? _mat
-                                          : const Color(0xFFD6E4DD),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _mat,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                        child: Text(
-                          p.stageLabel,
-                          style: const TextStyle(
-                            fontFamily: 'JetBrainsMono',
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             if (other.isNotEmpty)
               _Tap(
                 key: const ValueKey('clay-today-other'),
@@ -541,4 +493,291 @@ String _when(DateTime t, DateTime now) {
         1];
   }
   return '${t.month}/${t.day}';
+}
+
+/// A piece's ring on the Today card: its stage color, filled as far as
+/// it has come, the piece in the middle.
+class _PieceRing extends StatelessWidget {
+  const _PieceRing({
+    super.key,
+    required this.piece,
+    required this.picked,
+    required this.sub,
+    required this.onTap,
+  });
+  final ClayPiece piece;
+  final bool picked;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Color(stageColorOf(piece));
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: picked ? _mat : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+              child: SizedBox(
+                width: 46,
+                height: 46,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox.expand(
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(end: math.max(0.12, piece.progress)),
+                        duration: const Duration(milliseconds: 600),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, v, _) => CircularProgressIndicator(
+                          value: v,
+                          strokeWidth: 5,
+                          color: c,
+                          backgroundColor: const Color(0xFFE6F2EC),
+                        ),
+                      ),
+                    ),
+                    Text(piece.emoji, style: const TextStyle(fontSize: 18)),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              piece.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+                color: _mat,
+              ),
+            ),
+            Text(
+              sub,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 8.5,
+                color: _sub,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AddRing extends StatelessWidget {
+  const _AddRing({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(8),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFFE6F2EC),
+              border: Border.all(color: _mat.withValues(alpha: 0.6)),
+            ),
+            child: Text(
+              label.startsWith('+') ? label : '＋',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: _mat,
+              ),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label.startsWith('+') ? 'more' : 'new',
+            style: const TextStyle(
+              fontFamily: 'JetBrainsMono',
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              color: _mat,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The tapped piece's panel: stage, how far along, the oven if it's in,
+/// what's next, and a way into its page.
+class _PiecePanel extends StatelessWidget {
+  const _PiecePanel({
+    super.key,
+    required this.piece,
+    required this.now,
+    required this.onOpen,
+    this.bake,
+    this.onNext,
+  });
+  final ClayPiece piece;
+  final BakeTimer? bake;
+  final DateTime now;
+  final VoidCallback onOpen;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = piece;
+    final next = p.finished ? null : p.stages[p.stage + 1];
+    final todo = [
+      for (final s in p.steps)
+        if (!s.done) s.text,
+    ];
+    final b = bake;
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: _mat.withValues(alpha: 0.33), width: 1.3),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${p.emoji} ${p.name}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Color(stageColorOf(p)),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                child: Text(
+                  p.stageLabel.toLowerCase(),
+                  style: const TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF2A2410),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              value: b == null
+                  ? p.progress
+                  : b.total.inSeconds == 0
+                  ? 1
+                  : 1 - b.remaining(now).inSeconds / b.total.inSeconds,
+              minHeight: 7,
+              color: b == null ? _mat : const Color(0xFFFFB347),
+              backgroundColor: const Color(0xFFE6F2EC),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            b != null
+                ? '${_mmss(b.remaining(now))} left in the oven'
+                : 'stage ${p.stage + 1} of ${p.stages.length}',
+            style: const TextStyle(
+              fontFamily: 'JetBrainsMono',
+              fontSize: 10,
+              color: _sub,
+            ),
+          ),
+          if (next != null || todo.isNotEmpty)
+            Text(
+              'next › ${todo.isNotEmpty ? todo.take(3).join(', ') : next}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 10,
+                color: _mat,
+              ),
+            ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (onNext != null) ...[
+                Expanded(
+                  child: _Tap(
+                    key: const ValueKey('clay-today-next'),
+                    onTap: onNext,
+                    color: const Color(0xFFE6F2EC),
+                    child: Text(
+                      'Next: $next',
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        color: _mat,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Expanded(
+                child: _Tap(
+                  key: const ValueKey('clay-today-open'),
+                  onTap: onOpen,
+                  color: const Color(0xFFFFD36B),
+                  child: const Text(
+                    'Open ›',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                      color: Color(0xFF3A2400),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
