@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T05:18:31Z",
+  "updated": "2026-12-25T05:22:18Z",
   "coming": [
     {
       "build": 318,
@@ -32,6 +32,7 @@
       "stage": "planned",
       "eta": "~7 h",
       "items": [
+        "Edit plan button on the Builds card (easy to find)",
         "Vault",
         "General fields",
         "Jokes & Quotes",
