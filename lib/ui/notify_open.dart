@@ -6,6 +6,7 @@ import '../data/vibe_sync.dart';
 import 'projects/project_screen.dart';
 import 'projects/render_review.dart';
 import 'projects/vibe_panel.dart' show runFor;
+import 'projects/vibe_tabs.dart' show setVibeTab;
 import 'settings/test_run_screen.dart' show TestRunScreen;
 import 'store_scope.dart';
 
@@ -22,6 +23,9 @@ Future<bool> openNotifyLink(
   final listId = VibeSync.of(store).links[link.repo];
   if (listId == null || store.index.list(listId) == null) return false;
   nav.popUntil((r) => r.isFirst);
+  // Build 336: the right tab first: Tests for a build to test, Current
+  // (Decide now) for the rest.
+  await setVibeTab(store, listId, link.kind == 'vibe_test' ? 3 : 0);
   // The app's page first, so Back lands somewhere that makes sense.
   nav.push(ProjectScreen.route(listId));
   switch (link.kind) {

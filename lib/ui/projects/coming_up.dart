@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -258,7 +259,8 @@ class _BuildsBoxState extends State<BuildsBox> {
               padding: const EdgeInsets.fromLTRB(12, 4, 2, 0),
               child: LayoutBuilder(
                 builder: (context, box) {
-                  final narrow = box.maxWidth < 340;
+                  // Build 336: compact a bit sooner (the % made rows busier).
+                  final narrow = box.maxWidth < 430;
                   return Row(
                     children: [
                       const Icon(Icons.construction_rounded, size: 18),
@@ -419,8 +421,21 @@ class _BuildsBoxState extends State<BuildsBox> {
     final soFar = b.live != null && b.stage != 'failed'
         ? soFarText(snap, b.build, store.now).replaceFirst(' · ', '')
         : '';
+    // Build 336: every moving build shows its own live numbers.
+    final moving = b.live != null && b.stage != 'failed';
+    final nums = moving ? liveNumbers(b.live!, store.now) : null;
+    final doneAt = nums == null
+        ? ''
+        : MaterialLocalizations.of(context)
+              .formatTimeOfDay(TimeOfDay.fromDateTime(nums.doneAt));
     final sub = [
-      if (soFar.isNotEmpty) soFar,
+      if (nums != null) ...[
+        nums.slow
+            ? 'Taking longer than usual'
+            : '~${nums.minutesLeft} min left · done ~$doneAt',
+        if (soFar.isNotEmpty) soFar,
+      ] else if (soFar.isNotEmpty)
+        soFar,
       if (!open && b.items.isNotEmpty) b.items.first,
     ].join(' · ');
     return Container(
@@ -493,7 +508,21 @@ class _BuildsBoxState extends State<BuildsBox> {
                     ),
                   ),
                   const Spacer(),
-                  if (b.eta.isNotEmpty)
+                  if (nums != null)
+                    TweenAnimationBuilder<double>(
+                      key: ValueKey('coming-pct-${b.build}'),
+                      tween: Tween(end: nums.percent.toDouble()),
+                      duration: const Duration(milliseconds: 900),
+                      builder: (_, v, _) => Text(
+                        '${v.round()}%',
+                        style: TextStyle(
+                          color: nums.slow ? const Color(0xFFB7791F) : fg,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                    )
+                  else if (b.eta.isNotEmpty)
                     Text(
                       b.eta,
                       style: TextStyle(
@@ -514,13 +543,16 @@ class _BuildsBoxState extends State<BuildsBox> {
               const SizedBox(height: 6),
               KeyedSubtree(
                 key: ValueKey('coming-bar-${b.build}'),
-                child: _bar(b, fg, bg),
+                child: moving
+                    ? _LiveShine(child: _bar(b, fg, bg))
+                    : _bar(b, fg, bg),
               ),
               if (sub.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 3),
                   child: Text(
                     sub,
+                    key: ValueKey('coming-live-${b.build}'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -619,6 +651,72 @@ class _BuildsBoxState extends State<BuildsBox> {
     spans.add(TextSpan(text: s.substring(at)));
     return Text.rich(TextSpan(style: base, children: spans));
   }
+}
+
+/// Build 336: a soft light sweeping along a moving build's bar (still
+/// with Reduce motion; once in tests).
+class _LiveShine extends StatefulWidget {
+  const _LiveShine({required this.child});
+  final Widget child;
+
+  @override
+  State<_LiveShine> createState() => _LiveShineState();
+}
+
+class _LiveShineState extends State<_LiveShine>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+    } else if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      if (!_c.isAnimating && _c.value == 0) _c.forward();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: AnimatedBuilder(
+        animation: _c,
+        child: widget.child,
+        builder: (context, child) => ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (r) {
+            final x = -0.4 + _c.value * 1.8;
+            return LinearGradient(
+              colors: const [
+                Color(0x00FFFFFF),
+                Color(0x66FFFFFF),
+                Color(0x00FFFFFF),
+              ],
+              stops: [
+                (x - 0.15).clamp(0.0, 1.0),
+                x.clamp(0.0, 1.0),
+                (x + 0.15).clamp(0.0, 1.0),
+              ],
+            ).createShader(r);
+          },
+          child: child,
+        ),
+      ),
+    ),
+  );
 }
 
 class _DashBar extends CustomPainter {

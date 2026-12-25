@@ -598,6 +598,12 @@ class TestRun extends ChangeNotifier {
     );
   }
 
+  /// Build 336: the cart in a new order (Queue tab drags).
+  Future<void> setBatchOrder(List<String> keys) {
+    final rest = batch.where((k) => !keys.contains(k));
+    return _setPref('testrun_batch', [...keys, ...rest].join('\n'));
+  }
+
   Future<void> addToBatch(Iterable<String> keys) {
     final b = batch;
     for (final k in keys) {

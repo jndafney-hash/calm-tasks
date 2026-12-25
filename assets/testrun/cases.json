@@ -74,6 +74,113 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-vibe-four-tabs",
+   "build": 336,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Each app's page: Current, Queue, Entries, Tests",
+   "why": "Test Run merged into each app's page",
+   "steps": [
+    "Vibe Coding › tap an app (TrailerSaver)",
+    "Tap each tab: current, queue, entries, tests",
+    "Leave and come back"
+   ],
+   "expect": "Four tabs in your Vibe Coding look, with counts. Current has the builds; Queue what goes to Claude next; Entries every bug and idea; Tests the test cases. It opens on the tab you left"
+  },
+  {
+   "id": "c-vibe-decide-now",
+   "build": 336,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Decide now at the top of Current",
+   "why": "Renders and questions handled in the moment",
+   "steps": [
+    "Open an app that has a question or a render waiting",
+    "Look at the Current tab"
+   ],
+   "expect": "A yellow count on current. 'Decide now' at the top holds Claude's question and the render to pick (answer or pick right there), above the builds"
+  },
+  {
+   "id": "c-vibe-entries",
+   "build": 336,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Entries: search, filter, + queue",
+   "why": "Find and organize bugs and ideas",
+   "steps": [
+    "Open an app › entries",
+    "Type in Search; tap Bugs, then Ideas; tap the sort chip",
+    "Tap '+ queue' on one",
+    "Tap 'New bug or idea'"
+   ],
+   "expect": "The list filters as you type and by chip; the sort switches between Most important and Newest. '+ queue' moves it to the Queue tab. Tapping a row opens its card"
+  },
+  {
+   "id": "c-vibe-queue",
+   "build": 336,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Queue: reorder, edit, put back, send",
+   "why": "Builds stay editable until they're sent",
+   "steps": [
+    "Open an app › queue (with 2+ items)",
+    "Drag one by its handle",
+    "Tap the pencil on one",
+    "Swipe one left",
+    "Tap send-N-to-claude"
+   ],
+   "expect": "The order sticks. The pencil opens the card to edit. Swiping puts it back in Entries. Send opens the checkout to review and send to Claude. Items saved for a later build show under that build"
+  },
+  {
+   "id": "c-vibe-tests",
+   "build": 336,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Tests: by build, name or area, with filters",
+   "why": "A clean place to test",
+   "steps": [
+    "Open an app › tests",
+    "Switch by build / by name / by area",
+    "Tap Passed, Failed, All",
+    "Tap a build heading",
+    "Tap a test, then start-test-run"
+   ],
+   "expect": "The groups change; the filters narrow the list; a heading folds its build away. A test opens on that test in Test Run; start-test-run opens the first one to test. The Test Run card (refresh, Home, Ideas) is at the top"
+  },
+  {
+   "id": "c-live-build-bars",
+   "build": 336,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Live % and time left for every build",
+   "why": "See all builds progress when several run at once",
+   "steps": [
+    "Open an app (or Today's card) while a build is running",
+    "Watch the Builds box for a minute"
+   ],
+   "expect": "Each moving build shows a % that climbs, '~N min left · done ~time' and how long so far, with a light sweeping along its bar. A build past its usual time says 'Taking longer than usual'"
+  },
+  {
+   "id": "c-notify-tab",
+   "build": 336,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 2,
+   "title": "Notifications open the right tab",
+   "why": "Land right where you act",
+   "steps": [
+    "Tap a 'ready to test' notification, then Back",
+    "Tap a question or render notification"
+   ],
+   "expect": "Ready to test: Back from Test Run lands on the app's Tests tab. A question or render: the app opens on Current with Decide now on top"
+  },
+  {
    "id": "c-notify-opens-it",
    "build": 334,
    "added": "2026-12-24",

@@ -140,6 +140,23 @@ class BuildProgress {
   DateTime eta(DateTime now) => now.add(left);
 }
 
+/// Build 336: what a moving build's live line shows: % done (never 100
+/// until GitHub says so), minutes left, when it should be done, and
+/// whether it's running past the usual time (the bar holds near the end).
+({int percent, int minutesLeft, DateTime doneAt, bool slow}) liveNumbers(
+  BuildProgress p,
+  DateTime now,
+) {
+  final pct = (p.fraction * 100).floor().clamp(1, 99);
+  final left = p.left.inMinutes.clamp(1, 999);
+  return (
+    percent: pct,
+    minutesLeft: left,
+    doneAt: now.add(Duration(minutes: left)),
+    slow: p.fraction >= 0.97,
+  );
+}
+
 /// How long a send usually takes to become a build, from past ones
 /// (minutes); 45 min if none known yet.
 Duration usualTurnaround(List<int> minutes) {

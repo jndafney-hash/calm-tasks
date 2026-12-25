@@ -7,6 +7,7 @@ import 'supplies_ui.dart';
 import '../../data/vibe_sync.dart';
 import 'project_board.dart';
 import 'vibe_panel.dart';
+import 'vibe_tabs.dart';
 import 'project_test_run.dart';
 import 'hold_refresh.dart';
 import '../widgets/shortcut_dock.dart';
@@ -365,6 +366,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
         panelHome(store, project.id) == project.id &&
         showsGaming(store, project.id);
     final blocks = _blocks(store);
+    final vibeApp = VibeSync.of(store).repoOf(project.id) != null;
     final pageTheme = pageThemeOf(store, project.id);
     // Header text in the theme's ink (build 237).
     final ink = pageTheme == null ? null : Color(pageTheme.ink);
@@ -581,7 +583,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
             ),
           ),
           // Claude's question, pinned above everything until answered.
-          if (asksYou(context, project.id))
+          // Build 336: an app's page shows these in Current › Decide now.
+          if (!vibeApp && asksYou(context, project.id))
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
@@ -589,7 +592,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
               ),
             ),
           // Build 318: a render waiting for you, pinned the same way.
-          if (rendersWaiting(context, project.id).isNotEmpty)
+          if (!vibeApp && rendersWaiting(context, project.id).isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
@@ -665,11 +668,10 @@ class _ProjectScreenState extends State<ProjectScreen> {
                       child: HoldupBanner(listId: project.id),
                     ),
                   ],
-                  if (VibeSync.of(store).repoOf(project.id) != null) ...[
+                  // Build 336: Current · Queue · Entries · Tests.
+                  if (vibeApp) ...[
                     const SizedBox(height: 8),
-                    VibePanel(listId: project.id),
-                    const SizedBox(height: 8),
-                    ProjectTestRunCard(listId: project.id),
+                    VibeTabs(listId: project.id),
                   ],
                 ],
               ),

@@ -82,6 +82,9 @@ void main() {
     nav.push(ProjectScreen.route(p.id));
     await tester.pumpAndSettle();
 
+    // Build 336: the Test Run card lives in the Tests tab.
+    await tester.tap(find.byKey(ValueKey('vibe-tab-${p.id}-tests')));
+    await tester.pumpAndSettle();
     final card = find.byKey(ValueKey('project-testrun-${p.id}'));
     await tester.scrollUntilVisible(
       card,

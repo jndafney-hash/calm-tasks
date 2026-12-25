@@ -2152,6 +2152,31 @@ one's meaning so every project's chat understands it):
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
 
+## Build 336
+
+- **Four tabs** on a vibe app's page (`ui/projects/vibe_tabs.dart`,
+  render r-vibe-merge-v4; user's order Current · Queue · Entries · Tests;
+  pref `vibe.tab.<listId>`), in the Vibe Coding hobby's look
+  (`vibeLookFor`). Replaces VibePanel + ProjectTestRunCard and the pinned
+  QuestionBox / RenderPeek on the page:
+  - Current: "Decide now" (QuestionBox, RenderPeek; yellow count) then
+    VibePanel (Builds box, ready, changelog). Claude's plan shows in the
+    Builds box (edit = change it); no approve step (user's call pending).
+  - Queue = the cart (`batchItems`; drag → `TestRun.setBatchOrder`,
+    swipe → `dropFromBatch`, ✎ → IdeaEditor), later builds (`later`),
+    send → TestRunScreen tab 0 (checkout).
+  - Entries = unsent, untrashed, unplanned suggestions (`entriesOf`):
+    search, All/Bugs/Ideas, sort, "+ queue" (`addToBatch`), New.
+  - Tests: ProjectTestRunCard on top; by build/name/area, To test /
+    Passed / Failed / All, fold (`setFolded('vt:<group>')`), tap →
+    TestRunScreen tab 2 focus.
+- **Live build numbers** (`liveNumbers` in core/build_progress.dart):
+  each moving row in the Builds box shows %, "~N min left · done ~time",
+  so-far time, `_LiveShine` sweep; ≥ 97 % = "Taking longer than usual".
+  Header compacts under 430 px. GitHub is still polled every 90 s while
+  something moves (not 20 s: the unauthenticated limit is 60/h).
+- Notification taps set the tab (`setVibeTab`): tests → Tests, else Current.
+
 ## Build 334
 
 - **+ bubble** (`ui/bugs/bug_button.dart`, still `BugButton`; render
