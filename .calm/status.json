@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T06:16:12Z",
+  "updated": "2026-12-25T06:19:42Z",
   "coming": [
     {
       "build": 321,
@@ -13,27 +13,24 @@
       ]
     },
     {
-      "build": 323,
+      "build": 324,
       "stage": "testing",
-      "eta": "~4 h",
+      "eta": "~30 min",
       "items": [
         "Renders: Vibe look, # tags and color markup",
-        "Today hobby cards keep animating",
-        "Device setup status (ROM folders, cc up to date, background on)",
-        "+ App: pick any app on the device for a card",
-        "Release calendar: several games a day (pick A or B)"
+        "Today hobby cards keep animating"
       ]
     },
     {
-      "build": 325,
+      "build": 326,
       "stage": "planned",
       "eta": "~8 h",
       "items": [
-        "Clay look for the Today card and page (pick A or B)",
-        "Bake timer notification",
-        "Prices, with clearly marked estimates",
-        "Hint chat screenshots",
-        "Vault"
+        "Device setup status (ROM folders, cc up to date, background on)",
+        "+ App: pick any app on the device for a card",
+        "Clay look for the Today card and page (pick C, D or E)",
+        "Release calendar: several games a day (pick A or B)",
+        "Bake timer notification"
       ]
     }
   ],
@@ -63,17 +60,17 @@
       "added": "2026-12-25T05:05:10Z"
     },
     {
-      "id": "r-clay-looks",
-      "title": "Clay: Today card + hobby page",
-      "image": ".calm/renders/r-clay-looks.webp",
+      "id": "r-clay-themes",
+      "title": "Clay: themed looks (one Today card for both modes)",
+      "image": ".calm/renders/r-clay-themes.webp",
       "options": [
-        "Soft clay",
-        "Kiln studio",
-        "Both, pick per mode"
+        "Claymation",
+        "Craft mat",
+        "Oven bake"
       ],
-      "about": "A Clay look like Vibe's and Gaming's: Today card and hobby page",
-      "build": 325,
-      "added": "2026-12-25T06:16:12Z"
+      "about": "Same fields, stronger themes; Molding and Pottery share one Today card with a switch",
+      "build": 326,
+      "added": "2026-12-25T06:19:42Z"
     }
   ]
 }
