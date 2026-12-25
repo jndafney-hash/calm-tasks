@@ -183,24 +183,45 @@ const appSections = [
 /// What you set on an idea or case yourself: priority, section, tags
 /// (pref `testrun_meta`, by case id or idea key).
 class ItemMeta {
-  const ItemMeta({this.priority, this.section, this.tags = const []});
+  const ItemMeta({
+    this.priority,
+    this.section,
+    this.tags = const [],
+    this.level,
+  });
   final int? priority;
   final String? section;
   final List<String> tags;
+
+  /// Build 347: an idea's priority, 1 High (red) or 3 Medium (yellow);
+  /// null = None (white). Kept apart from [priority] so every priority
+  /// set before this system starts over at None.
+  final int? level;
 
   ItemMeta copyWith({int? priority, String? section, List<String>? tags}) =>
       ItemMeta(
         priority: priority ?? this.priority,
         section: section ?? this.section,
         tags: tags ?? this.tags,
+        level: level,
       );
 
-  bool get isEmpty => priority == null && section == null && tags.isEmpty;
+  /// The same, with idea priority [l] (1, 3, or anything else for None).
+  ItemMeta withLevel(int l) => ItemMeta(
+    priority: priority,
+    section: section,
+    tags: tags,
+    level: l == 1 || l == 3 ? l : null,
+  );
+
+  bool get isEmpty =>
+      priority == null && section == null && tags.isEmpty && level == null;
 
   Map<String, Object?> toJson() => {
     if (priority != null) 'p': priority,
     if (section != null) 's': section,
     if (tags.isNotEmpty) 't': tags,
+    if (level != null) 'l': level,
   };
 
   static ItemMeta fromJson(Object? j) => j is Map
@@ -212,8 +233,67 @@ class ItemMeta {
               for (final x in l)
                 if (x is String) x,
           ],
+          level: switch ((j['l'] as num?)?.toInt()) {
+            1 => 1,
+            3 => 3,
+            _ => null,
+          },
         )
       : const ItemMeta();
+}
+
+/// Build 347: an idea's priority, most to least important: 1 High (red,
+/// ASAP: the soonest build, first), 3 Medium (yellow), 5 None (white:
+/// nice to have, squeezed in when there's room).
+const ideaLevels = [1, 3, 5];
+
+String ideaLevelName(int p) => switch (p) {
+  1 => 'High',
+  3 => 'Medium',
+  _ => 'None',
+};
+
+/// Idea keys look like `idea:123` / `task:4`; case ids have no colon.
+bool isIdeaKey(String key) => key.contains(':');
+
+/// What kind of thought an idea is (Add an idea's "What kind?").
+const ideaKinds = {
+  'feature': '✨ New feature',
+  'change': '🔧 Change',
+  'bug': '🐞 Bug',
+  'thought': '💭 Just a thought',
+};
+
+/// Where an idea is: Idea → Discussion → Planned → Finished.
+enum IdeaStage { idea, discussion, planned, finished }
+
+const ideaStageNames = ['Idea', 'Discussion', 'Planned', 'Finished'];
+
+/// One line of an idea's Discussion log: what happened, when.
+/// [kind]: added, note (what we talked about or decided), changed,
+/// planned, sent, finished, render.
+class IdeaLogEntry {
+  const IdeaLogEntry(this.at, this.kind, this.text);
+  final DateTime at;
+  final String kind;
+  final String text;
+
+  Map<String, Object?> toJson() => {
+    't': at.millisecondsSinceEpoch,
+    'k': kind,
+    'x': text,
+  };
+
+  static IdeaLogEntry? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final t = j['t'], x = j['x'];
+    if (t is! int || x is! String) return null;
+    return IdeaLogEntry(
+      DateTime.fromMillisecondsSinceEpoch(t),
+      j['k'] as String? ?? 'note',
+      x,
+    );
+  }
 }
 
 /// Old and odd area names, and idea sources, folded into the app's
@@ -367,8 +447,20 @@ class IdeaBrief {
     this.now = '',
     this.examples = '',
     this.areas = const [],
+    this.why = '',
+    this.kind = '',
+    this.render = '',
   });
   final String details;
+
+  /// Build 347: why it matters (one line).
+  final String why;
+
+  /// feature, change, bug or thought ([ideaKinds]); empty = not said.
+  final String kind;
+
+  /// A render you asked for: what it should show. Empty = none.
+  final String render;
 
   /// Examples of what you mean ("like Todoist's…", a case to try).
   final String examples;
@@ -398,7 +490,10 @@ class IdeaBrief {
       expect.trim().isEmpty &&
       now.trim().isEmpty &&
       examples.trim().isEmpty &&
-      areas.isEmpty;
+      areas.isEmpty &&
+      why.trim().isEmpty &&
+      kind.isEmpty &&
+      render.trim().isEmpty;
 
   List<String> get stepList => stepLines(steps);
 
@@ -411,6 +506,9 @@ class IdeaBrief {
     String? now,
     String? examples,
     List<String>? areas,
+    String? why,
+    String? kind,
+    String? render,
   }) => IdeaBrief(
     details: details ?? this.details,
     steps: steps ?? this.steps,
@@ -420,6 +518,9 @@ class IdeaBrief {
     now: now ?? this.now,
     examples: examples ?? this.examples,
     areas: areas ?? this.areas,
+    why: why ?? this.why,
+    kind: kind ?? this.kind,
+    render: render ?? this.render,
   );
 
   Map<String, Object?> toJson() => {
@@ -431,6 +532,9 @@ class IdeaBrief {
     if (now.isNotEmpty) 'n': now,
     if (examples.isNotEmpty) 'x': examples,
     if (areas.isNotEmpty) 'a': areas,
+    if (why.isNotEmpty) 'w': why,
+    if (kind.isNotEmpty) 'k': kind,
+    if (render.isNotEmpty) 'r': render,
   };
 
   static IdeaBrief fromJson(Object? j) {
@@ -442,6 +546,9 @@ class IdeaBrief {
       expect: j['e'] as String? ?? '',
       now: j['n'] as String? ?? '',
       examples: j['x'] as String? ?? '',
+      why: j['w'] as String? ?? '',
+      kind: j['k'] as String? ?? '',
+      render: j['r'] as String? ?? '',
       areas: [
         if (j['a'] case final List l)
           for (final x in l)

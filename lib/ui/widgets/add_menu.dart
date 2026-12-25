@@ -12,7 +12,8 @@ import '../habits/goals_ui.dart' show GoalEditor;
 import '../home/home_screen.dart';
 import '../plants/plants_screen.dart' show AddPlantScreen;
 import '../notes/notes_screen.dart';
-import '../settings/test_run_screen.dart';
+import '../bugs/bug_report.dart' show bugScreenName;
+import '../projects/idea_flow.dart' show showNewIdea;
 import '../store_scope.dart';
 import 'big_add_button.dart';
 import 'add_anything.dart';
@@ -120,11 +121,13 @@ Future<void> showAddAnything(BuildContext context, {DateTime? day}) {
         const Color(0xFF4CAF50),
         (c) => Navigator.of(c).push(AddPlantScreen.route()),
       ),
+      // Build 347: Add an idea (title, priority, section from the page
+      // you're on…), into that app's Ideas tab.
       AddChoice(
         Icons.lightbulb_outline_rounded,
-        'Test Run idea',
+        'New idea',
         const Color(0xFFCC8A2E),
-        (c) => Navigator.of(c).push(IdeaEditor.route()),
+        (c) => showNewIdea(c, screen: bugScreenName.value),
       ),
       // Not new, but always here: words you set aside.
       AddChoice(

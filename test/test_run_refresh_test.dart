@@ -43,8 +43,8 @@ void main() {
     expect((t.priorityOf(c), t.sectionOfCase(c)), (1, 'Habits'));
     final k = await t.addIdea('Crash', page: 'Project · Garden', bug: true);
     final s = t.suggestions.single;
-    // Bug reports start green.
-    expect((t.ideaPriority(s), t.ideaSection(s)), (4, 'Projects'));
+    // Build 347: everything starts at None (white), bugs too.
+    expect((t.ideaPriority(s), t.ideaSection(s)), (5, 'Projects'));
     await t.setMeta(k!, const ItemMeta(tags: ['crash']));
     expect(t.allTags, ['crash', 'ui']);
     await t.setPriorityFilter(1);

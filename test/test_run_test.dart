@@ -277,7 +277,7 @@ void main() {
       100,
       scrollable: list,
     );
-    await tester.tap(find.text(priorityName(1)).last);
+    await tester.tap(find.text(ideaLevelName(1)).last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('idea-new-section')));
     await tester.pumpAndSettle();

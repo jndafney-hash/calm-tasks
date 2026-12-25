@@ -11,14 +11,17 @@ import 'render_review.dart';
 import 'vibe_hobby.dart' show isVibeHobby, VibeRingKey;
 import 'vibe_look.dart';
 import 'build_rings.dart';
+import 'idea_flow.dart';
 import 'vibe_history.dart';
 import 'vibe_panel.dart';
 
-/// Build 336: an app's page in Vibe Coding has four tabs (render
-/// r-vibe-merge-v4): Current (Decide now, then the builds), Queue (going
-/// to Claude next, still editable), Entries (every bug and idea not in
-/// the Queue) and Tests. Pref `vibe.tab.<listId>` remembers the tab.
-const vibeTabNames = ['current', 'queue', 'entries', 'tests', 'history'];
+/// Build 336: an app's page in Vibe Coding has tabs (render
+/// r-vibe-merge-v4). Build 347 (render r-idea-steps): Current (Decide
+/// now, then the builds), Ideas (every idea and bug with its 4-step
+/// track and Discussion log; was Entries), Planned (going to Claude next,
+/// by priority; was Queue), Tests and History. Pref `vibe.tab.<listId>`
+/// remembers the tab.
+const vibeTabNames = ['current', 'ideas', 'planned', 'tests', 'history'];
 
 int vibeTabOf(TaskStore store, int listId) =>
     (int.tryParse(store.pref('vibe.tab.$listId') ?? '') ?? 0).clamp(0, 4);
@@ -44,6 +47,16 @@ List<Suggestion> entriesOf(TestRun run) => [
   for (final s in run.suggestions)
     if (s.sentAt == null && !run.isTrashed(s.key) && !run.isPlanned(s.key)) s,
 ];
+
+/// Build 347: the Ideas tab: every unsent idea (planned ones too, with
+/// their track) and sent ones still waiting for their build, in build
+/// order (priority, then first come, first served).
+List<Suggestion> ideasOf(TestRun run) => run.ideaOrder([
+  for (final s in run.suggestions)
+    if (!run.isTrashed(s.key) &&
+        (s.sentAt == null || run.stageOf(s) != IdeaStage.finished))
+      s,
+]);
 
 class VibeTabs extends StatefulWidget {
   const VibeTabs({super.key, required this.listId});
@@ -71,8 +84,8 @@ class _VibeTabsState extends State<VibeTabs> {
               rendersWaiting(context, id).length;
           final counts = [
             decide,
-            queueOf(run).length + run.batchItems.cases.length,
             entriesOf(run).length,
+            queueOf(run).length + run.batchItems.cases.length,
             run.toTest.length,
             0,
           ];
@@ -107,8 +120,8 @@ class _VibeTabsState extends State<VibeTabs> {
                 child: KeyedSubtree(
                   key: ValueKey('vibe-tab-body-$tab'),
                   child: switch (tab) {
-                    1 => _QueueTab(listId: id, run: run),
-                    2 => _EntriesTab(listId: id, run: run),
+                    1 => _EntriesTab(listId: id, run: run),
+                    2 => _QueueTab(listId: id, run: run),
                     3 => _TestsTab(listId: id, run: run),
                     // Build 342: every build, what changed, revert.
                     4 => BuildHistoryTab(listId: id, run: run),
@@ -142,7 +155,7 @@ class _TabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final labels = look.terminal
         ? vibeTabNames
-        : ['Current', 'Queue', 'Entries', 'Tests', 'History'];
+        : ['Current', 'Ideas', 'Planned', 'Tests', 'History'];
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -302,25 +315,47 @@ class _ItemRow extends StatelessWidget {
     required this.s,
     this.trailing,
     this.lead,
+    this.track = false,
   });
   final TestRun run;
   final Suggestion s;
   final Widget? trailing;
   final Widget? lead;
 
+  /// Build 347: the 4-dot Idea → Finished track under the words.
+  final bool track;
+
   @override
   Widget build(BuildContext context) {
     final look = VibeLookScope.of(context);
     final bug = run.isBugIdea(s);
     final title = s.brief.title.isNotEmpty ? s.brief.title : s.text;
+    final level = run.ideaPriority(s);
     return InkWell(
       borderRadius: BorderRadius.circular(10),
-      onTap: () => openIdea(context, run, s.key, bug),
+      // Build 347: an idea opens its page: steps and Discussion log.
+      onTap: () => showIdeaLog(context, run, s.key),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
         child: Row(
           children: [
             ?lead,
+            Tooltip(
+              message: '${ideaLevelName(level)} priority',
+              child: Container(
+                key: ValueKey('vibe-level-${s.key}-$level'),
+                width: 10,
+                height: 10,
+                margin: const EdgeInsets.only(right: 8),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: levelColor(level),
+                  border: level == 5
+                      ? Border.all(color: look.sub.withValues(alpha: 0.6))
+                      : null,
+                ),
+              ),
+            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
@@ -376,6 +411,17 @@ class _ItemRow extends StatelessWidget {
                       color: look.sub,
                     ),
                   ),
+                  if (track)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: IdeaTrack(
+                        key: ValueKey('vibe-track-${s.key}'),
+                        stage: run.stageOf(s),
+                        ink: look.ink,
+                        dim: look.sub,
+                        label: stageLabel(run, s),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -474,8 +520,8 @@ class _QueueTab extends StatelessWidget {
           if (n == 0)
             _empty(
               context,
-              'Nothing queued yet. Add bugs and ideas from Entries with '
-              '"+ queue".',
+              'Nothing planned yet. Tap "+ plan" on an idea in Ideas. '
+              'New ones go in by priority: High, then Medium, then None.',
             ),
           if (items.isNotEmpty)
             ReorderableListView(
@@ -498,7 +544,7 @@ class _QueueTab extends StatelessWidget {
                       padding: const EdgeInsets.only(right: 16),
                       color: const Color(0xFFFF7B7B).withValues(alpha: 0.15),
                       child: const Text(
-                        'Back to Entries',
+                        'Back to Ideas',
                         style: TextStyle(
                           color: Color(0xFFFF7B7B),
                           fontWeight: FontWeight.w800,
@@ -554,7 +600,8 @@ class _QueueTab extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'Drag ⠿ to reorder · swipe left to put one back in Entries',
+              'In by priority, first come, first served · drag ⠿ to '
+              'reorder · swipe left to put one back in Ideas',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11.5, color: look.sub),
             ),
@@ -596,18 +643,19 @@ class _EntriesTab extends StatefulWidget {
   State<_EntriesTab> createState() => _EntriesTabState();
 }
 
+/// Build 347: the Ideas tab (was Entries). Add an idea (title required),
+/// then every idea in build order with its 4-dot track.
 class _EntriesTabState extends State<_EntriesTab> {
   String _q = '';
   String _kind = 'all';
-  bool _newest = false;
 
   @override
   Widget build(BuildContext context) {
     final look = VibeLookScope.of(context);
     final run = widget.run;
-    final all = entriesOf(run);
+    final all = ideasOf(run);
     final bugs = all.where(run.isBugIdea).length;
-    var shown = [
+    final shown = [
       for (final s in all)
         if ((_kind == 'all' || (_kind == 'bug') == run.isBugIdea(s)) &&
             (_q.isEmpty ||
@@ -617,13 +665,10 @@ class _EntriesTabState extends State<_EntriesTab> {
                     .contains(_q.toLowerCase())))
           s,
     ];
-    shown = _newest
-        ? shown.reversed.toList()
-        : run.inQueue(shown, key: (s) => s.key, priority: run.ideaPriority);
     Widget chip(String key, String label, bool on, VoidCallback f) => Padding(
       padding: const EdgeInsets.only(right: 6, bottom: 6),
       child: ChoiceChip(
-        key: ValueKey('vibe-entries-$key'),
+        key: ValueKey('vibe-ideas-$key'),
         label: Text(label, style: TextStyle(fontFamily: look.readFont)),
         selected: on,
         onSelected: (_) => f(),
@@ -634,16 +679,74 @@ class _EntriesTabState extends State<_EntriesTab> {
         backgroundColor: Colors.transparent,
       ),
     );
+    Future<void> add() => showNewIdea(context, projectId: run.projectId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The Add box: a title is all it needs.
+        InkWell(
+          key: ValueKey('vibe-ideas-add-${widget.listId}'),
+          borderRadius: BorderRadius.circular(look.radius),
+          onTap: add,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+            decoration: BoxDecoration(
+              color: look.panel,
+              border: Border.all(color: look.ink.withValues(alpha: 0.4)),
+              borderRadius: BorderRadius.circular(look.radius),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  'Title',
+                  style: TextStyle(
+                    fontFamily: look.readFont,
+                    fontWeight: FontWeight.w700,
+                    color: look.text,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '(required) · details optional',
+                    style: TextStyle(
+                      fontFamily: look.readFont,
+                      fontSize: 12.5,
+                      color: look.sub,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: look.ink,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Add',
+                    style: TextStyle(
+                      fontFamily: look.statusFont,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                      color: look.top,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         TextField(
-          key: ValueKey('vibe-entries-search-${widget.listId}'),
+          key: ValueKey('vibe-ideas-search-${widget.listId}'),
           onChanged: (v) => setState(() => _q = v.trim()),
           style: TextStyle(fontFamily: look.readFont, color: look.text),
           decoration: InputDecoration(
             isDense: true,
-            hintText: 'Search entries',
+            hintText: 'Search ideas',
             hintStyle: TextStyle(color: look.sub),
             prefixIcon: Icon(Icons.search_rounded, color: look.sub),
             enabledBorder: OutlineInputBorder(
@@ -677,52 +780,49 @@ class _EntriesTabState extends State<_EntriesTab> {
               _kind == 'idea',
               () => setState(() => _kind = 'idea'),
             ),
-            chip(
-              'sort',
-              _newest ? 'Newest ▾' : 'Most important ▾',
-              false,
-              () => setState(() => _newest = !_newest),
-            ),
           ],
         ),
-        _panel(context, key: ValueKey('vibe-entries-${widget.listId}'), [
+        _panel(context, key: ValueKey('vibe-ideas-${widget.listId}'), [
           if (shown.isEmpty)
             _empty(
               context,
               all.isEmpty
-                  ? 'No bugs or ideas waiting. Hold the + bubble › 🐞 to '
-                        'report one.'
+                  ? 'No ideas yet. Tap Add above, or the + bubble › 💡 '
+                        'from any page.'
                   : 'Nothing matches.',
             ),
           for (final s in shown)
             _ItemRow(
-              key: ValueKey('vibe-entry-${s.key}'),
+              key: ValueKey('vibe-idea-${s.key}'),
               run: run,
               s: s,
-              trailing: TextButton(
-                key: ValueKey('vibe-entry-queue-${s.key}'),
-                style: TextButton.styleFrom(
-                  foregroundColor: look.ink,
-                  visualDensity: VisualDensity.compact,
-                ),
-                onPressed: () => run.addToBatch([s.key]),
-                child: Text(
-                  '+ queue',
-                  style: TextStyle(fontFamily: look.statusFont, fontSize: 12),
-                ),
-              ),
+              track: true,
+              trailing: run.stageOf(s).index < IdeaStage.planned.index
+                  ? TextButton(
+                      key: ValueKey('vibe-idea-plan-${s.key}'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: look.ink,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () => run.addToBatch([s.key]),
+                      child: Text(
+                        '+ plan',
+                        style: TextStyle(
+                          fontFamily: look.statusFont,
+                          fontSize: 12,
+                        ),
+                      ),
+                    )
+                  : null,
             ),
         ]),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: ValueKey('vibe-entries-new-${widget.listId}'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: look.ink,
-            side: BorderSide(color: look.border),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            'High first, then Medium, then None · oldest first in each',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11.5, color: look.sub),
           ),
-          onPressed: () => openIdea(context, run, null, false),
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('New bug or idea'),
         ),
       ],
     );

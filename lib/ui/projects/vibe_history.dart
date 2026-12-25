@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/build_history.dart';
+import '../../core/testrun.dart' show Suggestion;
 import '../../core/update_info.dart' show appBuild;
 import '../../data/test_run.dart';
 import '../../data/vibe_sync.dart';
 import '../settings/test_run_screen.dart' show sendToClaude;
 import '../store_scope.dart';
 import 'build_rings.dart' show changesOf;
+import 'idea_flow.dart' show showIdeaLog;
 import 'vibe_look.dart';
 import 'vibe_tabs.dart' show openVibeRun, setVibeTab, vibeLookFor;
 
@@ -71,6 +73,12 @@ class _BuildHistoryTabState extends State<BuildHistoryTab> {
     final mine = installedBuild(sync, id);
     final pending = store.prefJson(_revertKey(id));
     final q = _q.trim().toLowerCase();
+    final finished = <int, List<Suggestion>>{};
+    for (final sug in widget.run.suggestions) {
+      if (widget.run.finishedIn(sug) case final fb?) {
+        (finished[fb] ??= []).add(sug);
+      }
+    }
     final rows = <(HistoryBuild, List<String>, List<String>)>[];
     for (final b in all) {
       final ch = changesOf(widget.run, b.build, title: b.title);
@@ -198,6 +206,34 @@ class _BuildHistoryTabState extends State<BuildHistoryTab> {
                         _when(context, at, store.now),
                         style: TextStyle(fontSize: 10.5, color: look.sub),
                       ),
+                    // Build 347: revert is a quiet ↻ until you tap it;
+                    // then type the number to confirm.
+                    if (b.ok && b.build < newestOk) ...[
+                      const SizedBox(width: 6),
+                      Tooltip(
+                        message: 'Revert to ${b.build}',
+                        child: InkResponse(
+                          key: ValueKey('vibe-revert-${b.build}'),
+                          radius: 18,
+                          onTap: () => _revert(context, b.build, all),
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: look.sub.withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.replay_rounded,
+                              size: 14,
+                              color: look.sub,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -230,21 +266,41 @@ class _BuildHistoryTabState extends State<BuildHistoryTab> {
                       ),
                     ),
                   ),
-                if (b.ok && b.build < newestOk)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: OutlinedButton.icon(
-                      key: ValueKey('vibe-revert-${b.build}'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: amber,
-                        side: const BorderSide(color: amber, width: 1.5),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: () => _revert(context, b.build, all),
-                      icon: const Icon(Icons.history_rounded, size: 16),
-                      label: Text(
-                        'Revert to ${b.build}',
-                        style: mono(11.5, amber),
+                // Build 347: ideas that shipped in this build.
+                for (final sug in finished[b.build] ?? const <Suggestion>[])
+                  InkWell(
+                    key: ValueKey('vibe-history-idea-${sug.key}'),
+                    onTap: () => showIdeaLog(context, widget.run, sug.key),
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: look.ink,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text('✓ done', style: mono(9.5, look.top)),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              sug.brief.title.isNotEmpty
+                                  ? sug.brief.title
+                                  : sug.text,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: look.text,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

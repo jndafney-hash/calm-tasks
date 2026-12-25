@@ -8,6 +8,7 @@ import '../../data/task_store.dart';
 import '../hub/tools_hub.dart';
 import '../store_scope.dart';
 import '../widgets/add_menu.dart';
+import '../projects/idea_flow.dart' show showNewIdea;
 import 'bug_report.dart';
 
 /// Build 306: names the page on top ("Gaming device page"), for the bug
@@ -163,6 +164,14 @@ class _BugButtonState extends State<BugButton>
     if (ctx != null && ctx.mounted) await showAddAnything(ctx);
   }
 
+  Future<void> _idea() async {
+    await _close();
+    final ctx = appNavigator.currentContext;
+    if (ctx != null && ctx.mounted) {
+      await showNewIdea(ctx, screen: bugScreenName.value);
+    }
+  }
+
   Future<void> _today() async {
     await _close();
     appNavigator.currentState?.popUntil((r) => r.isFirst);
@@ -228,6 +237,13 @@ class _BugButtonState extends State<BugButton>
             const Text('🐞', style: TextStyle(fontSize: 20)),
             _grab,
             const ValueKey('bug-button'),
+          ),
+          // Build 347: always here, like Report a bug.
+          (
+            'New idea',
+            const Text('💡', style: TextStyle(fontSize: 20)),
+            _idea,
+            const ValueKey('bubble-idea'),
           ),
           for (final t in tools)
             (

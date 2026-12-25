@@ -393,8 +393,32 @@ class TestRun extends ChangeNotifier {
 
   ItemMeta meta(String key) => ItemMeta.fromJson(_map('testrun_meta')[key]);
 
-  Future<void> setMeta(String key, ItemMeta m) async {
+  Future<void> setMeta(String key, ItemMeta m, {bool log = true}) async {
     final all = _map('testrun_meta');
+    // Build 347: an idea's changes go in its Discussion log.
+    if (isIdeaKey(key) && log) {
+      final was = ItemMeta.fromJson(all[key]);
+      final changes = [
+        if (was.level != m.level)
+          'Priority: ${ideaLevelName(was.level ?? 5)} → '
+              '${ideaLevelName(m.level ?? 5)}',
+        if (was.section != m.section && m.section != null)
+          'Where in the app: ${m.section}',
+        if (was.tags.join(' ') != m.tags.join(' '))
+          m.tags.isEmpty
+              ? 'Tags removed'
+              : 'Tags: ${m.tags.map((t) => '#$t').join(' ')}',
+      ];
+      for (final c in changes) {
+        await logIdea(key, 'changed', c);
+      }
+      if (was.level != m.level && inBatch(key)) {
+        all[key] = m.toJson();
+        await _setPref('testrun_meta', jsonEncode(all));
+        await _placeInBatch(key);
+        return;
+      }
+    }
     if (m.isEmpty) {
       all.remove(key);
     } else {
@@ -406,8 +430,121 @@ class TestRun extends ChangeNotifier {
   int priorityOf(TestCase c) => meta(c.id).priority ?? c.priority;
   String sectionOfCase(TestCase c) => meta(c.id).section ?? c.section;
 
-  /// Bug reports start green, other ideas yellow.
-  int ideaPriority(Suggestion s) => meta(s.key).priority ?? (s.bug ? 4 : 3);
+  /// Build 347: an idea's priority, 1 High, 3 Medium or 5 None (the
+  /// default: every priority from before this system starts at None).
+  int ideaPriority(Suggestion s) => meta(s.key).level ?? 5;
+
+  int levelOf(String key) => meta(key).level ?? 5;
+
+  Future<void> setIdeaLevel(String key, int level) =>
+      setMeta(key, meta(key).withLevel(level));
+
+  /// When an idea came in (first come, first served): typed ideas carry
+  /// it in their key; others count as oldest, in list order.
+  int ideaSince(String key) => key.startsWith('idea:')
+      ? int.tryParse(key.substring('idea:'.length)) ?? 0
+      : 0;
+
+  /// Ideas in build order: High, then Medium, then None; within each,
+  /// the order they came in.
+  List<Suggestion> ideaOrder(List<Suggestion> items) {
+    final pos = {for (final (i, x) in items.indexed) x.key: i};
+    return [...items]..sort((a, b) {
+      final p = priorityRank(ideaPriority(a))
+          .compareTo(priorityRank(ideaPriority(b)));
+      if (p != 0) return p;
+      final t = ideaSince(a.key).compareTo(ideaSince(b.key));
+      return t != 0 ? t : pos[a.key]!.compareTo(pos[b.key]!);
+    });
+  }
+
+  // ----------------------------------------------- Discussion log (347)
+
+  /// Everything that happened to an idea, oldest first (pref `idea_log`).
+  List<IdeaLogEntry> logOf(String key) {
+    // Read-only, so decoded once per change (the Ideas tab asks for
+    // every idea's log on each build).
+    final raw = _pref('idea_log') ?? '';
+    if (raw != _logRaw) {
+      _logRaw = raw;
+      _logMap = _map('idea_log');
+    }
+    final l = _logMap[key];
+    return [
+      if (l is List)
+        for (final e in l) ?IdeaLogEntry.fromJson(e),
+    ];
+  }
+
+  String? _logRaw;
+  Map<String, Object?> _logMap = const {};
+
+  Future<void> logIdea(String key, String kind, String text) async {
+    final t = text.trim();
+    if (t.isEmpty) return;
+    final m = _map('idea_log');
+    final l = [
+      if (m[key] case final List old) ...old,
+      IdeaLogEntry(_store.now, kind, t).toJson(),
+    ];
+    m[key] = l.length > 200 ? l.sublist(l.length - 200) : l;
+    await _setPref('idea_log', jsonEncode(m));
+  }
+
+  /// Takes one line out of an idea's log (its index, oldest = 0).
+  Future<void> removeLogEntry(String key, int index) async {
+    final m = _map('idea_log');
+    if (m[key] case final List l when index >= 0 && index < l.length) {
+      m[key] = [...l]..removeAt(index);
+      await _setPref('idea_log', jsonEncode(m));
+    }
+  }
+
+  /// Idea → Discussion → Planned → Finished. Finished: a build's test
+  /// came from it; Planned: in the cart, saved for a build, or sent;
+  /// Discussion: anything talked about in its log.
+  IdeaStage stageOf(Suggestion s) {
+    if (finishedIn(s) != null) return IdeaStage.finished;
+    if (s.sentAt != null || isPlanned(s.key)) return IdeaStage.planned;
+    if (logOf(s.key).any((e) => e.kind == 'note')) {
+      return IdeaStage.discussion;
+    }
+    return IdeaStage.idea;
+  }
+
+  /// The build an idea shipped in (its newest test case), if any.
+  int? finishedIn(Suggestion s) {
+    final all = cases;
+    final key = (
+      all.length,
+      _parsedFrom,
+      _pref('testrun_my_cases'),
+      _pref('testrun_links'),
+    );
+    if (_finKey != key) {
+      // One pass over the cases for every idea, kept until they change.
+      final byId = {for (final c in all) c.id: c};
+      final idx = <String, int>{};
+      void note(String idea, TestCase c) {
+        if (c.build > 0 && c.build > (idx[idea] ?? 0)) idx[idea] = c.build;
+      }
+
+      for (final c in all) {
+        if (c.idea case final i?) note(i, c);
+      }
+      for (final e in _links.entries) {
+        for (final id in e.value) {
+          if (byId[id] case final c?) note(e.key, c);
+        }
+      }
+      _finKey = key;
+      _finIdx = idx;
+    }
+    return _finIdx[s.key];
+  }
+
+  Object? _finKey;
+  Map<String, int> _finIdx = const {};
 
   // ------------------------------------------- your order in each color
 
@@ -545,6 +682,9 @@ class TestRun extends ChangeNotifier {
     final m = planned..remove(key);
     if (build != null) m[key] = build;
     await _setPref('testrun_planned', jsonEncode(m));
+    if (build != null && isIdeaKey(key)) {
+      await logIdea(key, 'planned', 'Planned for build $build');
+    }
     if (build != null && inBatch(key)) {
       final b = batch..remove(key);
       await _setPref('testrun_batch', b.join('\n'));
@@ -590,12 +730,18 @@ class TestRun extends ChangeNotifier {
   /// Decided: in the cart, or saved for a later build.
   bool isPlanned(String key) => inBatch(key) || plannedFor(key) != null;
 
-  Future<void> dropFromBatch(Iterable<String> keys) {
+  Future<void> dropFromBatch(Iterable<String> keys) async {
     final k = keys.toSet();
-    return _setPref(
+    final was = batch;
+    await _setPref(
       'testrun_batch',
-      batch.where((x) => !k.contains(x)).join('\n'),
+      was.where((x) => !k.contains(x)).join('\n'),
     );
+    for (final x in k) {
+      if (isIdeaKey(x) && was.contains(x)) {
+        await logIdea(x, 'changed', 'Taken out of the next build');
+      }
+    }
   }
 
   /// Build 336: the cart in a new order (Queue tab drags).
@@ -604,12 +750,42 @@ class TestRun extends ChangeNotifier {
     return _setPref('testrun_batch', [...keys, ...rest].join('\n'));
   }
 
-  Future<void> addToBatch(Iterable<String> keys) {
+  /// Build 347: what's added goes in by priority (High before Medium
+  /// before None), after what's already there in its color: first come,
+  /// first served. Your drags in Planned still move things anywhere.
+  Future<void> addToBatch(Iterable<String> keys) async {
     final b = batch;
+    final added = <String>[];
     for (final k in keys) {
-      if (!b.contains(k)) b.add(k);
+      if (b.contains(k)) continue;
+      b.insert(_slot(b, k), k);
+      added.add(k);
     }
-    return _setPref('testrun_batch', b.join('\n'));
+    await _setPref('testrun_batch', b.join('\n'));
+    for (final k in added) {
+      if (isIdeaKey(k)) {
+        await logIdea(k, 'planned', 'Planned for the next build');
+      }
+    }
+  }
+
+  /// Puts [key] (already in the cart) back where its priority belongs.
+  Future<void> _placeInBatch(String key) async {
+    final b = batch..remove(key);
+    b.insert(_slot(b, key), key);
+    await _setPref('testrun_batch', b.join('\n'));
+  }
+
+  /// Where [key] goes in cart [b]: after everything more important, and
+  /// after what came in before it in its own color.
+  int _slot(List<String> b, String key) {
+    final r = priorityRank(levelOf(key));
+    final t = ideaSince(key);
+    for (var i = b.length - 1; i >= 0; i--) {
+      final ri = priorityRank(levelOf(b[i]));
+      if (ri < r || (ri == r && ideaSince(b[i]) <= t)) return i + 1;
+    }
+    return 0;
   }
 
   /// What's in the cart now: unsent ideas, and cases not yet reported.
@@ -996,6 +1172,10 @@ class TestRun extends ChangeNotifier {
 
   Future<void> saveBrief(String key, IdeaBrief b) async {
     final m = _map('testrun_briefs');
+    final was = IdeaBrief.fromJson(m[key]).title.trim();
+    if (was.isNotEmpty && b.title.trim().isNotEmpty && was != b.title.trim()) {
+      await logIdea(key, 'changed', 'Title: "$was" → "${b.title.trim()}"');
+    }
     if (b.isEmpty) {
       m.remove(key);
     } else {
@@ -1005,7 +1185,7 @@ class TestRun extends ChangeNotifier {
   }
 
   /// A bug report: marked one, or anything set to the green Bug priority.
-  bool isBugIdea(Suggestion s) => s.bug || ideaPriority(s) == 4;
+  bool isBugIdea(Suggestion s) => s.bug || meta(s.key).priority == 4;
 
   /// Marks an idea as a bug report (green Bug priority) or a feature.
   Future<void> setIdeaBug(String key, bool bug) async {
@@ -1206,6 +1386,7 @@ class TestRun extends ChangeNotifier {
     IdeaBrief? brief,
     String? page,
     bool bug = false,
+    String? note,
   }) async {
     final t = withoutTag(text);
     if (t.isEmpty) return null;
@@ -1223,6 +1404,15 @@ class TestRun extends ChangeNotifier {
       ]),
     );
     if (brief != null) await saveBrief('idea:$id', brief);
+    await logIdea(
+      'idea:$id',
+      'added',
+      note ??
+          [
+            bug ? 'Bug reported' : 'Idea added',
+            if (page != null && page.isNotEmpty) 'on $page',
+          ].join(' '),
+    );
     return 'idea:$id';
   }
 
@@ -1396,6 +1586,11 @@ class TestRun extends ChangeNotifier {
       }
     }
     await _setPref('testrun_sent', jsonEncode(m));
+    for (final k in keys) {
+      if (isIdeaKey(k)) {
+        await logIdea(k, 'sent', sent ? 'Sent to Claude' : 'Marked not sent');
+      }
+    }
   }
 
   @override

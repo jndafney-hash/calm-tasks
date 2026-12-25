@@ -468,7 +468,7 @@ Future<void> sendIdeas(
     isBug: run.isBugIdea,
     about: (x) => [
       'Source: ${run.ideaSection(x)}',
-      'Priority: ${priorityName(run.ideaPriority(x))}',
+      'Priority: ${ideaLevelName(run.ideaPriority(x))}',
       if (run.tagsOf(x.key).isNotEmpty)
         'Tags: ${[for (final t in run.tagsOf(x.key)) '#$t'].join(' ')}',
     ].join(' · '),
@@ -2785,8 +2785,9 @@ class _IdeaEditorState extends State<IdeaEditor> {
     return [
       label('Priority'),
       PriorityPicker(
-        value: _meta.priority ?? 3,
-        onChanged: (p) => _setMeta(_meta.copyWith(priority: p)),
+        value: _meta.level ?? 5,
+        idea: true,
+        onChanged: (p) => _setMeta(_meta.withLevel(p)),
       ),
       label('Source'),
       Wrap(

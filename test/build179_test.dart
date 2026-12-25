@@ -166,7 +166,7 @@ void main() {
     expect(find.text('Add something'), findsOneWidget);
     // Build 257: an add list plus pinned / most-used tool pills.
     expect(find.text('PINNED & MOST USED'), findsOneWidget);
-    for (final t in ['Goal', 'Plant', 'Test Run idea']) {
+    for (final t in ['Goal', 'Plant', 'New idea']) {
       expect(find.text(t), findsOneWidget);
     }
     // "+ Task" is also the Tasks tab's button (build 251).

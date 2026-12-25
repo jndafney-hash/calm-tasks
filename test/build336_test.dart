@@ -152,29 +152,30 @@ void main() {
     expect(find.byKey(ValueKey('vibe-decide-$id')), findsNothing);
 
     // Entries: both, filter to bugs, + queue one.
-    await tester.tap(find.byKey(ValueKey('vibe-tab-$id-entries')));
+    await tester.tap(find.byKey(ValueKey('vibe-tab-$id-ideas')));
     await tester.pumpAndSettle();
     expect(find.text('Trailer stutters on 4K'), findsOneWidget);
     expect(find.text('Pick trailers by genre'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('vibe-entries-bug')));
+    await tester.tap(find.byKey(const ValueKey('vibe-ideas-bug')));
     await tester.pumpAndSettle();
     expect(find.text('Pick trailers by genre'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('vibe-entries-all')));
+    await tester.tap(find.byKey(const ValueKey('vibe-ideas-all')));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(ValueKey('vibe-entries-search-$id')),
+      find.byKey(ValueKey('vibe-ideas-search-$id')),
       'genre',
     );
     await tester.pumpAndSettle();
     expect(find.text('Trailer stutters on 4K'), findsNothing);
     final key = run.suggestions.firstWhere((s) => s.text.contains('genre')).key;
-    await tester.tap(find.byKey(ValueKey('vibe-entry-queue-$key')));
+    await tester.tap(find.byKey(ValueKey('vibe-idea-plan-$key')));
     await tester.pumpAndSettle();
     expect(run.inBatch(key), isTrue);
-    expect(find.text('Pick trailers by genre'), findsNothing);
+    // Build 347: it stays in Ideas, its track now at Planned.
+    expect(find.text('Planned · next build'), findsOneWidget);
 
     // Queue: it's there, with the send button.
-    await tester.tap(find.byKey(ValueKey('vibe-tab-$id-queue')));
+    await tester.tap(find.byKey(ValueKey('vibe-tab-$id-planned')));
     await tester.pumpAndSettle();
     expect(find.text('Pick trailers by genre'), findsOneWidget);
     expect(find.byKey(ValueKey('vibe-queue-send-$id')), findsOneWidget);

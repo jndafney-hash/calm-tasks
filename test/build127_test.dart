@@ -73,7 +73,8 @@ void main() {
     await again.setIdeaBug(k, true);
     final bug = again.suggestions.single;
     expect(bug.bug, isTrue);
-    expect(again.ideaPriority(bug), 4);
+    // Build 347: being a bug no longer sets a priority (None).
+    expect(again.ideaPriority(bug), 5);
     expect(again.isBugIdea(bug), isTrue);
     await again.setIdeaBug(k, false);
     expect(again.isBugIdea(again.suggestions.single), isFalse);

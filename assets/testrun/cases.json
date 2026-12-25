@@ -74,6 +74,86 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-idea-priority",
+   "build": 347,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Priority: High, Medium, None decides the build order",
+   "why": "Urgent things go in the soonest build first; nice-to-haves wait",
+   "steps": [
+    "Open an app in Vibe Coding › Ideas",
+    "Open an idea and pick 🔴 High",
+    "Pick 🟡 Medium on another, leave a third on ⚪ None",
+    "Plan all three and open Planned"
+   ],
+   "expect": "Every old priority starts at ⚪ None. Ideas and Planned list red first, then yellow, then white; inside a color the one you added first is on top. You can still drag in Planned; changing an idea's priority moves it back where its color belongs"
+  },
+  {
+   "id": "c-idea-add",
+   "build": 347,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Add an idea: title required, plus fields to catalog it",
+   "why": "Capture a thought with what matters, from anywhere",
+   "steps": [
+    "Tap the + bubble › New idea (or hold it › 💡 New idea)",
+    "Try Add to Ideas with no title",
+    "Type a title, pick a priority, a kind, why it matters, #tags, a screenshot or link",
+    "Turn on Request a render and say what it should show",
+    "Add it"
+   ],
+   "expect": "Add stays off until there's a title. Where in the app is already set from the page you were on (change it with the box). It lands in that app's Ideas tab with your fields; the log says it was added and that a render was requested"
+  },
+  {
+   "id": "c-idea-tabs",
+   "build": 347,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "App page tabs: Current · Ideas · Planned · Tests · History",
+   "why": "Your four steps live where the app's info already is",
+   "steps": [
+    "Open an app's page in Vibe Coding",
+    "Open Ideas",
+    "Look at the dots under each idea",
+    "Tap + plan on one"
+   ],
+   "expect": "Ideas (was Entries) has an Add box on top and each idea shows a small 4-dot track: Idea · Discussion · Planned · Finished. + plan moves it to Planned (was Queue) and its track says Planned · next build"
+  },
+  {
+   "id": "c-idea-log",
+   "build": 347,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Discussion log on every idea",
+   "why": "Keep track of where the discussion is and what changed",
+   "steps": [
+    "Tap an idea in Ideas",
+    "Type what we decided and tap send",
+    "Change its priority",
+    "Tap 💬 Chat"
+   ],
+   "expect": "The idea's page shows its steps (Idea, Discussion, Planned, Finished), then a dated log: added, your notes, every change (priority, title, section, tags), planned and sent. A note moves it to Discussion. Chat copies the idea and its log and opens the Claude chat. Edit details opens the full editor"
+  },
+  {
+   "id": "c-idea-history",
+   "build": 347,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 2,
+   "title": "History: quiet revert and finished ideas",
+   "why": "Revert stays out of the way until you need it; see what each build finished",
+   "steps": [
+    "Open an app's History tab",
+    "Find an older good build",
+    "Tap the small ↻ circle"
+   ],
+   "expect": "Each older build has only a small ↻ circle (no big Revert button). Tapping it asks you to type the build number before it reverts. Ideas that shipped in a build show under it with ✓ done; tap one to open its log"
+  },
+  {
    "id": "c-brainstorm-tag",
    "build": 344,
    "added": "2026-12-24",

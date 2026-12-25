@@ -339,17 +339,22 @@ class PriorityPicker extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
+    this.idea = false,
   });
   final int value;
   final ValueChanged<int> onChanged;
+
+  /// Build 347: an idea's three priorities (High, Medium, None).
+  final bool idea;
 
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: 6,
     runSpacing: 6,
     children: [
-      for (final p in priorityOrder)
+      for (final p in idea ? ideaLevels : priorityOrder)
         ChoiceChip(
+          key: idea ? ValueKey('idea-level-$p') : null,
           showCheckmark: false,
           shape: const StadiumBorder(),
           selected: value == p,
@@ -357,7 +362,7 @@ class PriorityPicker extends StatelessWidget {
               ? Theme.of(context).colorScheme.surfaceContainerHighest
               : priorityColor(p).withValues(alpha: 0.35),
           avatar: PriorityDot(p),
-          label: Text(priorityName(p)),
+          label: Text(idea ? ideaLevelName(p) : priorityName(p)),
           onSelected: (_) => onChanged(p),
         ),
     ],
@@ -622,6 +627,8 @@ class MetaRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final m = run.meta(itemKey);
+    final idea = isIdeaKey(itemKey);
+    String name(int p) => idea ? ideaLevelName(p) : priorityName(p);
     Widget pill({
       Key? key,
       Widget? lead,
@@ -665,23 +672,26 @@ class MetaRow extends StatelessWidget {
         PopupMenuButton<int>(
           tooltip: 'Priority',
           initialValue: priority,
-          onSelected: (p) => run.setMeta(itemKey, m.copyWith(priority: p)),
+          onSelected: (p) => run.setMeta(
+            itemKey,
+            idea ? m.withLevel(p) : m.copyWith(priority: p),
+          ),
           itemBuilder: (_) => [
-            for (final p in priorityOrder)
+            for (final p in idea ? ideaLevels : priorityOrder)
               PopupMenuItem(
                 value: p,
                 child: Row(
                   children: [
                     PriorityDot(p, size: 14),
                     const SizedBox(width: 10),
-                    Text(priorityName(p)),
+                    Text(name(p)),
                   ],
                 ),
               ),
           ],
           child: pill(
             lead: PriorityDot(priority, size: 10),
-            text: priorityName(priority),
+            text: name(priority),
           ),
         ),
         pill(
@@ -1108,7 +1118,8 @@ Future<void> showDetailsSheet(
       builder: (context, _) {
         final theme = Theme.of(context);
         final m = run.meta(itemKey);
-        final p = m.priority ?? priority;
+        final idea = isIdeaKey(itemKey);
+        final p = idea ? (m.level ?? 5) : (m.priority ?? priority);
         final sec = m.section ?? section;
         final place = keys.indexOf(itemKey) + 1;
         Future<void> move(int to) async {
@@ -1132,8 +1143,11 @@ Future<void> showDetailsSheet(
                 label('Priority'),
                 PriorityPicker(
                   value: p,
-                  onChanged: (v) =>
-                      run.setMeta(itemKey, m.copyWith(priority: v)),
+                  idea: idea,
+                  onChanged: (v) => run.setMeta(
+                    itemKey,
+                    idea ? m.withLevel(v) : m.copyWith(priority: v),
+                  ),
                 ),
                 label('Source'),
                 Wrap(

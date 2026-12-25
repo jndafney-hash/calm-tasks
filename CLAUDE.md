@@ -2181,6 +2181,35 @@ building (newest last; take one off once it's talked out and planned):
 4. Notifications (revamp).
 5. Bring this Brainstorm list into the app itself (#collab: ideas first).
 
+## Build 347 (renders r-idea-steps, r-ideas-fields-4)
+
+- **Idea priority** (`ItemMeta.level`, meta key `l`): 1 High, 3 Medium,
+  null = 5 None. Separate from the old `priority` (`p`), so every idea's
+  old priority reads as None (the reset). `ideaPriority(s)` returns the
+  level; bugs are `s.bug` or old `p == 4` (`isBugIdea`). Pickers show
+  `ideaLevels` / `ideaLevelName` for idea keys (`isIdeaKey`: has ':').
+- **Order**: `ideaOrder` = priority, then `ideaSince` (first come, first
+  served). `addToBatch` puts each key at `_slot` (after more important
+  ones and older ones of its color); a level change re-slots it; drags
+  (`setBatchOrder`) still win until then.
+- **Discussion log** (pref `idea_log`, `logOf` / `logIdea`, ≤ 200 a
+  idea): added, note (yours), changed (setMeta diffs, title), planned,
+  sent, render. `stageOf`: Finished = a case with `idea` == key in a
+  build (`finishedIn`); Planned = cart / planned / sent; Discussion = any
+  note; else Idea.
+- `IdeaBrief` gained `why` (w), `kind` (k: feature/change/bug/thought),
+  `render` (r: what a requested render should show).
+- `ui/projects/idea_flow.dart`: `showNewIdea` (Add an idea: app, title
+  required, priority, section from `sectionOf(bugScreenName)`, kind,
+  thought, why, #tags, screenshot, link, render request), `IdeaTrack`
+  (4 dots), `showIdeaLog` (steps, priority, log with notes, 💬 Chat =
+  copy idea + log and open the session, 📋 Plan it, Edit details).
+- App page tabs: Current · Ideas (was Entries, index 1) · Planned (was
+  Queue, index 2) · Tests · History. History: revert is a small ↻
+  (`vibe-revert-<b>`) in the build's header; finished ideas show "✓ done".
+- New idea is in the + menu (replaced "Test Run idea") and the bubble's
+  hold menu (`bubble-idea`).
+
 ## Build 344
 
 - Today Vibe card: icons centered in thin progress rings (`vibeRing`:

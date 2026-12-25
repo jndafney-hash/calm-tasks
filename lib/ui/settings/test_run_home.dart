@@ -97,7 +97,7 @@ Future<void> checkout(
     isBug: run.isBugIdea,
     about: (x) => [
       'Source: ${run.ideaSection(x)}',
-      'Priority: ${priorityName(run.ideaPriority(x))}',
+      'Priority: ${ideaLevelName(run.ideaPriority(x))}',
       if (run.tagsOf(x.key).isNotEmpty)
         'Tags: ${[for (final t in run.tagsOf(x.key)) '#$t'].join(' ')}',
     ].join(' · '),
@@ -285,7 +285,7 @@ class TestRunHome extends StatelessWidget {
     final scheme = theme.colorScheme;
     final items = run.batchItems;
     final results = run.results;
-    bool bug(Suggestion s) => s.bug || run.ideaPriority(s) == 4;
+    bool bug(Suggestion s) => run.isBugIdea(s);
     Verdict? v(TestCase c) => results[c.id]?.verdict;
     final features = [
       for (final s in items.ideas)
