@@ -74,6 +74,106 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-clay-stash-open",
+   "build": 326,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Clay Stash: your clay by brand and line",
+   "why": "See every color you could own, as clay balls",
+   "steps": [
+    "Open your Clay project (Molding)",
+    "Tap Open on the Clay Stash card",
+    "Tap the brand button and pick Fimo, then Fimo Effect"
+   ],
+   "expect": "Sculpey (your primary) opens first on Premo with all its colors as clay balls; the dropdown lists each brand with its lines; Fimo Effect shows pearl, metallic, glitter and stone balls"
+  },
+  {
+   "id": "c-clay-stash-count",
+   "build": 326,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "How many blocks, running low, wishlist",
+   "why": "Know what you have before you start a piece",
+   "steps": [
+    "In the Clay Stash tap a color",
+    "Tap + twice, then turn on Running low",
+    "Go back"
+   ],
+   "expect": "The ball gets a ×2 badge and an amber ring; the card on the Clay page and Today show it as running low"
+  },
+  {
+   "id": "c-clay-stash-filters",
+   "build": 326,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 2,
+   "title": "Filters: I have, Low, Wishlist, Don't have, finishes",
+   "why": "Find a color fast",
+   "steps": [
+    "In the Clay Stash tap I have, then Don't have, then a finish chip like Pearl"
+   ],
+   "expect": "Only those colors show; counts on the chips match"
+  },
+  {
+   "id": "c-clay-stash-brand",
+   "build": 326,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 2,
+   "title": "Add a brand or line, make a brand primary",
+   "why": "Use brands the catalog doesn't have yet",
+   "steps": [
+    "Open the brand dropdown, tap Add a brand, name it and a line",
+    "Add a color with Add a color",
+    "Open the dropdown on Fimo and tap Make Fimo my primary brand"
+   ],
+   "expect": "Your brand and color show up; Fimo now opens first with a star"
+  },
+  {
+   "id": "c-clay-piece-colors",
+   "build": 326,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Piece colors: have / low / don't have",
+   "why": "See if you can start a piece or need to buy clay",
+   "steps": [
+    "Tap a piece, then 🎨 Colors",
+    "Tap Pick colors from your stash and tap 3 colors, then Done",
+    "Look at the Colors sheet"
+   ],
+   "expect": "Each color says ✓ Have, how many left, or don't have; small balls show on the piece row"
+  },
+  {
+   "id": "c-clay-shop",
+   "build": 326,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Shop low or missing clay",
+   "why": "Get the color you're missing without leaving the project",
+   "steps": [
+    "On a color you don't have tap Shop › (or Compare prices)",
+    "Back on the Colors sheet tap Add N to get to Shopping"
+   ],
+   "expect": "Prices for that exact brand, line and color open in the project's Clay field; the missing colors land on your Shopping list under the project"
+  },
+  {
+   "id": "c-clay-stash-moved",
+   "build": 326,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 2,
+   "title": "Your old stash colors are kept",
+   "why": "Nothing lost from before",
+   "steps": [
+    "Open the Clay Stash dropdown and pick My clay"
+   ],
+   "expect": "The colors you had in the old Clay stash are there, with running low kept"
+  },
+  {
    "id": "c-render-vibe-look",
    "build": 324,
    "added": "2026-12-24",

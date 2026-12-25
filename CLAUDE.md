@@ -2126,3 +2126,28 @@ one's meaning so every project's chat understands it):
   cutting-mat grid with ruler, paper cards with washi tape, CP/JetBrains
   labels, cutter-shape stamps; one Today card for Molding + Pottery with a
   switch (other mode as a small row). Coming in 326.
+
+## Build 326
+
+- **Clay Stash** (the user's name for it; "Clay Library" in renders):
+  `core/clay_catalog.dart` (built-in brand › line › colors with close
+  colors + `ClayFinish`; no brand has a color API, so it ships with the
+  app) and `ClayStock` / `ClayData.library` / `primary` / `extraLines` in
+  `core/clay.dart` (`clayBrands`, `clayLines`, `lineColors`, `clayColor`,
+  `putStock` drops catalog colors you neither have nor want,
+  `librarySummary`, `lowClay`). The old `stash` moves into brand
+  `My clay` once (when `lib` isn't saved yet). `ClayPiece.colors` = keys
+  `brand|line|name`.
+- UI `ui/projects/clay_library.dart`: `ClayLibraryPage` (brand dropdown =
+  `MenuAnchor`, picked over swipe tabs; line chips; I have / Low /
+  Wishlist / Don't have + finish filters; with `pieceId` it picks a
+  piece's colors), `openClayColor` sheet (count, low, wishlist, Compare
+  prices → `SupplySearchScreen(query:)` in the project's Materials "Clay"
+  field, Add to Shopping with `supplyRef`), `openPieceColors`, `ClayBall`
+  (painted clay ball: highlight, fingerprint, finish, amber low ring,
+  dashed red don't-have ring, ×N badge). Replaces the Clay stash card
+  (`_Library` in clay_ui.dart); Today's Clay card counts its low colors.
+- Decided: release calendar = B (week rows) + "Add to my calendar" (328);
+  hobby cards render on hold; Craft mat keeps all its motion, plus the
+  Clay Stash on the card and an animated clay buddy (render
+  r-clay-buddy: frog, blob and snail all, taking random turns).

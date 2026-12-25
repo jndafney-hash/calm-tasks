@@ -5,6 +5,7 @@ import '../../core/hobby_kit.dart';
 import '../../core/models.dart';
 import '../../core/page_theme.dart';
 import '../../data/task_store.dart';
+import '../../core/clay.dart' show lowClay;
 import '../projects/clay_ui.dart' show clayOf;
 import 'gaming_today.dart';
 import '../projects/gaming_ui.dart' show openGame, openDevice;
@@ -287,10 +288,12 @@ class HobbyTodayCard extends StatelessWidget {
       for (final c in d.classes)
         if (c.when.isAfter(now)) c,
     ]..sort((a, b) => a.when.compareTo(b.when))).firstOrNull;
-    final low = [
-      for (final c in pottery ? d.glazes : d.stash)
-        if (c.low) c.name,
-    ];
+    final low = pottery
+        ? [
+            for (final c in d.glazes)
+              if (c.low) c.name,
+          ]
+        : lowClay(d);
     final bake = d.bake;
     return _Info(
       subtitle: pottery ? '🏺 Pottery · 🧸 Molding' : '🧸 Molding · 🏺 Pottery',
@@ -325,7 +328,7 @@ class HobbyTodayCard extends StatelessWidget {
         if (low.isNotEmpty)
           _Row(
             lead: const Text('🎨', style: TextStyle(fontSize: 21)),
-            title: pottery ? 'Glazes' : 'Clay stash',
+            title: pottery ? 'Glazes' : 'Clay Stash',
             sub: '${low.join(', ')} · low',
             warn: true,
           ),

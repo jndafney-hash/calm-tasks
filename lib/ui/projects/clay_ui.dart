@@ -6,9 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/clay.dart';
 import '../../core/page_theme.dart';
-import '../../data/shopping_list.dart';
 import '../../data/task_store.dart';
 import '../store_scope.dart';
+import 'clay_library.dart';
 import 'page_theme_ui.dart';
 import 'panel_home.dart';
 
@@ -57,10 +57,10 @@ class ClayPanel extends StatelessWidget {
             onSelectionChanged: (s) => setPotteryMode(store, listId, s.first),
           ),
           const SizedBox(height: 10),
-          _Pieces(data: d, pottery: pottery, save: save),
+          _Pieces(data: d, pottery: pottery, save: save, listId: listId),
           if (!pottery) ...[
             _Bake(data: d, save: save),
-            _Stash(data: d, save: save),
+            _Library(data: d, listId: listId),
             _Recipes(data: d, save: save),
             _Molds(data: d, save: save),
           ] else ...[
@@ -131,6 +131,12 @@ Widget _addButton(String id, String label, VoidCallback onTap) => TextButton(
   child: Text('+ $label'),
 );
 
+Future<String?> clayAsk(
+  BuildContext context,
+  String title, {
+  String hint = '',
+}) => _ask(context, title, hint: hint);
+
 Future<String?> _ask(
   BuildContext context,
   String title, {
@@ -195,7 +201,9 @@ class _Pieces extends StatelessWidget {
     required this.data,
     required this.pottery,
     required this.save,
+    required this.listId,
   });
+  final int listId;
   final ClayData data;
   final bool pottery;
   final _Save save;
@@ -224,11 +232,15 @@ class _Pieces extends StatelessWidget {
   }
 
   Future<void> _open(BuildContext context, ClayPiece p) async {
+    final colorsAt = p.pottery ? -1 : p.stages.length;
     final i = await _choose(context, p.name, [
       for (final s in p.stages) '${s == p.stageLabel ? '● ' : ''}$s',
+      if (!p.pottery)
+        '🎨 Colors${p.colors.isEmpty ? '' : ' (${p.colors.length})'}',
       'Remove piece',
     ]);
-    if (i == null) return;
+    if (i == null || !context.mounted) return;
+    if (i == colorsAt) return openPieceColors(context, listId, p.id);
     await save(
       data.copyWith(
         pieces: [
@@ -236,7 +248,9 @@ class _Pieces extends StatelessWidget {
             if (x.id != p.id)
               x
             else if (i < p.stages.length)
-              x.copyWith(stage: i),
+              x.copyWith(stage: i)
+            else if (i == colorsAt)
+              x,
         ],
       ),
     );
@@ -298,6 +312,25 @@ class _Pieces extends StatelessWidget {
                               fontSize: 13.5,
                             ),
                           ),
+                          if (!p.pottery && p.colors.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Row(
+                                key: ValueKey('clay-piece-colors-${p.id}'),
+                                children: [
+                                  for (final k in p.colors.take(8))
+                                    if (clayColor(data, k) case final c?)
+                                      ClayBall(
+                                        color: Color(c.color),
+                                        finish: c.finish,
+                                        size: 14,
+                                        status: c.status == ColorStatus.have
+                                            ? null
+                                            : c.status,
+                                      ),
+                                ],
+                              ),
+                            ),
                           const SizedBox(height: 4),
                           Row(
                             children: [
@@ -582,6 +615,9 @@ const _clayColors = <(String, int)>[
   ('Gold', 0xFFD4AF37),
 ];
 
+Future<(String, int)?> pickClayColor(BuildContext c, String title) =>
+    _pickColor(c, title);
+
 Future<(String, int)?> _pickColor(BuildContext context, String title) async {
   final i = await _choose(context, title, [
     for (final c in _clayColors) c.$1,
@@ -593,119 +629,68 @@ Future<(String, int)?> _pickColor(BuildContext context, String title) async {
   return name == null ? null : (name, 0xFFC9A0DC);
 }
 
-class _Dots extends StatelessWidget {
-  const _Dots({required this.id, required this.items, required this.onTap});
-  final String id;
-  final List<ClayColor> items;
-  final void Function(int) onTap;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 6,
-    runSpacing: 6,
-    children: [
-      for (final (i, c) in items.indexed)
-        InkWell(
-          key: ValueKey('clay-$id-$i'),
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => onTap(i),
-          child: SizedBox(
-            width: 54,
-            child: Column(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Color(c.color),
-                    border: c.low
-                        ? Border.all(color: const Color(0xFFC0392B), width: 2.5)
-                        : Border.all(color: Colors.black12),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  c.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5),
-                ),
-              ],
-            ),
-          ),
-        ),
-    ],
-  );
-}
-
-class _Stash extends StatelessWidget {
-  const _Stash({required this.data, required this.save});
+/// The Clay Stash on the Clay page: what you have, by brand.
+class _Library extends StatelessWidget {
+  const _Library({required this.data, required this.listId});
   final ClayData data;
-  final _Save save;
+  final int listId;
 
   @override
   Widget build(BuildContext context) {
-    final low = data.stash.where((c) => c.low).length;
-    return _ClayCard(
-      id: 'stash',
-      title: '🎨 Clay stash',
-      trailing: _addButton('stash', 'Color', () async {
-        final c = await _pickColor(context, 'Add a clay color');
-        if (c != null) {
-          await save(
-            data.copyWith(stash: [...data.stash, ClayColor(c.$1, c.$2)]),
-          );
-        }
-      }),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (data.stash.isEmpty)
-            const Text('The colors you have.', style: TextStyle(fontSize: 13))
-          else ...[
-            _Dots(
-              id: 'stash',
-              items: data.stash,
-              onTap: (i) async {
-                final c = data.stash[i];
-                final pick = await _choose(context, c.name, [
-                  c.low ? 'I have plenty' : 'Running low',
-                  'Add to Shopping',
-                  'Remove',
-                ]);
-                if (pick == null || !context.mounted) return;
-                final store = StoreScope.read(context);
-                if (pick == 1) {
-                  await ShoppingList.of(store).add('${c.name} clay');
-                  if (context.mounted) {
-                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                      SnackBar(
-                        content: Text('${c.name} clay added to Shopping'),
-                      ),
-                    );
-                  }
-                }
-                await save(
-                  data.copyWith(
-                    stash: [
-                      for (final (j, x) in data.stash.indexed)
-                        if (j != i)
-                          x
-                        else if (pick != 2)
-                          x.copyWith(low: pick == 0 ? !x.low : x.low),
-                    ],
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${data.stash.length} colors${low > 0 ? ' · $low low' : ''} · tap one for running low or Shopping',
-              style: const TextStyle(fontSize: 11.5),
-            ),
+    final sum = librarySummary(data);
+    final have = [
+      for (final s in data.library)
+        if (s.count > 0 || s.low) s,
+    ];
+    void open() => Navigator.of(context).push(ClayLibraryPage.route(listId));
+    return InkWell(
+      key: const ValueKey('clay-library-card'),
+      borderRadius: BorderRadius.circular(18),
+      onTap: open,
+      child: _ClayCard(
+        id: 'library',
+        title: '🎨 Clay Stash',
+        trailing: TextButton(
+          key: const ValueKey('clay-open-library'),
+          onPressed: open,
+          child: const Text('Open ›'),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (have.isEmpty)
+              const Text(
+                'Your clay by brand and line, every color as a clay ball. '
+                'Open it and tap what you have.',
+                style: TextStyle(fontSize: 13),
+              )
+            else ...[
+              Wrap(
+                spacing: 0,
+                runSpacing: 0,
+                children: [
+                  for (final c in have.take(14))
+                    ClayBall(
+                      color: Color(c.color),
+                      finish: c.finish,
+                      size: 26,
+                      status: c.status == ColorStatus.low
+                          ? ColorStatus.low
+                          : null,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${sum.blocks} ${sum.blocks == 1 ? 'block' : 'blocks'} · '
+                '${sum.colors} ${sum.colors == 1 ? 'color' : 'colors'}'
+                '${sum.low > 0 ? ' · ${sum.low} running low' : ''}'
+                ' · ★ ${data.primary}',
+                style: const TextStyle(fontSize: 11.5),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

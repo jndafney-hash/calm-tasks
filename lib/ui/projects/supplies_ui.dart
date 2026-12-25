@@ -502,20 +502,38 @@ class SupplySearchScreen extends StatefulWidget {
     super.key,
     required this.project,
     required this.block,
+    this.query,
   });
   final TaskList project;
   final ProjectBlock block;
 
-  static Route<void> route(TaskList p, ProjectBlock b) => MaterialPageRoute(
-    builder: (_) => SupplySearchScreen(project: p, block: b),
-  );
+  /// Search for this right away (e.g. a Clay Library color).
+  final String? query;
+
+  static Route<void> route(TaskList p, ProjectBlock b, {String? query}) =>
+      MaterialPageRoute(
+        builder: (_) => SupplySearchScreen(project: p, block: b, query: query),
+      );
 
   @override
   State<SupplySearchScreen> createState() => _SupplySearchScreenState();
 }
 
 class _SupplySearchScreenState extends State<SupplySearchScreen> {
-  late final _q = TextEditingController(text: supplyTitle(widget.block));
+  late final _q = TextEditingController(
+    text: widget.query ?? supplyTitle(widget.block),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.query != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _search();
+      });
+    }
+  }
+
   List<Offer>? _results;
   String? _error;
   bool _busy = false;

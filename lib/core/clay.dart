@@ -4,6 +4,10 @@
 /// skills, classes and glazes. Stored as one JSON pref `clay.<listId>`.
 library;
 
+import 'clay_catalog.dart';
+
+export 'clay_catalog.dart';
+
 const moldingStages = ['Idea', 'Shaped', 'Baking', 'Sanding', 'Glazed'];
 const potteryStages = ['Thrown', 'Drying', 'Bisque', 'Glazed', 'Fired'];
 
@@ -14,6 +18,7 @@ class ClayPiece {
     this.emoji = '🧩',
     this.stage = 0,
     this.pottery = false,
+    this.colors = const [],
   });
   final String id;
   final String name;
@@ -23,16 +28,25 @@ class ClayPiece {
   /// A wheel piece (pottery stages) or a polymer one.
   final bool pottery;
 
+  /// Clay Library keys ([ClayStock.key]) this piece needs.
+  final List<String> colors;
+
   List<String> get stages => pottery ? potteryStages : moldingStages;
   String get stageLabel => stages[stage.clamp(0, stages.length - 1)];
   bool get finished => stage >= stages.length - 1;
 
-  ClayPiece copyWith({String? name, String? emoji, int? stage}) => ClayPiece(
+  ClayPiece copyWith({
+    String? name,
+    String? emoji,
+    int? stage,
+    List<String>? colors,
+  }) => ClayPiece(
     id: id,
     name: name ?? this.name,
     emoji: emoji ?? this.emoji,
     stage: stage ?? this.stage,
     pottery: pottery,
+    colors: colors ?? this.colors,
   );
 
   Map<String, Object?> toJson() => {
@@ -41,6 +55,7 @@ class ClayPiece {
     'e': emoji,
     's': stage,
     if (pottery) 'p': true,
+    if (colors.isNotEmpty) 'k': colors,
   };
 
   static ClayPiece? fromJson(Object? j) {
@@ -53,6 +68,11 @@ class ClayPiece {
       emoji: j['e'] is String ? j['e'] as String : '🧩',
       stage: (j['s'] as num?)?.toInt() ?? 0,
       pottery: j['p'] == true,
+      colors: [
+        if (j['k'] is List)
+          for (final k in j['k'] as List)
+            if (k is String) k,
+      ],
     );
   }
 }
@@ -193,6 +213,94 @@ String skillLabel(int practice) => switch (practice) {
 
 const defaultSkills = ['Centering', 'Pulling walls', 'Trimming', 'Handles'];
 
+/// One color in the Clay Library: from the catalog or one you added,
+/// with how many blocks you have.
+class ClayStock {
+  const ClayStock({
+    required this.brand,
+    required this.line,
+    required this.name,
+    required this.color,
+    this.finish = ClayFinish.solid,
+    this.count = 0,
+    this.low = false,
+    this.wish = false,
+    this.custom = false,
+  });
+  final String brand;
+  final String line;
+  final String name;
+  final int color;
+  final ClayFinish finish;
+
+  /// Blocks you have.
+  final int count;
+  final bool low;
+
+  /// On your wishlist (want to try it).
+  final bool wish;
+
+  /// Added by you (not in the catalog).
+  final bool custom;
+
+  String get key => clayKey(brand, line, name);
+
+  ColorStatus get status => count <= 0
+      ? ColorStatus.out
+      : low
+      ? ColorStatus.low
+      : ColorStatus.have;
+
+  ClayStock copyWith({int? count, bool? low, bool? wish}) => ClayStock(
+    brand: brand,
+    line: line,
+    name: name,
+    color: color,
+    finish: finish,
+    count: count ?? this.count,
+    low: low ?? this.low,
+    wish: wish ?? this.wish,
+    custom: custom,
+  );
+
+  Map<String, Object?> toJson() => {
+    'b': brand,
+    'l': line,
+    'n': name,
+    'c': color,
+    if (finish != ClayFinish.solid) 'f': finish.name,
+    if (count != 0) 'k': count,
+    if (low) 'lo': true,
+    if (wish) 'w': true,
+    if (custom) 'cu': true,
+  };
+
+  static ClayStock? fromJson(Object? j) {
+    if (j is! Map || j['b'] is! String || j['l'] is! String) return null;
+    if (j['n'] is! String) return null;
+    return ClayStock(
+      brand: j['b'] as String,
+      line: j['l'] as String,
+      name: j['n'] as String,
+      color: (j['c'] as num?)?.toInt() ?? 0xFFC9A0DC,
+      finish:
+          ClayFinish.values.where((f) => f.name == j['f']).firstOrNull ??
+          ClayFinish.solid,
+      count: (j['k'] as num?)?.toInt() ?? 0,
+      low: j['lo'] == true,
+      wish: j['w'] == true,
+      custom: j['cu'] == true,
+    );
+  }
+}
+
+enum ColorStatus { have, low, out }
+
+String clayKey(String brand, String line, String name) => '$brand|$line|$name';
+
+/// Where the old Clay stash's colors go.
+const myClayBrand = 'My clay';
+
 class ClayData {
   const ClayData({
     this.pieces = const [],
@@ -204,7 +312,19 @@ class ClayData {
     this.glazes = const [],
     this.bake,
     this.brand = 'Sculpey · 275°F',
+    this.library = const [],
+    this.primary = 'Sculpey',
+    this.extraLines = const {},
   });
+
+  /// The Clay Library: colors you have, are low on or want.
+  final List<ClayStock> library;
+
+  /// Your main brand: opens first in the Library and the picker.
+  final String primary;
+
+  /// Brands and lines you added (brand → lines).
+  final Map<String, List<String>> extraLines;
 
   final List<ClayPiece> pieces;
   final List<ClayColor> stash;
@@ -245,6 +365,9 @@ class ClayData {
     List<ClayColor>? glazes,
     BakeTimer? Function()? bake,
     String? brand,
+    List<ClayStock>? library,
+    String? primary,
+    Map<String, List<String>>? extraLines,
   }) => ClayData(
     pieces: pieces ?? this.pieces,
     stash: stash ?? this.stash,
@@ -255,6 +378,9 @@ class ClayData {
     glazes: glazes ?? this.glazes,
     bake: bake == null ? this.bake : bake(),
     brand: brand ?? this.brand,
+    library: library ?? this.library,
+    primary: primary ?? this.primary,
+    extraLines: extraLines ?? this.extraLines,
   );
 
   Map<String, Object?> toJson() => {
@@ -267,6 +393,9 @@ class ClayData {
     'glazes': [for (final g in glazes) g.toJson()],
     if (bake != null) 'bake': bake!.toJson(),
     'brand': brand,
+    'lib': [for (final c in library) c.toJson()],
+    'primary': primary,
+    if (extraLines.isNotEmpty) 'xl': extraLines,
   };
 
   static List<T> _list<T>(Object? j, T? Function(Object?) f) => [
@@ -277,9 +406,36 @@ class ClayData {
   static ClayData fromJson(Object? j) {
     if (j is! Map) return const ClayData();
     final skills = j['skills'];
+    final stash = _list(j['stash'], ClayColor.fromJson);
+    final xl = j['xl'];
     return ClayData(
+      library: j['lib'] is List
+          ? _list(j['lib'], ClayStock.fromJson)
+          // Before the Library: the stash's colors, one block each.
+          : [
+              for (final c in stash)
+                ClayStock(
+                  brand: myClayBrand,
+                  line: 'Colors',
+                  name: c.name,
+                  color: c.color,
+                  count: 1,
+                  low: c.low,
+                  custom: true,
+                ),
+            ],
+      primary: j['primary'] is String ? j['primary'] as String : 'Sculpey',
+      extraLines: {
+        if (xl is Map)
+          for (final e in xl.entries)
+            if (e.key is String && e.value is List)
+              e.key as String: [
+                for (final l in e.value as List)
+                  if (l is String) l,
+              ],
+      },
       pieces: _list(j['pieces'], ClayPiece.fromJson),
-      stash: _list(j['stash'], ClayColor.fromJson),
+      stash: stash,
       recipes: _list(j['recipes'], ColorRecipe.fromJson),
       molds: _list(j['molds'], (e) => e is String ? e : null),
       skills: {
@@ -295,3 +451,115 @@ class ClayData {
     );
   }
 }
+
+// ── Clay Library ──────────────────────────────────────────────────────
+
+/// Brands to offer: your primary first, then the catalog's, then yours.
+List<String> clayBrands(ClayData d) {
+  final out = <String>[d.primary];
+  void add(String b) {
+    if (b.isNotEmpty && !out.contains(b)) out.add(b);
+  }
+
+  clayCatalog.keys.forEach(add);
+  d.extraLines.keys.forEach(add);
+  for (final s in d.library) {
+    add(s.brand);
+  }
+  return out;
+}
+
+/// A brand's lines: the catalog's, then ones you added.
+List<String> clayLines(ClayData d, String brand) {
+  final out = <String>[...?clayCatalog[brand]?.keys];
+  void add(String l) {
+    if (!out.contains(l)) out.add(l);
+  }
+
+  d.extraLines[brand]?.forEach(add);
+  for (final s in d.library) {
+    if (s.brand == brand) add(s.line);
+  }
+  return out;
+}
+
+/// Every color in a line (catalog + yours), with what you have.
+List<ClayStock> lineColors(ClayData d, String brand, String line) {
+  final mine = {
+    for (final s in d.library)
+      if (s.brand == brand && s.line == line) s.name: s,
+  };
+  final out = <ClayStock>[];
+  for (final c in clayCatalog[brand]?[line] ?? const <CatalogColor>[]) {
+    out.add(
+      mine.remove(c.name) ??
+          ClayStock(
+            brand: brand,
+            line: line,
+            name: c.name,
+            color: c.color,
+            finish: c.finish,
+          ),
+    );
+  }
+  return [...out, ...mine.values];
+}
+
+/// A color by its key: yours, else the catalog's (none owned).
+ClayStock? clayColor(ClayData d, String key) {
+  for (final s in d.library) {
+    if (s.key == key) return s;
+  }
+  final p = key.split('|');
+  if (p.length != 3) return null;
+  for (final c in clayCatalog[p[0]]?[p[1]] ?? const <CatalogColor>[]) {
+    if (c.name == p[2]) {
+      return ClayStock(
+        brand: p[0],
+        line: p[1],
+        name: c.name,
+        color: c.color,
+        finish: c.finish,
+      );
+    }
+  }
+  return null;
+}
+
+/// Saves [s] into the Library (replacing the same color). A catalog
+/// color you no longer have or want is dropped.
+ClayData putStock(ClayData d, ClayStock s) {
+  final keep = s.custom || s.count > 0 || s.low || s.wish;
+  final lib = [
+    for (final x in d.library)
+      if (x.key != s.key) x,
+  ];
+  final at = d.library.indexWhere((x) => x.key == s.key);
+  if (keep) lib.insert(at < 0 ? lib.length : at, s);
+  return d.copyWith(library: lib);
+}
+
+/// (blocks, colors you have, running low) for a brand, a line or all.
+({int blocks, int colors, int low}) librarySummary(
+  ClayData d, {
+  String? brand,
+  String? line,
+}) {
+  var blocks = 0, colors = 0, low = 0;
+  for (final s in d.library) {
+    if (brand != null && s.brand != brand) continue;
+    if (line != null && s.line != line) continue;
+    if (s.count > 0) {
+      blocks += s.count;
+      colors++;
+    }
+    if (s.status == ColorStatus.low) low++;
+  }
+  return (blocks: blocks, colors: colors, low: low);
+}
+
+/// Colors running low (or out but still wanted on a piece) by name.
+List<String> lowClay(ClayData d) => [
+  for (final s in d.library)
+    if (s.status == ColorStatus.low) s.name,
+];
