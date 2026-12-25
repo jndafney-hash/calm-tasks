@@ -1,46 +1,40 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T06:46:15Z",
+  "updated": "2026-12-25T06:48:11Z",
   "coming": [
     {
-      "build": 324,
-      "stage": "building",
-      "eta": "~20 min",
-      "items": [
-        "Renders: Vibe look, # tags and color markup",
-        "Today hobby cards keep animating"
-      ]
-    },
-    {
       "build": 326,
-      "stage": "planned",
-      "eta": "~4 h",
+      "stage": "building",
+      "eta": "~3 h",
       "items": [
-        "Device setup status (ROM folders, cc up to date, background on)",
-        "+ App: pick any app on the device for a card",
-        "Clay: Craft mat look for the Today card (both modes) and page",
-        "Release calendar: several games a day (pick A or B)",
-        "Bake timer notification"
+        "Clay Library: brand dropdown › line › every color as a clay ball",
+        "How many you have, running low, wishlist",
+        "Project colors: have / low / don't have",
+        "Shop low or missing colors (compare + cart)"
       ]
     },
     {
       "build": 328,
       "stage": "planned",
-      "eta": "~8 h",
+      "eta": "~7 h",
       "items": [
-        "Clay Library (brand › line › colors) + project colors + shop low/missing",
-        "Prices, with clearly marked estimates",
-        "Hint chat screenshots",
-        "Vault",
-        "Jokes & Quotes"
+        "Device setup status (ROM folders, cc up to date, background on)",
+        "+ App: pick any app on the device for a card",
+        "Clay: Craft mat look for the Today card and page",
+        "Release calendar: several games a day (pick A or B)",
+        "Bake timer notification"
       ]
     },
     {
       "build": 330,
       "stage": "planned",
-      "eta": "~12 h",
+      "eta": "~11 h",
       "items": [
+        "Prices, with clearly marked estimates",
+        "Hint chat screenshots",
+        "Vault",
+        "Jokes & Quotes",
         "General fields"
       ]
     }
@@ -82,26 +76,6 @@
       "about": "Animated Craft mat Today card + page: balls roll and squish, cutter stamps, tape flutters, oven ring drains, ruler light sweeps",
       "build": 326,
       "added": "2026-12-25T06:23:01Z"
-    },
-    {
-      "id": "r-clay-library",
-      "title": "Clay Library: brand › line › color",
-      "image": ".calm/renders/r-clay-library.webp",
-      "about": "Clay inventory by brand and line with clay-ball swatches; projects pick colors from it; low or missing opens compare + cart",
-      "build": 328,
-      "added": "2026-12-25T06:41:53Z"
-    },
-    {
-      "id": "r-clay-brand-switch",
-      "title": "Clay Library: swipe vs dropdown for brands",
-      "image": ".calm/renders/r-clay-brand-switch.webp",
-      "options": [
-        "Swipe (tabs)",
-        "Dropdown"
-      ],
-      "about": "How you change brand in the Clay Library",
-      "build": 328,
-      "added": "2026-12-25T06:46:15Z"
     }
   ]
 }
