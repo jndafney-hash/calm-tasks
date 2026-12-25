@@ -1,29 +1,36 @@
 {
-  "state": "question",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T20:46:56Z",
+  "updated": "2026-12-25T20:52:46Z",
   "coming": [
-    {
-      "build": 357,
-      "stage": "building",
-      "eta": "~20 min",
-      "items": [
-        "Vibe Code app page: build ring on top, banners gone, what's new per build",
-        "Same build view on the Today card and project cards",
-        "Tabs with icons on phones",
-        "Vibe code page: New project as a + ring; chips and On track gone",
-        "Animations keep playing on every project page and card"
-      ]
-    },
     {
       "build": 359,
       "stage": "planned",
-      "eta": "~4 h",
+      "eta": "~3 h",
       "items": [
-        "Inspo model sheet AI research",
-        "Start from a picture + AI steps",
-        "AI part and shape drawings",
-        "Clay Stash shelf: packets (B), true finishes, barcode scan"
+        "Clay: Inspo finds pictures for each angle (your Claude key)",
+        "Clay: start a piece from a picture",
+        "Clay: \u2728 shape drawings in the plan",
+        "Clay: Plan tips use your key, built-in basics without it"
+      ]
+    },
+    {
+      "build": 361,
+      "stage": "planned",
+      "eta": "~6 h",
+      "items": [
+        "Clay Stash shelf: packets on hooks (pick B)",
+        "True finishes: speckle, pearl, metallic, glitter, translucent",
+        "\ud83d\udcf7 Match my block",
+        "Barcode quick add"
+      ]
+    },
+    {
+      "build": 363,
+      "stage": "planned",
+      "eta": "after 361",
+      "items": [
+        "3D printing redesign + Bambu plan (your picks)"
       ]
     }
   ],
@@ -55,6 +62,5 @@
       "about": "Two steps for two P1S printers: from Studio files first, then read-only live status over home Wi-Fi.",
       "added": "2026-12-25T20:46:56Z"
     }
-  ],
-  "question": "Bambu plan: which ideas (1-6)? OK to add a printer status package and makerworld.com?"
+  ]
 }
