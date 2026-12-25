@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T03:36:33Z",
+  "updated": "2026-12-25T03:47:37Z",
   "coming": [
     {
       "build": 312,
-      "stage": "testing",
-      "eta": "~1 h",
+      "stage": "building",
+      "eta": "~10 min",
       "items": [
         "Compact storage: totals on top, one thin line per drive",
         "On this device: 3 shelves of installed games, tap a game for its card",
