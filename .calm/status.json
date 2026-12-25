@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T23:03:20Z",
+  "updated": "2026-12-25T23:17:08Z",
   "coming": [
     {
       "build": 372,
-      "stage": "testing",
-      "eta": "~40 min",
+      "stage": "building",
+      "eta": "~5 min",
       "items": [
         "🔴 Finished builds leave Current and Today at once (History has them)",
         "🔴 Build tracking stays fresh: \"checked N s ago\"",
@@ -16,10 +16,10 @@
     },
     {
       "build": 374,
-      "stage": "planned",
-      "eta": "~1.5 h",
+      "stage": "building",
+      "eta": "~12 min",
       "items": [
-        "🔴 Builds at a glance: when each goes live (clock time) and what's in it, right on the card (render r-builds-glance-2)"
+        "🔴 Builds at a glance: stage in words, live clock time, what's in it right on the card"
       ]
     },
     {
@@ -34,18 +34,5 @@
       ]
     }
   ],
-  "renders": [
-    {
-      "id": "r-builds-glance-2",
-      "title": "Builds at a glance: only what's being worked on",
-      "image": ".calm/renders/r-builds-glance-2.webp",
-      "options": [
-        "Yes, build it like this",
-        "Close, but change something (notes)"
-      ],
-      "about": "Today card and Current answer \"which builds are you working on right now?\": each build on the way with its stage, when it goes live and what's in it; soonest in front, tap a small one. A finished build leaves at once and sits in History (app page only). Nothing on the way says so.",
-      "build": 374,
-      "added": "2026-12-25T23:03:20Z"
-    }
-  ]
+  "renders": []
 }
