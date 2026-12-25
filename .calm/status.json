@@ -1,7 +1,7 @@
 {
-  "state": "question",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T03:22:46Z",
+  "updated": "2026-12-25T03:23:58Z",
   "coming": [
     {
       "build": 310,
@@ -17,9 +17,9 @@
     {
       "build": 312,
       "stage": "planned",
-      "eta": "~4 h after you OK the mockups",
+      "eta": "~4 h",
       "items": [
-        "Device page: storage bar per drive from cc",
+        "Device page: compact storage (totals on top, a line per drive) from cc",
         "Games on this device as a 3-row shelf (tap game = card, tap elsewhere = shelf)",
         "Emulators, tools and platforms found by cc, with their real icons",
         "cc build 12: finds more apps (Steam, Start menu, EmuDeck folders) and which drive games are on",
@@ -37,6 +37,5 @@
         "General fields"
       ]
     }
-  ],
-  "question": "OK to build the device page mockups (storage + games here, and app icons from cc) in 312?"
+  ]
 }
