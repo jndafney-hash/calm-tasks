@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:37:12Z",
+  "updated": "2026-12-25T19:39:12Z",
   "coming": [
     {
       "build": 355,
@@ -23,7 +23,7 @@
         "Inspo model sheet",
         "Start from a picture + AI research",
         "AI part and shape drawings",
-        "Clay Stash page (your pick)"
+        "Clay Stash shelf + barcode scan"
       ]
     }
   ],
@@ -48,6 +48,14 @@
       "about": "Tab between brands to see which colors you have of each; plus ideas for the Clay Stash page.",
       "build": 357,
       "added": "2026-12-25T19:37:12Z"
+    },
+    {
+      "id": "r-clay-shelf-scan",
+      "title": "Clay Stash as a shelf + barcode scan",
+      "image": ".calm/renders/r-clay-shelf-scan.webp",
+      "about": "Clay Stash redone like the Game shelf: blocks on wooden shelves, brand switch, color rail; scan a packet's barcode to add it.",
+      "build": 357,
+      "added": "2026-12-25T19:39:12Z"
     }
   ]
 }
