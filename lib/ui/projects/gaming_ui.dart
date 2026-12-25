@@ -309,11 +309,32 @@ void openGame(BuildContext context, int listId, String gameId) =>
     );
 
 void openDevice(BuildContext context, int listId, String deviceId) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DevicePage(listId: listId, deviceId: deviceId),
+    Navigator.of(context).push(deviceRoute(listId, deviceId));
+
+/// Build 367: a light rise-and-fade in place of the zoom transition (which
+/// snapshots both pages): smoother on open, same back gesture.
+Route<void> deviceRoute(int listId, String deviceId) => PageRouteBuilder<void>(
+  transitionDuration: const Duration(milliseconds: 320),
+  reverseTransitionDuration: const Duration(milliseconds: 240),
+  pageBuilder: (_, _, _) => DevicePage(listId: listId, deviceId: deviceId),
+  transitionsBuilder: (_, a, _, child) {
+    final c = CurvedAnimation(
+      parent: a,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: c,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 0.06),
+          end: Offset.zero,
+        ).animate(c),
+        child: child,
       ),
     );
+  },
+);
 
 // ── Devices ───────────────────────────────────────────────────────────
 

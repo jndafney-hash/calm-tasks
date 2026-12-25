@@ -89,6 +89,8 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
   );
   Timer? _rest;
   String _busy = '';
+  String? _photoPath;
+  bool _photoThere = false;
 
   @override
   void initState() {
@@ -97,13 +99,36 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
       if (!mounted) return;
       if (MediaQuery.disableAnimationsOf(context)) {
         _intro.value = 1;
-      } else {
-        _intro.forward();
-        _wake();
+        _photoLookup();
+        return;
       }
-      final d = widget.device;
-      if (d.photo.isEmpty && DeviceHero.tried.add(d.id)) _find(auto: true);
+      // Build 367: the page slides in first; the intro, the drifting
+      // pixels and a photo lookup start once it's there, so they don't
+      // fight the transition for frames.
+      final route = ModalRoute.of(context)?.animation;
+      if (route == null || route.isCompleted) {
+        _start();
+      } else {
+        void go(AnimationStatus st) {
+          if (st != AnimationStatus.completed) return;
+          route.removeStatusListener(go);
+          if (mounted) _start();
+        }
+
+        route.addStatusListener(go);
+      }
     });
+  }
+
+  void _start() {
+    _intro.forward();
+    _wake();
+    _photoLookup();
+  }
+
+  void _photoLookup() {
+    final d = widget.device;
+    if (d.photo.isEmpty && DeviceHero.tried.add(d.id)) _find(auto: true);
   }
 
   void _wake() {
@@ -404,7 +429,13 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
     final d = widget.device;
     final tint = Color(d.vibeColor != 0 ? d.vibeColor : 0xFF6C5CE7);
     final updates = d.software.where((s) => s.update).length;
-    final hasPhoto = d.photo.isNotEmpty && File(d.photo).existsSync();
+    // Build 367: the file is checked once per photo, and it's decoded
+    // at screen size (a big original took a moment to decode on open).
+    if (_photoPath != d.photo) {
+      _photoPath = d.photo;
+      _photoThere = d.photo.isNotEmpty && File(d.photo).existsSync();
+    }
+    final hasPhoto = _photoThere;
     var pi = 0;
     final picture = hasPhoto
         ? Image.file(
@@ -412,6 +443,12 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
             key: const ValueKey('device-photo'),
             height: 170 * d.photoScale,
             fit: BoxFit.contain,
+            cacheWidth:
+                (MediaQuery.sizeOf(context).width *
+                        MediaQuery.devicePixelRatioOf(context))
+                    .round(),
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
             errorBuilder: (_, _, _) => DeviceIcon(d, size: 120),
           )
         : DeviceIcon(d, size: 120);

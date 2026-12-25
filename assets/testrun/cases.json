@@ -74,6 +74,21 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-device-open-smooth",
+   "build": 367,
+   "added": "2026-12-24",
+   "area": "Device page",
+   "priority": 1,
+   "title": "Device page opens smoothly",
+   "why": "Opening a device felt laggy",
+   "steps": [
+    "Go to Today › Projects › Gaming",
+    "Tap a device (e.g. Steam Deck OLED)",
+    "Go back and open another one"
+   ],
+   "expect": "The page rises and fades in quickly with no stutter; the drifting pixels and the intro start right after it's open. Its photo looks just as sharp"
+  },
+  {
    "id": "c-device-pill-under",
    "build": 365,
    "added": "2026-12-24",

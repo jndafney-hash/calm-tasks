@@ -2169,6 +2169,15 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
+## Build 367: device page opens smoothly (urgent)
+
+- `openDevice` pushes `deviceRoute` (`gaming_ui.dart`): a 320 ms
+  rise-and-fade `PageRouteBuilder` instead of MaterialPageRoute's zoom.
+- `DeviceHero` starts its intro, the pixel loop and the photo lookup only
+  once the route's animation completes; the photo is decoded at screen
+  width (`cacheWidth`) and its file is checked once per path, not every
+  build. Test: build367_test.dart.
+
 ## Build 365: battery pill under the device name
 
 - Today Gaming card device tiles (`device_tile.dart`): the `BatteryPill`
