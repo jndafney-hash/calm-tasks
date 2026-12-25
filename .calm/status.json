@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T15:03:58Z",
+  "updated": "2026-12-25T15:09:45Z",
   "coming": [
     {
       "build": 340,
@@ -17,7 +17,7 @@
     {
       "build": 342,
       "stage": "planned",
-      "eta": "~1 h after your OK",
+      "eta": "~1 h",
       "items": [
         "Build rings in Current",
         "Tap a ring: that build's steps + changelog"
@@ -38,12 +38,17 @@
       "added": "2026-12-25T13:33:04Z"
     },
     {
-      "id": "r-build-rings",
-      "title": "Build rings: tap one for its steps + changelog",
-      "image": ".calm/renders/r-build-rings.webp",
-      "about": "Option C from r-live-builds: a ring per running build (plus the newest finished one); tapping a ring shows that build's CI steps and its own changelog instead of always the newest.",
-      "build": 342,
-      "added": "2026-12-25T15:03:14Z"
+      "id": "r-build-history",
+      "title": "Past builds: changelog + revert (where should it go?)",
+      "image": ".calm/renders/r-build-history.webp",
+      "options": [
+        "Current tab: rings scroll back + All builds timeline",
+        "Tests tab: By build headers with Revert",
+        "A fifth tab: History"
+      ],
+      "about": "See what changed in every build and revert to one. Revert = a new build with the old build's code (Android won't install an older build number without wiping data). Confirm by typing the build number.",
+      "build": 344,
+      "added": "2026-12-25T15:09:45Z"
     }
   ]
 }
