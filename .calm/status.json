@@ -1,8 +1,20 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T18:30:58Z",
+  "updated": "2026-12-25T18:31:24Z",
   "coming": [
+    {
+      "build": 349,
+      "stage": "building",
+      "eta": "~25 min",
+      "items": [
+        "Pen key with meanings you can edit",
+        "Render \ud83d\udc4d Good / \ud83d\udc4e Change",
+        "Plan it fields",
+        "Renders and decisions in the idea log",
+        "Vibe Code page: Renders & decisions for all apps"
+      ]
+    },
     {
       "build": 351,
       "stage": "building",
