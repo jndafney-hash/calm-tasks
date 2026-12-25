@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T06:29:55Z",
+  "updated": "2026-12-25T06:41:53Z",
   "coming": [
     {
       "build": 324,
@@ -29,7 +29,7 @@
       "stage": "planned",
       "eta": "~8 h",
       "items": [
-        "Shop for clay in the project: quantity, brands, compare, send to cart",
+        "Clay Library (brand › line › colors) + project colors + shop low/missing",
         "Prices, with clearly marked estimates",
         "Hint chat screenshots",
         "Vault",
@@ -84,17 +84,16 @@
       "added": "2026-12-25T06:23:01Z"
     },
     {
-      "id": "r-clay-shopping",
-      "title": "Shop for clay inside the project",
-      "image": ".calm/renders/r-clay-shopping.webp",
+      "id": "r-clay-library",
+      "title": "Clay Library: brand › line › color",
+      "image": ".calm/renders/r-clay-library.webp",
       "options": [
-        "Basket: cheapest each",
-        "Basket: fewest stores",
-        "Basket: one store"
+        "Swipe brands (tabs)",
+        "Brand dropdown"
       ],
-      "about": "Missing a color: shop it from the project with quantity, brand filters, price compare and send-to-cart",
+      "about": "Clay inventory by brand and line with clay-ball swatches; projects pick colors from it; low or missing opens compare + cart",
       "build": 328,
-      "added": "2026-12-25T06:29:55Z"
+      "added": "2026-12-25T06:41:53Z"
     }
   ]
 }
