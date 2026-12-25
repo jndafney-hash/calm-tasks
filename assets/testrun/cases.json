@@ -74,6 +74,21 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-gaming-dark-sheets",
+   "build": 314,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Menus on Gaming pages are dark and easy to read",
+   "why": "The device photo menu had white words on a light sheet",
+   "steps": [
+    "Open a device page",
+    "Tap the device picture",
+    "Also open a game's menu and an app's menu"
+   ],
+   "expect": "The sheets are the page's own dark color with white titles, soft subtitles and bright icons"
+  },
+  {
    "id": "c-game-era-switch",
    "build": 314,
    "added": "2026-12-24",

@@ -50,4 +50,31 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 30));
   });
+
+  test('Gaming sheets and dialogs are dark, with light words', () {
+    final look = GamingLook(
+      retro: false,
+      hud: hudPalettes.first,
+      child: const SizedBox(),
+    );
+    final base = ThemeData(
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Color(0xFFEEF3F7),
+      ),
+    );
+    final th = look.theme(base);
+    final bg = th.bottomSheetTheme.backgroundColor!;
+    expect(bg.computeLuminance(), lessThan(0.15));
+    expect(th.listTileTheme.textColor, Colors.white);
+    expect(th.dialogTheme.backgroundColor!.computeLuminance(), lessThan(0.15));
+    final retro = GamingLook(
+      retro: true,
+      hud: retroPalettes.first,
+      child: const SizedBox(),
+    ).theme(base);
+    expect(
+      retro.bottomSheetTheme.backgroundColor!.computeLuminance(),
+      lessThan(0.15),
+    );
+  });
 }

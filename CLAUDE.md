@@ -2051,5 +2051,6 @@ run's branch and the branches pushed last. It turns the project yellow
   sets `Game.emulated`; the page look is `GamingLook.forEra(retro:
   g.emulated)`. Shelf long press no longer switches (no-op);
   `infoFor` prefers the game's own `emulated` over old shelf overrides.
+- `GamingLook.theme`: dark `bottomSheetTheme`/`dialogTheme` (panel2 over bg), list tile subtitles in `sub`, icons in `c`.
 - `CardNextBuildBox(look:)`: on the Vibe coding card it uses the look's
   ink/text/sub colors on a darker panel (was dark blue on dark).

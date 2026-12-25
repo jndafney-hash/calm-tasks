@@ -312,7 +312,29 @@ class GamingLook extends InheritedWidget {
         style: TextButton.styleFrom(foregroundColor: b),
       ),
       dividerColor: sub.withValues(alpha: 0.25),
-      listTileTheme: ListTileThemeData(textColor: ink, iconColor: ink),
+      listTileTheme: ListTileThemeData(
+        textColor: ink,
+        iconColor: c,
+        subtitleTextStyle: TextStyle(color: sub, fontSize: 13.5),
+      ),
+      // Build 314: sheets and dialogs on Gaming pages are dark too (they
+      // kept the app's light color under the look's white words).
+      bottomSheetTheme: base.bottomSheetTheme.copyWith(
+        backgroundColor: Color.alphaBlend(panel2, bg),
+        modalBackgroundColor: Color.alphaBlend(panel2, bg),
+        dragHandleColor: sub.withValues(alpha: 0.6),
+        surfaceTintColor: Colors.transparent,
+      ),
+      dialogTheme: base.dialogTheme.copyWith(
+        backgroundColor: Color.alphaBlend(panel2, bg),
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: TextStyle(
+          color: ink,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+        ),
+        contentTextStyle: TextStyle(color: sub, fontSize: 15),
+      ),
     );
   }
 }
