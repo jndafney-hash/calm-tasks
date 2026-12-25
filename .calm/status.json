@@ -1,28 +1,29 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:31:47Z",
+  "updated": "2026-12-25T19:37:12Z",
   "coming": [
     {
       "build": 355,
       "stage": "building",
       "eta": "~1.5 h",
       "items": [
-        "Piece types + size + based on",
-        "Steps with photos; newest photo = piece picture",
-        "Inspo model sheet",
-        "Parts: exact store shades + mixing",
-        "Tools for each piece + Shopping"
+        "Piece types + starter steps, parts and tools",
+        "Step photos; newest photo = the piece's picture",
+        "Parts: exact store shades + mixing + tools",
+        "Projects scroll sideways on Today",
+        "Clay Stash card: brand tabs"
       ]
     },
     {
       "build": 357,
       "stage": "planned",
-      "eta": "~3 h",
+      "eta": "~3.5 h",
       "items": [
-        "Start from a picture",
-        "AI research + model sheet",
-        "AI part and shape drawings"
+        "Inspo model sheet",
+        "Start from a picture + AI research",
+        "AI part and shape drawings",
+        "Clay Stash page (your pick)"
       ]
     }
   ],
@@ -34,6 +35,19 @@
       "about": "Today card keeps the Clay Stash row and app shortcuts; Clay page gets the Clay Stash under the Mat board. Pictures = newest step photo.",
       "build": 355,
       "added": "2026-12-25T19:31:47Z"
+    },
+    {
+      "id": "r-clay-stash-brands",
+      "title": "Clay Stash: brand tabs",
+      "image": ".calm/renders/r-clay-stash-brands.webp",
+      "options": [
+        "Brand tabs on the Clay page card only",
+        "Tabs on the card + the stash page in the Mat look",
+        "Tabs on both, stash page keeps its look"
+      ],
+      "about": "Tab between brands to see which colors you have of each; plus ideas for the Clay Stash page.",
+      "build": 357,
+      "added": "2026-12-25T19:37:12Z"
     }
   ]
 }
