@@ -1,20 +1,8 @@
 {
-  "state": "working",
+  "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T09:04:16Z",
-  "coming": [
-    {
-      "build": 332,
-      "stage": "building",
-      "eta": "~25 min",
-      "items": [
-        "Vault: logins, API keys, cards, secure notes",
-        "Jokes & Quotes in Notes",
-        "Screenshots into hint chats",
-        "Gaming page fields: reorder, remove, add general ones"
-      ]
-    }
-  ],
+  "updated": "2026-12-25T09:25:54Z",
+  "coming": [],
   "renders": [
     {
       "id": "r-vibe-merge",
