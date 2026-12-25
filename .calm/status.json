@@ -1,17 +1,8 @@
 {
  "state": "question",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-25T00:18:04Z",
+ "updated": "2026-12-25T00:23:24Z",
  "coming": [
-  {
-   "build": 304,
-   "stage": "building",
-   "eta": "~25 min",
-   "items": [
-    "Shelf switch: All / Games / ROMs, icons only",
-    "Game shelf title in full"
-   ]
-  },
   {
    "build": 306,
    "stage": "planned",
@@ -43,5 +34,5 @@
    ]
   }
  ],
- "question": "Devices redesign render sent: build it next?"
+ "question": "Order: Devices redesign or Bug reports + voice typing first?"
 }
