@@ -1,7 +1,7 @@
 {
   "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T15:34:43Z",
+  "updated": "2026-12-25T15:39:46Z",
   "coming": [
     {
       "build": 342,
@@ -29,12 +29,16 @@
       "added": "2026-12-25T13:33:04Z"
     },
     {
-      "id": "r-vibe-levels",
-      "title": "Vibe Code: Today card, overview, app page + Themes",
-      "image": ".calm/renders/r-vibe-levels.webp",
-      "about": "Three levels in one techy style: Today card (glance), Vibe Code page (overview across apps), app page (unchanged). Themes sheet with presets and 'describe a vibe' made options.",
+      "id": "r-vibe-levels-2",
+      "title": "Vibe Code Today card + overview, take 2",
+      "image": ".calm/renders/r-vibe-levels-2.webp",
+      "options": [
+        "Today card: a row of rings",
+        "Today card: a ring on each line"
+      ],
+      "about": "No counts or streaks: live rings, needs you, ready to test, coming up, just shipped. App page + Themes approved.",
       "build": 344,
-      "added": "2026-12-25T15:34:43Z"
+      "added": "2026-12-25T15:39:46Z"
     }
   ]
 }
