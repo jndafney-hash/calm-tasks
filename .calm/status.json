@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:39:47Z",
+  "updated": "2026-12-25T19:45:38Z",
   "coming": [
     {
       "build": 355,
@@ -27,5 +27,19 @@
       ]
     }
   ],
-  "renders": []
+  "renders": [
+    {
+      "id": "r-clay-shelf-looks",
+      "title": "Clay shelf: three looks for the colors",
+      "image": ".calm/renders/r-clay-shelf-looks.webp",
+      "options": [
+        "Soft clay blocks",
+        "Packets on hooks",
+        "Clay balls on tags"
+      ],
+      "about": "Redo of the shelf's color blocks; finishes (speckle, pearl, metallic, translucent) drawn true, plus Match my block from a photo.",
+      "build": 357,
+      "added": "2026-12-25T19:45:38Z"
+    }
+  ]
 }
