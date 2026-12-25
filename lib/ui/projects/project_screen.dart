@@ -19,6 +19,7 @@ import 'vibe_hobby.dart';
 
 import 'page_theme_ui.dart';
 import 'question_box.dart';
+import 'plan_editor.dart';
 import 'render_review.dart';
 import '../../core/vibe.dart';
 import '../../core/page_theme.dart';
@@ -436,6 +437,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
                       await showThemeIdeas(context, project.id);
                     case 'vibe':
                       await showVibeLink(context, project.id);
+                    case 'plan':
+                      await openPlanEditor(context, project.id);
                     case 'area':
                       await moveToArea(context, project);
                     case 'archive':
@@ -459,6 +462,11 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     value: 'theme',
                     child: Text('✨ Theme ideas'),
                   ),
+                  if (VibeSync.of(store).repoOf(project.id) != null)
+                    const PopupMenuItem(
+                      value: 'plan',
+                      child: Text('Edit build plan'),
+                    ),
                   const PopupMenuItem(
                     value: 'vibe',
                     child: Text('GitHub and Claude'),

@@ -269,6 +269,11 @@ class _BuildsBoxState extends State<BuildsBox> {
                       ),
                     ),
                   ),
+                  // Build 320: the plan editor, easy to find.
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: EditPlanButton(listId: id),
+                  ),
                   Text(
                     count,
                     key: ValueKey('coming-count-$id'),
@@ -334,6 +339,23 @@ class _BuildsBoxState extends State<BuildsBox> {
                       child: Text(
                         'Nothing coming matches "$_q".',
                         style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                  if (planSent(store, id))
+                    Container(
+                      key: ValueKey('plan-sent-$id'),
+                      margin: const EdgeInsets.only(top: 6, bottom: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        '✓ Your plan was sent · waiting for Claude to pick it up',
+                        style: TextStyle(fontSize: 12.5),
                       ),
                     ),
                   for (final (i, r) in shown.indexed)
@@ -408,6 +430,10 @@ class _BuildsBoxState extends State<BuildsBox> {
               ),
       ),
       child: InkWell(
+        // Build 320: hold a planned build to edit just that one.
+        onLongPress: b.live == null
+            ? () => openPlanEditor(context, widget.listId, build: b.build)
+            : null,
         onTap: !canOpen
             ? null
             : () => setState(() {
@@ -804,3 +830,41 @@ Future<void> showAppNotify(BuildContext context, int listId) =>
         );
       },
     );
+
+/// Build 320: "✎ Edit plan" on the Builds card (the plan editor used to
+/// be only an icon by the repo name).
+class EditPlanButton extends StatelessWidget {
+  const EditPlanButton({super.key, required this.listId});
+  final int listId;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final sent = planSent(StoreScope.of(context), listId);
+    final style = TextStyle(
+      fontWeight: FontWeight.w800,
+      fontSize: 12.5,
+      color: sent ? scheme.primary : scheme.onPrimary,
+    );
+    return Material(
+      color: sent ? Colors.transparent : scheme.primary,
+      shape: StadiumBorder(side: BorderSide(color: scheme.primary, width: 1.4)),
+      child: InkWell(
+        key: ValueKey('edit-plan-$listId'),
+        customBorder: const StadiumBorder(),
+        onTap: () => openPlanEditor(context, listId),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.edit_rounded, size: 14, color: style.color),
+              const SizedBox(width: 5),
+              Text('Edit plan', style: style),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -2073,3 +2073,25 @@ run's branch and the branches pushed last. It turns the project yellow
 - `GamingLook.theme`: dark `bottomSheetTheme`/`dialogTheme` (panel2 over bg), list tile subtitles in `sub`, icons in `c`.
 - `CardNextBuildBox(look:)`: on the Vibe coding card it uses the look's
   ink/text/sub colors on a darker panel (was dark blue on dark).
+
+## Bug report # shortcuts (user's shorthand, build 320 bug report page)
+
+Built-in shortcuts (the user can add more in the app; Send spells out each
+one's meaning so every project's chat understands it):
+- `#render`: make a mockup to review (in the app's Renders) before building.
+- `#font`: I don't like the font choice. `#color`: I don't like this color decision.
+- `#broken`: doesn't work at all. `#disappointed`: works, but not how I intended.
+- Suggested (offered, user to confirm): `#space` wasted/cramped space,
+  `#readable` hard to read, `#bubbly` make it more animated, `#hidden` hard
+  to find (move it somewhere obvious), `#slow`, `#controller` (pad/touch on
+  the Legion Go), `#fold` (folding phone layout), `#art` missing picture,
+  `#keep` keep features/limits as they are, `#revert` bring the old one
+  back, `#asap` do this first.
+
+## Build 320
+
+- Plan editor is easy to find: `EditPlanButton` (key `edit-plan-<id>`) on
+  the Builds card header, hold a planned build row (`openPlanEditor(...,
+  build:)` → `PlanEditor.focusBuild` scrolls there and glows 1.6 s), and
+  "Edit build plan" in the project's ⋯ menu. A sent plan shows
+  `plan-sent-<id>` ("waiting for Claude") and an outlined button.

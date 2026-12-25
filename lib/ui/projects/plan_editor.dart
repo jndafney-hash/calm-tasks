@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -128,20 +130,24 @@ String planMessage(
   return b.toString();
 }
 
-Future<void> openPlanEditor(BuildContext context, int listId) =>
+Future<void> openPlanEditor(BuildContext context, int listId, {int? build}) =>
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         // In the app's own page look (dark code background for vibe apps).
         builder: (context) => ThemedPage(
           theme: pageThemeOf(StoreScope.read(context), listId),
-          child: PlanEditor(listId: listId),
+          child: PlanEditor(listId: listId, focusBuild: build),
         ),
       ),
     );
 
 class PlanEditor extends StatefulWidget {
-  const PlanEditor({super.key, required this.listId});
+  const PlanEditor({super.key, required this.listId, this.focusBuild});
   final int listId;
+
+  /// Build 320: opened by holding a build on the Builds card: scroll to
+  /// it and light it up for a moment.
+  final int? focusBuild;
 
   @override
   State<PlanEditor> createState() => _PlanEditorState();
@@ -159,6 +165,35 @@ class _PlanEditorState extends State<PlanEditor> {
   /// Builds already on their way: shown locked above the rest.
   List<ComingBuild> _locked = const [];
   bool _dirty = false;
+  final _focusKey = GlobalKey();
+  bool _glow = false;
+  Timer? _glowOff;
+
+  @override
+  void dispose() {
+    _glowOff?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.focusBuild == null) return;
+    _glow = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _focusKey.currentContext;
+      if (c != null && c.mounted) {
+        Scrollable.ensureVisible(
+          c,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+        );
+      }
+      _glowOff = Timer(const Duration(milliseconds: 1600), () {
+        if (mounted) setState(() => _glow = false);
+      });
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -403,47 +438,60 @@ class _PlanEditorState extends State<PlanEditor> {
             final r = _rows[i];
             if (r.item == null) {
               final n = _count(r.build);
+              final focus = r.build == widget.focusBuild;
               return Padding(
                 key: ValueKey('plan-build-${r.build}'),
                 padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 4),
-                child: Row(
-                  children: [
-                    Text(
-                      'Build ${r.build}',
-                      style: const TextStyle(
-                        fontFamily: 'Manrope',
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: n >= _limit
-                            ? scheme.errorContainer
-                            : scheme.secondaryContainer,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        '$n/$_limit',
+                child: AnimatedContainer(
+                  key: focus ? _focusKey : null,
+                  duration: const Duration(milliseconds: 500),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: focus && _glow
+                        ? Theme.of(context).colorScheme.primary
+                              .withValues(alpha: 0.18)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Build ${r.build}',
                         style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Manrope',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
                         ),
                       ),
-                    ),
-                    const Spacer(),
-                    TextButton.icon(
-                      key: ValueKey('plan-add-${r.build}'),
-                      onPressed: n >= _limit ? null : () => _add(r.build),
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Add'),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: n >= _limit
+                              ? scheme.errorContainer
+                              : scheme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          '$n/$_limit',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        key: ValueKey('plan-add-${r.build}'),
+                        onPressed: n >= _limit ? null : () => _add(r.build),
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Add'),
+                      ),
+                    ],
+                  ),
                 ),
               );
             }

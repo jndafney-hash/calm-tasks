@@ -74,6 +74,36 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-edit-plan-button",
+   "build": 320,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 1,
+   "title": "Edit plan button on the Builds card",
+   "why": "The plan editor was hidden behind a small icon",
+   "steps": [
+    "Open a vibe code project",
+    "Tap Edit plan on the Builds card",
+    "Go back, open the Builds card, and hold a planned build",
+    "Open the project's ... menu"
+   ],
+   "expect": "Edit plan opens the plan editor; holding a build opens it at that build (it glows for a moment); the menu has Edit build plan"
+  },
+  {
+   "id": "c-edit-plan-sent",
+   "build": 320,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 2,
+   "title": "Builds shows when your plan was sent",
+   "why": "So you know Claude has your version",
+   "steps": [
+    "Change the plan in the editor and tap Send to Claude",
+    "Look at the Builds card"
+   ],
+   "expect": "A line says your plan was sent and is waiting for Claude, and the button turns into an outline"
+  },
+  {
    "id": "c-question-dismiss",
    "build": 318,
    "added": "2026-12-24",
