@@ -1,17 +1,17 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T06:48:11Z",
+  "updated": "2026-12-25T06:56:34Z",
   "coming": [
     {
       "build": 326,
       "stage": "building",
       "eta": "~3 h",
       "items": [
-        "Clay Library: brand dropdown › line › every color as a clay ball",
+        "Clay Stash: brand dropdown › line › every color as a clay ball",
         "How many you have, running low, wishlist",
-        "Project colors: have / low / don't have",
-        "Shop low or missing colors (compare + cart)"
+        "Piece colors: have / low / don't have",
+        "Shop low or missing colors (compare + Shopping)"
       ]
     },
     {
@@ -19,10 +19,10 @@
       "stage": "planned",
       "eta": "~7 h",
       "items": [
+        "Clay: Craft mat look + animated clay buddy + Clay Stash on the card",
+        "Release calendar: week rows + Add to my calendar",
         "Device setup status (ROM folders, cc up to date, background on)",
         "+ App: pick any app on the device for a card",
-        "Clay: Craft mat look for the Today card and page",
-        "Release calendar: several games a day (pick A or B)",
         "Bake timer notification"
       ]
     },
@@ -41,41 +41,17 @@
   ],
   "renders": [
     {
-      "id": "r-release-calendar",
-      "title": "Release calendar: several games a day",
-      "image": ".calm/renders/r-release-calendar.webp",
+      "id": "r-clay-buddy",
+      "title": "Clay buddy on the Craft mat card",
+      "image": ".calm/renders/r-clay-buddy.webp",
       "options": [
-        "Month + day panel",
-        "Week rows"
+        "Clay frog",
+        "Clay buddy (pink blob)",
+        "Clay snail"
       ],
-      "about": "Release calendar wasted space",
-      "build": 321,
-      "added": "2026-12-25T05:05:10Z"
-    },
-    {
-      "id": "r-hobby-cards",
-      "title": "Hobby cards in the Vibe style",
-      "image": ".calm/renders/r-hobby-cards.webp",
-      "options": [
-        "Build it like this",
-        "Change it (say how in notes)"
-      ],
-      "about": "Hobby cards should look like Vibe coding",
-      "build": 323,
-      "added": "2026-12-25T05:05:10Z"
-    },
-    {
-      "id": "r-clay-craftmat-motion",
-      "title": "Clay Craft mat: how it moves",
-      "image": ".calm/renders/r-clay-craftmat-motion.webp",
-      "options": [
-        "Keep all of it",
-        "Calmer: no ruler sweep",
-        "More: pieces bounce too"
-      ],
-      "about": "Animated Craft mat Today card + page: balls roll and squish, cutter stamps, tape flutters, oven ring drains, ruler light sweeps",
-      "build": 326,
-      "added": "2026-12-25T06:23:01Z"
+      "about": "An animated claymation character that lives on the Clay card",
+      "build": 328,
+      "added": "2026-12-25T06:56:34Z"
     }
   ]
 }
