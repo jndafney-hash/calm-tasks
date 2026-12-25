@@ -74,8 +74,65 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-render-vibe-look",
+   "build": 324,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 1,
+   "title": "Render page wears your Vibe look",
+   "why": "Renders feel like part of Vibe coding",
+   "steps": [
+    "Open a render from the blue hand",
+    "Switch the Vibe look to Neon IDE and open it again"
+   ],
+   "expect": "Terminal: green glow, monospace, ~/name title and $ send-to-claude. Neon IDE: pink and purple. Classic: plain"
+  },
+  {
+   "id": "c-render-tags",
+   "build": 324,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 1,
+   "title": "# tags on render answers",
+   "why": "Same shorthand as bug reports",
+   "steps": [
+    "Open a render",
+    "Under Notes tap #font",
+    "Send to Claude and paste in the chat"
+   ],
+   "expect": "The note gets #font, and the pasted answer ends with what #font means"
+  },
+  {
+   "id": "c-render-markup",
+   "build": 324,
+   "added": "2026-12-24",
+   "area": "Vibe",
+   "priority": 1,
+   "title": "Mark up a render with color meanings",
+   "why": "Point at exactly what to change",
+   "steps": [
+    "Open a render and tap Mark up",
+    "Circle something in red and pick what red means",
+    "Tap Done, then Send to Claude"
+   ],
+   "expect": "Numbered marks stay on the picture, the answer lists 1 red = what it means, and the marked picture is first in your photos to attach"
+  },
+  {
+   "id": "c-today-hobby-motion",
+   "build": 324,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 2,
+   "title": "Today hobby cards keep animating",
+   "why": "Cards stay lively instead of stopping after 30 s",
+   "steps": [
+    "Open Today and watch the Vibe coding card and another hobby card (Clay, Plants…) for a minute"
+   ],
+   "expect": "Their animations keep going (Gaming too); leaving Today or the app stops them"
+  },
+  {
    "id": "c-bug-page",
-   "build": 320,
+   "build": 321,
    "added": "2026-12-24",
    "area": "Bug reports",
    "priority": 1,
@@ -92,7 +149,7 @@
   },
   {
    "id": "c-bug-colors-remembered",
-   "build": 320,
+   "build": 321,
    "added": "2026-12-24",
    "area": "Bug reports",
    "priority": 2,
@@ -106,7 +163,7 @@
   },
   {
    "id": "c-bug-shortcuts",
-   "build": 320,
+   "build": 321,
    "added": "2026-12-24",
    "area": "Bug reports",
    "priority": 2,
@@ -121,7 +178,7 @@
   },
   {
    "id": "c-bug-saved",
-   "build": 320,
+   "build": 321,
    "added": "2026-12-24",
    "area": "Bug reports",
    "priority": 1,
@@ -136,7 +193,7 @@
   },
   {
    "id": "c-edit-plan-button",
-   "build": 320,
+   "build": 321,
    "added": "2026-12-24",
    "area": "Vibe",
    "priority": 1,
@@ -152,7 +209,7 @@
   },
   {
    "id": "c-edit-plan-sent",
-   "build": 320,
+   "build": 321,
    "added": "2026-12-24",
    "area": "Vibe",
    "priority": 2,

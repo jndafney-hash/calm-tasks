@@ -2091,7 +2091,7 @@ one's meaning so every project's chat understands it):
   `#keep` keep features/limits as they are, `#revert` bring the old one
   back, `#asap` do this first.
 
-## Build 320
+## Build 321
 
 - Plan editor is easy to find: `EditPlanButton` (key `edit-plan-<id>`) on
   the Builds card header, hold a planned build row (`openPlanEditor(...,
@@ -2108,3 +2108,21 @@ one's meaning so every project's chat understands it):
   `BugShortcutsPage`). Send = save under Bug reports + `sendIdeas` (copy +
   open chat); `brief.now` = `bugReportText` (note, "Marks on the picture:
   1 red = …", "#tag = meaning" for each used).
+
+## Build 324
+
+- Render page (`render_review.dart`) wears the app's hobby Vibe look
+  (`_look`: parent list's `vibe.style`, Terminal default) with
+  `VibeMotion`, glow title `look.title`, `_SendButton`. ✎ Mark up loads
+  the render into `MarkupController` and shows `MarkupBoard`
+  (`ui/bugs/markup_board.dart`, shared with the bug page; palette from the
+  look). # tags = `ShortcutChips` (bug_page.dart). Send adds
+  `markLines` (marks + tag meanings) via `answerText(extra:)`, saves the
+  marked PNG (`renders/marked-<id>.png`) and puts it first in Photos.
+- Today hobby cards loop their motion: `ThemedHeader(loop: true)`,
+  `VibeMotion(loop: true)` (Gaming's card already looped). Pages still
+  rest after 30 s. Tickers stop when Today is covered or the app is away.
+- Clay look picked (render r-clay-themes): **D · Craft mat**: green
+  cutting-mat grid with ruler, paper cards with washi tape, CP/JetBrains
+  labels, cutter-shape stamps; one Today card for Molding + Pottery with a
+  switch (other mode as a small row). Coming in 326.
