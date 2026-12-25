@@ -8,6 +8,7 @@ import '../../core/build_history.dart';
 import '../../core/build_progress.dart';
 import '../../core/testrun.dart';
 import '../../core/vibe.dart';
+import '../../data/task_store.dart';
 import '../../data/test_run.dart';
 import '../../data/vibe_sync.dart';
 import '../store_scope.dart';
@@ -15,18 +16,66 @@ import '../../data/build_bells.dart' show hasBell;
 import 'coming_up.dart' show buildRows, BuildRow, BuildBellButton;
 import 'plan_editor.dart' show withPlan, planOverride;
 import 'vibe_look.dart';
+import '../../core/update_info.dart' show appBuild;
+import '../settings/settings_screen.dart' show SettingsScreen;
+import 'self_update.dart' show SelfUpdateButton;
 import 'vibe_tabs.dart' show openVibeRun;
 
 /// Build 342 (render r-build-rings): a ring per build on CI plus the
 /// newest finished one. Tap a ring: its steps and its own changelog
 /// below (not always the newest build's).
+///
+/// Build 357 (render r-vibe-whats-new-2, pick A): the build in focus has
+/// the big ring (with its %), every other build a small progress ring
+/// with no number; tap one to focus it. Under them: what's new in the
+/// focused build (its Test Run cases). CI steps open from "steps ›".
+/// [part]: the app page splits it (ring on top, what's new in the
+/// Current tab); the Today card and project cards show it all, [dense].
 class BuildRings extends StatefulWidget {
-  const BuildRings({super.key, required this.listId, required this.run});
+  const BuildRings({
+    super.key,
+    required this.listId,
+    required this.run,
+    this.part = BuildPart.all,
+    this.dense = false,
+    this.limit,
+  });
   final int listId;
   final TestRun run;
+  final BuildPart part;
+  final bool dense;
+
+  /// How many changes to list before "+N more ›" (null: all).
+  final int? limit;
 
   @override
   State<BuildRings> createState() => _BuildRingsState();
+}
+
+enum BuildPart { all, top, news }
+
+/// Build 357: the build in focus, shared by an app's ring and its
+/// what's-new list (null: the live build, else the newest).
+final _focus = Expando<Map<int, ValueNotifier<int?>>>();
+ValueNotifier<int?> buildFocusOf(TaskStore store, int listId) =>
+    (_focus[store] ??= {})[listId] ??= ValueNotifier<int?>(null);
+
+/// Build 357: the live and newest rings plus older builds from the
+/// history, newest first.
+List<RingBuild> focusRings(
+  VibeSnapshot snap,
+  List<BuildRow> rows,
+  List<BuildRecord> history, {
+  int max = 12,
+}) {
+  final out = [...ringBuilds(snap, rows, history)];
+  for (final h in history) {
+    if (out.length >= max) break;
+    if (out.any((r) => r.build == h.build)) continue;
+    out.add(RingBuild(h.build, done: h.ok, failed: !h.ok, at: h.at));
+  }
+  out.sort((x, y) => y.build.compareTo(x.build));
+  return out;
 }
 
 /// Build 342: the ring a notification asked to open on (read once).
@@ -115,11 +164,14 @@ List<RingBuild> ringBuilds(
 }
 
 class _BuildRingsState extends State<BuildRings> {
-  int? _picked;
   final _steps = <int, List<JobStep>>{};
+  bool _showSteps = false;
   Timer? _tick;
   DateTime? _lastRuns;
   DateTime? _lastSteps;
+
+  ValueNotifier<int?> get _picked =>
+      buildFocusOf(StoreScope.read(context), widget.listId);
 
   @override
   void dispose() {
@@ -127,7 +179,7 @@ class _BuildRingsState extends State<BuildRings> {
     super.dispose();
   }
 
-  void _live(bool moving, RingBuild? sel) {
+  void _live(bool moving) {
     if (Platform.environment.containsKey('FLUTTER_TEST')) return;
     if (!moving) {
       _tick?.cancel();
@@ -164,11 +216,18 @@ class _BuildRingsState extends State<BuildRings> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    // The run's cases can arrive after the first frame.
+    listenable: Listenable.merge([_picked, widget.run]),
+    builder: (context, _) => _build(context, _picked.value),
+  );
+
+  Widget _build(BuildContext context, int? picked) {
     final store = StoreScope.of(context);
     final sync = VibeSync.of(store);
     final id = widget.listId;
     final look = VibeLookScope.of(context);
+    final dense = widget.dense;
     final snap = sync.snapshotOf(id);
     if (snap == null) return const SizedBox.shrink();
     final rows = buildRows(
@@ -176,24 +235,33 @@ class _BuildRingsState extends State<BuildRings> {
       current: math.max(sync.testedOf(id), snap.release),
       now: store.now,
     );
-    final rings = ringBuilds(snap, rows, sync.historyOf(id));
-    final asked = int.tryParse(store.pref(pickRingKey(id)) ?? '');
-    if (asked != null) {
-      _picked = asked;
-      store.setQuietPref(pickRingKey(id), '');
+    final rings = focusRings(snap, rows, sync.historyOf(id));
+    if (widget.part != BuildPart.news) {
+      final asked = int.tryParse(store.pref(pickRingKey(id)) ?? '');
+      if (asked != null) {
+        store.setQuietPref(pickRingKey(id), '');
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _picked.value = asked;
+        });
+        picked = asked;
+      }
     }
-    final moving = rings.any((r) => !r.done && !r.failed);
     if (rings.isEmpty) return const SizedBox.shrink();
+    final moving = rings.any((r) => !r.done && !r.failed);
     final sel =
-        rings.where((r) => r.build == _picked).firstOrNull ??
-        rings.lastWhere((r) => !r.done && !r.failed, orElse: () => rings.last);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _live(moving, sel);
-      _loadSteps(sel);
-    });
+        rings.where((r) => r.build == picked).firstOrNull ??
+        rings.firstWhere(
+          (r) => !r.done && !r.failed,
+          orElse: () => rings.first,
+        );
+    if (widget.part != BuildPart.news) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _live(moving);
+        if (_showSteps) _loadSteps(sel);
+      });
+    }
     final green = look.ink;
-    const blue = Color(0xFF8EC5FF);
     const red = Color(0xFFFF7B7B);
     TextStyle mono(double s, Color c, {FontWeight w = FontWeight.w700}) =>
         TextStyle(
@@ -202,129 +270,193 @@ class _BuildRingsState extends State<BuildRings> {
           fontWeight: w,
           color: c,
         );
-    Widget ring(RingBuild r, int i) {
-      final c = r.failed
-          ? red
-          : r.done
-          ? green
-          : (i.isEven ? green : blue);
-      final on = r.build == sel.build;
-      final label = r.failed
-          ? '${r.build} · failed'
-          : r.done
-          ? '${r.build} · done'
-          : '${r.build} · building';
-      final sub = r.failed
-          ? 'tell Claude'
-          : r.done
-          ? (r.at == null
-                ? 'out'
-                : 'out ${TimeOfDay.fromDateTime(r.at!.toLocal()).format(context)}')
-          : r.left == Duration.zero
-          ? 'almost there'
-          : '~${r.left.inMinutes.clamp(1, 999)} min left';
-      return Expanded(
-        child: GestureDetector(
-          key: ValueKey('build-ring-$id-${r.build}'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _picked = r.build),
-          child: Stack(
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 320),
-                curve: Curves.easeOutCubic,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-                transform: Matrix4.translationValues(0, on ? -3 : 0, 0),
-                decoration: BoxDecoration(
-                  color: on
-                      ? green.withValues(alpha: 0.12)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: on ? green : Colors.transparent,
-                    width: 1.5,
-                  ),
-                  boxShadow: on
-                      ? [
-                          BoxShadow(
-                            color: green.withValues(alpha: 0.3),
-                            blurRadius: 16,
-                          ),
-                        ]
-                      : null,
+    Color colorOf(RingBuild r) => r.failed ? red : green;
+    double fillOf(RingBuild r) =>
+        r.done ? 1 : r.fraction.clamp(0.04, 1.0).toDouble();
+    String stateOf(RingBuild r) => r.failed
+        ? 'failed'
+        : r.done
+        ? 'done'
+        : 'building';
+    String subOf(RingBuild r) => r.failed
+        ? 'tell Claude'
+        : r.done
+        ? (r.at == null
+              ? 'out'
+              : 'out ${TimeOfDay.fromDateTime(r.at!.toLocal()).format(context)}')
+        : r.left == Duration.zero
+        ? 'almost there'
+        : '~${r.left.inMinutes.clamp(1, 999)} min left';
+
+    // The big ring: the build in focus, with its %.
+    Widget focus() {
+      final c = colorOf(sel);
+      final size = dense ? 58.0 : 86.0;
+      final toTest = widget.run.toTest;
+      final testBuild = toTest.isEmpty
+          ? 0
+          : toTest.map((t) => t.build).reduce(math.max);
+      Widget chip(String key, String text, VoidCallback onTap, {Color? ink}) =>
+          InkWell(
+            key: ValueKey(key),
+            borderRadius: BorderRadius.circular(8),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: (ink ?? look.sub).withValues(alpha: 0.4),
                 ),
-                child: Column(
-                  children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(
-                        end: r.done ? 1 : r.fraction.clamp(0.0, 1.0),
-                      ),
-                      duration: const Duration(milliseconds: 900),
-                      curve: Curves.easeOutCubic,
-                      builder: (_, v, _) => SizedBox(
-                        width: 74,
-                        height: 74,
-                        child: CustomPaint(
-                          painter: _Ring(v, c),
-                          child: Center(
-                            child: Text(
-                              r.failed
-                                  ? '✕'
-                                  : r.done
-                                  ? '✓'
-                                  : '${(v * 100).floor().clamp(1, 99)}%',
-                              key: ValueKey('build-ring-pct-$id-${r.build}'),
-                              style: mono(r.done || r.failed ? 22 : 16, c),
-                            ),
-                          ),
+              ),
+              child: Text(text, style: mono(10, ink ?? look.sub)),
+            ),
+          );
+      return _Breathe(
+        color: c,
+        on: !sel.done && !sel.failed && !look.classic,
+        radius: dense ? 16 : 18,
+        child: Container(
+          key: ValueKey('build-focus-$id'),
+          padding: EdgeInsets.all(dense ? 10 : 14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [c.withValues(alpha: 0.16), c.withValues(alpha: 0.05)],
+            ),
+            borderRadius: BorderRadius.circular(dense ? 16 : 18),
+            border: Border.all(color: c.withValues(alpha: 0.45), width: 1.5),
+            boxShadow: look.classic
+                ? null
+                : [BoxShadow(color: c.withValues(alpha: 0.14), blurRadius: 22)],
+          ),
+          child: Row(
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: fillOf(sel)),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, _) => SizedBox(
+                  width: size,
+                  height: size,
+                  child: CustomPaint(
+                    painter: _Ring(v, c, width: dense ? 6 : 8),
+                    child: Center(
+                      child: Text(
+                        sel.failed
+                            ? '✕'
+                            : sel.done
+                            ? '✓'
+                            : '${(v * 100).floor().clamp(1, 99)}%',
+                        key: ValueKey('build-ring-pct-$id-${sel.build}'),
+                        style: mono(
+                          sel.done || sel.failed
+                              ? (dense ? 18 : 24)
+                              : (dense ? 14 : 19),
+                          c,
+                          w: FontWeight.w800,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                  ),
+                ),
+              ),
+              SizedBox(width: dense ? 10 : 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: mono(11, on ? green : look.text),
+                      '${sel.build} · ${stateOf(sel)}',
+                      key: ValueKey('build-focus-title-$id'),
+                      style: mono(dense ? 14 : 18, c, w: FontWeight.w800),
                     ),
                     Text(
-                      sub,
+                      subOf(sel),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10, color: look.sub),
+                      style: mono(
+                        dense ? 10 : 11,
+                        look.sub,
+                        w: FontWeight.w400,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        // Build 357: the only "to test" sign left, small.
+                        if (testBuild > 0)
+                          chip(
+                            'build-test-$id',
+                            '🧪 test $testBuild',
+                            () => openVibeRun(context, widget.run, id, 2),
+                            ink: green,
+                          ),
+                        chip(
+                          'build-steps-$id',
+                          _showSteps ? 'steps ˅' : 'steps ›',
+                          () => setState(() => _showSteps = !_showSteps),
+                        ),
+                        if (!sel.done && !sel.failed)
+                          BuildBellButton(listId: id, number: sel.build),
+                      ],
                     ),
                   ],
                 ),
               ),
-              // Build 342: the bell, per ring (push when it finishes).
-              if (!r.done && !r.failed)
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: BuildBellButton(listId: id, number: r.build),
-                ),
             ],
           ),
         ),
       );
     }
 
-    final hist = sync.historyOf(id);
-    final repo = sync.repoOf(id);
-    final title =
-        snap.runs
-            .where((r) => r.isMain && r.number == sel.build)
-            .firstOrNull
-            ?.title ??
-        hist.where((h) => h.build == sel.build).firstOrNull?.title ??
-        '';
-    final ch = changesOf(
-      widget.run,
-      sel.build,
-      planned: sel.items,
-      title: title,
-    );
+    // A small progress ring: no number.
+    Widget small(RingBuild r) {
+      final c = colorOf(r);
+      final on = r.build == sel.build;
+      final d = dense ? 20.0 : 24.0;
+      return GestureDetector(
+        key: ValueKey('build-ring-$id-${r.build}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _picked.value = r.build,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          width: dense ? 44 : 48,
+          margin: const EdgeInsets.only(right: 6),
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          transform: Matrix4.translationValues(0, on ? -2 : 0, 0),
+          decoration: BoxDecoration(
+            color: on ? c.withValues(alpha: 0.14) : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: on ? c : look.border,
+              width: on ? 1.5 : 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: fillOf(r)),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, _) => SizedBox(
+                  width: d,
+                  height: d,
+                  child: CustomPaint(painter: _Ring(v, c, width: 3.5)),
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text('${r.build}', style: mono(9.5, on ? c : look.sub)),
+            ],
+          ),
+        ),
+      );
+    }
+
     final steps = _steps[sel.build];
     final now = DateTime.now();
     Widget step(JobStep s) => Padding(
@@ -377,21 +509,89 @@ class _BuildRingsState extends State<BuildRings> {
         ],
       ),
     );
-    final detail = Column(
+
+    final top = Column(
+      key: ValueKey('build-rings-$id'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        focus(),
+        if (_showSteps)
+          Padding(
+            key: ValueKey('build-steps-list-$id'),
+            padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+            child: steps == null
+                ? Text(
+                    sel.runId <= 0 ? 'No CI steps for this build.' : 'Loading…',
+                    style: TextStyle(fontSize: 12, color: look.sub),
+                  )
+                : Column(children: [for (final s in steps) step(s)]),
+          ),
+        // Calm Tasks itself: a newer build is out: get it right here.
+        if (sync.repoOf(id) == ownRepo &&
+            snap.release > appBuild &&
+            sync.stateOf(id)?.kind != VibeKind.ready)
+          Padding(
+            key: ValueKey('self-update-row-$id'),
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Build ${snap.release} is out · you have $appBuild',
+                    style: mono(10.5, look.sub, w: FontWeight.w400),
+                  ),
+                ),
+                SelfUpdateButton(
+                  number: snap.release,
+                  onElsewhere: () =>
+                      Navigator.of(context).push(SettingsScreen.route()),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          key: ValueKey('build-ring-row-$id'),
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [for (final r in rings) small(r)]),
+        ),
+      ],
+    );
+    if (widget.part == BuildPart.top) return top;
+
+    final hist = sync.historyOf(id);
+    final repo = sync.repoOf(id);
+    final title =
+        snap.runs
+            .where((r) => r.isMain && r.number == sel.build)
+            .firstOrNull
+            ?.title ??
+        hist.where((h) => h.build == sel.build).firstOrNull?.title ??
+        '';
+    final ch = changesOf(
+      widget.run,
+      sel.build,
+      planned: sel.items,
+      title: title,
+    );
+    final limit = widget.limit;
+    final cases = limit == null ? ch.cases : ch.cases.take(limit).toList();
+    final lines = limit == null
+        ? ch.lines
+        : ch.lines.take(math.max(0, limit - cases.length)).toList();
+    final more =
+        ch.cases.length + ch.lines.length - cases.length - lines.length;
+    final news = Column(
       key: ValueKey('build-ring-detail-$id-${sel.build}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (steps != null && steps.isNotEmpty) ...[
-          for (final s in steps) step(s),
-          const SizedBox(height: 6),
-          Divider(height: 1, color: look.border),
-          const SizedBox(height: 6),
-        ],
         Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            Expanded(
-              child: Text("What's in ${sel.build}", style: mono(12, green)),
-            ),
+            Text("// what's new in ", style: mono(11, look.sub)),
+            Text('${sel.build}', style: mono(13, green, w: FontWeight.w800)),
+            const SizedBox(width: 8),
             if (repo != null && hasBell(store, repo, sel.build))
               Padding(
                 padding: const EdgeInsets.only(right: 8),
@@ -400,13 +600,18 @@ class _BuildRingsState extends State<BuildRings> {
                   style: mono(10.5, const Color(0xFFFFD166)),
                 ),
               ),
-            Text(
-              ch.cases.isNotEmpty
-                  ? '${ch.cases.length} ${ch.cases.length == 1 ? 'case' : 'cases'}'
-                  : sel.done
-                  ? 'from the commit'
-                  : 'planned',
-              style: mono(10.5, look.sub, w: FontWeight.w400),
+            Expanded(
+              child: Text(
+                ch.cases.isNotEmpty
+                    ? '${ch.cases.length} ${ch.cases.length == 1 ? 'change' : 'changes'}'
+                    : sel.done || sel.failed
+                    ? 'from the commit'
+                    : 'planned',
+                textAlign: TextAlign.right,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: mono(10, look.sub, w: FontWeight.w400),
+              ),
             ),
           ],
         ),
@@ -416,86 +621,86 @@ class _BuildRingsState extends State<BuildRings> {
             'No notes for this build.',
             style: TextStyle(fontSize: 12, color: look.sub),
           ),
-        for (final c in ch.cases)
+        for (final c in cases)
           InkWell(
             key: ValueKey('build-ring-case-${c.id}'),
             onTap: () => openVibeRun(context, widget.run, id, 2, focus: c.id),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: EdgeInsets.symmetric(vertical: dense ? 3 : 5),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _Verdict(widget.run.resultOf(c.id).verdict, green),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          c.title,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: look.text,
-                          ),
-                        ),
-                        if (c.area.isNotEmpty)
-                          Text(
-                            c.area,
-                            style: TextStyle(fontSize: 10.5, color: look.sub),
-                          ),
-                      ],
+                    child: Text(
+                      c.title,
+                      style: TextStyle(
+                        fontSize: dense ? 12 : 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: look.text,
+                      ),
                     ),
                   ),
+                  if (!dense) Text('›', style: TextStyle(color: look.sub)),
                 ],
               ),
             ),
           ),
-        for (final l in ch.lines)
+        for (final l in lines)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Text(
-              '› $l',
+              '+ $l',
               style: TextStyle(fontSize: 12.5, color: look.text),
+            ),
+          ),
+        if (more > 0)
+          InkWell(
+            key: ValueKey('build-ring-more-$id'),
+            onTap: () => openVibeRun(context, widget.run, id, 2),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text('+$more more ›', style: mono(10.5, green)),
             ),
           ),
       ],
     );
-    return Container(
-      key: ValueKey('build-rings-$id'),
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
-      decoration: BoxDecoration(
-        color: look.panel,
-        border: Border.all(color: look.border),
-        borderRadius: BorderRadius.circular(look.radius),
+    final animatedNews = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      transitionBuilder: (c, a) => FadeTransition(
+        opacity: a,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(a),
+          child: c,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [for (final (i, r) in rings.indexed) ring(r, i)],
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (c, a) => FadeTransition(
-                opacity: a,
-                child: SlideTransition(
-                  position: Tween(
-                    begin: const Offset(0, 0.04),
-                    end: Offset.zero,
-                  ).animate(a),
-                  child: c,
-                ),
-              ),
-              child: detail,
-            ),
-          ),
-        ],
-      ),
+      child: news,
+    );
+    if (widget.part == BuildPart.news) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: look.panel,
+          border: Border.all(color: green.withValues(alpha: 0.25)),
+          borderRadius: BorderRadius.circular(look.radius),
+        ),
+        child: animatedNews,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        top,
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: animatedNews,
+        ),
+      ],
     );
   }
 }
@@ -527,13 +732,14 @@ class _Verdict extends StatelessWidget {
 }
 
 class _Ring extends CustomPainter {
-  _Ring(this.v, this.c);
+  _Ring(this.v, this.c, {this.width = 7});
   final double v;
   final Color c;
+  final double width;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final r = (Offset.zero & size).deflate(5);
+    final r = (Offset.zero & size).deflate(width / 2 + 1);
     canvas.drawArc(
       r,
       0,
@@ -541,7 +747,7 @@ class _Ring extends CustomPainter {
       false,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
+        ..strokeWidth = width
         ..color = c.withValues(alpha: 0.14),
     );
     canvas.drawArc(
@@ -551,7 +757,7 @@ class _Ring extends CustomPainter {
       false,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
+        ..strokeWidth = width
         ..strokeCap = StrokeCap.round
         ..color = c
         ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 2),
@@ -559,5 +765,83 @@ class _Ring extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Ring o) => o.v != v || o.c != c;
+  bool shouldRepaint(_Ring o) => o.v != v || o.c != c || o.width != width;
+}
+
+/// Build 357: a soft glow that breathes around the ring while its build
+/// runs (still with reduced motion and in tests).
+class _Breathe extends StatefulWidget {
+  const _Breathe({
+    required this.color,
+    required this.on,
+    required this.radius,
+    required this.child,
+  });
+  final Color color;
+  final bool on;
+  final double radius;
+  final Widget child;
+
+  @override
+  State<_Breathe> createState() => _BreatheState();
+}
+
+class _BreatheState extends State<_Breathe>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  void _sync() {
+    final go =
+        widget.on &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        !Platform.environment.containsKey('FLUTTER_TEST');
+    if (go && !_c.isAnimating) {
+      _c.repeat(reverse: true);
+    } else if (!go) {
+      _c.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Breathe old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (context, child) => DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(widget.radius),
+        boxShadow: widget.on
+            ? [
+                BoxShadow(
+                  color: widget.color.withValues(
+                    alpha: 0.10 + 0.22 * Curves.easeInOut.transform(_c.value),
+                  ),
+                  blurRadius: 14 + 14 * _c.value,
+                ),
+              ]
+            : null,
+      ),
+      child: child,
+    ),
+    child: widget.child,
+  );
 }

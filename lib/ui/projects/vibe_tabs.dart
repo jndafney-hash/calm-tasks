@@ -156,6 +156,16 @@ class _TabBar extends StatelessWidget {
     final labels = look.terminal
         ? vibeTabNames
         : ['Current', 'Ideas', 'Planned', 'Tests', 'History'];
+    // Build 357 (render r-vibe-build-first, pick 3): on a phone each tab
+    // is an icon over a short name, so all five fit with room to tap.
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    const icons = [
+      Icons.radio_button_checked_rounded,
+      Icons.lightbulb_outline_rounded,
+      Icons.event_note_rounded,
+      Icons.science_outlined,
+      Icons.history_rounded,
+    ];
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -173,7 +183,7 @@ class _TabBar extends StatelessWidget {
                 onTap: () => onTap(i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  padding: EdgeInsets.symmetric(vertical: phone ? 6 : 9),
                   decoration: BoxDecoration(
                     color: i == tab ? look.ink : Colors.transparent,
                     borderRadius: BorderRadius.circular(look.radius - 3),
@@ -188,49 +198,67 @@ class _TabBar extends StatelessWidget {
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Row(
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          l,
-                          style: TextStyle(
-                            fontFamily: look.statusFont,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                            color: i == tab ? look.top : look.sub,
+                        if (phone)
+                          AnimatedScale(
+                            scale: i == tab ? 1.12 : 1,
+                            duration: const Duration(milliseconds: 260),
+                            curve: Curves.easeOutBack,
+                            child: Icon(
+                              icons[i],
+                              size: 18,
+                              color: i == tab ? look.top : look.sub,
+                            ),
                           ),
-                        ),
-                        if (counts[i] > 0) ...[
-                          const SizedBox(width: 4),
-                          // Current's count is what waits for you: yellow.
-                          i == 0
-                              ? Container(
-                                  key: ValueKey('vibe-decide-count-$listId'),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFD166),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '${counts[i]}',
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFF06110C),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              l,
+                              style: TextStyle(
+                                fontFamily: look.statusFont,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                                color: i == tab ? look.top : look.sub,
+                              ),
+                            ),
+                            if (counts[i] > 0) ...[
+                              const SizedBox(width: 4),
+                              // Current's count is what waits for you: yellow.
+                              i == 0
+                                  ? Container(
+                                      key: ValueKey(
+                                        'vibe-decide-count-$listId',
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFFD166),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        '${counts[i]}',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF06110C),
+                                        ),
+                                      ),
+                                    )
+                                  : Text(
+                                      '${counts[i]}',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: i == tab ? look.top : look.sub,
+                                      ),
                                     ),
-                                  ),
-                                )
-                              : Text(
-                                  '${counts[i]}',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: i == tab ? look.top : look.sub,
-                                  ),
-                                ),
-                        ],
+                            ],
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -290,19 +318,11 @@ class _CurrentTab extends StatelessWidget {
           const SizedBox(height: 8),
         ],
       ],
+      // Build 357: what's new in the build in focus (the ring on top).
+      BuildRings(listId: listId, run: run, part: BuildPart.news),
+      const SizedBox(height: 10),
       _label(context, 'Builds'),
-      // Build 342: rings; tap one for its steps and changelog.
-      VibePanel(
-        listId: listId,
-        // Build 344: the same faint key as the Today card's rings.
-        builds: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            BuildRings(listId: listId, run: run),
-            const VibeRingKey(),
-          ],
-        ),
-      ),
+      VibePanel(listId: listId, builds: const VibeRingKey()),
     ],
   );
 }

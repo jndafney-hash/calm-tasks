@@ -221,8 +221,9 @@ void main() {
     expect((ring - face).distance, lessThan(0.5));
     // One app is always picked; its builds from Current show.
     expect(find.byKey(ValueKey('vibe-details-$a')), findsOneWidget);
-    expect(find.byKey(ValueKey('vibe-pop-build-$a-70')), findsOneWidget);
-    expect(find.byKey(ValueKey('vibe-pop-build-$a-72')), findsOneWidget);
+    // Build 357: the build view (focus ring + small rings).
+    expect(find.byKey(ValueKey('build-ring-$a-70')), findsOneWidget);
+    expect(find.byKey(ValueKey('build-ring-$a-72')), findsOneWidget);
     expect(find.text('Open Alpha App ›'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('vibe-app-$b')));
     await tester.pump(const Duration(milliseconds: 600));

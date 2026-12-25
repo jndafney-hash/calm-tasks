@@ -9,6 +9,8 @@ import 'project_board.dart';
 import 'vibe_panel.dart';
 import 'vibe_history.dart' show BuildChip;
 import 'vibe_tabs.dart';
+import 'build_rings.dart' show BuildRings, BuildPart;
+import 'vibe_look.dart' show VibeLookScope;
 import 'project_test_run.dart';
 import 'hold_refresh.dart';
 import '../widgets/shortcut_dock.dart';
@@ -633,7 +635,10 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   // A hobby's page: its projects, one tap away. Build 284:
                   // Gaming's page leads with Playing now instead (its
                   // projects show here only if it has any).
+                  // Build 357: the Vibe page's projects are its rings
+                  // (New project is the ＋ ring there).
                   if (project.isFolder &&
+                      !isVibeHobby(store, project.id) &&
                       !(gamingHere &&
                           index
                               .childLists(project.id)
@@ -669,11 +674,17 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  if (!gamingHere ||
-                      extras.status.status != ProjectStatus.green ||
-                      extras.status.reason.isNotEmpty)
+                  // Build 357: a Vibe Code app has no status pill or
+                  // "ready to test" banner: its build ring is on top.
+                  if (!vibeApp &&
+                      !isVibeHobby(store, project.id) &&
+                      (!gamingHere ||
+                          extras.status.status != ProjectStatus.green ||
+                          extras.status.reason.isNotEmpty))
                     StatusPill(listId: project.id),
-                  if (extras.status.auto?.kind != VibeKind.question &&
+                  if (!vibeApp &&
+                      !isVibeHobby(store, project.id) &&
+                      extras.status.auto?.kind != VibeKind.question &&
                       (extras.status.status != ProjectStatus.green ||
                           extras.status.reason.isNotEmpty)) ...[
                     const SizedBox(height: 8),
@@ -685,7 +696,15 @@ class _ProjectScreenState extends State<ProjectScreen> {
                   ],
                   // Build 336: Current · Queue · Entries · Tests.
                   if (vibeApp) ...[
-                    const SizedBox(height: 8),
+                    VibeLookScope(
+                      look: vibeLookFor(store, project.id),
+                      child: BuildRings(
+                        listId: project.id,
+                        run: runFor(store, project.id),
+                        part: BuildPart.top,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     VibeTabs(listId: project.id),
                   ],
                 ],

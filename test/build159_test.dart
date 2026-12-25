@@ -241,7 +241,8 @@ void main() {
     Navigator.of(tester.element(find.byType(Scaffold).first))
         .push(ProjectScreen.route(ts.id));
     await tester.pumpAndSettle();
-    expect(find.text('Waiting on me'), findsOneWidget);
+    // Build 357: no "Waiting on me" pill on a Vibe Code app's page.
+    expect(find.text('Waiting on me'), findsNothing);
     // Build 219: the question is pinned in its own blue box.
     expect(find.text('Claude asked'), findsOneWidget);
     expect(find.text('Mute trailers by default?'), findsWidgets);

@@ -110,9 +110,12 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
     if (MediaQuery.disableAnimationsOf(context)) return;
     if (!_loop.isAnimating) _loop.repeat();
     _rest?.cancel();
-    _rest = Timer(const Duration(seconds: 30), () {
-      if (mounted) _loop.stop();
-    });
+    // Build 357: keeps moving; only tests rest (so they settle).
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      _rest = Timer(const Duration(seconds: 30), () {
+        if (mounted) _loop.stop();
+      });
+    }
   }
 
   @override

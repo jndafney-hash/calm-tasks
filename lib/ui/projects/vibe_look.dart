@@ -193,7 +193,7 @@ class VibeLook {
       (VibeStyle.terminal, VibeKind.working) => '▸ claude is working…',
       (VibeStyle.terminal, VibeKind.question) => '? waiting on you',
       (VibeStyle.terminal, VibeKind.render) => '◧ render to review',
-      (VibeStyle.terminal, VibeKind.ready) => '✓ build $b ready to test',
+      (VibeStyle.terminal, VibeKind.ready) => '🧪 test $b',
       (VibeStyle.terminal, VibeKind.failed) => '× build $b failed',
       (VibeStyle.terminal, _) => '\$ idle',
       (VibeStyle.ide, VibeKind.building) =>
@@ -211,7 +211,7 @@ class VibeLook {
     VibeKind.question => 'waiting on you',
     VibeKind.render => renderCountText(s!.build),
     VibeKind.failed => 'build ${s!.build} failed',
-    VibeKind.ready => 'build ${s!.build} ready to test',
+    VibeKind.ready => '🧪 test ${s!.build}',
     VibeKind.building => 'building ${s!.build}',
     VibeKind.working => 'Claude is working',
     _ => 'idle',
@@ -347,13 +347,7 @@ class _BlinkCursorState extends State<BlinkCursor> {
     _t = Timer.periodic(const Duration(milliseconds: 560), (_) {
       if (mounted) setState(() => _on = !_on);
     });
-    // Battery: rests after 30 s (2 min while a build is live).
-    {
-      _stop = Timer(Duration(seconds: widget.live ? 120 : 30), () {
-        _t?.cancel();
-        if (mounted) setState(() => _on = true);
-      });
-    }
+    // Build 357: keeps blinking (no battery rest).
   }
 
   @override
@@ -495,7 +489,7 @@ class _StripePainter extends CustomPainter {
 /// Build 310: the motion behind the Vibe card and page, like Gaming's
 /// backdrop. Terminal: faint code drifting up, scanlines and a slow CRT
 /// glow sweep. Neon IDE: syntax-colored brackets drifting and a soft
-/// purple glow. Classic: nothing extra. Plays ~30 s, then rests.
+/// purple glow. Classic: nothing extra. Loops (build 357).
 class VibeMotion extends StatefulWidget {
   const VibeMotion({super.key, required this.look, this.loop = false});
   final VibeLook look;
@@ -517,12 +511,11 @@ class _VibeMotionState extends State<VibeMotion>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Build 357: always loops (the user wants the motion everywhere).
     if (_testing || MediaQuery.disableAnimationsOf(context)) {
       _c.value = 0.35;
-    } else if (widget.loop && !_c.isAnimating) {
+    } else if (!_c.isAnimating) {
       _c.repeat();
-    } else if (!_c.isAnimating && _c.value == 0) {
-      _c.forward();
     }
   }
 

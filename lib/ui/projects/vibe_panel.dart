@@ -17,6 +17,10 @@ import '../settings/build_changelog.dart';
 import '../settings/test_run_screen.dart' show IdeaEditor;
 import '../store_scope.dart';
 import 'app_standards_ui.dart';
+import 'build_rings.dart' show BuildRings;
+import 'vibe_look.dart';
+import 'vibe_tabs.dart' show vibeLookFor;
+import 'vibe_hobby.dart' show CodeBackdrop;
 import '../widgets/copy_text.dart';
 import 'coming_up.dart';
 import 'plan_editor.dart';
@@ -86,9 +90,8 @@ class VibePanel extends StatelessWidget {
           icon: const Icon(Icons.bug_report_outlined, size: 18),
           label: const Text('Tell Claude'),
         ),
-      // On the Today card these live in the yellow "ready to test" box.
-      if (st?.kind == VibeKind.ready &&
-          !(dense && readyBoxShown(store, listId)))
+      // Build 357: no yellow "ready to test" box any more.
+      if (st?.kind == VibeKind.ready)
         ...readyButtons(context, listId, st!.build),
     ];
     final run = runFor(store, listId);
@@ -140,7 +143,7 @@ class VibePanel extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  bar,
+                  builds ?? bar,
                   if (actions.isNotEmpty) Wrap(spacing: 4, children: actions),
                 ],
               ),
@@ -944,6 +947,52 @@ class ShippedSummary extends StatelessWidget {
               '${week.length == 1 ? 'build' : 'builds'} across $projects '
               '${projects == 1 ? 'project' : 'projects'}',
               style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Build 357 (render r-vibe-today-cards): a Vibe Code app's project card
+/// on Today: the same build view as its page, smaller, on its own look.
+class CardBuildView extends StatelessWidget {
+  const CardBuildView({super.key, required this.listId});
+  final int listId;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    if (VibeSync.of(store).snapshotOf(listId) == null) {
+      return const SizedBox.shrink();
+    }
+    final look = vibeLookFor(store, listId);
+    return VibeLookScope(
+      look: look,
+      child: Container(
+        key: ValueKey('card-builds-$listId'),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [look.top, look.bottom],
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            // Build 357: the same moving code as the Vibe pages.
+            Positioned.fill(
+              child: Opacity(opacity: 0.5, child: CodeBackdrop(ink: look.ink)),
+            ),
+            BuildRings(
+              listId: listId,
+              run: runFor(store, listId),
+              dense: true,
+              limit: 2,
             ),
           ],
         ),

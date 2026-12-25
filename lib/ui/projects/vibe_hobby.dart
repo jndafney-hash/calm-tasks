@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import '../../core/vibe.dart';
 import '../../data/task_store.dart';
 import '../../data/vibe_sync.dart';
 import 'render_review.dart' show openRenders;
+import '../home/home_screen.dart' show newProject;
 import '../store_scope.dart';
 import '../widgets/shortcut_dock.dart';
 import 'coming_up.dart';
@@ -22,7 +24,7 @@ import 'vibe_tabs.dart' show setVibeTab;
 import 'vibe_themes.dart';
 import '../../core/build_history.dart';
 import 'plan_editor.dart' show withPlan, planOverride;
-import 'build_rings.dart' show ringBuilds, pickRingKey;
+import 'build_rings.dart' show BuildRings, ringBuilds;
 
 /// Vibe Coding as a hobby (build 263): one card on Today with the apps in a
 /// row (tap = its info in the card, tap again = its page), and a page with
@@ -54,7 +56,7 @@ String vibeStatusText(VibeState? s) => switch (s?.kind) {
   VibeKind.question => 'waiting on you',
   VibeKind.render => renderCountText(s!.build),
   VibeKind.failed => 'build ${s!.build} failed',
-  VibeKind.ready => 'build ${s!.build} ready to test',
+  VibeKind.ready => '🧪 test ${s!.build}',
   VibeKind.building => 'building ${s!.build}',
   VibeKind.working => 'Claude is working',
   _ => 'idle',
@@ -468,10 +470,14 @@ class VibeAppRow extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.tab = false,
+    this.onAdd,
   });
   final List<TaskList> apps;
   final int? selected;
   final void Function(TaskList app) onTap;
+
+  /// Build 357: a ＋ ring at the end (the Vibe page's New project).
+  final VoidCallback? onAdd;
 
   /// Build 344: the picked icon is a tab (Today card).
   final bool tab;
@@ -479,7 +485,8 @@ class VibeAppRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final fit = apps.isEmpty ? 70.0 : box.maxWidth / apps.length;
+      final n = apps.length + (onAdd == null ? 0 : 1);
+      final fit = n == 0 ? 70.0 : box.maxWidth / n;
       final w = fit >= 60 ? math.min(fit, 76.0) : 66.0;
       final row = Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -493,6 +500,7 @@ class VibeAppRow extends StatelessWidget {
               width: w,
               onTap: () => onTap(a),
             ),
+          if (onAdd != null) _AddRing(width: w, onTap: onAdd!),
         ],
       );
       return Padding(
@@ -506,6 +514,96 @@ class VibeAppRow extends StatelessWidget {
       );
     },
   );
+}
+
+/// Build 357: New project as a ring after the apps, with a soft pulse.
+class _AddRing extends StatefulWidget {
+  const _AddRing({required this.width, required this.onTap});
+  final double width;
+  final VoidCallback onTap;
+
+  @override
+  State<_AddRing> createState() => _AddRingState();
+}
+
+class _AddRingState extends State<_AddRing>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) ||
+        Platform.environment.containsKey('FLUTTER_TEST')) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final look = VibeLookScope.of(context);
+    return SizedBox(
+      width: widget.width,
+      child: InkWell(
+        key: const ValueKey('vibe-new-project'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: widget.onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedBuilder(
+                animation: _c,
+                builder: (context, child) => Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: look.ink.withValues(alpha: 0.45 + 0.4 * _c.value),
+                      width: 2.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: look.ink.withValues(
+                          alpha: 0.10 + 0.2 * _c.value,
+                        ),
+                        blurRadius: 10 + 8 * _c.value,
+                      ),
+                    ],
+                  ),
+                  child: child,
+                ),
+                child: Icon(Icons.add_rounded, size: 28, color: look.ink),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'new',
+                style: TextStyle(
+                  fontFamily: look.statusFont,
+                  fontSize: 12,
+                  color: look.text,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Dark glass bubble used on the card and the page.
@@ -1026,24 +1124,6 @@ class VibeAppPop extends StatelessWidget {
     final st = sync.stateOf(app.id);
     final q = st?.kind == VibeKind.question;
     final builds = _popBuilds(store, app.id);
-    final moving =
-        builds.where((b) => b.kind == 'live' || b.kind == 'you').firstOrNull ??
-        builds.where((b) => b.kind == 'planned').firstOrNull;
-    final rows = sync.snapshotOf(app.id) == null
-        ? const <BuildRow>[]
-        : buildRows(
-            withPlan(sync.snapshotOf(app.id)!, planOverride(store, app.id)),
-            current: sync.testedOf(app.id),
-            now: store.now,
-          );
-    final what = moving == null
-        ? ''
-        : rows
-                  .where((r) => r.build == moving.build)
-                  .firstOrNull
-                  ?.items
-                  .firstOrNull ??
-              '';
     TextStyle mono(double size, Color c, {FontWeight w = FontWeight.w700}) =>
         TextStyle(
           fontFamily: look.statusFont,
@@ -1051,75 +1131,6 @@ class VibeAppPop extends StatelessWidget {
           fontWeight: w,
           color: c,
         );
-    Color colorOf(_PopBuild b) => switch (b.kind) {
-      'out' => look.ink,
-      'live' => ringBlue,
-      'failed' => ringRed,
-      'you' => askColor,
-      _ => look.sub,
-    };
-    Widget tile(_PopBuild b) => Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: ValueKey('vibe-pop-build-${app.id}-${b.build}'),
-            borderRadius: BorderRadius.circular(12),
-            onTap: () {
-              store.setQuietPref(pickRingKey(app.id), '${b.build}');
-              setVibeTab(store, app.id, 0);
-              _openApp(context, app.id);
-            },
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                color: Colors.black.withValues(alpha: 0.14),
-                border: Border.all(
-                  color: b == moving
-                      ? ringBlue.withValues(alpha: 0.45)
-                      : look.border.withValues(alpha: 0.18),
-                ),
-              ),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: 30,
-                    height: 30,
-                    child: CustomPaint(
-                      painter: _IconRing(
-                        b.kind == 'planned' ? 0 : b.fraction,
-                        colorOf(b),
-                        look.sub,
-                        0,
-                      ),
-                      child: Center(
-                        child: Text(switch (b.kind) {
-                          'out' => '✓',
-                          'failed' => '×',
-                          'you' => '?',
-                          _ => '',
-                        }, style: mono(12, colorOf(b), w: FontWeight.w900)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text('${b.build}', style: mono(11.5, look.text)),
-                  Text(
-                    b.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: mono(9, look.sub, w: FontWeight.w500),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-
     final panel = Container(
       constraints: const BoxConstraints(minHeight: 200),
       decoration: BoxDecoration(
@@ -1206,10 +1217,16 @@ class VibeAppPop extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (builds.isNotEmpty)
-                  Row(
+                // Build 357: the same build view as the app's page.
+                if (sync.snapshotOf(app.id) != null)
+                  KeyedSubtree(
                     key: ValueKey('vibe-pop-builds-${app.id}'),
-                    children: [for (final b in builds) tile(b)],
+                    child: BuildRings(
+                      listId: app.id,
+                      run: runFor(store, app.id),
+                      dense: true,
+                      limit: 3,
+                    ),
                   )
                 else
                   Padding(
@@ -1217,30 +1234,6 @@ class VibeAppPop extends StatelessWidget {
                     child: Text(
                       look.status(st),
                       style: mono(11.5, look.sub, w: FontWeight.w500),
-                    ),
-                  ),
-                if (moving != null && what.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '${moving.build} ',
-                            style: mono(11.5, ringBlue),
-                          ),
-                          TextSpan(
-                            text: what,
-                            style: TextStyle(
-                              fontFamily: look.readFont,
-                              fontSize: 12.5,
-                              color: look.text,
-                            ),
-                          ),
-                        ],
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 const SizedBox(height: 8),
@@ -1425,6 +1418,9 @@ class VibeHobbyPanel extends StatelessWidget {
                         apps: apps,
                         selected: null,
                         onTap: (a) => _openApp(context, a.id),
+                        // Build 357: New project lives here now.
+                        onAdd: () =>
+                            newProject(context, area: store.index.list(listId)),
                       ),
                       const VibeRingKey(),
                     ],
@@ -1752,8 +1748,8 @@ class _IdeasInbox extends StatelessWidget {
 }
 
 /// The code page's background (build 263): code typing in, drifting
-/// glyphs and twinkling pixels behind the whole page. Plays 30 s, then
-/// rests; still with reduced motion.
+/// glyphs and twinkling pixels behind the whole page. Loops (build 357);
+/// still with reduced motion.
 class CodeBackdrop extends StatefulWidget {
   const CodeBackdrop({super.key, required this.ink, this.glyphs});
   final Color ink;
@@ -1776,10 +1772,14 @@ class _CodeBackdropState extends State<CodeBackdrop>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Build 357 (user's rule): animations keep playing on projects and
+    // their Today cards; only the phone's "Remove animations" stops them.
     if (MediaQuery.disableAnimationsOf(context)) {
       _c.value = 1;
-    } else if (!_c.isAnimating && _c.value == 0) {
-      _c.forward();
+    } else if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      if (!_c.isAnimating && _c.value == 0) _c.forward();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
     }
   }
 

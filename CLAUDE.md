@@ -2157,6 +2157,33 @@ one's meaning so every project's chat understands it):
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
 
+## Animations on projects (user's standing rule, build 357)
+
+- Projects, their Today cards and every page inside them keep their
+  animations running: no "plays 30 s, then rests" battery timers, no
+  taking motion off in a redesign. Only the phone's Remove animations
+  setting (`MediaQuery.disableAnimationsOf`) stills them, and tests
+  (`FLUTTER_TEST`, so `pumpAndSettle` settles).
+- If an animation ever looks like a real performance problem, flag it
+  to the user first instead of removing it.
+- Keep motion cheap: `RepaintBoundary` around painters, one controller
+  per widget (tickers already pause off-screen).
+
+## Build 357: Vibe Code build view
+
+- `BuildRings` (build_rings.dart) now: big focus ring (%, ✓ or ✕, breathing
+  glow while building, chips `build-test-<id>` 🧪 test N and
+  `build-steps-<id>` CI steps), then small progress rings with no number
+  (`build-ring-<id>-<b>`, live + `focusRings` history, newest first), then
+  what's new in the focused build (`build-ring-detail-<id>-<b>`, Test Run
+  cases, `limit` + `build-ring-more-<id>`). Focus is shared per app
+  (`buildFocusOf`). `part`: the app page shows `top` above the tabs and
+  `news` in the Current tab; the Today pop-out and project cards
+  (`CardBuildView`, vibe_panel.dart) show `all`, `dense`.
+- Vibe apps have no StatusPill / HoldupBanner ("Waiting on me", "ready to
+  test") on their page, project cards or Today; status text says
+  "🧪 test N". Phone tabs (< 600 px wide) have icons over the names.
+
 ## Build 355: Clay pieces with photos, parts, mixing, tools; projects sideways
 
 - `ClayPiece` (core/clay.dart) gained `kind` (`PieceKind` worryStone /

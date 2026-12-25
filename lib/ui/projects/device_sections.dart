@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -424,11 +425,14 @@ class _AppIconState extends State<AppIcon> with SingleTickerProviderStateMixin {
     if (!_c.isAnimating && _rest == null) {
       _c.value = (widget.index * 0.13) % 1;
       _c.repeat();
-      _rest = Timer(const Duration(seconds: 30), () {
-        if (mounted) {
-          _c.animateTo(1, duration: const Duration(milliseconds: 300));
-        }
-      });
+      // Build 357: keeps moving; only tests rest (so they settle).
+      if (Platform.environment.containsKey('FLUTTER_TEST')) {
+        _rest = Timer(const Duration(seconds: 30), () {
+          if (mounted) {
+            _c.animateTo(1, duration: const Duration(milliseconds: 300));
+          }
+        });
+      }
     }
   }
 

@@ -105,9 +105,9 @@ class _ThemedHeaderState extends State<ThemedHeader>
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
       _c.value = 1;
-    } else if (widget.loop &&
-        !_c.isAnimating &&
+    } else if (!_c.isAnimating &&
         !Platform.environment.containsKey('FLUTTER_TEST')) {
+      // Build 357: page headers keep moving (not only the Today card's).
       _c.repeat();
     } else if (!_c.isAnimating && _c.value == 0) {
       _c.forward();

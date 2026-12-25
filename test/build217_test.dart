@@ -106,9 +106,9 @@ void main() {
     final run = TestRun.forProject(store, id);
     expect(run.resultOf('c-launch').verdict, Verdict.works);
     expect(find.text('1 to check'), findsOneWidget);
-    // The Today card's panel doesn't repeat the buttons.
+    // Build 357: no yellow box on the Today card; the panel has them.
     await _pump(tester, store, VibePanel(listId: id, dense: true));
-    expect(find.byKey(ValueKey('vibe-dismiss-$id')), findsNothing);
+    expect(find.byKey(ValueKey('vibe-dismiss-$id')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

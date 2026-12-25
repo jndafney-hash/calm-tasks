@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../home/home_screen.dart' show newProject;
 import '../projects/project_extras_ui.dart' show StatusPill;
 import '../projects/project_screen.dart';
+import '../../data/vibe_sync.dart';
 import '../store_scope.dart';
 import '../widgets/bubble_card.dart';
 
@@ -97,7 +98,9 @@ class _AllProjectsScreenState extends State<AllProjectsScreen> {
                                     ),
                                   ),
                                 ),
-                                StatusPill(listId: p.id),
+                                // Build 357: none on Vibe Code apps.
+                                if (VibeSync.of(store).repoOf(p.id) == null)
+                                  StatusPill(listId: p.id),
                               ],
                             ),
                             const SizedBox(height: 8),

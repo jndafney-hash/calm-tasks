@@ -52,11 +52,8 @@ class _GameCaseHeroState extends State<GameCaseHero>
       if (!mounted) return;
       _open.forward().whenComplete(() {
         if (!mounted || _test) return;
+        // Build 357: the disc keeps spinning.
         _spin.repeat();
-        // Battery: the disc rests after a while.
-        _rest = Timer(const Duration(seconds: 25), () {
-          if (mounted) _spin.stop();
-        });
       });
     });
   }

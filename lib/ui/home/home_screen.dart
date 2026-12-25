@@ -2094,20 +2094,32 @@ class _ProjectCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                // Build 357: a Vibe Code app's card shows its build view
+                // (no Next build box, no yellow "ready to test" box).
                 if (l != null && VibeSync.of(store).repoOf(l.id) != null)
-                  CardNextBuildBox(listId: l.id, color: color),
-                if (hold != null && hold.status != ProjectStatus.green) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10, right: 8),
+                    child: CardBuildView(listId: l.id),
+                  ),
+                if (hold != null &&
+                    hold.status != ProjectStatus.green &&
+                    VibeSync.of(store).repoOf(l!.id) == null) ...[
                   const SizedBox(height: 10),
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: () => editProjectStatus(context, l.id),
-                      child: HoldupBanner(listId: l!.id, dense: true),
+                      child: HoldupBanner(listId: l.id, dense: true),
                     ),
                   ),
                 ],
-                if (isProject) VibePanel(listId: l.id, dense: true),
+                if (isProject)
+                  VibePanel(
+                    listId: l.id,
+                    dense: true,
+                    builds: const SizedBox.shrink(),
+                  ),
                 if (sections.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Padding(

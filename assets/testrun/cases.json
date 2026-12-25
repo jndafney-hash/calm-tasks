@@ -74,6 +74,83 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-vibe-build-focus",
+   "build": 357,
+   "added": "2026-12-24",
+   "area": "Vibe Code",
+   "priority": 1,
+   "title": "App page: the build ring is on top, with what's new",
+   "why": "See the build that matters right away, and what changed in any build",
+   "steps": [
+    "Open an app in Vibe Code (e.g. Calm Tasks)",
+    "Look at the top, above the tabs",
+    "Tap a small ring for an older build",
+    "Tap steps ›",
+    "Tap 🧪 test N"
+   ],
+   "expect": "No Waiting on me pill or ready to test banner. A big ring shows the build in focus with its % (✓ when out, ✕ when failed) and glows while it builds. Small rings for other builds are progress rings with no number. Tapping one moves it into the big ring, and the Current tab's What's new list switches to that build's changes. steps › shows its CI steps. 🧪 test N opens Test Run"
+  },
+  {
+   "id": "c-vibe-cards-build-view",
+   "build": 357,
+   "added": "2026-12-24",
+   "area": "Vibe Code",
+   "priority": 1,
+   "title": "Today card and project cards: the same build view",
+   "why": "Check builds from Today without opening the app",
+   "steps": [
+    "On Today, look at the Vibe coding card and pick an app",
+    "Tap a small build ring",
+    "Switch Today to Projects and find an app's project card"
+   ],
+   "expect": "The pop-out shows the focus ring, the small rings and the top 3 changes (+N more ›). The app's project card shows the same view, smaller, with the top 2 changes, and no yellow ready to test box. Download and Dismiss still show under it when a build is ready"
+  },
+  {
+   "id": "c-vibe-icon-tabs",
+   "build": 357,
+   "added": "2026-12-24",
+   "area": "Vibe Code",
+   "priority": 2,
+   "title": "Phone tabs with icons",
+   "why": "All five tabs fit on a phone and are easy to tap",
+   "steps": [
+    "Open an app in Vibe Code on your phone",
+    "Look at the tabs under the build ring",
+    "Tap each one"
+   ],
+   "expect": "current, ideas, planned, tests and history each have an icon over the name, and the open one's icon pops a little. On a tablet they stay as before"
+  },
+  {
+   "id": "c-vibe-new-ring",
+   "build": 357,
+   "added": "2026-12-24",
+   "area": "Vibe Code",
+   "priority": 1,
+   "title": "Vibe code page: New project is a + ring",
+   "why": "Less clutter; start a new app where the apps are",
+   "steps": [
+    "Open the Vibe code page",
+    "Look under the summary line",
+    "Tap the + new ring after the last app"
+   ],
+   "expect": "The Projects in Vibe code chips and the On track pill are gone. After the app rings there's a softly glowing + ring labeled new. Tapping it starts a new project in Vibe code"
+  },
+  {
+   "id": "c-project-animations",
+   "build": 357,
+   "added": "2026-12-24",
+   "area": "Projects",
+   "priority": 1,
+   "title": "Animations keep playing on project pages and cards",
+   "why": "The moving code, glows and spins no longer stop after 30 seconds",
+   "steps": [
+    "Open the Vibe code page and wait a minute",
+    "Open Gaming and a game, wait a minute",
+    "Watch a Vibe project card on Today"
+   ],
+   "expect": "The code backdrop, blinking cursor, Gaming backdrop, device icons and the spinning game disc keep moving. They only stop if Remove animations is on in your phone's settings"
+  },
+  {
    "id": "c-clay-piece-kind",
    "build": 355,
    "added": "2026-12-24",
