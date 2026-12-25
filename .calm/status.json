@@ -1,26 +1,27 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T08:23:49Z",
+  "updated": "2026-12-25T08:43:11Z",
   "coming": [
     {
       "build": 330,
-      "stage": "planned",
-      "eta": "~3 h",
+      "stage": "building",
+      "eta": "~25 min",
       "items": [
-        "Never lose typing: every text box keeps a draft (render answers, questions, bug notes, plans…), new ones start blank with 'Pick up where you left off?'",
-        "Device setup status card",
-        "+ App picker on cards",
-        "Prices with clearly marked estimates"
+        "Never lose typing: drafts + Recently typed",
+        "Device setup status (All set?)",
+        "+ App picker from the device",
+        "Prices with clearly marked estimates",
+        "Phone listed once in Storage"
       ]
     },
     {
       "build": 332,
       "stage": "planned",
-      "eta": "~11 h",
+      "eta": "~4 h",
       "items": [
         "Hint chat screenshots",
-        "Vault",
+        "Vault (password manager)",
         "Jokes & Quotes",
         "General fields"
       ]
