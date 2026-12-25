@@ -1,7 +1,7 @@
 {
   "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T15:47:34Z",
+  "updated": "2026-12-25T15:56:28Z",
   "coming": [],
   "renders": [
     {
@@ -23,6 +23,14 @@
       "about": "Your Today card design (>_ tab, status line, round app icons, waving hand, project status) with a progress ring around each icon, on the Today card and the Vibe Code page; app icons lead every line.",
       "build": 344,
       "added": "2026-12-25T15:43:47Z"
+    },
+    {
+      "id": "r-vibe-related",
+      "title": "Shortcuts, color key, Related counts that open one at a time",
+      "image": ".calm/renders/r-vibe-related.webp",
+      "about": "App/website shortcuts at the bottom of the Today card, on the Vibe Code page and app pages; a faint ring color key; Related as count chips where tapping one opens only that field with its items and 'Open all'.",
+      "build": 344,
+      "added": "2026-12-25T15:56:28Z"
     }
   ]
 }
