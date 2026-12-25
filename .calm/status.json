@@ -1,7 +1,7 @@
 {
   "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:58:06Z",
+  "updated": "2026-12-25T19:58:53Z",
   "coming": [
     {
       "build": 355,
@@ -22,7 +22,8 @@
       "items": [
         "Vibe Code page: no Waiting on me / ready to test banners",
         "Build ring on top, bigger, small \ud83e\uddea test chip",
-        "Phone tabs that fit (your pick)"
+        "Tabs with icons on phones",
+        "What's new in each build: tap a build's ring"
       ]
     },
     {
@@ -39,16 +40,12 @@
   ],
   "renders": [
     {
-      "id": "r-vibe-build-first",
-      "title": "Vibe Code page: the build up front, tabs that fit",
-      "image": ".calm/renders/r-vibe-build-first.webp",
-      "options": [
-        "Tabs scroll sideways",
-        "Tabs with icons and short names"
-      ],
-      "about": "No more Waiting on me / ready to test banners; the build ring goes on top, bigger; a small test chip; phone tabs that fit.",
+      "id": "r-vibe-whats-new",
+      "title": "Vibe Code page: what's new in each build",
+      "image": ".calm/renders/r-vibe-whats-new.webp",
+      "about": "Tabs with icons (pick 3). Under the build ring: the picked build's changes; tap another build's ring to see its changes. CI steps move behind steps \u203a.",
       "build": 357,
-      "added": "2026-12-25T19:54:37Z"
+      "added": "2026-12-25T19:58:53Z"
     }
   ]
 }
