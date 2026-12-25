@@ -1,12 +1,34 @@
 {
- "state": "question",
+ "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-25T00:23:24Z",
+ "updated": "2026-12-25T01:00:22Z",
  "coming": [
   {
    "build": 306,
    "stage": "planned",
+   "eta": "~4 h",
+   "items": [
+    "Bug reports: share or quick grab a screenshot, note pops up",
+    "Mark up: pen, highlighter, arrow, circle, sticky text, blur",
+    "Voice note types itself into the note",
+    "Saved in Test Run under Bug reports; Send to Claude",
+    "Voice typing mic in text boxes across the app"
+   ]
+  },
+  {
+   "build": 308,
+   "stage": "planned",
    "eta": "~7 h",
+   "items": [
+    "Devices: big bubbly tiles, nickname, cc dot, red update count",
+    "Device page: no Retro/Modern, filled from cc, games on this device in Storage",
+    "Right specs from cc (Legion Go 2 fix) + cc build"
+   ]
+  },
+  {
+   "build": 310,
+   "stage": "planned",
+   "eta": "~10 h",
    "items": [
     "Vibe Coding themes: Terminal (default), Neon IDE, Classic; every feature kept",
     "Glow coding icons colored by status",
@@ -15,9 +37,9 @@
    ]
   },
   {
-   "build": 308,
+   "build": 312,
    "stage": "planned",
-   "eta": "~12 h",
+   "eta": "~14 h",
    "items": [
     "Bake timer notification",
     "Hint chat screenshots",
@@ -25,14 +47,13 @@
    ]
   },
   {
-   "build": 310,
+   "build": 314,
    "stage": "planned",
-   "eta": "~16 h",
+   "eta": "~18 h",
    "items": [
     "Vault",
     "General fields"
    ]
   }
- ],
- "question": "Order: Devices redesign or Bug reports + voice typing first?"
+ ]
 }
