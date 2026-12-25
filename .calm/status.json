@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T06:23:01Z",
+  "updated": "2026-12-25T06:29:55Z",
   "coming": [
     {
       "build": 324,
@@ -29,11 +29,19 @@
       "stage": "planned",
       "eta": "~8 h",
       "items": [
+        "Shop for clay in the project: quantity, brands, compare, send to cart",
         "Prices, with clearly marked estimates",
         "Hint chat screenshots",
         "Vault",
-        "General fields",
         "Jokes & Quotes"
+      ]
+    },
+    {
+      "build": 330,
+      "stage": "planned",
+      "eta": "~12 h",
+      "items": [
+        "General fields"
       ]
     }
   ],
@@ -74,6 +82,19 @@
       "about": "Animated Craft mat Today card + page: balls roll and squish, cutter stamps, tape flutters, oven ring drains, ruler light sweeps",
       "build": 326,
       "added": "2026-12-25T06:23:01Z"
+    },
+    {
+      "id": "r-clay-shopping",
+      "title": "Shop for clay inside the project",
+      "image": ".calm/renders/r-clay-shopping.webp",
+      "options": [
+        "Basket: cheapest each",
+        "Basket: fewest stores",
+        "Basket: one store"
+      ],
+      "about": "Missing a color: shop it from the project with quantity, brand filters, price compare and send-to-cart",
+      "build": 328,
+      "added": "2026-12-25T06:29:55Z"
     }
   ]
 }
