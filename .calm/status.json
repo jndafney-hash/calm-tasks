@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T14:58:31Z",
+  "updated": "2026-12-25T15:03:14Z",
   "coming": [
     {
       "build": 340,
@@ -29,17 +29,12 @@
       "added": "2026-12-25T13:33:04Z"
     },
     {
-      "id": "r-live-builds",
-      "title": "Current tab: every build tracked live",
-      "image": ".calm/renders/r-live-builds.webp",
-      "options": [
-        "Live card per build (big %, steps, time left)",
-        "Slim rows + timeline",
-        "Rings + steps of the one you tap"
-      ],
-      "about": "Every running build in Current gets a live bar with %, time left and done-at, including several at once and ones waiting their turn.",
-      "build": 336,
-      "added": "2026-12-25T14:01:22Z"
+      "id": "r-build-rings",
+      "title": "Build rings: tap one for its steps + changelog",
+      "image": ".calm/renders/r-build-rings.webp",
+      "about": "Option C from r-live-builds: a ring per running build (plus the newest finished one); tapping a ring shows that build's CI steps and its own changelog instead of always the newest.",
+      "build": 342,
+      "added": "2026-12-25T15:03:14Z"
     }
   ]
 }
