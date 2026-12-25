@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T18:31:24Z",
+  "updated": "2026-12-25T18:40:51Z",
   "coming": [
     {
       "build": 349,
@@ -26,5 +26,17 @@
       ]
     }
   ],
-  "renders": []
+  "renders": [
+    {
+      "id": "r-clay-redesign",
+      "title": "Clay redesign: Craft mat (D)",
+      "image": ".calm/renders/r-clay-redesign.webp",
+      "options": [
+        "Sections Clay page",
+        "Mat board Clay page"
+      ],
+      "about": "The Vibe Code flow for Clay in the D Craft mat look: Today card with a ring per piece, the Clay page (Sections or Mat board), and a piece page with tabs and a stage track.",
+      "added": "2026-12-25T18:40:51Z"
+    }
+  ]
 }
