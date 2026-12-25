@@ -1,7 +1,7 @@
 {
   "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T16:57:43Z",
+  "updated": "2026-12-25T17:05:18Z",
   "coming": [],
   "renders": [
     {
@@ -17,12 +17,12 @@
       "added": "2026-12-25T13:33:04Z"
     },
     {
-      "id": "r-idea-steps",
-      "title": "Ideas, Discussion, Planned, Finished on the app page",
-      "image": ".calm/renders/r-idea-steps.webp",
-      "about": "No new system: Entries becomes Ideas (title required), Queue becomes Planned, History marks Finished; each idea gets a Discussion log and a 4-dot track; the Vibe Code page shows counts per step.",
+      "id": "r-ideas-flesh",
+      "title": "Ideas: Add, Plan it, log, History, renders and decisions",
+      "image": ".calm/renders/r-ideas-flesh.webp",
+      "about": "Add fields to catalog a thought (with a render request), Plan it fields for planning, renders and decisions in the Discussion log, Revert kept in History, and a Renders & decisions overview on the Vibe Code page.",
       "build": 346,
-      "added": "2026-12-25T16:50:48Z"
+      "added": "2026-12-25T17:05:18Z"
     }
   ]
 }
