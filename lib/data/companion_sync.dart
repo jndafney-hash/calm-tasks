@@ -1,6 +1,7 @@
 import '../core/gaming.dart';
 import '../core/library.dart';
 import '../platform/companion_client.dart';
+import 'battery_store.dart';
 import 'library_store.dart';
 import 'task_store.dart';
 
@@ -17,6 +18,9 @@ Future<GamingData> applyReport(
 ) async {
   final n = applyCompanionReport(d, r, at);
   await LibraryStore.fromReport(s, listId, d.id, r);
+  // Build 340: battery history + the background alert check's address.
+  await recordBattery(s, n, at);
+  await syncBatteryWatch(s, n);
   return data
       .withDevice(n)
       .withTransfers(settleTransfers(data.transfers, n.name, n.reportedGames));

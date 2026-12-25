@@ -9,6 +9,7 @@ import '../../core/device_photo.dart';
 import '../../platform/device_photo_fetch.dart';
 import '../../platform/links.dart';
 import 'battery_cell.dart';
+import 'battery_page.dart';
 import 'device_photo_editor.dart';
 import 'device_here.dart';
 import 'gaming_look.dart';
@@ -25,12 +26,16 @@ class DeviceHero extends StatefulWidget {
     required this.games,
     required this.save,
     required this.onVibe,
+    this.listId,
   });
 
   final Device device;
   final int games;
   final Future<void> Function(Device) save;
   final VoidCallback onVibe;
+
+  /// Build 340: where the device is kept (the Battery page follows it).
+  final int? listId;
 
   /// Devices already looked up this run (so a miss isn't retried on every
   /// open).
@@ -546,10 +551,25 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                     if (batteryOf(d) case final b?)
                       Padding(
                         padding: const EdgeInsets.only(left: 8, right: 4),
-                        child: BatteryCell(
-                          battery: b,
-                          retro: d.retro,
-                          height: (150 * d.photoScale).clamp(110.0, 190.0),
+                        child: Builder(
+                          builder: (context) {
+                            // Build 340: follows the page's Retro/Modern look.
+                            final retro =
+                                GamingLook.of(context)?.retro ?? d.retro;
+                            return BatteryCell(
+                              battery: b,
+                              retro: retro,
+                              height: (150 * d.photoScale).clamp(110.0, 190.0),
+                              heroTag: BatteryPage.heroTag(d.id),
+                              onTap: () => Navigator.of(context).push(
+                                BatteryPage.route(
+                                  d,
+                                  retro: retro,
+                                  listId: widget.listId,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
                   ],

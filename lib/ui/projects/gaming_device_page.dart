@@ -384,6 +384,7 @@ class _DevicePageState extends State<DevicePage> {
                       games: here,
                       save: save,
                       onVibe: () => _pickVibe(context, d, save),
+                      listId: widget.listId,
                     ),
                     const SizedBox(height: 10),
                     for (final id in deviceSectionOrder(d))

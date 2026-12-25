@@ -196,6 +196,15 @@ class MainActivity : FlutterFragmentActivity() {
             when (call.method) {
                                 "state" -> result.success(notificationState())
                 "bells" -> result.success(BuildBell.get(applicationContext))
+                // Build 340: battery alerts.
+                "batteryWatch" -> {
+                    val id = call.argument<String>("id")
+                    if (id != null) BatteryWatch.set(applicationContext, id, call.argument<String>("json"))
+                    result.success(null)
+                }
+                "batterySamples" -> result.success(
+                    BatteryWatch.samples(applicationContext, call.argument<String>("id") ?: ""),
+                )
                 "setBells" -> {
                     BuildBell.set(applicationContext, call.argument<String>("json") ?: "[]")
                     result.success(null)

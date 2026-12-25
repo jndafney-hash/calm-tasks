@@ -114,6 +114,34 @@ class Notifications {
     } catch (_) {}
   }
 
+  /// Build 340: [json] = one device's battery watch (BatteryWatch.kt),
+  /// null = stop checking it.
+  static Future<void> setBatteryWatch(String id, String? json) async {
+    try {
+      await _channel.invokeMethod<void>('batteryWatch', {
+        'id': id,
+        'json': ?json,
+      });
+    } on MissingPluginException {
+      // Tests / other platforms.
+    } catch (_) {}
+  }
+
+  /// Readings the background check took for [id] (decodeBattery shape).
+  static Future<List<Object?>> batterySamples(String id) async {
+    try {
+      final j = await _channel.invokeMethod<String>('batterySamples', {
+        'id': id,
+      });
+      final v = j == null ? null : jsonDecode(j);
+      return v is List ? v : const [];
+    } on MissingPluginException {
+      return const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   static Future<void> openSettings() async {
     try {
       await _channel.invokeMethod<void>('openSettings');

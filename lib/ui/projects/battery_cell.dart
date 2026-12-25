@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/gaming.dart';
+import '../widgets/bouncy.dart';
 import 'gaming_widgets.dart' show deviceConnected;
 
 /// Build 338 (render r-device-battery, option A): a device's battery from
@@ -33,6 +34,13 @@ Color batteryColor(int percent, {bool stale = false}) => stale
     : percent < 50
     ? const Color(0xFFFFB84F)
     : const Color(0xFF8CFF5A);
+
+/// Build 340: Retro's palette: amber, red when low, gray when old.
+Color retroBatteryColor(int percent, {bool stale = false}) => stale
+    ? const Color(0xFF8E7A9E)
+    : percent < 20
+    ? const Color(0xFFFF4F6A)
+    : const Color(0xFFFFB84F);
 
 /// "2 h ago", "5 min ago".
 String batteryAge(Duration? d) {
@@ -90,10 +98,22 @@ class BatteryCell extends StatefulWidget {
     required this.battery,
     this.retro = false,
     this.height = 150,
+    this.onTap,
+    this.heroTag,
+    this.label = true,
   });
   final BatteryNow battery;
   final bool retro;
   final double height;
+
+  /// Build 340: opens the Battery page.
+  final VoidCallback? onTap;
+
+  /// Build 340: the cell grows into the Battery page's big one.
+  final Object? heroTag;
+
+  /// The % and status under it (the Battery page shows its own).
+  final bool label;
 
   @override
   State<BatteryCell> createState() => _BatteryCellState();
@@ -104,36 +124,59 @@ class _BatteryCellState extends State<BatteryCell>
   @override
   Widget build(BuildContext context) {
     final b = widget.battery;
-    final color = batteryColor(b.percent, stale: b.stale);
-    final w = widget.height * 0.38;
-    return Semantics(
-      label: 'Battery ${b.percent} percent, ${batteryStatus(b)}',
-      child: Column(
-        key: const ValueKey('device-battery'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          RepaintBoundary(
-            child: TweenAnimationBuilder<double>(
-              // Fills up from empty when the page opens.
-              tween: Tween(begin: 0, end: b.percent / 100),
-              duration: const Duration(milliseconds: 1200),
-              curve: Curves.easeOutCubic,
-              builder: (_, level, _) => AnimatedBuilder(
-                animation: loop,
-                builder: (_, _) => CustomPaint(
-                  size: Size(w, widget.height),
-                  painter: _CellPainter(
+    final retro = widget.retro;
+    final color = retro
+        ? retroBatteryColor(b.percent, stale: b.stale)
+        : batteryColor(b.percent, stale: b.stale);
+    final w = widget.height * (retro ? 0.5 : 0.38);
+    Widget cell = RepaintBoundary(
+      child: TweenAnimationBuilder<double>(
+        // Fills up from empty when the page opens.
+        tween: Tween(begin: 0, end: b.percent / 100),
+        duration: const Duration(milliseconds: 1200),
+        curve: Curves.easeOutCubic,
+        builder: (_, level, _) => AnimatedBuilder(
+          animation: loop,
+          builder: (_, _) => CustomPaint(
+            size: Size(w, widget.height),
+            painter: retro
+                ? _PixelPainter(
                     level: level,
                     t: loop.value,
                     color: color,
                     charging: b.charging && !b.stale,
                     low: b.percent < 20 && !b.charging && !b.stale,
-                    retro: widget.retro,
+                    rows: widget.height > 160 ? 10 : 8,
+                  )
+                : _CellPainter(
+                    level: level,
+                    t: loop.value,
+                    color: color,
+                    charging: b.charging && !b.stale,
+                    low: b.percent < 20 && !b.charging && !b.stale,
+                    retro: false,
                   ),
-                ),
-              ),
-            ),
           ),
+        ),
+      ),
+    );
+    if (widget.heroTag != null) {
+      cell = Hero(tag: widget.heroTag!, child: cell);
+    }
+    if (!widget.label) {
+      return Semantics(
+        label: 'Battery ${b.percent} percent, ${batteryStatus(b)}',
+        child: cell,
+      );
+    }
+    final body = Semantics(
+      label: 'Battery ${b.percent} percent, ${batteryStatus(b)}',
+      button: widget.onTap != null,
+      child: Column(
+        key: const ValueKey('device-battery'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          cell,
           const SizedBox(height: 6),
           Text(
             '${b.percent}%',
@@ -143,9 +186,16 @@ class _BatteryCellState extends State<BatteryCell>
               fontWeight: FontWeight.w700,
               fontSize: widget.retro ? 14 : 24,
               color: Colors.white,
-              shadows: [
-                Shadow(color: color.withValues(alpha: 0.8), blurRadius: 12),
-              ],
+              shadows: retro
+                  ? const [
+                      Shadow(color: Color(0xFFFF4FD8), offset: Offset(2, 2)),
+                    ]
+                  : [
+                      Shadow(
+                        color: color.withValues(alpha: 0.8),
+                        blurRadius: 12,
+                      ),
+                    ],
             ),
           ),
           const SizedBox(height: 2),
@@ -162,12 +212,12 @@ class _BatteryCellState extends State<BatteryCell>
                   child: const Text('⚡', style: TextStyle(fontSize: 12)),
                 ),
               Text(
-                batteryStatus(b),
+                retro ? batteryStatus(b).toUpperCase() : batteryStatus(b),
                 key: const ValueKey('device-battery-status'),
                 style: TextStyle(
-                  fontFamily: 'Manrope',
+                  fontFamily: retro ? 'PressStart2P' : 'Manrope',
                   fontWeight: FontWeight.w700,
-                  fontSize: 11,
+                  fontSize: retro ? 7.5 : 11,
                   color: Color.lerp(color, Colors.white, 0.45),
                 ),
               ),
@@ -176,7 +226,150 @@ class _BatteryCellState extends State<BatteryCell>
         ],
       ),
     );
+    if (widget.onTap == null) return body;
+    return Bouncy(
+      child: GestureDetector(
+        key: const ValueKey('device-battery-open'),
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: body,
+      ),
+    );
   }
+}
+
+/// Build 340: the Retro battery: chunky pixel blocks behind a white pixel
+/// border, scanlines, a pink drop shadow. The top lit block blinks while
+/// charging (with an 8-bit bolt); the bottom one flashes when low.
+class _PixelPainter extends CustomPainter {
+  _PixelPainter({
+    required this.level,
+    required this.t,
+    required this.color,
+    required this.charging,
+    required this.low,
+    required this.rows,
+  });
+  final double level;
+  final double t;
+  final Color color;
+  final bool charging;
+  final bool low;
+  final int rows;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final px = (size.width / 16).floorToDouble().clamp(3.0, 8.0);
+    final capH = px * 2;
+    final body = Rect.fromLTWH(
+      0,
+      capH,
+      size.width - px,
+      size.height - capH - px,
+    );
+    final white = Paint()..color = Colors.white;
+    final shadow = Paint()..color = const Color(0xFFFF4FD8);
+    // Shadow, border, cap.
+    canvas.drawRect(body.shift(Offset(px, px)), shadow);
+    canvas.drawRect(body, white);
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: Offset(body.center.dx, capH / 2 + px / 2),
+        width: body.width * 0.4,
+        height: capH,
+      ),
+      white,
+    );
+    final inner = body.deflate(px);
+    canvas.drawRect(inner, Paint()..color = const Color(0xFF1D1027));
+    // Blocks: 4 across, [rows] high.
+    const cols = 4;
+    final gap = (px * 0.75).floorToDouble().clamp(2.0, 6.0);
+    final area = inner.deflate(gap);
+    final bw = (area.width - gap * (cols - 1)) / cols;
+    final bh = (area.height - gap * (rows - 1)) / rows;
+    final lit = (level * rows).round().clamp(0, rows);
+    final blink = (t * 6).floor().isEven;
+    for (var r = 0; r < rows; r++) {
+      final on = r < lit;
+      var c = on ? color : const Color(0xFF2C1A3A);
+      if (on && charging && r == lit - 1 && !blink) c = const Color(0xFF2C1A3A);
+      if (low && r == 0 && blink) c = const Color(0xFFFF4F6A);
+      if (low && r == 0 && !blink) c = const Color(0xFF2C1A3A);
+      for (var k = 0; k < cols; k++) {
+        final rect = Rect.fromLTWH(
+          area.left + k * (bw + gap),
+          area.bottom - (r + 1) * bh - r * gap,
+          bw,
+          bh,
+        );
+        canvas.drawRect(rect, Paint()..color = c);
+        if (c != const Color(0xFF2C1A3A)) {
+          // Pixel shading: light top-left, dark bottom-right.
+          final e = (gap * 0.8).clamp(1.5, 4.0);
+          canvas.drawRect(
+            Rect.fromLTWH(rect.left, rect.top, rect.width, e),
+            Paint()..color = Colors.white.withValues(alpha: 0.35),
+          );
+          canvas.drawRect(
+            Rect.fromLTWH(rect.left, rect.bottom - e, rect.width, e),
+            Paint()..color = Colors.black.withValues(alpha: 0.25),
+          );
+        }
+      }
+    }
+    // Scanlines.
+    final scan = Paint()..color = Colors.black.withValues(alpha: 0.18);
+    for (var y = inner.top; y < inner.bottom; y += 4) {
+      canvas.drawRect(Rect.fromLTWH(inner.left, y + 3, inner.width, 1), scan);
+    }
+    // 8-bit bolt while charging.
+    if (charging && blink) {
+      final u = inner.width / 10;
+      final o = Offset(inner.center.dx - u * 2.5, inner.center.dy - u * 4);
+      final bolt = Paint()..color = Colors.white;
+      final pink = Paint()..color = const Color(0xFFFF4FD8);
+      const cells = [
+        [3, 0],
+        [4, 0],
+        [2, 1],
+        [3, 1],
+        [1, 2],
+        [2, 2],
+        [1, 3],
+        [2, 3],
+        [3, 3],
+        [4, 3],
+        [3, 4],
+        [4, 4],
+        [2, 5],
+        [3, 5],
+        [2, 6],
+        [1, 7],
+      ];
+      for (final p in cells) {
+        canvas.drawRect(
+          Rect.fromLTWH(o.dx + (p[0] + 0.5) * u, o.dy + (p[1] + 0.5) * u, u, u),
+          pink,
+        );
+      }
+      for (final p in cells) {
+        canvas.drawRect(
+          Rect.fromLTWH(o.dx + p[0] * u, o.dy + p[1] * u, u, u),
+          bolt,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PixelPainter o) =>
+      o.level != level ||
+      (o.t * 6).floor() != (t * 6).floor() ||
+      o.color != color ||
+      o.charging != charging ||
+      o.low != low ||
+      o.rows != rows;
 }
 
 class _CellPainter extends CustomPainter {

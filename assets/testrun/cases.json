@@ -74,6 +74,63 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-battery-page",
+   "build": 340,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Tap the battery: Battery page pops up",
+   "why": "All the battery details in one place, without crowding the device page",
+   "steps": [
+    "Open Gaming › a device paired with Calm Companion",
+    "Tap the battery next to the device"
+   ],
+   "expect": "The battery bounces and grows into a Battery page: big battery and %, time left (or time to full), a chart of the last 6 hours, temp / cycles / health, and Battery alerts. ✕ closes it"
+  },
+  {
+   "id": "c-battery-retro",
+   "build": 340,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Retro mode: pixel-art battery",
+   "why": "The battery matches the Retro look",
+   "steps": [
+    "Open a device page in Retro mode",
+    "Look at the battery, then tap it"
+   ],
+   "expect": "The battery is pixel art: amber blocks in a white pixel frame with a pink shadow and scanlines. While charging the top block blinks and an 8-bit ⚡ flashes; under 20 % the bottom block flashes red. Text uses the pixel font and the chart is chunky bars. Modern mode keeps the liquid cell"
+  },
+  {
+   "id": "c-battery-time-left",
+   "build": 340,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 2,
+   "title": "Time left and time to full",
+   "why": "Know how long you can keep playing",
+   "steps": [
+    "Open the Battery page",
+    "Leave it open a few minutes, or come back after a while"
+   ],
+   "expect": "At first it says 'Learning how fast it drains…'. Once the % has moved between two readings at least 5 minutes apart it shows '~1 h 50 min left · empty around 4:25 PM' (or 'Full in ~48 min' while charging). The chart fills in as readings come in (it asks the device every 2 minutes while open)"
+  },
+  {
+   "id": "c-battery-alerts",
+   "build": 340,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Low and full battery alerts",
+   "why": "Get told before the device dies, or when it's done charging",
+   "steps": [
+    "On the Battery page turn on 'Tell me when it's low' and pick 15 %",
+    "Optionally turn on 'Tell me when it's full'",
+    "Leave the device on battery on the same Wi‑Fi with Calm Companion running"
+   ],
+   "expect": "Within about 15 minutes of it reaching 15 % you get '🔋 <device> is at 15%' (once per discharge). At 100 % you get '⚡ <device> is full' if that's on. Tapping opens Calm Tasks. Turning both off stops the checks"
+  },
+  {
    "id": "c-device-battery-cell",
    "build": 338,
    "added": "2026-12-24",

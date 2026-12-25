@@ -2152,6 +2152,28 @@ one's meaning so every project's chat understands it):
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
 
+## Build 340
+
+- **Battery page** (`ui/projects/battery_page.dart`, render r-battery-page):
+  tapping the `BatteryCell` beside the device (Hero `battery-<id>`) pushes
+  `BatteryPage.route`: big battery, % , time left / to full
+  (`core/battery_history.dart` `batteryEta`: newest same-state stretch
+  within 3 h, ≥ 5 min and ≥ 1 % moved), 6 h chart, stats, alerts. Polls
+  `/v1/report` every 2 min while open (not in tests).
+- **Retro** = `GamingLook.of(context)?.retro ?? device.retro`:
+  `_PixelPainter` (4×N pixel blocks, white frame, pink shadow, scanlines,
+  8-bit bolt), `retroBatteryColor`, pixel font. Modern = liquid cell.
+- History: prefs `battery.hist.<deviceId>` (`data/battery_store.dart`),
+  recorded by `applyReport`, merged with the background check's readings.
+- **Alerts**: prefs `battery.alert.<deviceId>` (`BatteryAlert` low/level/
+  full). `syncBatteryWatch` (also on every report, the address can move)
+  sends host/port/token to `BatteryWatch.kt` (prefs `battery_watch`,
+  WorkManager 15 min, LAN HTTP `/v1/report`, keeps 6 h of readings for the
+  app). Low fires once per discharge (re-armed when charging or +5 %),
+  full once at 100 % (re-armed under 95 %). Token never logged. Tapping
+  opens the app (no deep link yet). In widget tests platform-channel
+  futures never complete: don't await them in UI paths.
+
 ## Build 338
 
 - **Device battery** (`ui/projects/battery_cell.dart`, render
