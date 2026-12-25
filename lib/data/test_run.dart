@@ -505,6 +505,8 @@ class TestRun extends ChangeNotifier {
   /// Discussion: anything talked about in its log.
   IdeaStage stageOf(Suggestion s) {
     if (finishedIn(s) != null) return IdeaStage.finished;
+    // Build 351: a Problem stays in Discussion until you pick an idea.
+    if (s.brief.kind == 'problem') return IdeaStage.discussion;
     if (s.sentAt != null || isPlanned(s.key)) return IdeaStage.planned;
     if (logOf(s.key).any((e) => e.kind == 'note')) {
       return IdeaStage.discussion;

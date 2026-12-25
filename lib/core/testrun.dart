@@ -262,6 +262,8 @@ const ideaKinds = {
   'change': '🔧 Change',
   'bug': '🐞 Bug',
   'thought': '💭 Just a thought',
+  // Build 351: you know the problem, not the fix; Claude renders ideas.
+  'problem': '🧩 Problem: I need ideas',
 };
 
 /// Where an idea is: Idea → Discussion → Planned → Finished.
@@ -454,8 +456,15 @@ class IdeaBrief {
     this.must = '',
     this.nice = '',
     this.keep = '',
+    this.avoid = '',
+    this.ideas = 0,
   });
   final String details;
+
+  /// Build 351, a Problem: what you don't want or already tried, and how
+  /// many ideas to render (0 = not a problem).
+  final String avoid;
+  final int ideas;
 
   /// Build 349, Plan it: how you'll know it's done; must have and nice
   /// to have (one per line); what must stay as it is.
@@ -511,6 +520,8 @@ class IdeaBrief {
       why.trim().isEmpty &&
       kind.isEmpty &&
       render.trim().isEmpty &&
+      avoid.trim().isEmpty &&
+      ideas == 0 &&
       !hasPlan;
 
   List<String> get stepList => stepLines(steps);
@@ -531,6 +542,8 @@ class IdeaBrief {
     String? must,
     String? nice,
     String? keep,
+    String? avoid,
+    int? ideas,
   }) => IdeaBrief(
     details: details ?? this.details,
     steps: steps ?? this.steps,
@@ -547,6 +560,8 @@ class IdeaBrief {
     must: must ?? this.must,
     nice: nice ?? this.nice,
     keep: keep ?? this.keep,
+    avoid: avoid ?? this.avoid,
+    ideas: ideas ?? this.ideas,
   );
 
   Map<String, Object?> toJson() => {
@@ -565,6 +580,8 @@ class IdeaBrief {
     if (must.isNotEmpty) 'mh': must,
     if (nice.isNotEmpty) 'nh': nice,
     if (keep.isNotEmpty) 'ka': keep,
+    if (avoid.isNotEmpty) 'av': avoid,
+    if (ideas > 0) 'ni': ideas,
   };
 
   static IdeaBrief fromJson(Object? j) {
@@ -583,6 +600,8 @@ class IdeaBrief {
       must: j['mh'] as String? ?? '',
       nice: j['nh'] as String? ?? '',
       keep: j['ka'] as String? ?? '',
+      avoid: j['av'] as String? ?? '',
+      ideas: (j['ni'] as num?)?.toInt() ?? 0,
       areas: [
         if (j['a'] case final List l)
           for (final x in l)
@@ -658,10 +677,19 @@ void _ideaBlock(
     ('Must have', br.must),
     ('Nice to have', br.nice),
     ('Keep as is', br.keep),
+    ("Don't want / already tried", br.avoid),
   ]) {
     if (v.trim().isNotEmpty) b.writeln('   $label: ${indent(v)}');
   }
-  if (br.render.trim().isNotEmpty) {
+  if (br.kind == 'problem') {
+    final n = br.ideas < 2 ? 3 : br.ideas;
+    b.writeln(
+      '   I know the problem but not the fix: please render $n different '
+      'ways to solve it as one render with options '
+      '${[for (var i = 0; i < n; i++) 'ABCDEFGHIJ'[i]].join(', ')}.',
+    );
+  }
+  if (br.render.trim().isNotEmpty || br.kind == 'problem') {
     b.writeln('   (Put "idea": "${x.key}" on the render in the status note.)');
   }
   if (x.brief.stepList.isNotEmpty) b.writeln('   Steps:');

@@ -74,6 +74,54 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-problem-add",
+   "build": 351,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "🧩 Problem: describe it, Claude renders ideas",
+   "why": "When you know what's wrong but not how to fix it",
+   "steps": [
+    "Tap + › New idea",
+    "Pick 🧩 Problem: I need ideas",
+    "Fill What's wrong, When it bugs you, Don't want / already tried",
+    "Pick how many ideas (2, 3 or 4)",
+    "Tap 🧩 Ask Claude for ideas"
+   ],
+   "expect": "The fields switch to describing the problem and the render box goes away (a Problem is a render request). Asking copies the problem (asking for that many ideas as one render with options A, B, C…) and opens the app's chat; paste and send. The idea shows Discussion · waiting for ideas"
+  },
+  {
+   "id": "c-problem-pick",
+   "build": 351,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Pick, mix or none of these, right in the idea's log",
+   "why": "Choose a fix without leaving the idea",
+   "steps": [
+    "Open the Problem once its ideas render arrives (Discussion · ideas to pick)",
+    "Tap one option, then a second one",
+    "Tap Mix (or Pick with just one)",
+    "Try None of these on another"
+   ],
+   "expect": "The problem sits in an orange box on top. Under the render's picture each option is a chip; one picked says Pick B, two say Mix B + A. Sending copies your answer and opens the chat. Picking or mixing turns it into a 🔧 Change with Must have filled in from those options and the log says so; None of these logs that you asked for new ideas and it stays a Problem"
+  },
+  {
+   "id": "c-render-mix",
+   "build": 351,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 2,
+   "title": "Render page: Mix several and None of these",
+   "why": "Combine the parts you like, or ask for something different",
+   "steps": [
+    "Open a render with options",
+    "Tap ＋ Mix several, then two options",
+    "Send; open another and tap None of these"
+   ],
+   "expect": "Mix several lets you pick more than one option; the answer says Mix: B · … + A · …. None of these clears the pick and says please try other ideas. Decisions shows Mixed B + A or None of these"
+  },
+  {
    "id": "c-pen-key",
    "build": 349,
    "added": "2026-12-24",

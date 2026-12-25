@@ -378,6 +378,11 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
   int _pick = -1;
   final _notes = TextEditingController();
 
+  /// Build 351: mix several options, or none of these.
+  bool _mixing = false;
+  final _mix = <int>[];
+  bool _none = false;
+
   /// Build 349: 👍 what's good, 👎 what to change.
   final _good = TextEditingController();
   final _bad = TextEditingController();
@@ -414,6 +419,8 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
       notes: _notes.text,
       good: _good.text,
       bad: _bad.text,
+      mix: _mixing ? _mix : const [],
+      none: _none,
       extra: markLines(
         note: _notes.text,
         marks: _mk.groups(markMeanings(store)),
@@ -429,6 +436,8 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
       notes: _notes.text,
       good: _good.text,
       bad: _bad.text,
+      mix: _mixing ? [..._mix] : const [],
+      none: _none,
     );
     _draft?.sent();
     _goodDraft?.sent();
@@ -777,8 +786,15 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
                                   width: w,
                                   letter: VibeRender.letter(i),
                                   label: o,
-                                  on: _pick == i,
+                                  on: _mixing ? _mix.contains(i) : _pick == i,
                                   onTap: () => setState(() {
+                                    _none = false;
+                                    if (_mixing) {
+                                      _mix.contains(i)
+                                          ? _mix.remove(i)
+                                          : _mix.add(i);
+                                      return;
+                                    }
                                     _pick = _pick == i ? -1 : i;
                                     unawaited(
                                       store.setQuietPref(
@@ -791,6 +807,42 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
                             ],
                           );
                         },
+                      ),
+                    ],
+                    if (r.options.length > 1) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          pill(
+                            _mixing
+                                ? (l.terminal ? '✓ mixing' : '✓ Mixing')
+                                : (l.terminal
+                                      ? '+ mix several'
+                                      : '＋ Mix several'),
+                            on: _mixing,
+                            key: const ValueKey('render-mix'),
+                            onTap: () => setState(() {
+                              _mixing = !_mixing;
+                              _none = false;
+                              _mix
+                                ..clear()
+                                ..addAll([if (_pick >= 0) _pick]);
+                            }),
+                          ),
+                          pill(
+                            l.terminal ? 'none-of-these' : 'None of these',
+                            on: _none,
+                            key: const ValueKey('render-none'),
+                            onTap: () => setState(() {
+                              _none = !_none;
+                              if (_none) {
+                                _pick = -1;
+                                _mix.clear();
+                              }
+                            }),
+                          ),
+                        ],
                       ),
                     ],
                     label('What works · what to change'),

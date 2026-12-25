@@ -2189,7 +2189,27 @@ building (newest last; take one off once it's talked out and planned):
    problem but not the fix": describe the problem, Claude renders
    solution ideas (A/B/C) into the idea's Discussion log to pick from,
    mix or reject. Render r-problem-ideas. Approved ("Literally
-   perfect"): planned for build 351.
+   perfect"): shipped in build 351.
+
+## Build 351 (render r-problem-ideas)
+
+- `ideaKinds['problem']` = 🧩 Problem: I need ideas. `IdeaBrief.avoid`
+  (`av`, Don't want / already tried), `ideas` (`ni`, how many), `now` =
+  When it bugs you, `render` = "N ways to fix it". `_ideaBlock` asks for
+  N ways as one render with options and `"idea": "<ref>"`.
+- `stageOf`: a Problem is Discussion until picked (then kind = change).
+  `stageLabel(..., renders:)`: not asked yet / waiting for ideas / ideas
+  to pick.
+- Add sheet: Problem swaps the fields, hides the render box, button
+  "🧩 Ask Claude for ideas" → `askClaudeForIdeas` (markSent + log, then
+  copy `ideaPrompt` and open the chat).
+- Idea log: `_ProblemBox`; a waiting render with options gets
+  `_QuickAnswer` (chips → Pick X / Mix X + Y, None of these, more =
+  render page) → `answerFromLog`. `VibeRender.mix` (`mx`) / `none`
+  (`no`), `chosen`, decision "Mixed B + A" / "None of these". Render
+  page: ＋ Mix several, None of these.
+- `logRenderDecision`: Problem + pick/mix → kind change, Must have =
+  "B: <option>" lines; none → log "Asked Claude for new ideas".
 
 ## Build 349 (render r-ideas-fields-4)
 

@@ -29,7 +29,13 @@ class VibeRender {
     this.good = '',
     this.bad = '',
     this.idea = '',
+    this.mix = const [],
+    this.none = false,
   });
+
+  /// Build 351: options you mixed (two or more), or "none of these".
+  final List<int> mix;
+  final bool none;
 
   /// Build 349: your 👍 what's good and 👎 what to change.
   final String good;
@@ -88,6 +94,8 @@ class VibeRender {
     good: good,
     bad: bad,
     idea: idea,
+    mix: mix,
+    none: none,
   );
 
   static const _letters = 'ABCDEFGHIJ';
@@ -117,19 +125,33 @@ class VibeRender {
     String? notes,
     String? good,
     String? bad,
+    List<int>? mix,
+    bool? none,
     List<String> extra = const [],
   }) {
     final p = pick ?? this.pick;
+    final mx = [
+      for (final i in mix ?? this.mix)
+        if (i >= 0 && i < options.length) i,
+    ];
+    final no = none ?? this.none;
     final n = (notes ?? this.notes).trim();
     final g = (good ?? this.good).trim();
     final b = (bad ?? this.bad).trim();
     return [
       '🖼️ Render answer: $title ($id)',
-      if (p >= 0 && p < options.length) 'Pick: ${letter(p)} · ${options[p]}',
+      if (no)
+        'None of these: please try other ideas.'
+      else if (mx.length > 1)
+        'Mix: ${[for (final i in mx) '${letter(i)} · ${options[i]}'].join(' + ')}'
+      else if (p >= 0 && p < options.length)
+        'Pick: ${letter(p)} · ${options[p]}',
       if (g.isNotEmpty) '👍 Good: $g',
       if (b.isNotEmpty) '👎 Change: $b',
       if (n.isNotEmpty) 'Notes: $n',
       if ((p < 0 || p >= options.length) &&
+          !no &&
+          mx.length < 2 &&
           n.isEmpty &&
           g.isEmpty &&
           b.isEmpty &&
@@ -168,6 +190,12 @@ class VibeRender {
       good: s('gd'),
       bad: s('bd'),
       idea: s('idea').length > 160 ? s('idea').substring(0, 160) : s('idea'),
+      mix: [
+        if (j['mx'] case final List l)
+          for (final x in l.take(10))
+            if (x is num) x.toInt(),
+      ],
+      none: j['no'] == true,
     );
   }
 
@@ -190,13 +218,30 @@ class VibeRender {
     if (good.isNotEmpty) 'gd': good,
     if (bad.isNotEmpty) 'bd': bad,
     if (idea.isNotEmpty) 'idea': idea,
+    if (mix.isNotEmpty) 'mx': mix,
+    if (none) 'no': true,
   };
+
+  /// The options you chose: the mix, else the pick (none: empty).
+  List<int> get chosen => none
+      ? const []
+      : mix.length > 1
+      ? [
+          for (final i in mix)
+            if (i >= 0 && i < options.length) i,
+        ]
+      : [if (pick >= 0 && pick < options.length) pick];
 
   /// The decision you made, in a line ('' = not answered).
   String get decision {
     if (answered == null) return '';
-    final p = pick >= 0 && pick < options.length
-        ? 'Picked ${letter(pick)} · ${options[pick]}'
+    final c = chosen;
+    final p = none
+        ? 'None of these'
+        : c.length > 1
+        ? 'Mixed ${[for (final i in c) letter(i)].join(' + ')}'
+        : c.length == 1
+        ? 'Picked ${letter(c.single)} · ${options[c.single]}'
         : '';
     return [
       if (p.isNotEmpty) p,
@@ -225,6 +270,8 @@ class VibeRender {
     String? good,
     String? bad,
     String? idea,
+    List<int>? mix,
+    bool? none,
   }) => VibeRender(
     id: id,
     title: title ?? this.title,
@@ -243,6 +290,8 @@ class VibeRender {
     good: good ?? this.good,
     bad: bad ?? this.bad,
     idea: idea ?? this.idea,
+    mix: mix ?? this.mix,
+    none: none ?? this.none,
   );
 }
 

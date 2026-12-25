@@ -419,7 +419,13 @@ class _ItemRow extends StatelessWidget {
                         stage: run.stageOf(s),
                         ink: look.ink,
                         dim: look.sub,
-                        label: stageLabel(run, s),
+                        label: stageLabel(
+                          run,
+                          s,
+                          renders: s.brief.kind == 'problem'
+                              ? rendersForIdea(StoreScope.of(context), run, s)
+                              : null,
+                        ),
                       ),
                     ),
                 ],

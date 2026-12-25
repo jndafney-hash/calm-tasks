@@ -89,6 +89,98 @@ Future<void> logRenderDecision(TaskStore store, int listId, String id) async {
   final s = ideaForRender(run, r);
   if (s == null) return;
   await run.logIdea(s.key, 'decision', '${r.title}: ${r.decision}');
+  // Build 351: a 🧩 Problem whose ideas you picked (or mixed) becomes a
+  // 🔧 Change with Must have filled in from the chosen options.
+  if (s.brief.kind != 'problem') return;
+  if (r.none) {
+    await run.logIdea(s.key, 'render', 'Asked Claude for new ideas');
+    return;
+  }
+  final c = r.chosen;
+  if (c.isEmpty) return;
+  final must = [for (final i in c) '${VibeRender.letter(i)}: ${r.options[i]}']
+      .join('\n');
+  await run.saveBrief(
+    s.key,
+    s.brief.copyWith(
+      kind: 'change',
+      must: [
+        if (s.brief.must.trim().isNotEmpty) s.brief.must.trim(),
+        must,
+      ].join('\n'),
+    ),
+  );
+  await run.logIdea(
+    s.key,
+    'changed',
+    'Now a 🔧 Change: Plan it is filled in from '
+        '${c.length == 1 ? 'option ${VibeRender.letter(c.single)}' : 'the mix'}',
+  );
+}
+
+/// The idea and what's asked, ready to paste into the app's chat.
+String ideaPrompt(
+  TaskStore store,
+  TestRun run,
+  Suggestion s,
+) => suggestionReport(
+  [s],
+  app: run.projectId == null
+      ? run.appName
+      : '${run.appName} (${VibeSync.of(store).repoOf(run.projectId!) ?? ''})',
+  build: run.currentBuild,
+  isBug: run.isBugIdea,
+  about: (x) => [
+    'Source: ${run.ideaSection(x)}',
+    'Priority: ${ideaLevelName(run.ideaPriority(x))}',
+  ].join(' · '),
+);
+
+/// Build 351: 🧩 Ask Claude for ideas. Marked sent first (so it's kept
+/// even if the chat doesn't open), then copied and the chat opened.
+Future<void> askClaudeForIdeas(
+  BuildContext context,
+  TestRun run,
+  String key,
+) async {
+  final store = StoreScope.read(context);
+  final s = run.ideaByKey(key);
+  if (s == null) return;
+  final n = s.brief.ideas < 2 ? 3 : s.brief.ideas;
+  await run.markSent([key]);
+  await run.logIdea(key, 'render', 'Asked Claude for $n ideas');
+  final text = ideaPrompt(store, run, run.ideaByKey(key) ?? s);
+  final listId = renderListOf(store, run);
+  final session = listId == null ? '' : VibeSync.of(store).sessionOf(listId);
+  if (!context.mounted) return;
+  await copyText(context, text, what: 'the problem');
+  await Links.open(
+    Uri.parse(session.isEmpty ? 'https://claude.ai/code' : session),
+  );
+}
+
+/// Build 351: answer a render right from the idea's log: [chosen] one
+/// option (pick), several (mix) or none of these.
+Future<void> answerFromLog(
+  BuildContext context,
+  int listId,
+  VibeRender r, {
+  List<int> chosen = const [],
+  bool none = false,
+}) async {
+  final store = StoreScope.read(context);
+  final sync = VibeSync.of(store);
+  final pick = !none && chosen.length == 1 ? chosen.single : -1;
+  final mix = !none && chosen.length > 1 ? chosen : const <int>[];
+  await sync.answerRender(listId, r.id, pick: pick, mix: mix, none: none);
+  await logRenderDecision(store, listId, r.id);
+  final text = r.answerText(pick: pick, mix: mix, none: none);
+  final session = sync.sessionOf(listId);
+  if (!context.mounted) return;
+  await copyText(context, text, what: 'your answer');
+  await Links.open(
+    Uri.parse(session.isEmpty ? 'https://claude.ai/code' : session),
+  );
 }
 
 /// The run for [projectId] (null = Calm Tasks itself).
@@ -133,7 +225,13 @@ class _NewIdeaSheetState extends State<NewIdeaSheet> {
   final _tags = TextEditingController();
   final _link = TextEditingController();
   final _renderWhat = TextEditingController();
+  final _when = TextEditingController();
+  final _avoid = TextEditingController();
   late final _draft = Draft.of(context, 'idea.add.thought', _thought);
+
+  /// Build 351: a 🧩 Problem asks for this many ideas.
+  int _count = 3;
+  bool get _problem => _kind == 'problem';
   int _level = 5;
   String _kind = '';
   String? _section;
@@ -158,7 +256,16 @@ class _NewIdeaSheetState extends State<NewIdeaSheet> {
   @override
   void dispose() {
     _draft.dispose();
-    for (final c in [_title, _thought, _why, _tags, _link, _renderWhat]) {
+    for (final c in [
+      _title,
+      _thought,
+      _why,
+      _tags,
+      _link,
+      _renderWhat,
+      _when,
+      _avoid,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -214,7 +321,7 @@ class _NewIdeaSheetState extends State<NewIdeaSheet> {
       for (final w in _tags.text.split(RegExp(r'[\s,]+')))
         if (w.replaceAll('#', '').trim() case final t when t.isNotEmpty) t,
     ];
-    final what = _render ? _renderWhat.text.trim() : '';
+    final what = _render && !_problem ? _renderWhat.text.trim() : '';
     final key = await run.addIdea(
       title,
       bug: _kind == 'bug',
@@ -232,7 +339,14 @@ class _NewIdeaSheetState extends State<NewIdeaSheet> {
         ].where((x) => x.isNotEmpty).join('\n\n'),
         why: _why.text.trim(),
         kind: _kind,
-        render: _render ? (what.isEmpty ? 'A render of this idea' : what) : '',
+        render: _problem
+            ? '$_count ways to fix it'
+            : _render
+            ? (what.isEmpty ? 'A render of this idea' : what)
+            : '',
+        now: _problem ? _when.text.trim() : '',
+        avoid: _problem ? _avoid.text.trim() : '',
+        ideas: _problem ? _count : 0,
         files: [..._files],
       ),
     );
@@ -245,7 +359,7 @@ class _NewIdeaSheetState extends State<NewIdeaSheet> {
       ItemMeta(section: _section, tags: tags).withLevel(_level),
       log: false,
     );
-    if (_render) {
+    if (_render && !_problem) {
       await run.logIdea(
         key,
         'render',
@@ -255,9 +369,21 @@ class _NewIdeaSheetState extends State<NewIdeaSheet> {
     _draft.sent();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final problem = _problem;
+    if (problem) {
+      // Copies the problem and opens the chat; the sheet closes after.
+      await askClaudeForIdeas(context, run, key);
+      if (!mounted) return;
+    }
     Navigator.of(context).pop(key);
     messenger?.showSnackBar(
-      SnackBar(content: Text('Added to ${run.appName} › Ideas')),
+      SnackBar(
+        content: Text(
+          problem
+              ? 'Problem copied: paste it in the chat. Ideas come back as a render'
+              : 'Added to ${run.appName} › Ideas',
+        ),
+      ),
     );
   }
 
@@ -274,7 +400,14 @@ class _NewIdeaSheetState extends State<NewIdeaSheet> {
       padding: const EdgeInsets.only(top: 14, bottom: 6),
       child: Row(
         children: [
-          Text(t, style: theme.textTheme.labelLarge),
+          Flexible(
+            child: Text(
+              t,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelLarge,
+            ),
+          ),
           const Spacer(),
           if (hint.isNotEmpty)
             Text(
@@ -392,15 +525,48 @@ class _NewIdeaSheetState extends State<NewIdeaSheet> {
                   ),
               ],
             ),
-            label('The thought', 'type or talk'),
+            label(_problem ? "What's wrong" : 'The thought', 'type or talk'),
             TextField(
               key: const ValueKey('idea-add-thought'),
               controller: _thought,
               minLines: 2,
               maxLines: null,
               textCapitalization: TextCapitalization.sentences,
-              decoration: box('What are you thinking?', _thought),
+              decoration: box(
+                _problem ? 'What bugs you about it?' : 'What are you thinking?',
+                _thought,
+              ),
             ),
+            if (_problem) ...[
+              label('When it bugs you'),
+              TextField(
+                key: const ValueKey('idea-add-when'),
+                controller: _when,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: box('e.g. every time I report a bug fast'),
+              ),
+              label("Don't want / already tried"),
+              TextField(
+                key: const ValueKey('idea-add-avoid'),
+                controller: _avoid,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: box('e.g. no bigger menus'),
+              ),
+              label('How many ideas?'),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final n in [2, 3, 4])
+                    ChoiceChip(
+                      key: ValueKey('idea-add-count-$n'),
+                      label: Text('$n'),
+                      selected: _count == n,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _count = n),
+                    ),
+                ],
+              ),
+            ],
             label('Why it matters'),
             TextField(
               key: const ValueKey('idea-add-why'),
@@ -448,45 +614,48 @@ class _NewIdeaSheetState extends State<NewIdeaSheet> {
               ],
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF7AB8FF).withValues(alpha: 0.10),
-                border: Border.all(
-                  color: const Color(0xFF7AB8FF).withValues(alpha: 0.45),
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Material(
-                    type: MaterialType.transparency,
-                    child: SwitchListTile(
-                      key: const ValueKey('idea-add-render'),
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('🖼 Request a render'),
-                      value: _render,
-                      onChanged: (v) => setState(() => _render = v),
-                    ),
+            if (!_problem)
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF7AB8FF).withValues(alpha: 0.10),
+                  border: Border.all(
+                    color: const Color(0xFF7AB8FF).withValues(alpha: 0.45),
                   ),
-                  if (_render)
-                    TextField(
-                      key: const ValueKey('idea-add-render-what'),
-                      controller: _renderWhat,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: box('What should it show?'),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Material(
+                      type: MaterialType.transparency,
+                      child: SwitchListTile(
+                        key: const ValueKey('idea-add-render'),
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('🖼 Request a render'),
+                        value: _render,
+                        onChanged: (v) => setState(() => _render = v),
+                      ),
                     ),
-                ],
+                    if (_render)
+                      TextField(
+                        key: const ValueKey('idea-add-render-what'),
+                        controller: _renderWhat,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: box('What should it show?'),
+                      ),
+                  ],
+                ),
               ),
-            ),
             const SizedBox(height: 16),
             FilledButton(
               key: const ValueKey('idea-add-save'),
               onPressed: _title.text.trim().isEmpty || _busy ? null : _save,
-              child: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('Add to Ideas'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  _problem ? '🧩 Ask Claude for ideas' : 'Add to Ideas',
+                ),
               ),
             ),
           ],
@@ -591,8 +760,14 @@ class IdeaTrack extends StatelessWidget {
 }
 
 /// The stage's words, with the build it's planned for or shipped in.
-String stageLabel(TestRun run, Suggestion s) {
+String stageLabel(TestRun run, Suggestion s, {List<VibeRender>? renders}) {
   final st = run.stageOf(s);
+  if (s.brief.kind == 'problem' && st == IdeaStage.discussion) {
+    final rs = renders ?? const <VibeRender>[];
+    if (rs.any((r) => r.waiting)) return 'Discussion · ideas to pick';
+    if (s.sentAt != null) return 'Discussion · waiting for ideas';
+    return 'Discussion · not asked yet';
+  }
   return switch (st) {
     IdeaStage.finished => 'Finished · ${run.finishedIn(s)}',
     IdeaStage.planned when s.sentAt != null => 'Planned · sent',
@@ -659,6 +834,10 @@ class _IdeaLogSheetState extends State<IdeaLogSheet> {
       if (b.details.trim().isNotEmpty) 'The thought: ${b.details.trim()}',
       if (b.why.trim().isNotEmpty) 'Why it matters: ${b.why.trim()}',
       if (b.render.trim().isNotEmpty) 'Render wanted: ${b.render.trim()}',
+      if (b.kind == 'problem')
+        'I know the problem but not the fix: render '
+            '${b.ideas < 2 ? 3 : b.ideas} ways to solve it as one render with '
+            'options (put "idea": "${s.key}" on it).',
       '',
       'Discussion so far:',
       for (final e in run.logOf(s.key))
@@ -750,6 +929,20 @@ class _IdeaLogSheetState extends State<IdeaLogSheet> {
                 text: r.waiting ? r.title : '${r.title} · ${r.decision}',
                 color: const Color(0xFF7AB8FF),
                 last: last,
+                below: r.waiting && r.options.length > 1
+                    ? _QuickAnswer(
+                        key: ValueKey('idea-quick-${r.id}'),
+                        render: r,
+                        onSend: (chosen, none) => answerFromLog(
+                          context,
+                          renderList!,
+                          r,
+                          chosen: chosen,
+                          none: none,
+                        ),
+                        onMore: () => openRender(context, renderList!, r.id),
+                      )
+                    : null,
                 child: GestureDetector(
                   onTap: () => openRender(context, renderList, r.id),
                   child: ClipRRect(
@@ -780,6 +973,7 @@ class _IdeaLogSheetState extends State<IdeaLogSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(title, style: theme.textTheme.titleLarge),
+                if (s.brief.kind == 'problem') _ProblemBox(s.brief),
                 const SizedBox(height: 10),
                 LevelPicker(
                   keyPrefix: 'idea-log-level',
@@ -790,7 +984,7 @@ class _IdeaLogSheetState extends State<IdeaLogSheet> {
                 _Steps(stage: stage, ink: scheme.primary),
                 const SizedBox(height: 4),
                 Text(
-                  stageLabel(run, s),
+                  stageLabel(run, s, renders: renders),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
@@ -961,10 +1155,14 @@ class _LogLine extends StatelessWidget {
     required this.last,
     this.onRemove,
     this.child,
+    this.below,
   });
 
   /// Build 349: a render's picture under the line.
   final Widget? child;
+
+  /// Build 351: under the picture (quick answers).
+  final Widget? below;
   final String when;
   final String text;
   final Color color;
@@ -1015,6 +1213,7 @@ class _LogLine extends StatelessWidget {
                   ),
                   Text(text, style: const TextStyle(fontSize: 13.5)),
                   if (child != null) ...[const SizedBox(height: 6), child!],
+                  if (below != null) ...[const SizedBox(height: 6), below!],
                 ],
               ),
             ),
@@ -1330,6 +1529,140 @@ class _PlanItSheetState extends State<PlanItSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Build 351: what's wrong, in an orange box at the top of a Problem.
+class _ProblemBox extends StatelessWidget {
+  const _ProblemBox(this.b);
+  final IdeaBrief b;
+
+  @override
+  Widget build(BuildContext context) {
+    const ink = Color(0xFFFFB86C);
+    final lines = [
+      if (b.details.trim().isNotEmpty) b.details.trim(),
+      if (b.now.trim().isNotEmpty) 'When: ${b.now.trim()}',
+      if (b.avoid.trim().isNotEmpty) "Don't want: ${b.avoid.trim()}",
+    ];
+    return Container(
+      key: const ValueKey('idea-problem-box'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+      decoration: BoxDecoration(
+        color: ink.withValues(alpha: 0.10),
+        border: Border.all(color: ink.withValues(alpha: 0.45)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '🧩 The problem',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+          if (lines.isEmpty)
+            const Text('Say what\'s wrong in Edit details.')
+          else
+            for (final l in lines)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(l, style: const TextStyle(fontSize: 13.5)),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Build 351: answer a render with options right in the log: tap one to
+/// pick it, two or more to mix them, or None of these.
+class _QuickAnswer extends StatefulWidget {
+  const _QuickAnswer({
+    super.key,
+    required this.render,
+    required this.onSend,
+    required this.onMore,
+  });
+  final VibeRender render;
+  final Future<void> Function(List<int> chosen, bool none) onSend;
+  final VoidCallback onMore;
+
+  @override
+  State<_QuickAnswer> createState() => _QuickAnswerState();
+}
+
+class _QuickAnswerState extends State<_QuickAnswer> {
+  final _on = <int>[];
+  bool _busy = false;
+
+  Future<void> _send(bool none) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await widget.onSend(none ? const [] : [..._on], none);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.render;
+    final n = _on.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (i, o) in r.options.indexed)
+              FilterChip(
+                key: ValueKey('idea-quick-opt-$i'),
+                label: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 200),
+                  child: Text(
+                    '${VibeRender.letter(i)} · $o',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                selected: _on.contains(i),
+                showCheckmark: false,
+                onSelected: (v) => setState(() {
+                  v ? _on.add(i) : _on.remove(i);
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            FilledButton(
+              key: const ValueKey('idea-quick-send'),
+              onPressed: n == 0 || _busy ? null : () => _send(false),
+              child: Text(
+                n == 0
+                    ? 'Pick one, or several to mix'
+                    : n == 1
+                    ? 'Pick ${VibeRender.letter(_on.single)}'
+                    : 'Mix ${[for (final i in _on) VibeRender.letter(i)].join(' + ')}',
+              ),
+            ),
+            OutlinedButton(
+              key: const ValueKey('idea-quick-none'),
+              onPressed: _busy ? null : () => _send(true),
+              child: const Text('None of these'),
+            ),
+            TextButton(
+              key: const ValueKey('idea-quick-more'),
+              onPressed: widget.onMore,
+              child: const Text('👍 👎 ✎ more'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

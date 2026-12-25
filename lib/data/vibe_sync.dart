@@ -509,6 +509,8 @@ class VibeSync {
     String notes = '',
     String good = '',
     String bad = '',
+    List<int> mix = const [],
+    bool none = false,
   }) => _saveRenders(listId, [
     for (final r in rendersOf(listId))
       r.id == id
@@ -517,6 +519,8 @@ class VibeSync {
               notes: notes.trim(),
               good: good.trim(),
               bad: bad.trim(),
+              mix: mix,
+              none: none,
               answered: store.now,
               reopened: false,
             )
