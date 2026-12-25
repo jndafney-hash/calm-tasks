@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T20:26:23Z",
+  "updated": "2026-12-25T20:39:22Z",
   "coming": [
     {
       "build": 357,
@@ -27,5 +27,18 @@
       ]
     }
   ],
-  "renders": []
+  "renders": [
+    {
+      "id": "r-print3d-page",
+      "title": "3D printing: Today card + page",
+      "image": ".calm/renders/r-print3d-page.webp",
+      "options": [
+        "Textured plate",
+        "Slicer blueprint",
+        "Smooth plate"
+      ],
+      "about": "3D printing project redesign in the Clay / Vibe code style: build-plate backdrop, prints as layer rings, filament spools, Claude tips and fail help.",
+      "added": "2026-12-25T20:39:22Z"
+    }
+  ]
 }
