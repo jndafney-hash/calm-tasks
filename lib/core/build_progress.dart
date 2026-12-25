@@ -13,7 +13,11 @@ class RunInfo {
     this.started,
     this.updated,
     this.title = '',
+    this.id = 0,
   });
+
+  /// Build 342: GitHub's run id (for its steps).
+  final int id;
 
   /// The commit's first line (GitHub's `display_title`).
   final String title;
@@ -49,6 +53,7 @@ List<RunInfo> parseRuns(String body) {
             started: DateTime.tryParse('${r['run_started_at'] ?? ''}'),
             updated: DateTime.tryParse('${r['updated_at'] ?? ''}'),
             title: '${r['display_title'] ?? ''}'.split('\n').first.trim(),
+            id: r['id'] is int ? r['id'] as int : 0,
           ),
     ]..sort((a, b) => b.number.compareTo(a.number));
   } catch (_) {

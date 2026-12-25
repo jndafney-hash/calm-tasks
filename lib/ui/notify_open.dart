@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/notify_links.dart';
 import '../data/test_run.dart';
 import '../data/vibe_sync.dart';
+import 'projects/build_rings.dart' show pickRingKey;
 import 'projects/project_screen.dart';
 import 'projects/render_review.dart';
 import 'projects/vibe_panel.dart' show runFor;
@@ -26,6 +27,10 @@ Future<bool> openNotifyLink(
   // Build 336: the right tab first: Tests for a build to test, Current
   // (Decide now) for the rest.
   await setVibeTab(store, listId, link.kind == 'vibe_test' ? 3 : 0);
+  // Build 342: a bell (or failed build) opens Current on that build's ring.
+  if (link.kind == 'vibe_build' || link.kind == 'vibe_fail') {
+    await store.setQuietPref(pickRingKey(listId), link.arg);
+  }
   // The app's page first, so Back lands somewhere that makes sense.
   nav.push(ProjectScreen.route(listId));
   switch (link.kind) {

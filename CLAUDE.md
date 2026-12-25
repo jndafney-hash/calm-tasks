@@ -2152,6 +2152,29 @@ one's meaning so every project's chat understands it):
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
 
+## Build 342
+
+- Current tab: `BuildRings` (`ui/projects/build_rings.dart`, render
+  r-build-rings) replaces the Builds box + newest-builds changelog
+  (`VibePanel(builds:)`). A ring per build on CI plus the newest finished
+  one; tap = that build's CI steps (`VibeSync.runSteps`, GitHub
+  `/actions/runs/<id>/jobs`, only for the picked ring, ≥ 90 s apart) and
+  "What's in N" (its Test Run cases, else planned items, else commit title).
+  `RunInfo.id` is now parsed and kept in the snapshot.
+- 🔔 per building ring (`BuildBellButton`); bell notifications now carry
+  `vibe_build:<repo>|<n>` (Dart + BuildBell.kt) and open the app page on
+  Current with that ring picked (pref `vibe.ring.<id>`, read once).
+  `vibe_fail` does the same.
+- History tab (5th, `ui/projects/vibe_history.dart`, render r-build-history
+  option C): `VibeSync.historyOf` (pref `vibe.history.<id>`, every finished
+  main build, kept from each sync) + Test Run case builds, newest first,
+  search, failed marked. Revert: typed build number confirms; sends
+  `revertPrompt` (keep migrations/data) via `sendToClaude`, pref
+  `vibe.revert.<id>` shows "Reverting to N…". Android can't downgrade, so a
+  revert is a new build with the old code.
+- `BuildChip` "▶ N" by the app's name on every tab (render r-build-bell;
+  no running-build pill: the rings show that). Tap = History.
+
 ## Build 340
 
 - **Battery page** (`ui/projects/battery_page.dart`, render r-battery-page):

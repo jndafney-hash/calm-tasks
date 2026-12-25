@@ -5,6 +5,9 @@
 library;
 
 String vibeTestLink(String repo, int build) => 'vibe_test:$repo|$build';
+
+/// Build 342: a build bell's notification: the app page, that build's ring.
+String vibeBuildLink(String repo, int build) => 'vibe_build:$repo|$build';
 String vibeFailLink(String repo, int build) => 'vibe_fail:$repo|$build';
 String vibeRenderLink(String repo, String id) => 'vibe_render:$repo|$id';
 String vibeQuestionLink(String repo) => 'vibe_question:$repo';
@@ -25,6 +28,7 @@ NotifyLink? parseNotifyLink(String action) {
   if (!const {
     'vibe_test',
     'vibe_fail',
+    'vibe_build',
     'vibe_render',
     'vibe_question',
   }.contains(kind)) {

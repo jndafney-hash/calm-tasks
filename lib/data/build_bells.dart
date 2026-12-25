@@ -253,7 +253,7 @@ Future<void> ringBells(
     changed = true;
     final ok = run.conclusion == 'success';
     final link = ok
-        ? vibeTestLink(b.repo, b.build)
+        ? vibeBuildLink(b.repo, b.build)
         : vibeFailLink(b.repo, b.build);
     unawaited(
       (notify ?? (t, x, id) => _post(t, x, id, link))(

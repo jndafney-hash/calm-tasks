@@ -74,6 +74,82 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-build-rings",
+   "build": 342,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Build rings in Current: tap one for its changelog",
+   "why": "See every build on CI at a glance and what each one changes, not only the newest",
+   "steps": [
+    "Open an app's page (Calm Tasks) on Current",
+    "Look at the rings under Builds",
+    "Tap a different ring"
+   ],
+   "expect": "Each build on CI has a ring with a live %, time left, and the newest finished one shows a check. The tapped ring lifts and glows, and below it shows that build's steps (check, spinner, time) and \"What's in N\" with that build's own Test Run cases"
+  },
+  {
+   "id": "c-build-ring-bell",
+   "build": 342,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Bell on each building ring, notification opens that build",
+   "why": "Get a push when a build finishes and land right on it",
+   "steps": [
+    "On Current, tap the bell on a building ring",
+    "Close Calm Tasks and wait for that build to finish",
+    "Tap the notification"
+   ],
+   "expect": "A toast says you'll be notified. The selected build shows \"🔔 on\". The notification opens the app's page on Current with that build's ring picked (not the Test Run screen)"
+  },
+  {
+   "id": "c-build-history",
+   "build": 342,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "History tab: every build and what changed",
+   "why": "Track which change came in which build",
+   "steps": [
+    "Open an app's page",
+    "Tap the History tab",
+    "Type a word (like battery) in the search box"
+   ],
+   "expect": "Builds are listed newest first with their changes; the one on your phone is outlined and tagged; failed builds show a red X. Search keeps only builds whose changes match. Tapping a change opens its Test Run case"
+  },
+  {
+   "id": "c-build-revert",
+   "build": 342,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Revert to an older build, with typed confirmation",
+   "why": "Go back to a build that worked, without doing it by accident",
+   "steps": [
+    "On History, tap Revert to on an older build",
+    "Read the list of what it undoes",
+    "Type a wrong number, then the right build number",
+    "Tap Revert"
+   ],
+   "expect": "The Revert button stays off until the exact build number is typed. Confirming sends Claude the revert request (the app's chat opens with it copied) and History shows \"Reverting to N…\" until you hide it"
+  },
+  {
+   "id": "c-build-chip",
+   "build": 342,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 2,
+   "title": "Build number by the app's name",
+   "why": "Always know which build you're on, whatever tab is open",
+   "steps": [
+    "Open an app's page",
+    "Switch between tabs",
+    "Tap the ▶ chip by the name"
+   ],
+   "expect": "\"▶ <build>\" stays by the app's name on every tab (the build on your phone, or the one you last tested for other apps). Tapping it opens History"
+  },
+  {
    "id": "c-battery-page",
    "build": 340,
    "added": "2026-12-24",

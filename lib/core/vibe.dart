@@ -306,6 +306,7 @@ class VibeSnapshot {
           'run_started_at': r.started?.toIso8601String(),
           'updated_at': r.updated?.toIso8601String(),
           if (r.title.isNotEmpty) 'display_title': r.title,
+          if (r.id > 0) 'id': r.id,
         },
     ],
     if (release > 0) 'b': release,

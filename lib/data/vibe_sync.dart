@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/build_history.dart';
 import '../core/build_progress.dart';
 import '../core/models.dart';
 import '../core/update_info.dart';
@@ -689,6 +690,7 @@ class VibeSync {
       commitDays: old.commitDays,
     );
     await store.setPref('vibe.snap.$listId', jsonEncode(snap.toJson()));
+    await _remember(listId, runs);
     return true;
   }
 
@@ -842,6 +844,7 @@ class VibeSync {
       await store.setPref('vibe.snap.$id', raw);
       await writeWidget();
     }
+    await _remember(id, runs);
   }
 
   /// Refresh just this project now: its builds, status note, build to
@@ -1038,7 +1041,44 @@ class VibeSync {
       commitDays: allDays,
     );
     await store.setPref('vibe.snap.$id', jsonEncode(snap.toJson()));
+    await _remember(id, runs);
   }
+
+  /// Build 342: every finished main build (the snapshot keeps only the
+  /// last 12 runs), for History.
+  List<BuildRecord> historyOf(int listId) =>
+      decodeBuildRecords(store.prefJson('vibe.history.$listId'));
+
+  Future<void> _remember(int listId, List<RunInfo> runs) async {
+    final next = mergeBuildRecords(historyOf(listId), runs);
+    await store.setQuietPref(
+      'vibe.history.$listId',
+      jsonEncode([for (final r in next) r.toJson()]),
+    );
+  }
+
+  /// Build 342: a run's steps (one request, kept 60 s; a finished run's
+  /// for the session). Null if GitHub couldn't be reached.
+  Future<List<JobStep>?> runSteps(int listId, int runId) async {
+    final repo = repoOf(listId);
+    if (!enabled || repo == null || runId <= 0) return null;
+    final hit = _steps[runId];
+    if (hit != null &&
+        (hit.$3 ||
+            store.now.difference(hit.$1) < const Duration(seconds: 60))) {
+      return hit.$2;
+    }
+    final (c, b) = await _get(
+      Uri.parse('https://api.github.com/repos/$repo/actions/runs/$runId/jobs'),
+    );
+    if (c != 200) return hit?.$2;
+    final steps = parseSteps(utf8.decode(b, allowMalformed: true));
+    final done = steps.isNotEmpty && steps.every((x) => x.done);
+    _steps[runId] = (store.now, steps, done);
+    return steps;
+  }
+
+  final _steps = <int, (DateTime, List<JobStep>, bool)>{};
 
   /// The app's icon from the repo, once, unless you set or removed one.
   Future<void> _logo(int id, VibeRepo r) async {

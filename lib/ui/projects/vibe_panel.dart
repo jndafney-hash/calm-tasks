@@ -29,9 +29,18 @@ const vibeColor = Color(0xFF7E57C2);
 /// bar), Claude's question, a build to test or one that failed, and the
 /// buttons for each. [dense]: the Today card's one-line version.
 class VibePanel extends StatelessWidget {
-  const VibePanel({super.key, required this.listId, this.dense = false});
+  const VibePanel({
+    super.key,
+    required this.listId,
+    this.dense = false,
+    this.builds,
+  });
   final int listId;
   final bool dense;
+
+  /// Build 342: shown instead of the Builds box and the newest-builds
+  /// changelog (the app page's Current tab: the build rings).
+  final Widget? builds;
 
   @override
   Widget build(BuildContext context) {
@@ -186,8 +195,14 @@ class VibePanel extends StatelessWidget {
               ),
             ],
           ),
-          bar,
-          ?whatsNew,
+          if (builds != null) ...[
+            const SizedBox(height: 6),
+            builds!,
+            const SizedBox(height: 6),
+          ] else ...[
+            bar,
+            ?whatsNew,
+          ],
           Wrap(
             spacing: 4,
             children: [

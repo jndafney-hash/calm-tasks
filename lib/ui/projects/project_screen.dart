@@ -7,6 +7,7 @@ import 'supplies_ui.dart';
 import '../../data/vibe_sync.dart';
 import 'project_board.dart';
 import 'vibe_panel.dart';
+import 'vibe_history.dart' show BuildChip;
 import 'vibe_tabs.dart';
 import 'project_test_run.dart';
 import 'hold_refresh.dart';
@@ -540,7 +541,18 @@ class _ProjectScreenState extends State<ProjectScreen> {
                                 color: hs.onSurfaceVariant,
                               ),
                             ),
-                          Text(project.name, style: ht.headlineMedium),
+                          // Build 342: "▶ 340" by the name, on every tab.
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  project.name,
+                                  style: ht.headlineMedium,
+                                ),
+                              ),
+                              BuildChip(listId: project.id),
+                            ],
+                          ),
                           // Short summary: tap to write or change it.
                           InkWell(
                             key: const ValueKey('project-summary'),

@@ -10,16 +10,18 @@ import 'question_box.dart';
 import 'render_review.dart';
 import 'vibe_hobby.dart' show isVibeHobby;
 import 'vibe_look.dart';
+import 'build_rings.dart';
+import 'vibe_history.dart';
 import 'vibe_panel.dart';
 
 /// Build 336: an app's page in Vibe Coding has four tabs (render
 /// r-vibe-merge-v4): Current (Decide now, then the builds), Queue (going
 /// to Claude next, still editable), Entries (every bug and idea not in
 /// the Queue) and Tests. Pref `vibe.tab.<listId>` remembers the tab.
-const vibeTabNames = ['current', 'queue', 'entries', 'tests'];
+const vibeTabNames = ['current', 'queue', 'entries', 'tests', 'history'];
 
 int vibeTabOf(TaskStore store, int listId) =>
-    (int.tryParse(store.pref('vibe.tab.$listId') ?? '') ?? 0).clamp(0, 3);
+    (int.tryParse(store.pref('vibe.tab.$listId') ?? '') ?? 0).clamp(0, 4);
 
 Future<void> setVibeTab(TaskStore store, int listId, int tab) =>
     store.setQuietPref('vibe.tab.$listId', '$tab');
@@ -72,6 +74,7 @@ class _VibeTabsState extends State<VibeTabs> {
             queueOf(run).length + run.batchItems.cases.length,
             entriesOf(run).length,
             run.toTest.length,
+            0,
           ];
           return Column(
             key: ValueKey('vibe-tabs-$id'),
@@ -107,7 +110,9 @@ class _VibeTabsState extends State<VibeTabs> {
                     1 => _QueueTab(listId: id, run: run),
                     2 => _EntriesTab(listId: id, run: run),
                     3 => _TestsTab(listId: id, run: run),
-                    _ => _CurrentTab(listId: id, decide: decide),
+                    // Build 342: every build, what changed, revert.
+                    4 => BuildHistoryTab(listId: id, run: run),
+                    _ => _CurrentTab(listId: id, decide: decide, run: run),
                   },
                 ),
               ),
@@ -137,7 +142,7 @@ class _TabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final labels = look.terminal
         ? vibeTabNames
-        : ['Current', 'Queue', 'Entries', 'Tests'];
+        : ['Current', 'Queue', 'Entries', 'Tests', 'History'];
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -244,9 +249,14 @@ Widget _label(BuildContext context, String text) {
 }
 
 class _CurrentTab extends StatelessWidget {
-  const _CurrentTab({required this.listId, required this.decide});
+  const _CurrentTab({
+    required this.listId,
+    required this.decide,
+    required this.run,
+  });
   final int listId;
   final int decide;
+  final TestRun run;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -268,7 +278,11 @@ class _CurrentTab extends StatelessWidget {
         ],
       ],
       _label(context, 'Builds'),
-      VibePanel(listId: listId),
+      // Build 342: rings; tap one for its steps and changelog.
+      VibePanel(
+        listId: listId,
+        builds: BuildRings(listId: listId, run: run),
+      ),
     ],
   );
 }
@@ -421,7 +435,7 @@ ButtonStyle _bigButton(VibeLook look) => FilledButton.styleFrom(
   ),
 );
 
-Future<void> _openRun(
+Future<void> openVibeRun(
   BuildContext context,
   TestRun run,
   int listId,
@@ -555,7 +569,7 @@ class _QueueTab extends StatelessWidget {
             key: ValueKey('vibe-queue-send-$listId'),
             style: _bigButton(look),
             // The cart's checkout: review, then send to Claude.
-            onPressed: () => _openRun(context, run, listId, 0),
+            onPressed: () => openVibeRun(context, run, listId, 0),
             child: Text(
               look.terminal ? '\$ send-$n-to-claude' : 'Send $n to Claude',
             ),
@@ -847,7 +861,7 @@ class _TestsTabState extends State<_TestsTab> {
                 InkWell(
                   key: ValueKey('vibe-test-${c.id}'),
                   onTap: () =>
-                      _openRun(context, run, widget.listId, 2, focus: c.id),
+                      openVibeRun(context, run, widget.listId, 2, focus: c.id),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: 9,
@@ -894,7 +908,7 @@ class _TestsTabState extends State<_TestsTab> {
           FilledButton(
             key: ValueKey('vibe-tests-start-${widget.listId}'),
             style: _bigButton(look),
-            onPressed: () => _openRun(
+            onPressed: () => openVibeRun(
               context,
               run,
               widget.listId,
