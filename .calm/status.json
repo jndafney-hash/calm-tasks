@@ -1,20 +1,8 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-25T01:16:53Z",
+ "updated": "2026-12-25T01:35:10Z",
  "coming": [
-  {
-   "build": 306,
-   "stage": "building",
-   "eta": "~25 min",
-   "items": [
-    "Bug reports: share or quick grab a screenshot, note pops up",
-    "Mark up: pen, highlighter, arrow, circle, sticky text, blur",
-    "Voice note types itself into the note",
-    "Saved in Test Run under Bug reports; Send to Claude",
-    "Voice typing mic in text boxes across the app"
-   ]
-  },
   {
    "build": 308,
    "stage": "planned",
