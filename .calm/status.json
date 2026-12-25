@@ -1,26 +1,35 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T05:33:50Z",
+  "updated": "2026-12-25T05:57:20Z",
   "coming": [
     {
       "build": 320,
-      "stage": "planned",
-      "eta": "~3 h",
+      "stage": "building",
+      "eta": "~20 min",
       "items": [
-        "Edit plan button on the Builds card",
-        "Bug report page: color meanings, note, # shortcuts",
-        "Release calendar: several games a day (pick A or B)",
-        "Bake timer notification",
-        "Hint chat screenshots"
+        "Bug report page: color meanings, note, # shortcuts, Send",
+        "Edit plan button on the Builds card"
       ]
     },
     {
       "build": 322,
       "stage": "planned",
-      "eta": "~7 h",
+      "eta": "~4 h",
       "items": [
-        "Prices, with clearly marked estimates",
+        "Device setup status (ROM folders, cc up to date, background on)",
+        "+ App: pick any app on the device for a card (needs cc 15)",
+        "Release calendar: several games a day (pick A or B)",
+        "Bake timer notification",
+        "Prices, with clearly marked estimates"
+      ]
+    },
+    {
+      "build": 324,
+      "stage": "planned",
+      "eta": "~8 h",
+      "items": [
+        "Hint chat screenshots",
         "Vault",
         "General fields",
         "Jokes & Quotes",
@@ -29,18 +38,6 @@
     }
   ],
   "renders": [
-    {
-      "id": "r-bug-report-page",
-      "title": "Bug report page with color meanings",
-      "image": ".calm/renders/r-bug-report-page.webp",
-      "options": [
-        "Build it like this",
-        "Change it (say how in notes)"
-      ],
-      "about": "Markup page becomes the bug report page",
-      "build": 320,
-      "added": "2026-12-25T05:18:31Z"
-    },
     {
       "id": "r-release-calendar",
       "title": "Release calendar: several games a day",
