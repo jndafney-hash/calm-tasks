@@ -2081,6 +2081,9 @@ one's meaning so every project's chat understands it):
 - `#render`: make a mockup to review (in the app's Renders) before building.
 - `#font`: I don't like the font choice. `#color`: I don't like this color decision.
 - `#broken`: doesn't work at all. `#disappointed`: works, but not how I intended.
+- `#collab`: I'm seeking ideas: show what's possible for what I describe,
+  using what you know about me and my projects (answer with options /
+  renders, don't just build).
 - Suggested (offered, user to confirm): `#space` wasted/cramped space,
   `#readable` hard to read, `#bubbly` make it more animated, `#hidden` hard
   to find (move it somewhere obvious), `#slow`, `#controller` (pad/touch on
@@ -2095,3 +2098,13 @@ one's meaning so every project's chat understands it):
   build:)` → `PlanEditor.focusBuild` scrolls there and glows 1.6 s), and
   "Edit build plan" in the project's ⋯ menu. A sent plan shows
   `plan-sent-<id>` ("waiting for Claude") and an outlined button.
+- Bug report page (`ui/bugs/bug_page.dart`, key `bug-page`): `openBugReport`
+  with a screenshot opens it (no screenshot = the old sheet). Mark up (an
+  eager `_DrawPan` so drawing beats page scroll), pen colors (orange added)
+  with meanings (pref `bug.meanings`, ARGB → text; asked the first time a
+  color is used, `meaningPicks`), numbered by first use (`MarkupPainter
+  labels`), note field (no mic), # shortcut chips (pref `bug.shortcuts`,
+  `core/bug_shortcuts.dart`, defaults render/font/color/broken/disappointed;
+  `BugShortcutsPage`). Send = save under Bug reports + `sendIdeas` (copy +
+  open chat); `brief.now` = `bugReportText` (note, "Marks on the picture:
+  1 red = …", "#tag = meaning" for each used).

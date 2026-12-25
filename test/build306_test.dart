@@ -12,27 +12,6 @@ import 'package:calm_tasks/ui/voice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Says [words] when the mic is tapped.
-class _FakeVoice implements VoiceEngine {
-  _FakeVoice(this.words);
-  final String words;
-  @override
-  Future<bool> start({
-    required void Function(String words, bool done) onWords,
-    required void Function() onEnd,
-    void Function(double level)? onLevel,
-    bool onDevice = true,
-  }) async {
-    final half = words.split(' ').take(2).join(' ');
-    onWords(half, false);
-    onWords(words, true);
-    return true;
-  }
-
-  @override
-  Future<void> stop() async {}
-}
-
 Future<TaskStore> _store() async {
   final s = TaskStore(
     MemoryTaskRepository(),
@@ -69,12 +48,11 @@ void main() {
     expect(BugScreenObserver.words('GameShelfPage<int>'), 'Game shelf page');
   });
 
-  testWidgets('a shared screenshot becomes a bug report in Test Run', (
+  testWidgets('a shared screenshot opens the bug report page (build 320)', (
     t,
   ) async {
     final store = (await t.runAsync(_store))!;
     final shot = (await t.runAsync(_png))!;
-    voiceEngine = _FakeVoice('specs show the old model');
     await t.pumpWidget(
       StoreScope(
         store: store,
@@ -92,23 +70,60 @@ void main() {
       ),
     );
     await t.tap(find.text('go'));
-    await t.pumpAndSettle();
-    // The note box is ready, with the screen and build filled in.
-    expect(find.byKey(const ValueKey('bug-note')), findsOneWidget);
-    expect(find.text('Device page'), findsOneWidget);
-    expect(find.byKey(const ValueKey('bug-pic-0')), findsOneWidget);
-    // Talk: the words type themselves; then type a little more.
-    await t.tap(find.byKey(const ValueKey('mic')));
     await t.pump();
-    expect(find.text('Specs show the old model'), findsOneWidget);
+    for (
+      var i = 0;
+      i < 30 && find.byKey(const ValueKey('markup-canvas')).evaluate().isEmpty;
+      i++
+    ) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const ValueKey('bug-page')), findsOneWidget);
+    expect(find.text('Device page'), findsOneWidget);
+    // Circle something in red: it asks what red means.
+    await t.tap(find.byKey(const ValueKey('tool-circle')));
+    await t.pump(const Duration(milliseconds: 300));
+    final c = t.getCenter(find.byKey(const ValueKey('markup-canvas')));
+    await t.dragFrom(c - const Offset(30, 30), const Offset(60, 60));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('bug-meaning-sheet')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('bug-meaning-Hard to read')));
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('bug-meaning-done')));
+    await t.pumpAndSettle();
+    expect(find.text('Hard to read'), findsOneWidget);
+    // A note with a #shortcut, then save.
     await t.enterText(
       find.byKey(const ValueKey('bug-note')),
-      'Specs show the old model. Mine is the Go 2',
+      'Specs show the old model. Mine is the Go 2 ',
+    );
+    await t.pump();
+    await t.scrollUntilVisible(
+      find.byKey(const ValueKey('bug-tag-render')),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.tap(find.byKey(const ValueKey('bug-tag-render')));
+    await t.pump();
+    await t.scrollUntilVisible(
+      find.byKey(const ValueKey('bug-save')),
+      150,
+      scrollable: find.byType(Scrollable).first,
     );
     await t.tap(find.byKey(const ValueKey('bug-save')));
-    await t.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    for (
+      var i = 0;
+      i < 40 && find.byKey(const ValueKey('bug-page')).evaluate().isNotEmpty;
+      i++
+    ) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+    }
     await t.pumpAndSettle();
     final run = TestRun.of(store);
     final bugs = [
@@ -116,9 +131,14 @@ void main() {
         if (run.isBugIdea(s)) s,
     ];
     expect(bugs, hasLength(1));
-    expect(bugs.single.text, contains('Mine is the Go 2'));
-    expect(bugs.single.brief.files, [shot]);
+    expect(bugs.single.text, contains('Mine is the Go 2 #render'));
+    expect(bugs.single.brief.files.single, isNot(shot));
     expect(bugs.single.brief.areas, ['Device page']);
+    expect(bugs.single.brief.now, contains('1 red = Hard to read'));
+    expect(
+      bugs.single.brief.now,
+      contains('#render = make a mockup for me to review in the app first'),
+    );
     expect(find.textContaining('Test Run › Bug reports'), findsOneWidget);
   });
 

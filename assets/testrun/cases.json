@@ -74,6 +74,67 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-bug-page",
+   "build": 320,
+   "added": "2026-12-24",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "The bug button opens the bug report page",
+   "why": "Mark up and write it all in one place, no voice bar",
+   "steps": [
+    "Tap the floating bug on any page",
+    "Circle something in red",
+    "Pick what red means (or write your own) and tap Done",
+    "Write a note and tap #render",
+    "Tap Send"
+   ],
+   "expect": "The picture shows a numbered red mark, the color's meaning is listed under it, and the copied message spells out the mark, its meaning and what #render means"
+  },
+  {
+   "id": "c-bug-colors-remembered",
+   "build": 320,
+   "added": "2026-12-24",
+   "area": "Bug reports",
+   "priority": 2,
+   "title": "Pen colors remember what they mean",
+   "why": "Red can always mean the same thing without saying it again",
+   "steps": [
+    "Report another bug and draw in red",
+    "Tap edit next to red to change it"
+   ],
+   "expect": "It doesn't ask again for red; the meaning shows right away and you can change it"
+  },
+  {
+   "id": "c-bug-shortcuts",
+   "build": 320,
+   "added": "2026-12-24",
+   "area": "Bug reports",
+   "priority": 2,
+   "title": "Your # shortcuts",
+   "why": "Shorthand for things you say often",
+   "steps": [
+    "On the bug report page tap + shortcut",
+    "Check #render, #font, #color, #broken, #disappointed are there",
+    "Add one (for example #asap) and go back"
+   ],
+   "expect": "The new shortcut shows as a chip; using it in a note adds what it means to the message"
+  },
+  {
+   "id": "c-bug-saved",
+   "build": 320,
+   "added": "2026-12-24",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "Every bug report is still saved",
+   "why": "Nothing gets lost, sent or not",
+   "steps": [
+    "Make a report and tap Save without sending",
+    "Make another and tap Send",
+    "Open Test Run > Bug reports"
+   ],
+   "expect": "Both reports are there with the marked picture and the note"
+  },
+  {
    "id": "c-edit-plan-button",
    "build": 320,
    "added": "2026-12-24",

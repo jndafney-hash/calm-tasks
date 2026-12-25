@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:calm_tasks/core/bug_shortcuts.dart';
 import 'package:calm_tasks/core/models.dart';
 import 'package:calm_tasks/core/vibe.dart';
 import 'package:calm_tasks/data/task_repository.dart';
@@ -78,5 +79,42 @@ void main() {
     await t.pumpAndSettle();
     final ed = t.widget<PlanEditor>(find.byType(PlanEditor));
     expect(ed.focusBuild, 41);
+  });
+
+  test('bug report text spells out colors and shortcuts', () {
+    final all = [
+      ...defaultShortcuts,
+      const BugShortcut('asap', 'do this first'),
+    ];
+    final t = bugReportText(
+      note: 'Title is cramped #font #asap #nope #font',
+      marks: [
+        (number: 1, name: 'red', meaning: 'I hate this font', count: 2),
+        (number: 2, name: 'green', meaning: '', count: 1),
+      ],
+      shortcuts: all,
+    );
+    expect(
+      t,
+      'Title is cramped #font #asap #nope #font\n'
+      'Marks on the picture: 1 red = I hate this font (2 marks) · 2 green\n'
+      "#font = I don't like the font choice\n"
+      '#asap = do this first',
+    );
+    expect(cleanTag(' #My Tag! '), 'mytag');
+    final back = decodeShortcuts(encodeShortcuts(all));
+    expect(back.map((s) => s.tag), [
+      'render',
+      'font',
+      'color',
+      'broken',
+      'disappointed',
+      'collab',
+      'asap',
+    ]);
+    expect(decodeShortcuts(null).length, 6);
+    expect(decodeMeanings(encodeMeanings({0xFFFF4D5E: 'Hard to read'})), {
+      0xFFFF4D5E: 'Hard to read',
+    });
   });
 }

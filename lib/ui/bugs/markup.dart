@@ -26,6 +26,7 @@ class Mark {
 
 const markColors = [
   Color(0xFFFF4D5E),
+  Color(0xFFFF9A3C),
   Color(0xFFFFD166),
   Color(0xFF39E58C),
   Color(0xFF7FE3FF),
@@ -35,9 +36,13 @@ const markColors = [
 /// Draws the picture and the marks on it, in the picture's own pixels:
 /// the same painter shows the page and makes the saved file.
 class MarkupPainter extends CustomPainter {
-  MarkupPainter(this.image, this.marks, {super.repaint});
+  MarkupPainter(this.image, this.marks, {super.repaint, this.labels});
   final ui.Image image;
   final List<Mark> marks;
+
+  /// Build 320: color (ARGB) → its number, drawn by that color's first
+  /// mark so "1 red = I hate this font" points somewhere.
+  final Map<int, int>? labels;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -152,6 +157,47 @@ class MarkupPainter extends CustomPainter {
           );
           tp.paint(canvas, box.topLeft + Offset(pad, pad));
       }
+    }
+    _labels(canvas, k);
+  }
+
+  void _labels(Canvas canvas, double k) {
+    final l = labels;
+    if (l == null) return;
+    final done = <int>{};
+    for (final m in marks) {
+      final c = m.color.toARGB32();
+      final n = l[c];
+      if (n == null || m.points.isEmpty || m.tool == MarkTool.blur) continue;
+      if (!done.add(c)) continue;
+      var at = m.points.first;
+      if (m.tool == MarkTool.circle || m.tool == MarkTool.arrow) {
+        at = m.box.topRight;
+      } else {
+        for (final p in m.points) {
+          if (p.dy < at.dy) at = p;
+        }
+      }
+      final r = 11 * k;
+      final centre = at + Offset(r * 0.6, -r * 0.6);
+      canvas.drawCircle(
+        centre.translate(0, 2 * k),
+        r,
+        Paint()..color = const Color(0x66000000),
+      );
+      canvas.drawCircle(centre, r, Paint()..color = m.color);
+      final tp = TextPainter(
+        text: TextSpan(
+          text: '$n',
+          style: TextStyle(
+            color: const Color(0xFF15132B),
+            fontSize: 13 * k,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, centre - Offset(tp.width / 2, tp.height / 2));
     }
   }
 

@@ -12,6 +12,7 @@ import '../app_nav.dart';
 import '../settings/test_run_screen.dart';
 import '../store_scope.dart';
 import '../voice.dart';
+import 'bug_page.dart';
 import 'markup.dart';
 
 /// Build 306: a bug report is a screenshot with scribbles and a note.
@@ -53,18 +54,34 @@ Future<void> openBugReport(
   int? projectId,
   String? screen,
   VoidCallback? asFeature,
-}) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  useSafeArea: true,
-  builder: (_) => BugReportSheet(
-    files: files,
-    projectId: projectId,
-    screen: screen,
-    asFeature: asFeature,
-  ),
-);
+}) {
+  // Build 320: with a screenshot, the bug report page (mark up + note).
+  if (files.isNotEmpty) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => BugReportPage(
+          files: files,
+          projectId: projectId,
+          screen: screen,
+          asFeature: asFeature,
+        ),
+      ),
+    );
+  }
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    useSafeArea: true,
+    builder: (_) => BugReportSheet(
+      files: files,
+      projectId: projectId,
+      screen: screen,
+      asFeature: asFeature,
+    ),
+  );
+}
 
 class BugReportSheet extends StatefulWidget {
   const BugReportSheet({

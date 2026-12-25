@@ -256,43 +256,48 @@ class _BuildsBoxState extends State<BuildsBox> {
             onTap: () => setState(() => _open = !_open),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 2, 0),
-              child: Row(
-                children: [
-                  const Icon(Icons.construction_rounded, size: 18),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Builds',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14.5,
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final narrow = box.maxWidth < 340;
+                  return Row(
+                    children: [
+                      const Icon(Icons.construction_rounded, size: 18),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Builds',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14.5,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  // Build 320: the plan editor, easy to find.
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: EditPlanButton(listId: id),
-                  ),
-                  Text(
-                    count,
-                    key: ValueKey('coming-count-$id'),
-                    style: TextStyle(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                  AnimatedRotation(
-                    turns: _open ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 220),
-                    child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: scheme.primary,
-                    ),
-                  ),
-                  RefreshButton(listId: id, small: true),
-                ],
+                      // Build 320: the plan editor, easy to find.
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: EditPlanButton(listId: id, compact: narrow),
+                      ),
+                      Text(
+                        count,
+                        key: ValueKey('coming-count-$id'),
+                        style: TextStyle(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                      AnimatedRotation(
+                        turns: _open ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 220),
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: scheme.primary,
+                        ),
+                      ),
+                      RefreshButton(listId: id, small: true),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -834,8 +839,11 @@ Future<void> showAppNotify(BuildContext context, int listId) =>
 /// Build 320: "✎ Edit plan" on the Builds card (the plan editor used to
 /// be only an icon by the repo name).
 class EditPlanButton extends StatelessWidget {
-  const EditPlanButton({super.key, required this.listId});
+  const EditPlanButton({super.key, required this.listId, this.compact = false});
   final int listId;
+
+  /// Narrow cards: just the ✎.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -854,13 +862,18 @@ class EditPlanButton extends StatelessWidget {
         customBorder: const StadiumBorder(),
         onTap: () => openPlanEditor(context, listId),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 8 : 11,
+            vertical: 6,
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.edit_rounded, size: 14, color: style.color),
-              const SizedBox(width: 5),
-              Text('Edit plan', style: style),
+              if (!compact) ...[
+                const SizedBox(width: 5),
+                Text('Edit plan', style: style),
+              ],
             ],
           ),
         ),
