@@ -13,17 +13,6 @@
    ]
   },
   {
-   "build": 300,
-   "stage": "building",
-   "eta": "~25 min",
-   "items": [
-    "Top 5 deals + scrolling release strip on Gaming",
-    "Full Wishlist page",
-    "Add a game by pasting a store link",
-    "Release calendar, send dates to Calendar"
-   ]
-  },
-  {
    "build": 306,
    "stage": "planned",
    "eta": "~7 h",
