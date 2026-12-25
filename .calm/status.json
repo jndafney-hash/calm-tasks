@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T05:57:36Z",
+  "updated": "2026-12-25T06:05:09Z",
   "coming": [
     {
       "build": 321,
@@ -18,10 +18,10 @@
       "eta": "~4 h",
       "items": [
         "Device setup status (ROM folders, cc up to date, background on)",
-        "+ App: pick any app on the device for a card (needs cc 15)",
+        "+ App: pick any app on the device for a card",
+        "Renders: # tags and color markup (if you like the render)",
         "Release calendar: several games a day (pick A or B)",
-        "Bake timer notification",
-        "Prices, with clearly marked estimates"
+        "Bake timer notification"
       ]
     },
     {
@@ -29,11 +29,11 @@
       "stage": "planned",
       "eta": "~8 h",
       "items": [
+        "Prices, with clearly marked estimates",
         "Hint chat screenshots",
         "Vault",
         "General fields",
-        "Jokes & Quotes",
-        "Hobby cards in the Vibe style (if you say yes)"
+        "Jokes & Quotes"
       ]
     }
   ],
@@ -61,6 +61,14 @@
       "about": "Hobby cards should look like Vibe coding",
       "build": 323,
       "added": "2026-12-25T05:05:10Z"
+    },
+    {
+      "id": "r-render-markup",
+      "title": "Renders: tags + mark up",
+      "image": ".calm/renders/r-render-markup.webp",
+      "about": "Use the bug report # tags and color-coded markup when answering a render",
+      "build": 323,
+      "added": "2026-12-25T06:05:09Z"
     }
   ]
 }
