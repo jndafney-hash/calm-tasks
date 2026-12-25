@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T06:06:18Z",
+  "updated": "2026-12-25T06:16:12Z",
   "coming": [
     {
       "build": 321,
@@ -14,14 +14,14 @@
     },
     {
       "build": 323,
-      "stage": "planned",
+      "stage": "testing",
       "eta": "~4 h",
       "items": [
+        "Renders: Vibe look, # tags and color markup",
+        "Today hobby cards keep animating",
         "Device setup status (ROM folders, cc up to date, background on)",
         "+ App: pick any app on the device for a card",
-        "Renders: # tags and color markup (if you like the render)",
-        "Release calendar: several games a day (pick A or B)",
-        "Bake timer notification"
+        "Release calendar: several games a day (pick A or B)"
       ]
     },
     {
@@ -29,11 +29,11 @@
       "stage": "planned",
       "eta": "~8 h",
       "items": [
+        "Clay look for the Today card and page (pick A or B)",
+        "Bake timer notification",
         "Prices, with clearly marked estimates",
         "Hint chat screenshots",
-        "Vault",
-        "General fields",
-        "Jokes & Quotes"
+        "Vault"
       ]
     }
   ],
@@ -63,12 +63,17 @@
       "added": "2026-12-25T05:05:10Z"
     },
     {
-      "id": "r-render-markup-vibe",
-      "title": "Renders: tags + mark up, Vibe look",
-      "image": ".calm/renders/r-render-markup-vibe.webp",
-      "about": "Bug report # tags and color markup on render answers, in your Vibe coding look (Terminal / Neon IDE)",
-      "build": 323,
-      "added": "2026-12-25T06:06:18Z"
+      "id": "r-clay-looks",
+      "title": "Clay: Today card + hobby page",
+      "image": ".calm/renders/r-clay-looks.webp",
+      "options": [
+        "Soft clay",
+        "Kiln studio",
+        "Both, pick per mode"
+      ],
+      "about": "A Clay look like Vibe's and Gaming's: Today card and hobby page",
+      "build": 325,
+      "added": "2026-12-25T06:16:12Z"
     }
   ]
 }
