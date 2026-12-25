@@ -17,6 +17,7 @@ import 'notify_links.dart';
 import 'build_bells.dart';
 import 'project_extras.dart';
 import 'task_store.dart';
+import '../platform/ai_key.dart';
 
 /// A GET: (status code, body bytes). Status 0 = couldn't reach it.
 typedef VibeGet = Future<(int, List<int>)> Function(Uri uri);
@@ -663,6 +664,7 @@ class VibeSync {
   }
 
   Future<void> _sync() async {
+    await loadKey();
     await store.setPref('vibe.at', store.now.toIso8601String());
     final (code, body) = await _get(
       Uri.parse(
@@ -727,6 +729,7 @@ class VibeSync {
     if (c != 200) return false;
     final runs = parseRuns(utf8.decode(b, allowMalformed: true));
     if (runs.isEmpty) return false;
+    await store.setQuietPref(runsAtKey(listId), store.now.toIso8601String());
     final snap = VibeSnapshot(
       repo: old.repo,
       note: old.note,
@@ -739,6 +742,11 @@ class VibeSync {
     await _remember(listId, runs);
     return true;
   }
+
+  /// Build 372: when this project's CI runs were last read from GitHub.
+  static String runsAtKey(int id) => 'vibe.runsAt.$id';
+  DateTime? runsAt(int id) =>
+      DateTime.tryParse(store.pref(runsAtKey(id)) ?? '');
 
   Timer? _live;
   int _ticks = 0;
@@ -773,12 +781,13 @@ class VibeSync {
   /// One round of live checks.
   Future<void> liveTick() => _ticking ??= () async {
     try {
+      await loadKey();
       _ticks++;
       for (final id in links.values) {
         final l = store.index.list(id);
         if (l == null || l.archived) continue;
         // Running low on GitHub calls this hour: every 5 minutes only.
-        final low = (rateLeft ?? 60) < 15;
+        final low = (rateLeft ?? 60) < (githubKey == null ? 15 : 200);
         if ((isBusy(id) && !low) || _ticks % 10 == 0) await liveCheck(id);
       }
       await noticeQuestions();
@@ -800,6 +809,9 @@ class VibeSync {
     final runs = rc == 200
         ? parseRuns(utf8.decode(rb, allowMalformed: true))
         : old.runs;
+    if (rc == 200) {
+      await store.setQuietPref(runsAtKey(id), store.now.toIso8601String());
+    }
     final branches = {
       ...(store.pref('vibe.branches.$id') ?? '')
           .split(',')
@@ -811,40 +823,20 @@ class VibeSync {
     // Build 243: out of (or low on) GitHub API calls, or the API said
     // no: read the files straight off GitHub's file host, which has no
     // hourly limit, so the status never gets stuck.
-    final viaApi = rc == 200 && (rateLeft ?? 60) >= 10;
+    // Build 372: always from the file host now, so GitHub's hourly API
+    // calls are kept for the build runs (the part that went stale).
     for (final b in branches) {
-      if (!viaApi) {
-        final (c, body) = await _get(
-          Uri.parse(
-            'https://raw.githubusercontent.com/$repo/$b/.calm/status.json'
-            '?v=${store.now.millisecondsSinceEpoch ~/ 60000}',
-          ),
-        );
-        if (c == 200) {
-          final n = VibeNote.parse(utf8.decode(body, allowMalformed: true));
-          notes.add(n);
-          if (n != null) read.add((b, n));
-        }
-        continue;
-      }
       final (c, body) = await _get(
         Uri.parse(
-          'https://api.github.com/repos/$repo/contents/.calm/status.json'
-          '?ref=${Uri.encodeComponent(b)}',
+          'https://raw.githubusercontent.com/$repo/$b/.calm/status.json'
+          '?v=${store.now.millisecondsSinceEpoch ~/ 60000}',
         ),
       );
-      if (c != 200) continue;
-      try {
-        final j = jsonDecode(utf8.decode(body, allowMalformed: true));
-        if (j is Map && j['content'] is String) {
-          final raw = utf8.decode(
-            base64.decode((j['content'] as String).replaceAll('\n', '')),
-          );
-          final n = VibeNote.parse(raw);
-          notes.add(n);
-          if (n != null) read.add((b, n));
-        }
-      } catch (_) {}
+      if (c == 200) {
+        final n = VibeNote.parse(utf8.decode(body, allowMalformed: true));
+        notes.add(n);
+        if (n != null) read.add((b, n));
+      }
     }
     await _takeRenders(id, read);
     // A build finishing (or every few rounds): has a release come out?
@@ -1208,6 +1200,16 @@ class VibeSync {
   /// GitHub's calls left this hour (from its last answer); null = unknown.
   static int? rateLeft;
 
+  /// Build 372: the unsealed GitHub key while the app runs (never saved
+  /// in the clear, never logged).
+  static String? githubKey;
+
+  /// Build 372: unseals the optional GitHub key once.
+  Future<void> loadKey() async {
+    if (githubKey != null || !SealedKey.github.has(store)) return;
+    githubKey = await SealedKey.github.read(store);
+  }
+
   static Future<(int, List<int>)> _httpGet(Uri uri) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     final key = uri.toString();
@@ -1218,6 +1220,11 @@ class VibeSync {
         ..set('Accept', 'application/vnd.github+json')
         ..set('User-Agent', 'CalmTasks');
       if (had != null) req.headers.set('If-None-Match', had.$1);
+      // Build 372: your optional GitHub key, only ever to api.github.com.
+      final t = githubKey;
+      if (t != null && t.isNotEmpty && uri.host == 'api.github.com') {
+        req.headers.set('Authorization', 'Bearer $t');
+      }
       final res = await req.close().timeout(const Duration(seconds: 15));
       if (res.statusCode == 304 && had != null) {
         await res.drain<void>();

@@ -203,9 +203,9 @@ void main() {
     tester,
   ) async {
     final (store, id) = await _project();
-    await store.setQuietPref(pickRingKey(id), '70');
+    await store.setQuietPref(pickRingKey(id), '72');
     await _pump(tester, store, BuildRings(listId: id, run: runFor(store, id)));
-    expect(find.byKey(ValueKey('build-ring-detail-$id-70')), findsOneWidget);
+    expect(find.byKey(ValueKey('build-ring-detail-$id-72')), findsOneWidget);
     expect(store.pref(pickRingKey(id)), '');
   });
 

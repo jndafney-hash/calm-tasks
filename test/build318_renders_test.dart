@@ -82,15 +82,10 @@ void main() {
           if (u.path.endsWith('/actions/runs')) {
             return (200, utf8.encode('{"workflow_runs": []}'));
           }
-          if (u.path.endsWith('/contents/.calm/status.json')) {
-            return (
-              200,
-              utf8.encode(
-                jsonEncode({
-                  'content': base64.encode(utf8.encode(jsonEncode(note))),
-                }),
-              ),
-            );
+          if (u.host == 'raw.githubusercontent.com' &&
+              u.path.endsWith('/.calm/status.json')) {
+            // Build 372: status notes come from the file host.
+            return (200, utf8.encode(jsonEncode(note)));
           }
           if (u.host == 'raw.githubusercontent.com' &&
               u.path.endsWith('/.calm/renders/r-sheet.png')) {

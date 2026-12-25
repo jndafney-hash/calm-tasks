@@ -74,6 +74,64 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-builds-leave-when-done",
+   "build": 372,
+   "added": "2026-12-24",
+   "area": "Vibe code",
+   "priority": 1,
+   "title": "A finished build leaves Current and the Today card",
+   "why": "Those two only answer \"what are you working on right now?\"",
+   "steps": [
+    "Watch a build finish on the Today card or the Current tab",
+    "Open the app page › History",
+    "Check a time when nothing is being worked on"
+   ],
+   "expect": "The moment a build is out it's gone from both, and the next one comes to the front. It's at the top of History. With nothing on the way, both say \"Nothing on the way right now\", no old build"
+  },
+  {
+   "id": "c-update-chip",
+   "build": 372,
+   "added": "2026-12-24",
+   "area": "Vibe code",
+   "priority": 2,
+   "title": "Get the new build from a small chip",
+   "why": "The app page's ring card is only about builds on the way",
+   "steps": [
+    "Open the Calm Tasks app page when a newer build is out than the one you have"
+   ],
+   "expect": "No \"Build N is out · you have M\" row. A small ⬇ get N chip sits next to the bell; tapping it downloads and installs. The Today card doesn't show it"
+  },
+  {
+   "id": "c-builds-fresh",
+   "build": 372,
+   "added": "2026-12-24",
+   "area": "Vibe code",
+   "priority": 1,
+   "title": "Build tracking stays up to date",
+   "why": "No more builds stuck on an old answer",
+   "steps": [
+    "Open the Calm Tasks app page while a build is running",
+    "Look under the big ring's time left",
+    "Leave it open a few minutes"
+   ],
+   "expect": "It says \"checked N s ago\" and keeps counting down; new builds appear on their own within about a minute. If GitHub stops answering it says so in yellow instead of showing old builds as current"
+  },
+  {
+   "id": "c-github-key",
+   "build": 372,
+   "added": "2026-12-24",
+   "area": "Settings",
+   "priority": 2,
+   "title": "Optional GitHub key: builds update every minute",
+   "why": "GitHub allows only 60 checks an hour without one",
+   "steps": [
+    "Settings › Vibe code projects › GitHub key (optional)",
+    "Make a fine-grained token on github.com: Public repositories (read-only), nothing else",
+    "Paste it and Save"
+   ],
+   "expect": "It says Saved · builds update every minute. The yellow hourly-limit line doesn't come back. Remove takes it off"
+  },
+  {
    "id": "c-today-on-the-way",
    "build": 370,
    "added": "2026-12-24",

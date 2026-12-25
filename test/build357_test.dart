@@ -115,7 +115,7 @@ Future<void> _pump(WidgetTester tester, TaskStore store, Widget child) async {
 }
 
 void main() {
-  test('focus rings: nothing on the way = just the newest build', () {
+  test('focus rings: nothing on the way = no rings', () {
     // Build 370: past builds live in History, not here.
     final snap = VibeSnapshot(repo: 'me/x', runs: const [], release: 70);
     final rings = focusRings(snap, const [], const [
@@ -123,8 +123,8 @@ void main() {
       BuildRecord(68, ok: false),
       BuildRecord(66),
     ]);
-    expect(rings.map((r) => r.build), [70]);
-    expect(rings.single.done, isTrue);
+    // Build 372: finished builds leave right away.
+    expect(rings, isEmpty);
   });
 
   testWidgets('big ring has the %, small rings no number; tap to focus', (
@@ -231,6 +231,111 @@ void main() {
     expect(find.text('76 · planned'), findsOneWidget);
     expect(find.text('+ Draw angles'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('build 372: says how fresh the builds are, and why when '
+      'they are stale', (tester) async {
+    final (store, id) = await _project();
+    final run = runFor(store, id);
+    await tester.runAsync(
+      () => store.setQuietPref(
+        VibeSync.runsAtKey(id),
+        store.now.subtract(const Duration(seconds: 12)).toIso8601String(),
+      ),
+    );
+    await _pump(
+      tester,
+      store,
+      BuildRings(listId: id, run: run, part: BuildPart.top),
+    );
+    expect(find.textContaining('checked 1'), findsOneWidget);
+    expect(find.textContaining('s ago'), findsOneWidget);
+    await tester.runAsync(
+      () => store.setQuietPref(
+        VibeSync.runsAtKey(id),
+        store.now.subtract(const Duration(minutes: 20)).toIso8601String(),
+      ),
+    );
+    await _pump(
+      tester,
+      store,
+      BuildRings(listId: id, run: run, part: BuildPart.news),
+    );
+    await _pump(
+      tester,
+      store,
+      BuildRings(listId: id, run: run, part: BuildPart.top),
+    );
+    expect(find.textContaining('hourly limit · add a key ›'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('build 372: a newer Calm Tasks is a small chip, not a row', (
+    tester,
+  ) async {
+    final (store, id) = await _project();
+    final snap = VibeSync.of(store).snapshotOf(id)!;
+    await tester.runAsync(() async {
+      await VibeSync.of(store).link(id, ownRepo);
+      // Nothing to test (that shows the 🧪 chip instead).
+      await store.setPref(
+        'vibe.testrun.$id',
+        jsonEncode({'rev': 3, 'cases': []}),
+      );
+      await store.setPref(
+        'vibe.snap.$id',
+        jsonEncode(
+          VibeSnapshot(repo: ownRepo, runs: snap.runs, release: 70).toJson(),
+        ),
+      );
+    });
+    final run = runFor(store, id);
+    await _pump(
+      tester,
+      store,
+      BuildRings(listId: id, run: run, part: BuildPart.top),
+    );
+    expect(find.byKey(ValueKey('self-update-row-$id')), findsNothing);
+    expect(find.byKey(ValueKey('self-update-chip-$id')), findsOneWidget);
+    expect(find.text('⬇ get 70'), findsOneWidget);
+    // Not on the Today card.
+    await _pump(
+      tester,
+      store,
+      BuildRings(listId: id, run: run, dense: true, glance: true),
+    );
+    expect(find.byKey(ValueKey('self-update-chip-$id')), findsNothing);
+  });
+
+  testWidgets('build 372: nothing on the way says so; no finished build', (
+    tester,
+  ) async {
+    final (store, id) = await _project();
+    final snap = VibeSync.of(store).snapshotOf(id)!;
+    await tester.runAsync(
+      () => store.setPref(
+        'vibe.snap.$id',
+        jsonEncode(
+          VibeSnapshot(
+            repo: snap.repo,
+            runs: [
+              for (final r in snap.runs)
+                if (r.done) r,
+            ],
+            release: 70,
+          ).toJson(),
+        ),
+      ),
+    );
+    await _pump(
+      tester,
+      store,
+      BuildRings(listId: id, run: runFor(store, id), part: BuildPart.top),
+    );
+    expect(find.byKey(ValueKey('build-none-$id')), findsOneWidget);
+    expect(find.text('Nothing on the way right now'), findsOneWidget);
+    expect(find.text('70 · done'), findsNothing);
+    expect(find.byKey(ValueKey('build-ring-$id-70')), findsNothing);
   });
 
   testWidgets('🧪 chip when there are cases to test; +N more', (tester) async {

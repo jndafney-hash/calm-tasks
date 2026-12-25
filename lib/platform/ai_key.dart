@@ -73,6 +73,10 @@ class SealedKey {
   static const xbox = SealedKey('key.openxbl');
   static const art = SealedKey('key.steamgriddb');
 
+  /// Build 372: an optional GitHub key (read-only) for the build tracker:
+  /// 5,000 checks an hour instead of 60. Sent only to api.github.com.
+  static const github = SealedKey('key.github');
+
   bool has(TaskStore s) => (s.pref(pref) ?? '').isNotEmpty;
 
   Future<String?> read(TaskStore s) async {

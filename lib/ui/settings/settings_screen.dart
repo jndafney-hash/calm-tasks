@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform/ai_key.dart' show SealedKey;
+
+import '../../data/task_store.dart';
 import '../../data/vibe_sync.dart';
 
 import '../places/saved_places.dart';
@@ -268,6 +271,25 @@ class _VibeCardState extends State<VibeCard> {
                 if (u != null && u.trim().isNotEmpty) await v.setUser(u);
               },
             ),
+            // Build 372: optional, so build tracking never hits GitHub's
+            // 60-an-hour limit. Sealed on the phone; only to api.github.com.
+            ListTile(
+              key: const ValueKey('vibe-github-key'),
+              leading: const SizedBox(width: 24),
+              title: const Text('GitHub key (optional)'),
+              subtitle: Text(
+                SealedKey.github.has(store)
+                    ? 'Saved · builds update every minute'
+                    : 'Without one GitHub allows 60 checks an hour, so builds '
+                          'can go stale. A read-only key makes it 5,000.',
+              ),
+              trailing: Icon(
+                SealedKey.github.has(store)
+                    ? Icons.check_circle_outline_rounded
+                    : Icons.key_rounded,
+              ),
+              onTap: () => _githubKey(context, store),
+            ),
             ListTile(
               key: const ValueKey('vibe-sync'),
               leading: const SizedBox(width: 24),
@@ -349,4 +371,76 @@ class _BugsAndVoiceCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Build 372: ask for (or remove) the optional GitHub key.
+Future<void> _githubKey(BuildContext context, TaskStore store) async {
+  final has = SealedKey.github.has(store);
+  final c = TextEditingController();
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final r = await showDialog<String>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: const Text('GitHub key'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'On github.com: Settings › Developer settings › Fine-grained '
+            'tokens › Generate. Pick "Public repositories (read-only)", no '
+            'other permissions. It stays encrypted on this phone and only '
+            'goes to api.github.com.',
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const ValueKey('vibe-github-key-field'),
+            controller: c,
+            autocorrect: false,
+            enableSuggestions: false,
+            obscureText: true,
+            decoration: const InputDecoration(hintText: 'github_pat_…'),
+          ),
+        ],
+      ),
+      actions: [
+        if (has)
+          TextButton(
+            key: const ValueKey('vibe-github-key-remove'),
+            onPressed: () => Navigator.pop(d, '-'),
+            child: const Text('Remove'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(d),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('vibe-github-key-save'),
+          onPressed: () => Navigator.pop(d, c.text),
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  );
+  c.dispose();
+  if (r == null) return;
+  if (r == '-') {
+    await store.setPref(SealedKey.github.pref, '');
+    VibeSync.githubKey = null;
+    messenger?.showSnackBar(
+      const SnackBar(content: Text('GitHub key removed')),
+    );
+    return;
+  }
+  final ok = await SealedKey.github.save(store, r);
+  if (ok) VibeSync.githubKey = r.trim();
+  messenger?.showSnackBar(
+    SnackBar(
+      content: Text(
+        ok
+            ? 'GitHub key saved: builds update every minute'
+            : 'That key didn’t save',
+      ),
+    ),
+  );
 }

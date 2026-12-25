@@ -2169,6 +2169,24 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
+## Build 372: build tracking never goes stale (urgent)
+
+- Cause: unauthenticated GitHub API = 60 calls/hour; live checks used
+  them up and the runs list froze on its last answer.
+- Status notes now always come from raw.githubusercontent.com (no hourly
+  limit) in `liveCheck`; the API is kept for `actions/runs`.
+- `VibeSync.runsAt(id)` (pref `vibe.runsAt.<id>`) = when runs were last
+  read. Focus card shows "checked N s ago"; over 5 min stale it says so in
+  yellow ("GitHub's hourly limit · add a key ›" opens Settings).
+- BuildRings refreshes runs on open (if > 30 s old), then every 60 s
+  with a build moving, else 3 min.
+- The "Build N is out · you have M" row is gone: a `self-update-chip-<id>`
+  ("⬇ get N") in the focus card chips instead (not with `glance`).
+- Optional GitHub key: `SealedKey.github` (`key.github`), Settings ›
+  Vibe code › GitHub key. Unsealed into `VibeSync.githubKey` in memory,
+  sent as Bearer ONLY to api.github.com (never raw/github.com), never
+  logged. Fine-grained, public repos read-only.
+
 ## Build 370: Current = builds on the way (urgent, render r-current-active)
 
 - `focusRings` (build_rings.dart) lists only builds on the way: live runs
@@ -2179,6 +2197,9 @@ one's meaning so every project's chat understands it):
   for builds not on CI; the row (`// on the way · N builds`) shows only
   with 2+. A picked build that's out (bell notification) is added back.
   Past builds: History tab only. Don't bring them back to Current.
+- Build 372 (user's rule): a finished build leaves Current and the Today
+  card at once; nothing on the way = `build-none-<id>` "Nothing on the way
+  right now" (no newest-done fallback, no bell re-add). History tab only.
 - Today card pop-out (`VibeAppPop`) passes `glance: true`: no steps chip,
   steps list or self-update row; header says "N builds on the way".
 

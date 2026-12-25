@@ -11,6 +11,7 @@ import '../../core/vibe.dart';
 import '../../data/task_store.dart';
 import '../../data/test_run.dart';
 import '../../data/vibe_sync.dart';
+import '../../platform/ai_key.dart' show SealedKey;
 import '../store_scope.dart';
 import '../../data/build_bells.dart' show hasBell;
 import 'coming_up.dart' show buildRows, BuildRow, BuildBellButton;
@@ -19,6 +20,7 @@ import 'vibe_look.dart';
 import '../../core/update_info.dart' show appBuild;
 import '../settings/settings_screen.dart' show SettingsScreen;
 import 'self_update.dart' show SelfUpdateButton;
+import '../update_scope.dart' show UpdateScope;
 import 'vibe_tabs.dart' show openVibeRun;
 
 /// Build 342 (render r-build-rings): a ring per build on CI plus the
@@ -85,11 +87,8 @@ List<RingBuild> focusRings(
   ].fold(0, math.max);
   active.removeWhere((r) => r.failed && r.build < newest);
   active.sort((x, y) => x.build.compareTo(y.build));
-  if (active.isNotEmpty) return active;
-  return [
-    for (final r in all)
-      if (r.done) r,
-  ].take(1).toList();
+  // Build 372: a finished build leaves right away (History has it).
+  return active;
 }
 
 /// Build 342: the ring a notification asked to open on (read once).
@@ -214,22 +213,36 @@ class _BuildRingsState extends State<BuildRings> {
     super.dispose();
   }
 
+  bool _moving = false;
+
+  // Build 372: while it's on screen the runs are read again (every 60 s
+  // with a build moving, else every 3 min, and right away when it opens
+  // if they're over 30 s old), so it never sits on an old answer.
   void _live(bool moving) {
     if (Platform.environment.containsKey('FLUTTER_TEST')) return;
-    if (!moving) {
-      _tick?.cancel();
-      _tick = null;
-      return;
+    _moving = moving;
+    if (_tick == null) {
+      final sync = VibeSync.of(StoreScope.read(context));
+      final at = sync.runsAt(widget.listId);
+      if (at == null ||
+          DateTime.now().difference(at) > const Duration(seconds: 30)) {
+        _lastRuns = DateTime.now();
+        sync.refreshRuns(widget.listId).then((_) {
+          if (mounted) setState(() {});
+        });
+      }
     }
     _tick ??= Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted) return;
       final now = DateTime.now();
-      if (_lastRuns == null ||
-          now.difference(_lastRuns!) > const Duration(seconds: 90)) {
+      final every = _moving
+          ? const Duration(seconds: 60)
+          : const Duration(minutes: 3);
+      if (_lastRuns == null || now.difference(_lastRuns!) > every) {
         _lastRuns = now;
         VibeSync.of(StoreScope.read(context)).refreshRuns(widget.listId);
       }
-      setState(() {});
+      if (_moving || now.second < 5) setState(() {});
     });
   }
 
@@ -281,18 +294,47 @@ class _BuildRingsState extends State<BuildRings> {
         picked = asked;
       }
     }
-    // Build 370: a notification about a build that's out (bell) still
-    // opens on it, though past builds aren't otherwise listed here.
-    if (picked != null && rings.every((r) => r.build != picked)) {
-      final h = sync.historyOf(id).where((h) => h.build == picked).firstOrNull;
-      if (h != null) {
-        rings = [
-          ...rings,
-          RingBuild(h.build, done: h.ok, failed: !h.ok, at: h.at),
-        ]..sort((x, y) => x.build.compareTo(y.build));
-      }
+    if (rings.isEmpty) {
+      // Build 372: nothing on the way: say so (no old build here).
+      if (widget.part == BuildPart.news) return const SizedBox.shrink();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _live(false);
+      });
+      return Container(
+        key: ValueKey('build-none-$id'),
+        width: double.infinity,
+        padding: EdgeInsets.all(widget.dense ? 12 : 16),
+        decoration: BoxDecoration(
+          color: look.ink.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(widget.dense ? 14 : 18),
+          border: Border.all(color: look.ink.withValues(alpha: 0.25)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Nothing on the way right now',
+              style: TextStyle(
+                fontFamily: look.statusFont,
+                fontSize: widget.dense ? 13 : 15,
+                fontWeight: FontWeight.w800,
+                color: look.ink,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'New builds show here as soon as Claude starts one. '
+              'Finished ones are in History.',
+              style: TextStyle(
+                fontFamily: look.statusFont,
+                fontSize: widget.dense ? 10 : 11,
+                color: look.sub,
+              ),
+            ),
+          ],
+        ),
+      );
     }
-    if (rings.isEmpty) return const SizedBox.shrink();
     final moving = rings.any((r) => !r.done && !r.failed);
     final sel =
         rings.where((r) => r.build == picked).firstOrNull ??
@@ -354,6 +396,30 @@ class _BuildRingsState extends State<BuildRings> {
         : r.left == Duration.zero
         ? 'almost there'
         : '~${r.left.inMinutes.clamp(1, 999)} min left · out ~${clock(r.left)}';
+
+    // Build 372: how fresh the builds are. Stale (GitHub's hourly limit,
+    // no Wi-Fi): say so, and what still updates.
+    final runsAt = sync.runsAt(id);
+    final (String, bool)? fresh = runsAt == null
+        ? null
+        : () {
+            final ago = store.now.difference(runsAt);
+            if (ago > const Duration(minutes: 5)) {
+              final keyed = SealedKey.github.has(store);
+              return (
+                keyed
+                    ? 'builds checked ${ago.inMinutes} min ago · GitHub isn’t answering'
+                    : 'builds checked ${ago.inMinutes} min ago · GitHub’s hourly limit · add a key ›',
+                !keyed,
+              );
+            }
+            return (
+              ago.inSeconds < 60
+                  ? 'checked ${math.max(1, ago.inSeconds)} s ago'
+                  : 'checked ${ago.inMinutes} min ago',
+              false,
+            );
+          }();
 
     // The big ring: the build in focus, with its %.
     Widget focus() {
@@ -459,6 +525,27 @@ class _BuildRingsState extends State<BuildRings> {
                         w: FontWeight.w400,
                       ),
                     ),
+                    if (fresh != null)
+                      GestureDetector(
+                        key: ValueKey('build-fresh-$id'),
+                        onTap: fresh.$2
+                            ? () =>
+                                  Navigator.of(context)
+                                      .push(SettingsScreen.route())
+                            : null,
+                        child: Text(
+                          fresh.$1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: mono(
+                            dense ? 8.5 : 9.5,
+                            fresh.$2
+                                ? const Color(0xFFFFD166)
+                                : look.sub.withValues(alpha: 0.75),
+                            w: FontWeight.w400,
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 7),
                     Wrap(
                       spacing: 6,
@@ -480,6 +567,26 @@ class _BuildRingsState extends State<BuildRings> {
                           ),
                         if (!sel.done && !sel.failed)
                           BuildBellButton(listId: id, number: sel.build),
+                        // Build 372: a newer Calm Tasks is out: a small
+                        // chip, not a row (Current is for builds on the way).
+                        if (!widget.glance &&
+                            sync.repoOf(id) == ownRepo &&
+                            snap.release > appBuild)
+                          chip(
+                            'self-update-chip-$id',
+                            '⬇ get ${snap.release}',
+                            () async {
+                              final u = UpdateScope.maybeOf(context);
+                              if (u == null || !u.supported) {
+                                await Navigator.of(context)
+                                    .push(SettingsScreen.route());
+                                return;
+                              }
+                              if (!u.hasUpdate) await u.check(force: true);
+                              if (u.hasUpdate) await u.downloadAndInstall();
+                            },
+                            ink: SelfUpdateButton.teal,
+                          ),
                       ],
                     ),
                   ],
@@ -618,30 +725,6 @@ class _BuildRingsState extends State<BuildRings> {
                     style: TextStyle(fontSize: 12, color: look.sub),
                   )
                 : Column(children: [for (final s in steps) step(s)]),
-          ),
-        // Calm Tasks itself: a newer build is out: get it right here.
-        if (!widget.glance &&
-            sync.repoOf(id) == ownRepo &&
-            snap.release > appBuild &&
-            sync.stateOf(id)?.kind != VibeKind.ready)
-          Padding(
-            key: ValueKey('self-update-row-$id'),
-            padding: const EdgeInsets.only(top: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Build ${snap.release} is out · you have $appBuild',
-                    style: mono(10.5, look.sub, w: FontWeight.w400),
-                  ),
-                ),
-                SelfUpdateButton(
-                  number: snap.release,
-                  onElsewhere: () =>
-                      Navigator.of(context).push(SettingsScreen.route()),
-                ),
-              ],
-            ),
           ),
         if (rings.length > 1) ...[
           const SizedBox(height: 8),
