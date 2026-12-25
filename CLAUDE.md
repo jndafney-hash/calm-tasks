@@ -2157,6 +2157,46 @@ one's meaning so every project's chat understands it):
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
 
+## Build 355: Clay pieces with photos, parts, mixing, tools; projects sideways
+
+- `ClayPiece` (core/clay.dart) gained `kind` (`PieceKind` worryStone /
+  head / full / other, json `kd`), `size`, `basedOn`, `inspo` (angle →
+  photo path, `inspoAngles(kind)`), `parts` (`ClayPart` name, count,
+  shape, size, `color` = stash key incl. catalog keys you don't own,
+  `mix`), `tools` (`ClayTool` name, use, nice). `ClayStep.photos`,
+  `ClayLogEntry.photo`. `ClayData.tools` = tools you own (json `tools`),
+  remembered for every piece (`hasTool`, `missingTools`).
+- `picture` = newest step photo, else inspo (front first), else null →
+  `ClayPieceImage` (clay_piece_parts.dart) shows it on the cutout,
+  polaroid and Today ring (decoded at shown size; emoji fallback).
+- `pieceTemplate(kind)` / `withTemplate`: starter steps/parts/tools,
+  filled only where empty. `addClayPiece` asks the kind (`pickPieceKind`,
+  keys `clay-kind-<name>`); ⋮ `clay-piece-kind` changes it.
+- `suggestMix(d, color)`: best 1–2 owned colors at ratios 1:1…3:1,
+  pigment-like (weighted geometric mean of linear RGB), ΔE in Lab →
+  match %, null under 55%. `storeName(c)` = "Sculpey Premo · Black".
+- Piece page tabs: steps (oven/next stage + current step box
+  `clay-photo-next` / `clay-step-done`, `clay-step-photo-<i>`) · inspo
+  (`ClayInspoTab`, slots `clay-inspo-<angle>`, `clay-inspo-search` opens
+  a Google image search in the browser, paste from clipboard) · parts
+  (`ClayPartsTab`: `clay-part-<i>` tap = `pickClayColor` brand tabs,
+  `clay-mix-<i>` use/buy, tools `clay-tool-<i>` tap = own it,
+  `clay-tools-shop`) · clay · log. Pottery: steps, clay, log.
+  `ClayPiecePage.route(…, tab:)`.
+- Photos: `ClayPhotos.pick` (camera via HintStore.takePhoto, gallery,
+  paste) → app folder `clay_photos` (in `FileVault.userFolders`, so
+  backups carry them). Tests swap `ClayPhotos.pick`.
+- Board Needs you: `clay-needs-mix-<id>` (partsToMix), `clay-needs-tool-<id>`.
+- Clay Stash card (`_Library`, clay_ui.dart): named ClayBalls, brand tabs
+  `clay-stash-brand-all|<brand>` (only brands you have; ★ primary first).
+  Today stash row unchanged (circles). The stash page as a shelf
+  (packets on hooks, pick B of r-clay-shelf-looks) + barcode scan is 357.
+- Today Projects: `_ProjectCarousel` (home_screen.dart) = sideways row
+  (`projects-scroll-<area>`, cards 84 % wide, one project = full width)
+  + `projects-arrange-<area>` sheet (ReorderableListView, same manual
+  order pref). The per-card drag bar is gone. Folded hobbies: one
+  sideways row of icons.
+
 ## Build 353
 
 - Clay redesign (render r-clay-redesign, user picked **2B · Mat board**;

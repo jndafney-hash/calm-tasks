@@ -53,7 +53,6 @@ import '../appointments/appointments.dart';
 import '../widgets/keep_place.dart';
 import '../settings/build_changelog.dart';
 import '../settings/test_run_bits.dart' show liftWhileDragging;
-import '../widgets/drag_bar.dart';
 import '../settings/test_run_link.dart';
 import '../habits/goals_ui.dart';
 import '../projects/gaming_today.dart';
@@ -1335,45 +1334,10 @@ class _AreaSection extends StatelessWidget {
               builder: (context) {
                 final manual = store.pref(_manualKey(a)) == '1';
                 final shown = manual ? projects : stuckFirst(store, projects);
-                return ReorderableListView(
+                return _ProjectCarousel(
                   key: ValueKey('projects-order-${a?.id ?? 0}'),
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  buildDefaultDragHandles: false,
-                  proxyDecorator: liftWhileDragging,
-                  onReorderItem: (from, to) async {
-                    final moved = [...shown];
-                    moved.insert(to, moved.removeAt(from));
-                    HapticFeedback.selectionClick();
-                    await store.setPref(_manualKey(a), '1');
-                    // Keep the other lists where they were; projects take
-                    // their slots in the new order.
-                    final siblings = a == null
-                        ? index.subLists(null).toList()
-                        : index.childLists(a.id).toList();
-                    final ids = {for (final l in moved) l.id};
-                    final it = moved.iterator;
-                    final all = [
-                      for (final l in siblings)
-                        if (ids.contains(l.id) && it.moveNext())
-                          it.current.id
-                        else
-                          l.id,
-                    ];
-                    await store.reorderLists(a?.id, all);
-                  },
-                  children: [
-                    for (final (i, l) in shown.indexed)
-                      Padding(
-                        key: ValueKey('project-row-${l.id}'),
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _ProjectCard(
-                          summary: index.summaryOf(l, store.now),
-                          dragIndex: i,
-                        ),
-                      ),
-                  ],
+                  area: a,
+                  projects: shown,
                 );
               },
             ),
@@ -1396,6 +1360,171 @@ class _AreaSection extends StatelessWidget {
   }
 }
 
+/// Build 355: a hobby's projects side by side; swipe for the next one
+/// (the next card peeks in). One project stays full width. The last
+/// tile, ⇅ Arrange, puts them in your own order.
+class _ProjectCarousel extends StatelessWidget {
+  const _ProjectCarousel({
+    super.key,
+    required this.area,
+    required this.projects,
+  });
+  final TaskList? area;
+  final List<TaskList> projects;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final index = store.index;
+    if (projects.length == 1) {
+      return Padding(
+        key: ValueKey('project-row-${projects.first.id}'),
+        padding: const EdgeInsets.only(bottom: 10),
+        child: _ProjectCard(
+          summary: index.summaryOf(projects.first, store.now),
+        ),
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = (c.maxWidth * 0.84).clamp(220.0, 420.0);
+        return SingleChildScrollView(
+          key: ValueKey('projects-scroll-${area?.id ?? 0}'),
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          clipBehavior: Clip.none,
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final l in projects)
+                Padding(
+                  key: ValueKey('project-row-${l.id}'),
+                  padding: const EdgeInsets.only(right: 10),
+                  child: SizedBox(
+                    width: w,
+                    child: _ProjectCard(summary: index.summaryOf(l, store.now)),
+                  ),
+                ),
+              _ArrangeTile(area: area, projects: projects),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ArrangeTile extends StatelessWidget {
+  const _ArrangeTile({required this.area, required this.projects});
+  final TaskList? area;
+  final List<TaskList> projects;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: InkWell(
+        key: ValueKey('projects-arrange-${area?.id ?? 0}'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _arrangeProjects(context, area, projects),
+        child: Container(
+          width: 74,
+          height: 84,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.swap_vert_rounded, color: scheme.primary),
+              const SizedBox(height: 4),
+              Text('Arrange', style: Theme.of(context).textTheme.labelSmall),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Drag the projects into your own order (kept from then on).
+Future<void> _arrangeProjects(
+  BuildContext context,
+  TaskList? a,
+  List<TaskList> start,
+) {
+  var shown = [...start];
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (s) => StatefulBuilder(
+      builder: (s, set) {
+        final store = StoreScope.of(s);
+        final index = store.index;
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(s).size.height * 0.7,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Drag to arrange',
+                  style: Theme.of(s).textTheme.titleMedium,
+                ),
+                Flexible(
+                  child: ReorderableListView(
+                    key: const ValueKey('projects-arrange-list'),
+                    shrinkWrap: true,
+                    proxyDecorator: liftWhileDragging,
+                    onReorderItem: (from, to) async {
+                      final moved = [...shown];
+                      moved.insert(to, moved.removeAt(from));
+                      set(() => shown = moved);
+                      HapticFeedback.selectionClick();
+                      await store.setPref(_manualKey(a), '1');
+                      // Keep the other lists where they were; projects
+                      // take their slots in the new order.
+                      final siblings = a == null
+                          ? index.subLists(null).toList()
+                          : index.childLists(a.id).toList();
+                      final ids = {for (final l in moved) l.id};
+                      final it = moved.iterator;
+                      final all = [
+                        for (final l in siblings)
+                          if (ids.contains(l.id) && it.moveNext())
+                            it.current.id
+                          else
+                            l.id,
+                      ];
+                      await store.reorderLists(a?.id, all);
+                    },
+                    children: [
+                      for (final l in shown)
+                        ListTile(
+                          key: ValueKey('arrange-${l.id}'),
+                          leading: Icon(Icons.circle, color: Color(l.color)),
+                          title: Text(l.name),
+                          trailing: const Icon(Icons.drag_handle_rounded),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
 String _foldKey(TaskList? area) => 'home.fold.${area?.id ?? 0}';
 
 /// A folded hobby (build 259): its projects as small icon tiles in a
@@ -1408,67 +1537,71 @@ class _FoldedProjects extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final scheme = Theme.of(context).colorScheme;
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: [
-        for (final l in projects)
-          Tooltip(
-            message: l.name,
-            child: InkWell(
-              key: ValueKey('folded-project-${l.id}'),
-              borderRadius: BorderRadius.circular(14),
-              onTap: () =>
-                  Navigator.of(context).push(ProjectScreen.route(l.id)),
-              child: SizedBox(
-                width: 62,
-                child: Column(
-                  children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Color.alphaBlend(
-                              Color(l.color).withValues(alpha: 0.16),
-                              scheme.surfaceContainerLowest,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 10,
+        children: [
+          for (final l in projects)
+            Tooltip(
+              message: l.name,
+              child: InkWell(
+                key: ValueKey('folded-project-${l.id}'),
+                borderRadius: BorderRadius.circular(14),
+                onTap: () =>
+                    Navigator.of(context).push(ProjectScreen.route(l.id)),
+                child: SizedBox(
+                  width: 62,
+                  child: Column(
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Color.alphaBlend(
+                                Color(l.color).withValues(alpha: 0.16),
+                                scheme.surfaceContainerLowest,
+                              ),
+                              borderRadius: BorderRadius.circular(14),
                             ),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: ProjectLogo(
-                            path: logoPathOf(store, l.id),
-                            size: 34,
-                            fallback: Icon(
-                              projectIconOf(store, l.id) ??
-                                  Icons.work_outline_rounded,
-                              size: 22,
-                              color: Color(l.color),
+                            child: ProjectLogo(
+                              path: logoPathOf(store, l.id),
+                              size: 34,
+                              fallback: Icon(
+                                projectIconOf(store, l.id) ??
+                                    Icons.work_outline_rounded,
+                                size: 22,
+                                color: Color(l.color),
+                              ),
                             ),
                           ),
-                        ),
-                        Positioned(
-                          right: -5,
-                          top: -5,
-                          child: ProjectHand(listId: l.id, size: 20),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      l.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ],
+                          Positioned(
+                            right: -5,
+                            top: -5,
+                            child: ProjectHand(listId: l.id, size: 20),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        l.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -1755,12 +1888,9 @@ class _SectionCount extends StatelessWidget {
 }
 
 class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.summary, this.dragIndex});
+  const _ProjectCard({required this.summary});
 
   final ListSummary summary;
-
-  /// Its place in the area, for the drag bar (null: can't be moved here).
-  final int? dragIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -1870,15 +2000,6 @@ class _ProjectCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (dragIndex != null)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 2),
-                        child: DragBar(
-                          key: ValueKey('project-drag-${l?.id}'),
-                          index: dragIndex!,
-                          color: color,
-                        ),
-                      ),
                     // + adds anything to it; the arrow opens it.
                     IconButton.filledTonal(
                       key: ValueKey('project-add-${l?.id}'),

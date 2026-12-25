@@ -4,6 +4,8 @@
 /// skills, classes and glazes. Stored as one JSON pref `clay.<listId>`.
 library;
 
+import 'dart:math' as math;
+
 import 'clay_catalog.dart';
 
 export 'clay_catalog.dart';
@@ -22,6 +24,12 @@ class ClayPiece {
     this.started,
     this.steps = const [],
     this.log = const [],
+    this.kind = PieceKind.other,
+    this.size = '',
+    this.basedOn = '',
+    this.inspo = const {},
+    this.parts = const [],
+    this.tools = const [],
   });
   final String id;
   final String name;
@@ -43,6 +51,42 @@ class ClayPiece {
   /// What happened to it, oldest first (build 353): stage moves, steps.
   final List<ClayLogEntry> log;
 
+  /// Build 355: what kind of piece, how big, who it's of.
+  final PieceKind kind;
+  final String size;
+  final String basedOn;
+
+  /// The model sheet: angle (see [inspoAngles]) → picture path.
+  final Map<String, String> inspo;
+
+  /// What it's made of, in build order.
+  final List<ClayPart> parts;
+
+  /// Tools it needs (or that are nice to have).
+  final List<ClayTool> tools;
+
+  /// The piece's picture: the newest step photo, else an inspo picture
+  /// (the front first), else null.
+  String? get picture {
+    for (final s in steps.reversed) {
+      if (s.photos.isNotEmpty) return s.photos.last;
+    }
+    for (final a in inspoAngles(kind)) {
+      if (inspo[a] case final p?) return p;
+    }
+    return inspo.values.firstOrNull;
+  }
+
+  /// The step you're on (the first not done), or null when all are.
+  int? get currentStep {
+    for (final (i, s) in steps.indexed) {
+      if (!s.done) return i;
+    }
+    return null;
+  }
+
+  int get stepsDone => steps.where((s) => s.done).length;
+
   List<String> get stages => pottery ? potteryStages : moldingStages;
 
   /// How far along it is, 0 (just started) to 1 (finished).
@@ -59,6 +103,12 @@ class ClayPiece {
     List<String>? colors,
     List<ClayStep>? steps,
     List<ClayLogEntry>? log,
+    Map<String, String>? inspo,
+    List<ClayPart>? parts,
+    List<ClayTool>? tools,
+    PieceKind? kind,
+    String? size,
+    String? basedOn,
   }) => ClayPiece(
     id: id,
     name: name ?? this.name,
@@ -69,6 +119,12 @@ class ClayPiece {
     started: started,
     steps: steps ?? this.steps,
     log: log ?? this.log,
+    kind: kind ?? this.kind,
+    size: size ?? this.size,
+    basedOn: basedOn ?? this.basedOn,
+    inspo: inspo ?? this.inspo,
+    parts: parts ?? this.parts,
+    tools: tools ?? this.tools,
   );
 
   Map<String, Object?> toJson() => {
@@ -81,6 +137,12 @@ class ClayPiece {
     if (started != null) 'st': started!.millisecondsSinceEpoch,
     if (steps.isNotEmpty) 'sp': [for (final x in steps) x.toJson()],
     if (log.isNotEmpty) 'lg': [for (final x in log) x.toJson()],
+    if (kind != PieceKind.other) 'kd': kind.name,
+    if (size.isNotEmpty) 'sz': size,
+    if (basedOn.isNotEmpty) 'bo': basedOn,
+    if (inspo.isNotEmpty) 'in': inspo,
+    if (parts.isNotEmpty) 'pt': [for (final x in parts) x.toJson()],
+    if (tools.isNotEmpty) 'tl': [for (final x in tools) x.toJson()],
   };
 
   static ClayPiece? fromJson(Object? j) {
@@ -109,36 +171,400 @@ class ClayPiece {
         if (j['lg'] is List)
           for (final x in j['lg'] as List) ?ClayLogEntry.fromJson(x),
       ],
+      kind:
+          PieceKind.values.where((k) => k.name == j['kd']).firstOrNull ??
+          PieceKind.other,
+      size: j['sz'] is String ? j['sz'] as String : '',
+      basedOn: j['bo'] is String ? j['bo'] as String : '',
+      inspo: {
+        if (j['in'] is Map)
+          for (final e in (j['in'] as Map).entries)
+            if (e.key is String && e.value is String)
+              e.key as String: e.value as String,
+      },
+      parts: [
+        if (j['pt'] is List)
+          for (final x in j['pt'] as List) ?ClayPart.fromJson(x),
+      ],
+      tools: [
+        if (j['tl'] is List)
+          for (final x in j['tl'] as List) ?ClayTool.fromJson(x),
+      ],
     );
   }
 }
 
 /// One line of a piece's checklist ("Sand the edges").
 class ClayStep {
-  const ClayStep(this.text, {this.done = false});
+  const ClayStep(this.text, {this.done = false, this.photos = const []});
   final String text;
   final bool done;
 
-  Map<String, Object?> toJson() => {'t': text, if (done) 'd': true};
+  /// Photos taken at this step (build 355), oldest first.
+  final List<String> photos;
+
+  ClayStep copyWith({bool? done, List<String>? photos}) =>
+      ClayStep(text, done: done ?? this.done, photos: photos ?? this.photos);
+
+  Map<String, Object?> toJson() => {
+    't': text,
+    if (done) 'd': true,
+    if (photos.isNotEmpty) 'ph': photos,
+  };
 
   static ClayStep? fromJson(Object? j) => j is Map && j['t'] is String
-      ? ClayStep(j['t'] as String, done: j['d'] == true)
+      ? ClayStep(
+          j['t'] as String,
+          done: j['d'] == true,
+          photos: [
+            if (j['ph'] is List)
+              for (final p in j['ph'] as List)
+                if (p is String) p,
+          ],
+        )
       : null;
+}
+
+/// What kind of piece it is (build 355).
+enum PieceKind { worryStone, head, full, other }
+
+String pieceKindLabel(PieceKind k) => switch (k) {
+  PieceKind.worryStone => 'Worry stone',
+  PieceKind.head => 'Head piece',
+  PieceKind.full => 'Full model',
+  PieceKind.other => 'Other',
+};
+
+String pieceKindEmoji(PieceKind k) => switch (k) {
+  PieceKind.worryStone => '🪨',
+  PieceKind.head => '🙂',
+  PieceKind.full => '🧍',
+  PieceKind.other => '✳️',
+};
+
+String pieceKindHint(PieceKind k) => switch (k) {
+  PieceKind.worryStone => 'flat, thumb dip',
+  PieceKind.head => 'just the head/face',
+  PieceKind.full => 'with body',
+  PieceKind.other => 'you name it',
+};
+
+const pieceSizes = ['tiny · charm', 'small · 1–2 in', 'medium', 'large'];
+
+/// The model sheet's angles for each kind of piece.
+List<String> inspoAngles(PieceKind k) => switch (k) {
+  PieceKind.worryStone => const ['front', 'edge', 'thumb dip', 'back'],
+  PieceKind.head => const ['front', '¾ view', 'side', 'back', 'top', 'face'],
+  PieceKind.full => const [
+    'front',
+    '¾ view',
+    'side',
+    'back',
+    'full body',
+    'face',
+  ],
+  PieceKind.other => const ['front', 'side', 'back', 'detail'],
+};
+
+/// What to look for at each angle (shown under its slot).
+String inspoHint(String angle) => switch (angle) {
+  'front' => 'main look',
+  '¾ view' => 'depth',
+  'side' => 'profile',
+  'back' => 'the far side',
+  'top' => 'from above',
+  'face' => 'eyes, mouth',
+  'edge' => 'how thick',
+  'thumb dip' => 'where it sits',
+  'full body' => 'proportions',
+  _ => 'close-up',
+};
+
+/// One part of a piece ("Eyes ×2", a ⅛ in oval in White).
+class ClayPart {
+  const ClayPart(
+    this.name, {
+    this.count = 1,
+    this.shape = '',
+    this.size = '',
+    this.color = '',
+    this.mix = '',
+  });
+  final String name;
+  final int count;
+
+  /// What to roll first ("ball", "teardrop", "snake"…).
+  final String shape;
+  final String size;
+
+  /// A Clay Stash key ([ClayStock.key]), or '' (not picked yet).
+  final String color;
+
+  /// The mix you chose for it when you don't have [color]
+  /// ("2 Burnt Umber + 1 Ultramarine Blue Hue"), or ''.
+  final String mix;
+
+  ClayPart copyWith({String? color, String? mix}) => ClayPart(
+    name,
+    count: count,
+    shape: shape,
+    size: size,
+    color: color ?? this.color,
+    mix: mix ?? this.mix,
+  );
+
+  Map<String, Object?> toJson() => {
+    'n': name,
+    if (count != 1) 'c': count,
+    if (shape.isNotEmpty) 's': shape,
+    if (size.isNotEmpty) 'z': size,
+    if (color.isNotEmpty) 'k': color,
+    if (mix.isNotEmpty) 'm': mix,
+  };
+
+  static ClayPart? fromJson(Object? j) => j is Map && j['n'] is String
+      ? ClayPart(
+          j['n'] as String,
+          count: (j['c'] as num?)?.toInt() ?? 1,
+          shape: j['s'] is String ? j['s'] as String : '',
+          size: j['z'] is String ? j['z'] as String : '',
+          color: j['k'] is String ? j['k'] as String : '',
+          mix: j['m'] is String ? j['m'] as String : '',
+        )
+      : null;
+}
+
+/// A tool a piece uses: needed, or just nice to have.
+class ClayTool {
+  const ClayTool(this.name, {this.use = '', this.nice = false});
+  final String name;
+  final String use;
+  final bool nice;
+
+  Map<String, Object?> toJson() => {
+    'n': name,
+    if (use.isNotEmpty) 'u': use,
+    if (nice) 'x': true,
+  };
+
+  static ClayTool? fromJson(Object? j) => j is Map && j['n'] is String
+      ? ClayTool(
+          j['n'] as String,
+          use: j['u'] is String ? j['u'] as String : '',
+          nice: j['x'] == true,
+        )
+      : null;
+}
+
+/// The built-in starting point for a new piece of [kind]: its steps,
+/// parts and tools. You can change all of it.
+({List<String> steps, List<ClayPart> parts, List<ClayTool> tools})
+pieceTemplate(PieceKind kind) => switch (kind) {
+  PieceKind.worryStone => (
+    steps: const [
+      'Condition the clay',
+      'Roll a thick oval',
+      'Press the thumb dip',
+      'Add the design on top',
+      'Smooth the edges',
+      'Bake',
+      'Sand and buff',
+    ],
+    parts: const [
+      ClayPart('Stone', shape: 'thick oval', size: '2 in'),
+      ClayPart('Design', shape: 'thin pieces', size: 'small'),
+    ],
+    tools: const [
+      ClayTool('Acrylic roller', use: 'even oval'),
+      ClayTool('Sanding pads', use: 'smooth finish'),
+      ClayTool('Cornstarch', use: 'no fingerprints', nice: true),
+    ],
+  ),
+  PieceKind.head => (
+    steps: const [
+      'Condition the clay',
+      'Roll the head ball',
+      'Shape the face',
+      'Add the eyes',
+      'Add the mouth',
+      'Add the details',
+      'Bake',
+      'Sand and glaze',
+    ],
+    parts: const [
+      ClayPart('Head', shape: 'ball', size: '¾ in'),
+      ClayPart('Eyes', count: 2, shape: 'oval', size: '⅛ in'),
+      ClayPart('Mouth', shape: 'snake', size: 'thin'),
+      ClayPart('Details', shape: 'small pieces'),
+    ],
+    tools: const [
+      ClayTool('Ball stylus', use: 'eye sockets'),
+      ClayTool('Needle tool', use: 'fine lines'),
+      ClayTool('Tissue blade', use: 'clean cuts'),
+      ClayTool('Gloss glaze', use: 'shiny eyes', nice: true),
+    ],
+  ),
+  PieceKind.full => (
+    steps: const [
+      'Condition the clay',
+      'Make a foil core',
+      'Cover the body',
+      'Add the legs',
+      'Add the arms',
+      'Add the head',
+      'Add the face',
+      'Add the details',
+      'Bake',
+      'Sand and glaze',
+    ],
+    parts: const [
+      ClayPart('Body', shape: 'egg over foil', size: '1½ in'),
+      ClayPart('Head', shape: 'ball', size: '¾ in'),
+      ClayPart('Arms', count: 2, shape: 'snake', size: '½ in'),
+      ClayPart('Legs', count: 2, shape: 'log', size: '½ in'),
+      ClayPart('Eyes', count: 2, shape: 'oval', size: '⅛ in'),
+    ],
+    tools: const [
+      ClayTool('Aluminum foil', use: 'light, strong core'),
+      ClayTool('Ball stylus', use: 'eye sockets'),
+      ClayTool('Needle tool', use: 'fine lines'),
+      ClayTool('Tissue blade', use: 'clean cuts'),
+      ClayTool('Liquid clay', use: 'joins hold', nice: true),
+    ],
+  ),
+  PieceKind.other => (
+    steps: const ['Condition the clay', 'Shape it', 'Add details', 'Bake'],
+    parts: const [ClayPart('Main shape')],
+    tools: const [ClayTool('Tissue blade', use: 'clean cuts')],
+  ),
+};
+
+/// A mix of clay you have that comes close to a color you don't.
+class ClayMix {
+  const ClayMix(this.parts, this.color, this.match);
+
+  /// Clay Stash key and how many parts of it.
+  final List<(String, int)> parts;
+  final int color;
+
+  /// How close it gets, 0–100.
+  final int match;
+
+  String describe(ClayData d) =>
+      [for (final (k, n) in parts) '$n ${clayColor(d, k)?.name ?? k}']
+          .join(' + ');
+}
+
+/// The closest mix of one or two colors you have (count > 0) to
+/// [target], or null if nothing gets within 55%. Mixing is modeled like
+/// pigments: a weighted geometric mean of each channel's light.
+ClayMix? suggestMix(ClayData d, int target, {String except = ''}) {
+  final have = [
+    for (final s in d.library)
+      if (s.count > 0 && s.key != except) s,
+  ];
+  if (have.isEmpty) return null;
+  final t = _lab(target);
+  ClayMix? best;
+  var bestE = double.infinity;
+  void consider(List<(String, int)> parts, List<int> colors) {
+    final c = _blend(colors, [for (final p in parts) p.$2]);
+    final e = _deltaE(_lab(c), t);
+    if (e < bestE) {
+      bestE = e;
+      best = ClayMix(parts, c, 0);
+    }
+  }
+
+  for (final a in have) {
+    consider([(a.key, 1)], [a.color]);
+  }
+  const ratios = [(1, 1), (2, 1), (3, 1), (1, 2), (1, 3)];
+  for (var i = 0; i < have.length; i++) {
+    for (var j = i + 1; j < have.length; j++) {
+      for (final (x, y) in ratios) {
+        consider(
+          [(have[i].key, x), (have[j].key, y)],
+          [have[i].color, have[j].color],
+        );
+      }
+    }
+  }
+  final b = best;
+  if (b == null) return null;
+  final match = (100 - bestE * 1.6).round().clamp(0, 100);
+  if (match < 55) return null;
+  // Bigger share first ("3 Wasabi + 1 Turquoise").
+  final parts = [...b.parts]..sort((p, q) => q.$2.compareTo(p.$2));
+  return ClayMix(parts, b.color, match);
+}
+
+double _lin(int c8) {
+  final c = c8 / 255;
+  return c <= 0.04045 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4) * 1.0;
+}
+
+int _blend(List<int> colors, List<int> weights) {
+  final total = weights.fold(0, (a, b) => a + b);
+  int ch(int shift) {
+    var lg = 0.0;
+    for (var i = 0; i < colors.length; i++) {
+      final v = math.max(_lin((colors[i] >> shift) & 0xFF), 0.002);
+      lg += weights[i] / total * math.log(v);
+    }
+    final l = math.exp(lg);
+    final s = l <= 0.0031308 ? l * 12.92 : 1.055 * math.pow(l, 1 / 2.4) - 0.055;
+    return (s * 255).round().clamp(0, 255);
+  }
+
+  return 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
+}
+
+(double, double, double) _lab(int argb) {
+  final r = _lin((argb >> 16) & 0xFF),
+      g = _lin((argb >> 8) & 0xFF),
+      b = _lin(argb & 0xFF);
+  final x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+  final y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  final z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  double f(double v) =>
+      v > 0.008856 ? math.pow(v, 1 / 3) * 1.0 : 7.787 * v + 16 / 116;
+  return (116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z)));
+}
+
+double _deltaE((double, double, double) a, (double, double, double) b) {
+  final dl = a.$1 - b.$1, da = a.$2 - b.$2, db = a.$3 - b.$3;
+  return math.sqrt(dl * dl + da * da + db * db);
+}
+
+/// "Sculpey Premo · Cadmium Red Hue": the name on the package.
+String storeName(ClayStock c) {
+  if (c.brand == myClayBrand) return c.name;
+  final line = c.line.startsWith(c.brand) ? c.line : '${c.brand} ${c.line}';
+  return '$line · ${c.name}';
 }
 
 /// One line of a piece's log ("Moved to Baking").
 class ClayLogEntry {
-  const ClayLogEntry(this.at, this.text);
+  const ClayLogEntry(this.at, this.text, {this.photo = ''});
   final DateTime at;
   final String text;
 
-  Map<String, Object?> toJson() => {'a': at.millisecondsSinceEpoch, 't': text};
+  /// A photo it was about (build 355), or ''.
+  final String photo;
+
+  Map<String, Object?> toJson() => {
+    'a': at.millisecondsSinceEpoch,
+    't': text,
+    if (photo.isNotEmpty) 'p': photo,
+  };
 
   static ClayLogEntry? fromJson(Object? j) =>
       j is Map && j['a'] is num && j['t'] is String
       ? ClayLogEntry(
           DateTime.fromMillisecondsSinceEpoch((j['a'] as num).toInt()),
           j['t'] as String,
+          photo: j['p'] is String ? j['p'] as String : '',
         )
       : null;
 }
@@ -435,7 +861,11 @@ class ClayData {
     this.library = const [],
     this.primary = 'Sculpey',
     this.extraLines = const {},
+    this.tools = const {},
   });
+
+  /// Tools you own (build 355), remembered for every piece.
+  final Set<String> tools;
 
   /// The Clay Library: colors you have, are low on or want.
   final List<ClayStock> library;
@@ -488,6 +918,7 @@ class ClayData {
     List<ClayStock>? library,
     String? primary,
     Map<String, List<String>>? extraLines,
+    Set<String>? tools,
   }) => ClayData(
     pieces: pieces ?? this.pieces,
     stash: stash ?? this.stash,
@@ -501,6 +932,7 @@ class ClayData {
     library: library ?? this.library,
     primary: primary ?? this.primary,
     extraLines: extraLines ?? this.extraLines,
+    tools: tools ?? this.tools,
   );
 
   Map<String, Object?> toJson() => {
@@ -514,6 +946,7 @@ class ClayData {
     if (bake != null) 'bake': bake!.toJson(),
     'brand': brand,
     'lib': [for (final c in library) c.toJson()],
+    if (tools.isNotEmpty) 'tools': tools.toList(),
     'primary': primary,
     if (extraLines.isNotEmpty) 'xl': extraLines,
   };
@@ -568,6 +1001,11 @@ class ClayData {
       glazes: _list(j['glazes'], ClayColor.fromJson),
       bake: BakeTimer.fromJson(j['bake']),
       brand: j['brand'] is String ? j['brand'] as String : 'Sculpey · 275°F',
+      tools: {
+        if (j['tools'] is List)
+          for (final t in j['tools'] as List)
+            if (t is String) t,
+      },
     );
   }
 }
@@ -682,4 +1120,67 @@ ClayData putStock(ClayData d, ClayStock s) {
 List<String> lowClay(ClayData d) => [
   for (final s in d.library)
     if (s.status == ColorStatus.low) s.name,
+];
+
+/// [p] with [kind]'s starter steps, parts and tools filled in where it
+/// has none yet (build 355).
+ClayPiece withTemplate(ClayPiece p, PieceKind kind) {
+  final t = pieceTemplate(kind);
+  return p.copyWith(
+    kind: kind,
+    steps: p.steps.isEmpty ? [for (final s in t.steps) ClayStep(s)] : null,
+    parts: p.parts.isEmpty ? t.parts : null,
+    tools: p.tools.isEmpty ? t.tools : null,
+  );
+}
+
+/// Adds [photo] to step [i] of piece [id]; [next] also ticks the step.
+/// The log notes it with the photo (it becomes the piece's picture).
+ClayData addStepPhoto(
+  ClayData d,
+  String id,
+  int i,
+  String photo,
+  DateTime now, {
+  bool next = false,
+}) => updatePiece(d, id, (x) {
+  if (i < 0 || i >= x.steps.length) return x;
+  final s = x.steps[i];
+  return x.copyWith(
+    steps: [
+      for (final (j, y) in x.steps.indexed)
+        j == i
+            ? y.copyWith(photos: [...y.photos, photo], done: next || y.done)
+            : y,
+    ],
+    log: [
+      ...x.log,
+      ClayLogEntry(
+        now,
+        next && !s.done
+            ? 'Step ${i + 1} done: ${s.text} 📷'
+            : 'Photo · step ${i + 1}: ${s.text}',
+        photo: photo,
+      ),
+    ],
+  );
+});
+
+/// Whether you have the tool [name] (any piece's tools list).
+bool hasTool(ClayData d, String name) =>
+    d.tools.any((t) => t.toLowerCase() == name.trim().toLowerCase());
+
+/// Needed tools of [p] you don't have.
+List<ClayTool> missingTools(ClayData d, ClayPiece p) => [
+  for (final t in p.tools)
+    if (!t.nice && !hasTool(d, t.name)) t,
+];
+
+/// Parts of [p] whose color you don't have and haven't chosen a mix for.
+List<ClayPart> partsToMix(ClayData d, ClayPiece p) => [
+  for (final x in p.parts)
+    if (x.color.isNotEmpty &&
+        x.mix.isEmpty &&
+        (clayColor(d, x.color)?.count ?? 0) <= 0)
+      x,
 ];

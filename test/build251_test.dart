@@ -76,6 +76,9 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('clay-ask')), 'Frog');
     await tester.tap(find.byKey(const ValueKey('clay-ask-ok')));
     await tester.pumpAndSettle();
+    // Build 355: what kind of piece it is.
+    await tester.tap(find.byKey(const ValueKey('clay-kind-other')));
+    await tester.pumpAndSettle();
     final id = clayOf(store, l.id).pieces.single.id;
     await tester.tap(find.byKey(ValueKey('clay-next-$id')));
     await tester.pumpAndSettle();

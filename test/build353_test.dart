@@ -123,7 +123,7 @@ void main() {
     // The oven's piece is open first.
     expect(find.byKey(const ValueKey('clay-today-panel-frog')), findsOneWidget);
     expect(find.textContaining('left in the oven'), findsOneWidget);
-    expect(find.textContaining('Sand the edges'), findsOneWidget);
+    expect(find.textContaining('Glaze'), findsOneWidget);
     await _shot(tester, 'today');
     await tester.tap(find.byKey(const ValueKey('hobby-piece-mush')));
     await tester.pump(const Duration(milliseconds: 700));
@@ -197,7 +197,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('clay-tab-log')));
     await tester.pump();
     expect(find.text('Moved to Sanding'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('clay-tab-colors')));
+    await tester.tap(find.byKey(const ValueKey('clay-tab-clay')));
     await tester.pump();
     expect(find.byKey(const ValueKey('clay-piece-colors')), findsOneWidget);
   });

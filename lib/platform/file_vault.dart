@@ -26,6 +26,7 @@ class FileVault {
     'attachments',
     'logos',
     'plant_photos',
+    'clay_photos',
     'package_photos',
     'testrun_files',
     ...noteFolders,
@@ -40,6 +41,24 @@ class FileVault {
     );
     return l.isEmpty ? null : l.first.path;
   }
+
+  /// A photo of a clay piece (a step, or an inspo picture), kept in the
+  /// app's own folder; its path or null (build 355).
+  Future<String?> pickClayPhoto() async {
+    final l = await _pickInto(
+      'clay_photos',
+      title: 'Choose a photo',
+      type: FileType.image,
+    );
+    return l.isEmpty ? null : l.first.path;
+  }
+
+  /// Keeps a copy of [path] (e.g. a camera shot) with the clay photos.
+  Future<String> keepClayPhoto(String path) async => storeBytes(
+    'clay_photos',
+    'photo.${path.split('.').last}',
+    await File(path).readAsBytes(),
+  );
 
   /// Screenshots or files for a Test Run idea; their new paths.
   Future<List<String>> pickTestRunFiles({bool photos = false}) async => [

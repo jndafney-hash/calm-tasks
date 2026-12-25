@@ -9,6 +9,7 @@ import '../../core/models.dart';
 import '../projects/clay_board.dart';
 import '../projects/clay_buddy.dart';
 import '../projects/clay_library.dart';
+import '../projects/clay_piece_parts.dart';
 import '../projects/clay_ui.dart';
 import '../projects/page_theme_ui.dart' show potteryMode;
 import '../projects/project_screen.dart';
@@ -195,6 +196,8 @@ class _ClayTodayCardState extends State<ClayTodayCard>
                       picked: p.id == picked?.id,
                       sub: !pottery && bake != null && bake.label == p.name
                           ? 'bake ${_mmss(bake.remaining(now))}'
+                          : p.currentStep != null
+                          ? 'step ${p.currentStep! + 1}/${p.steps.length}'
                           : p.stageLabel.toLowerCase(),
                       onTap: () => setState(() => _picked = p.id),
                     ),
@@ -237,6 +240,23 @@ class _ClayTodayCardState extends State<ClayTodayCard>
                 onOpen: () =>
                     Navigator.of(context)
                         .push(ClayPiecePage.route(id, picked.id)),
+                onPhoto: picked.currentStep == null
+                    ? null
+                    : () async {
+                        final path = await ClayPhotos.pick(context);
+                        if (path == null) return;
+                        await saveClay(
+                          store,
+                          id,
+                          addStepPhoto(
+                            clayOf(store, id),
+                            picked.id,
+                            picked.currentStep!,
+                            path,
+                            store.now,
+                          ),
+                        );
+                      },
               ),
             _label(pottery ? 'GLAZES' : 'CLAY STASH'),
             _Tap(
@@ -538,7 +558,14 @@ class _PieceRing extends StatelessWidget {
                   children: [
                     SizedBox.expand(
                       child: TweenAnimationBuilder<double>(
-                        tween: Tween(end: math.max(0.12, piece.progress)),
+                        tween: Tween(
+                          end: math.max(
+                            0.12,
+                            piece.steps.isEmpty
+                                ? piece.progress
+                                : piece.stepsDone / piece.steps.length,
+                          ),
+                        ),
                         duration: const Duration(milliseconds: 600),
                         curve: Curves.easeOutCubic,
                         builder: (_, v, _) => CircularProgressIndicator(
@@ -549,7 +576,9 @@ class _PieceRing extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Text(piece.emoji, style: const TextStyle(fontSize: 18)),
+                    ClipOval(
+                      child: ClayPieceImage(piece: piece, size: 32, radius: 16),
+                    ),
                   ],
                 ),
               ),
@@ -640,12 +669,16 @@ class _PiecePanel extends StatelessWidget {
     required this.onOpen,
     this.bake,
     this.onNext,
+    this.onPhoto,
   });
   final ClayPiece piece;
   final BakeTimer? bake;
   final DateTime now;
   final VoidCallback onOpen;
   final VoidCallback? onNext;
+
+  /// A photo of the step you're on (it becomes the piece's picture).
+  final VoidCallback? onPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -716,6 +749,9 @@ class _PiecePanel extends StatelessWidget {
           Text(
             b != null
                 ? '${_mmss(b.remaining(now))} left in the oven'
+                : p.currentStep != null
+                ? 'step ${p.currentStep! + 1} of ${p.steps.length} · '
+                      '${p.steps[p.currentStep!].text}'
                 : 'stage ${p.stage + 1} of ${p.stages.length}',
             style: const TextStyle(
               fontFamily: 'JetBrainsMono',
@@ -723,9 +759,9 @@ class _PiecePanel extends StatelessWidget {
               color: _sub,
             ),
           ),
-          if (next != null || todo.isNotEmpty)
+          if (todo.length > 1 || next != null)
             Text(
-              'next › ${todo.isNotEmpty ? todo.take(3).join(', ') : next}',
+              'next › ${todo.length > 1 ? todo.skip(1).take(2).join(', ') : next ?? ''}',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -737,6 +773,15 @@ class _PiecePanel extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
+              if (onPhoto != null) ...[
+                _Tap(
+                  key: const ValueKey('clay-today-photo'),
+                  onTap: onPhoto,
+                  color: const Color(0xFFE6F2EC),
+                  child: const Text('📷', style: TextStyle(fontSize: 14)),
+                ),
+                const SizedBox(width: 6),
+              ],
               if (onNext != null) ...[
                 Expanded(
                   child: _Tap(

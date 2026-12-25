@@ -506,19 +506,77 @@ Future<(String, int)?> _pickColor(BuildContext context, String title) async {
 }
 
 /// The Clay Stash on the Clay page: what you have, by brand.
-class _Library extends StatelessWidget {
+/// The Clay Stash card (build 355, render r-clay-today-stash 2): your
+/// clay as named clay balls (finishes drawn, low ones ringed), tabs to
+/// see one brand at a time, and your saved mixes.
+class _Library extends StatefulWidget {
   const _Library({required this.data, required this.listId});
   final ClayData data;
   final int listId;
 
   @override
+  State<_Library> createState() => _LibraryState();
+}
+
+class _LibraryState extends State<_Library> {
+  String? _brand;
+
+  @override
   Widget build(BuildContext context) {
-    final sum = librarySummary(data);
-    final have = [
+    final data = widget.data;
+    final all = [
       for (final s in data.library)
         if (s.count > 0 || s.low) s,
     ];
-    void open() => Navigator.of(context).push(ClayLibraryPage.route(listId));
+    // Brands you have clay of; ★ your main one first.
+    final brands = <String>[];
+    for (final s in all) {
+      if (!brands.contains(s.brand)) brands.add(s.brand);
+    }
+    brands.sort(
+      (a, b) => a == data.primary
+          ? -1
+          : b == data.primary
+          ? 1
+          : a.compareTo(b),
+    );
+    final brand = brands.contains(_brand) ? _brand : null;
+    final have = [
+      for (final s in all)
+        if (brand == null || s.brand == brand) s,
+    ];
+    final sum = librarySummary(data, brand: brand);
+    final lines = {for (final s in have) s.line};
+    void open() =>
+        Navigator.of(context).push(ClayLibraryPage.route(widget.listId));
+    Widget tab(String key, String label, int n, bool on, VoidCallback tap) =>
+        Padding(
+          padding: const EdgeInsets.only(right: 5),
+          child: Material(
+            color: on ? clayMat : const Color(0xFFEFEADC),
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              key: ValueKey('clay-stash-brand-$key'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: tap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                child: Text(
+                  '$label $n',
+                  style: TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: on ? Colors.white : clayMat,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
     return InkWell(
       key: const ValueKey('clay-library-card'),
       borderRadius: BorderRadius.circular(18),
@@ -534,36 +592,92 @@ class _Library extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (have.isEmpty)
+            if (all.isEmpty)
               const Text(
                 'Your clay by brand and line, every color as a clay ball. '
                 'Open it and tap what you have.',
                 style: TextStyle(fontSize: 13),
               )
             else ...[
-              Wrap(
-                spacing: 0,
-                runSpacing: 0,
-                children: [
-                  for (final c in have.take(14))
-                    ClayBall(
-                      color: Color(c.color),
-                      finish: c.finish,
-                      size: 26,
-                      status: c.status == ColorStatus.low
-                          ? ColorStatus.low
-                          : null,
-                    ),
-                ],
+              if (brands.length > 1)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      tab(
+                        'all',
+                        'All',
+                        librarySummary(data).blocks,
+                        brand == null,
+                        () => setState(() => _brand = null),
+                      ),
+                      for (final b in brands)
+                        tab(
+                          b,
+                          b == data.primary ? '★ $b' : b,
+                          librarySummary(data, brand: b).blocks,
+                          brand == b,
+                          () => setState(() => _brand = b),
+                        ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 8),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                child: Wrap(
+                  key: ValueKey('clay-stash-balls-${brand ?? 'all'}'),
+                  spacing: 2,
+                  runSpacing: 6,
+                  children: [
+                    for (final c in have.take(brand == null ? 15 : 30))
+                      SizedBox(
+                        width: 54,
+                        child: Column(
+                          children: [
+                            ClayBall(
+                              color: Color(c.color),
+                              finish: c.finish,
+                              size: 30,
+                              count: c.count > 1 ? c.count : 0,
+                              status: c.status == ColorStatus.have
+                                  ? null
+                                  : c.status,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              c.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                color: c.status == ColorStatus.have
+                                    ? clayInk
+                                    : const Color(0xFFB4442C),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Text(
                 '${sum.blocks} ${sum.blocks == 1 ? 'block' : 'blocks'} · '
                 '${sum.colors} ${sum.colors == 1 ? 'color' : 'colors'}'
                 '${sum.low > 0 ? ' · ${sum.low} running low' : ''}'
-                ' · ★ ${data.primary}',
+                '${brand == null ? ' · ★ ${data.primary}' : ' · ${lines.join(', ')}'}',
                 style: const TextStyle(fontSize: 11.5),
               ),
+              if (data.recipes.isNotEmpty)
+                Text(
+                  '🎨 ${data.recipes.length} saved '
+                  '${data.recipes.length == 1 ? 'mix' : 'mixes'}',
+                  style: const TextStyle(fontSize: 11.5),
+                ),
             ],
           ],
         ),

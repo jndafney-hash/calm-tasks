@@ -74,6 +74,120 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-clay-piece-kind",
+   "build": 355,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "New pieces ask what kind they are and fill in starters",
+   "why": "A worry stone, a head piece and a full model need different steps, parts and tools",
+   "steps": [
+    "On the Clay page tap + Piece and give it a name",
+    "Pick Head piece",
+    "Open the new piece",
+    "Look at its steps, then the parts tab",
+    "Open ⋮ › Kind of piece and pick another kind"
+   ],
+   "expect": "After the name, a sheet asks Worry stone / Head piece / Full model / Other. The piece gets that kind's starter steps (like Roll the head ball, Add the eyes), parts (Head, Eyes ×2, Mouth…) and tools. The header says // head piece. Changing the kind fills in what's still empty"
+  },
+  {
+   "id": "c-clay-step-photos",
+   "build": 355,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Photos of each step; the newest is the piece's picture",
+   "why": "See how the piece is coming along, and spot it at a glance on the board and Today",
+   "steps": [
+    "Open a piece with steps",
+    "In the steps tab, tap Photo + next and take a photo",
+    "Tap 📷 on another step and choose a photo",
+    "Go back to the Clay page board, then the Today card"
+   ],
+   "expect": "Photo + next saves the photo to the step you're on and ticks it off (the box at the top moves to the next step, the bar fills). The step shows a small copy of its photos. The piece's cutout on the board, its polaroid, and its ring on Today show the newest step photo. With no step photos yet they show the inspo picture (front first), else the emoji. Each photo is also in the log"
+  },
+  {
+   "id": "c-clay-inspo",
+   "build": 355,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 2,
+   "title": "Inspo tab: a model sheet by angle",
+   "why": "Keep reference pictures of who your piece is based on, from every side",
+   "steps": [
+    "Open a piece › inspo",
+    "Tap + Based on and type a name (e.g. Bob the tomato)",
+    "Tap Look up pictures",
+    "In the browser, copy a picture, come back, tap the front slot › Paste a copied picture",
+    "Fill another slot from the camera or your photos; long-press one to clear it"
+   ],
+   "expect": "Slots for the kind's angles (head piece: front, ¾ view, side, back, top, face). Look up pictures opens a picture search in your browser. Pasted, taken or chosen pictures fill the slot. Until you take a step photo, the front picture is the piece's picture"
+  },
+  {
+   "id": "c-clay-parts-mix",
+   "build": 355,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Parts: the exact shade, and a mix when you don't have it",
+   "why": "Know which exact clay to buy, or how to make it from what you have",
+   "steps": [
+    "Open a piece › parts",
+    "Tap a part and pick a color you don't have (e.g. Sculpey Premo Black)",
+    "Look at the mix card under it",
+    "Tap Use the mix",
+    "On another, tap 🛒 Buy exact"
+   ],
+   "expect": "Each part shows its shape and size and the color's name as printed on the package (Sculpey Premo · Black), with have / low / mix or buy. A color you don't have gets a mix from clay you do have (e.g. 2 Burnt Umber + 1 Ultramarine Blue Hue), with its color next to the real one and a % match. Use the mix marks it mixing and logs it; Buy exact adds it to Shopping. The Clay page's Needs you lists pieces with colors to mix"
+  },
+  {
+   "id": "c-clay-tools",
+   "build": 355,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 2,
+   "title": "Tools for each piece",
+   "why": "Know before you start whether you need a tool you don't have",
+   "steps": [
+    "Open a piece › parts and scroll to Tools for this piece",
+    "Tap a tool you own",
+    "Open another piece that uses that tool",
+    "Tap Add N missing to Shopping"
+   ],
+   "expect": "Each tool says what it's for, and have / needed / nice to have. Tapping marks it as yours, and every piece then shows it as have. Add missing puts the needed ones on Shopping under the project's tools. Needs you on the Clay page shows a tool a piece still needs"
+  },
+  {
+   "id": "c-clay-stash-tabs",
+   "build": 355,
+   "added": "2026-12-24",
+   "area": "Clay",
+   "priority": 1,
+   "title": "Clay Stash card: named clay balls and brand tabs",
+   "why": "See which colors you have of each brand",
+   "steps": [
+    "Have clay from two brands in your Clay Stash",
+    "Open the Clay page and find the Clay Stash card",
+    "Tap a brand tab, then All"
+   ],
+   "expect": "Your clay shows as clay balls with their names (finishes like granite or pearl drawn on the ball, low ones ringed). Tabs: All, then each brand you have clay of with how many blocks (★ your main brand first). A brand tab shows just that brand's colors and lines. Saved mixes are counted under it. The Today card's stash row stays as circles"
+  },
+  {
+   "id": "c-today-projects-scroll",
+   "build": 355,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Projects on Today scroll sideways",
+   "why": "Swipe through a hobby's projects instead of a long list",
+   "steps": [
+    "Switch Today to Projects",
+    "Find a hobby with two or more projects",
+    "Swipe the project cards left and right",
+    "At the end, tap ⇅ Arrange and drag one to a new place"
+   ],
+   "expect": "A hobby's projects sit side by side, with the next card peeking in. Swiping moves between them. One project stays full width. Folded hobbies show their project icons in one sideways row too. Arrange opens a list you drag into your order, and the cards follow it"
+  },
+  {
    "id": "c-clay-today-rings",
    "build": 353,
    "added": "2026-12-24",
