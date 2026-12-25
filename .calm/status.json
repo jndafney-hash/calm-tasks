@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T21:15:14Z",
+  "updated": "2026-12-25T21:22:17Z",
   "coming": [
     {
       "build": 359,
@@ -63,6 +63,21 @@
       "about": "Live P1S info, Filament Stash, Studio shortcuts, send designs, picture to printable model",
       "build": 363,
       "added": "2026-12-25T21:12:39Z"
+    },
+    {
+      "id": "r-clay-angles",
+      "title": "More ways to get every angle",
+      "image": ".calm/renders/r-clay-angles.webp",
+      "options": [
+        "Cut a turnaround",
+        "From a video",
+        "From a 3D file",
+        "\u2728 Draw them",
+        "All four (my pick)"
+      ],
+      "about": "Hard to find a character's other angles with a Google search",
+      "build": 365,
+      "added": "2026-12-25T21:22:17Z"
     }
   ]
 }
