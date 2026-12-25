@@ -1,24 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T22:05:02Z",
+  "updated": "2026-12-25T22:07:40Z",
   "coming": [
-    {
-      "build": 361,
-      "stage": "building",
-      "eta": "~10 min",
-      "items": [
-        "Clay Stash shelf: packets on hooks",
-        "True finishes (granite, pearl, metallic, glitter, translucent)",
-        "\ud83d\udcf7 Match my block",
-        "Scan a packet (remembered barcodes)",
-        "Low + wanted to Shopping"
-      ]
-    },
     {
       "build": 363,
       "stage": "building",
-      "eta": "~35 min",
+      "eta": "~25 min",
       "items": [
         "3D printing page in the Clay style: prints with stages, photos, fails & fixes",
         "Live P1S status over Wi-Fi: job, layer, time, temps, AMS",
@@ -28,8 +16,16 @@
     },
     {
       "build": 365,
+      "stage": "building",
+      "eta": "~35 min",
+      "items": [
+        "Battery pill moved under the device name, off the picture"
+      ]
+    },
+    {
+      "build": 367,
       "stage": "planned",
-      "eta": "after 363",
+      "eta": "after 365",
       "items": [
         "Send prints to a P1S through your PC (Calm Companion + Bambu Studio)",
         "Links and files from MakerWorld / Printables",
@@ -37,9 +33,9 @@
       ]
     },
     {
-      "build": 367,
+      "build": 369,
       "stage": "planned",
-      "eta": "after 365",
+      "eta": "after 367",
       "items": [
         "Cut a turnaround into angle slots",
         "Angles from a video (\u2728 picks frames)",
