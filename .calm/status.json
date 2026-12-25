@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T07:22:56Z",
+  "updated": "2026-12-25T07:56:47Z",
   "coming": [
     {
       "build": 326,
@@ -31,11 +31,10 @@
       "stage": "planned",
       "eta": "~6 h",
       "items": [
-        "Bug reports: send now or wait for one of the next 5 builds",
-        "One numbered contact sheet per batch (reports without pictures keep their number)",
         "Device setup status card",
         "+ App picker on cards",
-        "Prices with clearly marked estimates"
+        "Prices with clearly marked estimates",
+        "Bug reports + Test Run merged into Vibe Coding (after you review the map)"
       ]
     },
     {
@@ -50,5 +49,18 @@
       ]
     }
   ],
-  "renders": []
+  "renders": [
+    {
+      "id": "r-vibe-merge",
+      "title": "One place for building your apps (Test Run + Bug reports into Vibe Coding)",
+      "image": ".calm/renders/r-vibe-merge.webp",
+      "options": [
+        "Tabs on each app's page",
+        "One hub for all apps"
+      ],
+      "about": "Merge Test Run and bug reports into the Vibe Coding hobby without losing features; reorder/delete build lists; drop the page-bottom link",
+      "build": 330,
+      "added": "2026-12-25T07:56:47Z"
+    }
+  ]
 }
