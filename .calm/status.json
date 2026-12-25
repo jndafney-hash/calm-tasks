@@ -1,26 +1,15 @@
 {
-  "state": "working",
+  "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T19:05:52Z",
-  "coming": [
-    {
-      "build": 353,
-      "stage": "building",
-      "eta": "~30 min",
-      "items": [
-        "Clay: Today card with a ring per piece + tap-for-panel",
-        "Clay page: Mat board (stage columns, pieces slide along)",
-        "Clay: piece page with stage track + tabs"
-      ]
-    }
-  ],
+  "updated": "2026-12-25T19:21:39Z",
+  "coming": [],
   "renders": [
     {
-      "id": "r-clay-shape-pictures",
-      "title": "Clay steps with AI-drawn shape pictures",
-      "image": ".calm/renders/r-clay-shape-pictures.webp",
-      "about": "Builds on r-clay-ai-steps: every part and step gets a \u2728 drawing in your clay colors (roll these, before \u2192 after, a build-up strip of the whole piece after each step).",
-      "added": "2026-12-25T19:05:52Z"
+      "id": "r-clay-full-flow",
+      "title": "Clay: the whole flow, updated",
+      "image": ".calm/renders/r-clay-full-flow.webp",
+      "about": "Today card + Clay page use the newest step photo (else the inspo pic); piece tabs Inspo, Parts (exact store shades, mixing from what you have, tools), Steps, Clay, Log.",
+      "added": "2026-12-25T19:21:39Z"
     }
   ]
 }
