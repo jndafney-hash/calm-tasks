@@ -1,19 +1,26 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T18:49:16Z",
+  "updated": "2026-12-25T18:58:19Z",
   "coming": [
     {
       "build": 353,
-      "stage": "planned",
-      "eta": "~1 h",
+      "stage": "building",
+      "eta": "~30 min",
       "items": [
         "Clay: Today card with a ring per piece + tap-for-panel",
         "Clay page: Mat board (stage columns, pieces slide along)",
-        "Clay: piece page with stage track + tabs",
-        "Pottery stages: throw, trim, bisque, glaze, done"
+        "Clay: piece page with stage track + tabs"
       ]
     }
   ],
-  "renders": []
+  "renders": [
+    {
+      "id": "r-clay-piece-page",
+      "title": "Clay piece page, more useful",
+      "image": ".calm/renders/r-clay-piece-page.webp",
+      "about": "Piece types (worry stone, head piece, full model, other), a model sheet of inspo pics by angle, \u2728 tips with shapes and techniques, photos at every step with compare, Clay Stash kept.",
+      "added": "2026-12-25T18:58:19Z"
+    }
+  ]
 }
