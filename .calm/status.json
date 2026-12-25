@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T16:38:28Z",
+  "updated": "2026-12-25T16:40:59Z",
   "coming": [
     {
       "build": 344,
@@ -30,12 +30,12 @@
       "added": "2026-12-25T13:33:04Z"
     },
     {
-      "id": "r-brainstorm-2",
-      "title": "Brainstorm, take 2: simpler",
-      "image": ".calm/renders/r-brainstorm-2.webp",
-      "about": "Brainstorm replaces Ideas: type a thought, it sits under To think about; Talk it out moves it to Talking it out; Ready to build moves it to Planned with its build.",
+      "id": "r-brainstorm-3",
+      "title": "Brainstorm, take 3: short names",
+      "image": ".calm/renders/r-brainstorm-3.webp",
+      "about": "Brainstorm replaces Ideas: groups New, Chatting, Planned; buttons Chat and Build it.",
       "build": 346,
-      "added": "2026-12-25T16:38:28Z"
+      "added": "2026-12-25T16:40:59Z"
     }
   ]
 }
