@@ -1,15 +1,17 @@
 {
-  "state": "idle",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T13:33:04Z",
+  "updated": "2026-12-25T14:01:22Z",
   "coming": [
     {
       "build": 336,
       "stage": "planned",
-      "eta": "after you pick the tab order",
+      "eta": "~3 h",
       "items": [
         "Each app's page: Current, Queue, Entries, Tests tabs",
-        "Current \u203a Decide now: renders, questions and plan approval right there"
+        "Current \u203a Decide now: renders, questions and Claude's plan right there",
+        "Live progress for every build (%, time left, done at)",
+        "Notifications open the exact card in Current"
       ]
     }
   ],
@@ -25,6 +27,19 @@
       "about": "Full layout with all your notes: Current (Decide now on top, then building, ready to test, decided), Queue, Entries, Tests. In your notes: should Claude wait for Approve before a build, or just show the plan?",
       "build": 336,
       "added": "2026-12-25T13:33:04Z"
+    },
+    {
+      "id": "r-live-builds",
+      "title": "Current tab: every build tracked live",
+      "image": ".calm/renders/r-live-builds.webp",
+      "options": [
+        "Live card per build (big %, steps, time left)",
+        "Slim rows + timeline",
+        "Rings + steps of the one you tap"
+      ],
+      "about": "Every running build in Current gets a live bar with %, time left and done-at, including several at once and ones waiting their turn.",
+      "build": 336,
+      "added": "2026-12-25T14:01:22Z"
     }
   ]
 }
