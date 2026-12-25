@@ -1,24 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T17:59:38Z",
+  "updated": "2026-12-25T18:15:40Z",
   "coming": [
     {
-      "build": 347,
+      "build": 349,
       "stage": "building",
       "eta": "~25 min",
-      "items": [
-        "Priority red/yellow/white with automatic build order",
-        "New idea in the plus button",
-        "Ideas tab: Add fields, sections, 4-step track",
-        "Discussion log on each idea",
-        "Quiet revert in History"
-      ]
-    },
-    {
-      "build": 349,
-      "stage": "planned",
-      "eta": "~4 h",
       "items": [
         "Plan it fields",
         "Render feedback: draw, good/bad",
@@ -30,7 +18,7 @@
     {
       "build": 351,
       "stage": "planned",
-      "eta": "~7 h",
+      "eta": "~3 h",
       "items": [
         "\ud83e\udde9 Problem: I need ideas (describe what's wrong, Claude renders A/B/C fixes)",
         "Pick, mix or none of these, right in the idea's log",
