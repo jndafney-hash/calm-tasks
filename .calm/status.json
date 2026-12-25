@@ -1,7 +1,7 @@
 {
   "state": "question",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T20:41:20Z",
+  "updated": "2026-12-25T20:46:56Z",
   "coming": [
     {
       "build": 357,
@@ -39,7 +39,22 @@
       ],
       "about": "3D printing project redesign in the Clay / Vibe code style: build-plate backdrop, prints as layer rings, filament spools, Claude tips and fail help.",
       "added": "2026-12-25T20:39:22Z"
+    },
+    {
+      "id": "r-bambu-plan",
+      "title": "Bambu plan for 3D printing",
+      "image": ".calm/renders/r-bambu-plan.webp",
+      "options": [
+        "1 Share a sliced file",
+        "2 Open in Studio on my PC",
+        "3 Shortcuts + model cards",
+        "4 Live rings + alerts",
+        "5 AMS to Filament stash",
+        "6 Camera check-ins"
+      ],
+      "about": "Two steps for two P1S printers: from Studio files first, then read-only live status over home Wi-Fi.",
+      "added": "2026-12-25T20:46:56Z"
     }
   ],
-  "question": "3D printing + Bambu: which printer/AMS, and which ideas (1-6) should I build?"
+  "question": "Bambu plan: which ideas (1-6)? OK to add a printer status package and makerworld.com?"
 }
