@@ -74,6 +74,20 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-device-pill-under",
+   "build": 365,
+   "added": "2026-12-24",
+   "area": "Home",
+   "priority": 2,
+   "title": "Battery pill moved off the device picture",
+   "why": "The device stays front and center on the Gaming card",
+   "steps": [
+    "Go to Today › Projects",
+    "Look at DEVICES on the Gaming card"
+   ],
+   "expect": "The battery % pill (e.g. 51% · 17 h ago) sits under the device's name, not on top of its picture. The ring around the picture is still there"
+  },
+  {
    "id": "c-print-page",
    "build": 363,
    "added": "2026-12-24",

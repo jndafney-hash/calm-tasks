@@ -135,16 +135,6 @@ class DeviceBubbleTile extends StatelessWidget {
                                   size: 80,
                                 ),
                               pic,
-                              if (battery != null)
-                                Positioned(
-                                  bottom: 0,
-                                  child: BatteryPill(
-                                    key: ValueKey(
-                                      'device-tile-battery-pill-${d.id}',
-                                    ),
-                                    battery: battery,
-                                  ),
-                                ),
                             ],
                           ),
                         ),
@@ -161,9 +151,19 @@ class DeviceBubbleTile extends StatelessWidget {
                             color: Colors.white,
                           ),
                         ),
+                        // Build 365: the % pill sits under the name, so the
+                        // device's picture stays front and center.
+                        if (battery != null) ...[
+                          const SizedBox(height: 3),
+                          BatteryPill(
+                            key: ValueKey('device-tile-battery-pill-${d.id}'),
+                            battery: battery,
+                          ),
+                          const SizedBox(height: 2),
+                        ],
                         Text(
                           sub,
-                          maxLines: 2,
+                          maxLines: battery != null ? 1 : 2,
                           textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

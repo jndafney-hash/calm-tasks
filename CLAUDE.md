@@ -2169,6 +2169,12 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
+## Build 365: battery pill under the device name
+
+- Today Gaming card device tiles (`device_tile.dart`): the `BatteryPill`
+  sits under the name (the sub line drops to 1 line), never on the
+  picture: "the device is front and center" (user). The ring stays.
+
 ## Build 363: 3D printing page, live printers, Filament Stash
 
 - `core/print3d.dart` (pure): `PrintJob` (stages `printStages` idea →

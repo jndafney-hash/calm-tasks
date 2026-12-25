@@ -106,5 +106,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('12%'), findsOneWidget);
+    // Build 365: the pill sits under the name, off the device's picture.
+    final pill = t.getRect(
+      find.byKey(const ValueKey('device-tile-battery-pill-go')),
+    );
+    final name = t.getRect(find.byKey(const ValueKey('device-tile-name-go')));
+    expect(pill.top, greaterThanOrEqualTo(name.bottom));
+    expect(t.takeException(), isNull);
   });
 }
