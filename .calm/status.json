@@ -1,7 +1,7 @@
 {
   "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T15:27:02Z",
+  "updated": "2026-12-25T15:34:43Z",
   "coming": [
     {
       "build": 342,
@@ -27,6 +27,14 @@
       "about": "Full layout with all your notes: Current (Decide now on top, then building, ready to test, decided), Queue, Entries, Tests. In your notes: should Claude wait for Approve before a build, or just show the plan?",
       "build": 336,
       "added": "2026-12-25T13:33:04Z"
+    },
+    {
+      "id": "r-vibe-levels",
+      "title": "Vibe Code: Today card, overview, app page + Themes",
+      "image": ".calm/renders/r-vibe-levels.webp",
+      "about": "Three levels in one techy style: Today card (glance), Vibe Code page (overview across apps), app page (unchanged). Themes sheet with presets and 'describe a vibe' made options.",
+      "build": 344,
+      "added": "2026-12-25T15:34:43Z"
     }
   ]
 }
