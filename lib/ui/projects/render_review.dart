@@ -486,7 +486,7 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
     chip: l.panel,
     sheet: l.top,
     outline: l.classic ? null : l.border,
-    font: l.bodyFont,
+    font: l.readFont,
     radius: l.radius,
     section: l.classic ? null : l.section,
   );
@@ -540,7 +540,7 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
     final h = MediaQuery.sizeOf(context).height;
     final marked = _mk.marks.isNotEmpty;
     TextStyle body([double size = 14]) =>
-        TextStyle(color: l.text, fontFamily: l.bodyFont, fontSize: size);
+        TextStyle(color: l.text, fontFamily: l.readFont, fontSize: size);
     Widget label(String t) => Padding(
       padding: const EdgeInsets.fromLTRB(2, 16, 0, 8),
       child: Text(
@@ -577,7 +577,7 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
               t,
               style: TextStyle(
                 color: on ? l.bottom : l.ink,
-                fontFamily: l.bodyFont,
+                fontFamily: l.readFont,
                 fontWeight: FontWeight.w700,
                 fontSize: 12.5,
               ),
@@ -955,7 +955,7 @@ class _Option extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 11.5,
-                  fontFamily: l.bodyFont,
+                  fontFamily: l.readFont,
                   color: on ? l.text : l.sub,
                 ),
               ),

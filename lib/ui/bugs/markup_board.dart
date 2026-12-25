@@ -44,7 +44,11 @@ class MarkupPalette {
     this.font,
     this.radius = 14,
     this.section,
+    this.glow = true,
   });
+
+  /// Soft glows behind swatches (Vibe looks); off in the light look.
+  final bool glow;
   final Color bg, panel, sub, text, hot, hot2, chip, sheet, onHot;
 
   /// Thin glowing borders (Vibe looks).
@@ -57,15 +61,19 @@ class MarkupPalette {
 
   String label(String t) => section?.call(t) ?? t.toUpperCase();
 
+  /// Build 334: the bug report's clean light look (white, one blue
+  /// accent, thin borders), no more dark arcade colors.
   static const bug = MarkupPalette(
-    bg: Color(0xFF15132B),
-    panel: Color(0xFF201D38),
-    sub: Color(0xFFA9A4CF),
-    text: Colors.white,
-    hot: Color(0xFFFF9A5A),
-    hot2: Color(0xFFFF6F91),
-    chip: Color(0xFF2B2750),
-    sheet: Color(0xFF1D1A35),
+    bg: Color(0xFFF7F8FC),
+    panel: Colors.white,
+    sub: Color(0xFF5F6577),
+    text: Color(0xFF1D2433),
+    hot: Color(0xFF2F6BFF),
+    hot2: Color(0xFF5B8CFF),
+    chip: Color(0xFFEEF2FF),
+    sheet: Colors.white,
+    outline: Color(0xFFDFE3EC),
+    glow: false,
   );
 }
 
@@ -353,10 +361,12 @@ class _MarkupBoardState extends State<MarkupBoard> {
                       color: c,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: _c.color == c ? Colors.white : Colors.white24,
+                        color: _c.color == c
+                            ? p.text
+                            : p.sub.withValues(alpha: 0.35),
                         width: 2.5,
                       ),
-                      boxShadow: p.outline == null
+                      boxShadow: p.outline == null || !p.glow
                           ? null
                           : [
                               BoxShadow(
@@ -415,7 +425,9 @@ class _MarkupBoardState extends State<MarkupBoard> {
                 child: Text(
                   '${g.number}',
                   style: TextStyle(
-                    color: p.bg,
+                    color: c.computeLuminance() > 0.5
+                        ? const Color(0xFF1D2433)
+                        : Colors.white,
                     fontSize: 11,
                     fontWeight: FontWeight.w900,
                   ),

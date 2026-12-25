@@ -48,10 +48,13 @@ class BugReportPage extends StatefulWidget {
 }
 
 class _BugReportPageState extends State<BugReportPage> {
-  static const bg = Color(0xFF15132B);
-  static const panel = Color(0xFF201D38);
-  static const sub = Color(0xFFA9A4CF);
-  static const hot = Color(0xFFFF9A5A);
+  // Build 334: clean and light (the dark arcade look is gone).
+  static const bg = Color(0xFFF7F8FC);
+  static const panel = Colors.white;
+  static const sub = Color(0xFF5F6577);
+  static const hot = Color(0xFF2F6BFF);
+  static const text = Color(0xFF1D2433);
+  static const line = Color(0xFFDFE3EC);
 
   final _mk = MarkupController();
   final _note = TextEditingController();
@@ -172,7 +175,8 @@ class _BugReportPageState extends State<BugReportPage> {
       backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: bg,
-        foregroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: text,
         title: const Text(
           'Report a bug',
           style: TextStyle(fontWeight: FontWeight.w800),
@@ -182,15 +186,13 @@ class _BugReportPageState extends State<BugReportPage> {
             padding: const EdgeInsets.only(right: 12),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFF6F91), hot],
-                ),
+                color: hot,
                 borderRadius: BorderRadius.circular(99),
               ),
               child: TextButton(
                 key: const ValueKey('bug-send'),
                 onPressed: _busy ? null : () => _finish(send: true),
-                style: TextButton.styleFrom(foregroundColor: bg),
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
                 child: const Text(
                   'Send ›',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
@@ -235,7 +237,7 @@ class _BugReportPageState extends State<BugReportPage> {
               minLines: 3,
               maxLines: 8,
               textCapitalization: TextCapitalization.sentences,
-              style: const TextStyle(color: Colors.white, height: 1.4),
+              style: const TextStyle(color: text, height: 1.4),
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: 'What\'s wrong? Add a #shortcut if it fits.',
@@ -244,7 +246,15 @@ class _BugReportPageState extends State<BugReportPage> {
                 fillColor: panel,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
+                  borderSide: const BorderSide(color: line),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: line),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: hot, width: 1.5),
                 ),
               ),
             ),
@@ -287,14 +297,14 @@ class _BugReportPageState extends State<BugReportPage> {
                   },
                   child: const Text(
                     '✨ Ask for a game hint instead',
-                    style: TextStyle(color: Color(0xFFC9B8FF)),
+                    style: TextStyle(color: hot),
                   ),
                 ),
               ),
             const Text(
               'Saved in Bug reports · Send copies it and opens the chat',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF8F8AB8), fontSize: 12),
+              style: TextStyle(color: sub, fontSize: 12),
             ),
           ],
         ),
@@ -307,10 +317,11 @@ class _BugReportPageState extends State<BugReportPage> {
     decoration: BoxDecoration(
       color: panel,
       borderRadius: BorderRadius.circular(99),
+      border: Border.all(color: line),
     ),
     child: DefaultTextStyle.merge(
       style: const TextStyle(
-        color: Colors.white,
+        color: text,
         fontWeight: FontWeight.w700,
         fontSize: 12.5,
       ),
@@ -340,8 +351,8 @@ class ShortcutChips extends StatelessWidget {
     required this.note,
     required this.onChanged,
     this.palette = MarkupPalette.bug,
-    this.on = const Color(0xFF4A8FE7),
-    this.ink = const Color(0xFFC9C3FF),
+    this.on = const Color(0xFF2F6BFF),
+    this.ink = const Color(0xFF2F6BFF),
   });
   final TextEditingController note;
   final VoidCallback onChanged;
@@ -377,16 +388,18 @@ class ShortcutChips extends StatelessWidget {
                   key: ValueKey('bug-tag-${s.tag}'),
                   label: Text('#${s.tag}'),
                   labelStyle: TextStyle(
-                    color: used ? p.bg : ink,
+                    color: used ? p.onHot : ink,
                     fontFamily: p.font,
                     fontWeight: FontWeight.w700,
                   ),
-                  backgroundColor: used ? on : p.chip,
+                  // Build 334: `color` wins over the app's chip theme
+                  // (it made these pale and hard to read).
+                  color: WidgetStatePropertyAll(used ? on : p.chip),
                   side: p.outline == null
                       ? BorderSide.none
                       : BorderSide(color: used ? on : p.outline!),
-                  shadowColor: used && p.outline != null ? on : null,
-                  elevation: used && p.outline != null ? 3 : 0,
+                  shadowColor: used && p.glow && p.outline != null ? on : null,
+                  elevation: used && p.glow && p.outline != null ? 3 : 0,
                   shape: const StadiumBorder(),
                   onPressed: used ? null : () => _insert(s.tag),
                 ),
@@ -397,7 +410,7 @@ class ShortcutChips extends StatelessWidget {
           key: const ValueKey('bug-shortcuts-edit'),
           label: const Text('＋ shortcut'),
           labelStyle: TextStyle(color: p.sub, fontFamily: p.font),
-          backgroundColor: Colors.transparent,
+          color: const WidgetStatePropertyAll(Colors.transparent),
           side: BorderSide(color: p.outline ?? const Color(0xFF6D67A8)),
           shape: const StadiumBorder(),
           onPressed: () async {

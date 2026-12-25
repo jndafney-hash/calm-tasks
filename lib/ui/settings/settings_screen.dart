@@ -312,11 +312,11 @@ class _BugsAndVoiceCard extends StatelessWidget {
           SwitchListTile(
             key: const ValueKey('set-bug-button'),
             secondary: Icon(Icons.bug_report_outlined, color: scheme.primary),
-            title: const Text('Bug button'),
+            title: const Text('The + bubble'),
             subtitle: const Text(
-              'Floats over every page: tap it to grab the screen into a bug '
-              'report. Drag it anywhere, hold it to hide it. Sharing a '
-              'screenshot to Calm Tasks works too.',
+              'Floats over every page: tap it to add anything. Hold it for '
+              'Today, Report a bug and your 2 shortcuts. Drag it anywhere. '
+              'Sharing a screenshot to Calm Tasks works too.',
             ),
             value: on('bug.button'),
             onChanged: (v) => set('bug.button', v),

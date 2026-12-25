@@ -74,6 +74,79 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-notify-opens-it",
+   "build": 334,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Tapping a notification opens what it's about",
+   "why": "No more landing on a generic screen",
+   "steps": [
+    "Wait for a 'ready to test' notification (or ring a build bell)",
+    "Tap the notification",
+    "Do the same for a render-to-review and a question notification"
+   ],
+   "expect": "Ready to test opens that app's Test Run on the first test of that build. A render opens its render page. A question or failed build opens the app's page. Back goes to the app's page"
+  },
+  {
+   "id": "c-plus-bubble",
+   "build": 334,
+   "added": "2026-12-24",
+   "area": "Everywhere",
+   "priority": 1,
+   "title": "The + bubble on every page",
+   "why": "Add, Today and bug reports from anywhere",
+   "steps": [
+    "Open any page deep in the app",
+    "Tap the blue + bubble",
+    "Hold it instead; tap Today, then hold again and tap Report a bug"
+   ],
+   "expect": "Tap opens the add menu. Hold makes Today and Report a bug pop out with a bounce (the + turns into an x). Today goes home; Report a bug grabs the screen. Drag the bubble to move it; it snaps to a side"
+  },
+  {
+   "id": "c-bubble-shortcuts",
+   "build": 334,
+   "added": "2026-12-24",
+   "area": "Everywhere",
+   "priority": 1,
+   "title": "Pick 2 shortcuts for the bubble",
+   "why": "Your own quick jumps",
+   "steps": [
+    "Hold the + bubble, tap Add a shortcut",
+    "Tick Shopping and Vault (a third can't be ticked)",
+    "Close, hold the bubble again"
+   ],
+   "expect": "Shopping and Vault show under Today and Report a bug and open those pages. 'Hide the bubble' at the bottom hides it; Settings › Bug reports › The + bubble brings it back"
+  },
+  {
+   "id": "c-bug-page-light",
+   "build": 334,
+   "added": "2026-12-24",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "Bug report page: clean and light",
+   "why": "The dark arcade look is gone",
+   "steps": [
+    "Hold the bubble › Report a bug",
+    "Mark up the picture, type a note, tap a #shortcut"
+   ],
+   "expect": "White page, blue Send, thin borders, dark readable text. Color numbers stay readable on yellow and white marks"
+  },
+  {
+   "id": "c-render-font",
+   "build": 334,
+   "added": "2026-12-24",
+   "area": "Vibe Coding",
+   "priority": 1,
+   "title": "Render page: easy-to-read text",
+   "why": "Your #font bug",
+   "steps": [
+    "Open a render to review in the Terminal look",
+    "Look at the option labels, notes box and #tag chips"
+   ],
+   "expect": "Titles keep the code font; options, notes and chips use the clear font. The #tag chips are readable (no pale chips)"
+  },
+  {
    "id": "c-vault-setup",
    "build": 332,
    "added": "2026-12-24",

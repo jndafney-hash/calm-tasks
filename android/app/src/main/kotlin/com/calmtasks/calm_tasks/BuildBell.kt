@@ -60,9 +60,11 @@ object BuildBell {
         fun notify(ctx: Context, name: String, build: Int, ok: Boolean, repo: String, last: Boolean = false) {
         try {
             Reminders.ensureChannel(ctx)
-            val open = PendingIntent.getActivity(
-                ctx, 0, Intent(ctx, MainActivity::class.java),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            // Build 334: opens that app's test (or its page if it failed).
+            val open = MainActivity.notifyOpen(
+                ctx,
+                idFor(repo, build),
+                (if (ok) "vibe_test:" else "vibe_fail:") + "$repo|$build",
             )
                         val title = if (!ok) "❌ $name $build failed" else if (last) "✅ $name $build is done: all planned builds are in" else "✅ $name $build is done"
             val text = if (ok) "Update or test it when you're ready." else "Open Calm Tasks to tell Claude."

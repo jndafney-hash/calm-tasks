@@ -12,6 +12,7 @@ import '../core/trash.dart';
 import '../core/vibe.dart';
 import '../platform/file_vault.dart';
 import '../platform/notifications.dart';
+import 'notify_links.dart';
 import 'build_bells.dart';
 import 'project_extras.dart';
 import 'task_store.dart';
@@ -334,7 +335,12 @@ class VibeSync {
       if (l == null || l.archived) continue;
       final st = stateOf(id);
       final wants = AppNotify.of(store, id);
-      final post = notify ?? Notifications.post;
+      final repo = repoOf(id);
+      // Build 334: the notification opens the exact place it's about.
+      Future<bool> post(String title, String text, [String? open]) =>
+          notify != null
+          ? notify(title, text)
+          : Notifications.post(title, text, open: repo == null ? null : open);
       // Ready to test / failed (build 263, per app's settings): once per
       // build.
       for (final (kind, on, pref, title) in [
@@ -353,6 +359,11 @@ class VibeSync {
             kind == VibeKind.failed
                 ? 'Open Calm Tasks to tell Claude.'
                 : 'Test it when you have a minute.',
+            repo == null
+                ? null
+                : kind == VibeKind.failed
+                ? vibeFailLink(repo, st.build)
+                : vibeTestLink(repo, st.build),
           ).then<void>((_) {}, onError: (_) {}),
         );
       }
@@ -370,6 +381,7 @@ class VibeSync {
         post(
           '${l.name} needs you',
           'Claude asked: ${st.text}',
+          repo == null ? null : vibeQuestionLink(repo),
         ).then<void>((_) {}, onError: (_) {}),
       );
     }
@@ -515,6 +527,10 @@ class VibeSync {
         r.options.length > 1
             ? '${r.title} · ${r.options.length} options to pick from'
             : r.title,
+        open: switch (repoOf(listId)) {
+          final repo? => vibeRenderLink(repo, r.id),
+          null => null,
+        },
       ).then<void>((_) {}, onError: (_) {}),
     );
   }

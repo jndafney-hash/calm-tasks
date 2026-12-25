@@ -52,6 +52,10 @@ class VibeLook {
   String get headFont => terminal ? mono : 'Manrope';
   String? get statusFont => classic ? null : mono;
 
+  /// Build 334: long text, notes and chips stay easy to read in every
+  /// look (Terminal keeps mono for titles and status lines).
+  String get readFont => 'Manrope';
+
   Color get top => switch (style) {
     VibeStyle.terminal => const Color(0xFF0B1F17),
     VibeStyle.ide => const Color(0xFF2A1650),

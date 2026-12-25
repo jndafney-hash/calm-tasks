@@ -2152,6 +2152,29 @@ one's meaning so every project's chat understands it):
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
 
+## Build 334
+
+- **+ bubble** (`ui/bugs/bug_button.dart`, still `BugButton`; render
+  r-always-there, option C): tap = `showAddAnything`; hold = Today
+  (`popUntil` first + `showRootTab(0)`), Report a bug (`bug-button`, grabs
+  the screen) and up to 2 shortcuts (`bubble.shortcuts`, Tools ids) bloom
+  out; drag to move (`bug.pos`); `editBubbleShortcuts` sheet also hides it
+  (`bug.button`).
+- **Notification links** (`data/notify_links.dart`, `ui/notify_open.dart`):
+  `Notifications.post(open:)` → native `MainActivity.notifyOpen` (LaunchKey
+  intent, `ACTION_OPEN_LINK`, regex-checked) → `_handleAction` →
+  `openNotifyLink`. vibe_test → app page + TestRunScreen(tab 2, first case
+  of that build); vibe_render → RenderReviewPage; vibe_fail/question → app
+  page. The background build bell uses the same links. New notifications
+  get a link too.
+- Bug report page and markup board: light palette (`MarkupPalette.bug`,
+  `glow: false`); ShortcutChips use `color:` (beats the chip theme).
+- Render review: `VibeLook.readFont` (Manrope) for body text, chips and
+  options; titles keep the look's head font.
+- Vibe Coding merge (planned 336, renders r-vibe-merge-v2/-v3): app pages
+  get Current · Queue · Entries · Tests in the Vibe look; renders,
+  questions and plan approvals sit in Current › Decide now.
+
 ## Build 332
 
 - **Vault** (`lib/core/vault.dart`, `data/vault_store.dart`,

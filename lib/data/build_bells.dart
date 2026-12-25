@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../core/build_progress.dart';
 import '../core/vibe.dart';
 import '../platform/notifications.dart';
+import 'notify_links.dart';
 import 'task_store.dart';
 
 /// Build bells (build 263): ring the 🔔 on a build and your phone gets a
@@ -251,8 +252,11 @@ Future<void> ringBells(
     }
     changed = true;
     final ok = run.conclusion == 'success';
+    final link = ok
+        ? vibeTestLink(b.repo, b.build)
+        : vibeFailLink(b.repo, b.build);
     unawaited(
-      (notify ?? _post)(
+      (notify ?? (t, x, id) => _post(t, x, id, link))(
         ok
             ? b.auto == 'last'
                   ? '✅ ${b.name} ${b.build} is done: all planned builds are in'
@@ -268,5 +272,5 @@ Future<void> ringBells(
   if (changed) await _save(store, left);
 }
 
-Future<bool> _post(String title, String text, int id) =>
-    Notifications.post(title, text, id: id);
+Future<bool> _post(String title, String text, int id, String link) =>
+    Notifications.post(title, text, id: id, open: link);

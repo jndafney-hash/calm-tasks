@@ -9,6 +9,7 @@ import 'ui/widgets/scroll_slosh.dart';
 
 import 'core/dates.dart';
 import 'data/task_store.dart';
+import 'data/notify_links.dart';
 import 'data/vibe_sync.dart';
 import 'platform/app_updater.dart';
 import 'platform/home_widget_bridge.dart';
@@ -17,6 +18,7 @@ import 'ui/hub/tools_hub.dart';
 import 'ui/settings/settings_screen.dart';
 import 'ui/habits/log_sheet.dart';
 import 'ui/plants/plants_screen.dart';
+import 'ui/notify_open.dart';
 import 'ui/projects/project_screen.dart';
 import 'ui/projects/vibe_panel.dart';
 import 'ui/projects/hint_chat_screen.dart' show shareToHint;
@@ -184,6 +186,11 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   void _handleAction(String action) {
     if (!mounted) return;
     final nav = Navigator.of(context);
+    // Build 334: a tapped notification opens what it was about.
+    if (parseNotifyLink(action) != null) {
+      openNotifyLink(context, nav, action);
+      return;
+    }
     final arg = action.contains(':')
         ? action.substring(action.indexOf(':') + 1)
         : '';

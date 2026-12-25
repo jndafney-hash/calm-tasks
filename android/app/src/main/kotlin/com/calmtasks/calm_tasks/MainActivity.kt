@@ -2,6 +2,7 @@ package com.calmtasks.calm_tasks
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -220,10 +221,12 @@ class MainActivity : FlutterFragmentActivity() {
                 "post" -> {
                     try {
                         Reminders.ensureChannel(applicationContext)
-                        val open = PendingIntent.getActivity(
-                            applicationContext, 0,
-                            Intent(applicationContext, MainActivity::class.java),
-                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                        // Build 334: a tap opens what it's about (the test,
+                        // render or question), not just the app.
+                        val open = notifyOpen(
+                            applicationContext,
+                            call.argument<Int>("id") ?: 7_100_000,
+                            call.argument<String>("open"),
                         )
                         val n = androidx.core.app.NotificationCompat.Builder(applicationContext, Reminders.CHANNEL_ID)
                             .setSmallIcon(R.drawable.ic_notification)
@@ -614,6 +617,8 @@ class MainActivity : FlutterFragmentActivity() {
             ACTION_OPEN_HABITS -> "habits"
             ACTION_OPEN_FOOD -> "food"
             ACTION_OPEN_PLANTS -> "plants"
+            ACTION_OPEN_LINK -> intent.getStringExtra(EXTRA_LINK)
+                ?.takeIf { it.length <= 200 && LINK_SHAPE.matches(it) }
             ACTION_OPEN_PROJECT -> intent.getLongExtra(EXTRA_PROJECT, -1L)
                 .takeIf { it >= 0 }?.let { "open_project:$it" }
             ACTION_WATER_AMOUNTS -> "water_amounts"
@@ -639,6 +644,23 @@ class MainActivity : FlutterFragmentActivity() {
         const val PHOTO_REQUEST = 7302
         const val PHOTO_PERMISSION = 7303
         const val ACTION_OPEN_PROJECT = "com.calmtasks.calm_tasks.OPEN_PROJECT"
+        const val ACTION_OPEN_LINK = "com.calmtasks.calm_tasks.OPEN_LINK"
+        const val EXTRA_LINK = "notify_link"
+        private val LINK_SHAPE = Regex("^vibe_(test|fail|render|question):[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*(\\|[A-Za-z0-9_.-]{0,80})?$")
+
+        /** Opens the app at [link] (or just the app), one per notification id. */
+        fun notifyOpen(ctx: Context, id: Int, link: String?): PendingIntent {
+            val i = if (link.isNullOrEmpty()) {
+                Intent(ctx, MainActivity::class.java)
+            } else {
+                LaunchKey.open(ctx).setAction(ACTION_OPEN_LINK).putExtra(EXTRA_LINK, link)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            return PendingIntent.getActivity(
+                ctx, id, i,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
         const val EXTRA_PROJECT = "project_id"
         const val ACTION_WATER_AMOUNTS = "com.calmtasks.calm_tasks.WATER_AMOUNTS"
         const val ACTION_LOG_HABIT = "com.calmtasks.calm_tasks.LOG_HABIT"

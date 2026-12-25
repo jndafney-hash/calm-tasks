@@ -36,16 +36,20 @@ class Notifications {
   }
 
   /// Shows a one-off notification now (false if it can't).
+  /// Build 334: [open] = where tapping it goes (a notify link, see
+  /// data/notify_links.dart); null = the app as it was.
   static Future<bool> post(
     String title,
     String text, {
     int id = 7100000,
+    String? open,
   }) async {
     try {
       return await _channel.invokeMethod<bool>('post', {
             'title': title,
             'text': text,
             'id': id,
+            'open': ?open,
           }) ??
           false;
     } on MissingPluginException {
