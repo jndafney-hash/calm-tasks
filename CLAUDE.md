@@ -2155,6 +2155,20 @@ one's meaning so every project's chat understands it):
   Clay Stash on the card and an animated clay buddy (render
   r-clay-buddy: frog, blob and snail all, taking random turns).
 
+## Build priority (user's standing rule, from build 346 on)
+
+Every idea, bug and feature has one of three priorities:
+- 🔴 **High** (red): ASAP, goes in the soonest available build, first.
+- 🟡 **Medium** (yellow).
+- ⚪ **None** (white): nice to have; squeeze it in when it's no hassle,
+  otherwise it waits until we get around to it.
+
+Order = priority first (red always before yellow, yellow before white),
+then first come, first served within a priority (the order the requests
+were made). The user can still drag to reorder; their order wins. When
+planning builds (≤ 5 items each), fill them in that order. Priorities
+set before this system are reset to none (white).
+
 ## Brainstorm (#brainstorm)
 
 The user's Brainstorm list: things to think through together before
