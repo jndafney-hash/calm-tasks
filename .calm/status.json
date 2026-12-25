@@ -1,7 +1,7 @@
 {
   "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T17:05:18Z",
+  "updated": "2026-12-25T17:23:30Z",
   "coming": [],
   "renders": [
     {
@@ -17,12 +17,12 @@
       "added": "2026-12-25T13:33:04Z"
     },
     {
-      "id": "r-ideas-flesh",
-      "title": "Ideas: Add, Plan it, log, History, renders and decisions",
-      "image": ".calm/renders/r-ideas-flesh.webp",
-      "about": "Add fields to catalog a thought (with a render request), Plan it fields for planning, renders and decisions in the Discussion log, Revert kept in History, and a Renders & decisions overview on the Vibe Code page.",
-      "build": 346,
-      "added": "2026-12-25T17:05:18Z"
+      "id": "r-ideas-flesh-2",
+      "title": "Ideas, take 2: priority, sections, plus button, render feedback",
+      "image": ".calm/renders/r-ideas-flesh-2.webp",
+      "about": "Priority (red, yellow, white) orders builds; sections default to the page you're on; New idea in the plus button; render feedback with drawing; renders shown in the log; quiet revert; all-apps Renders and Decisions on the Vibe Code page.",
+      "build": 347,
+      "added": "2026-12-25T17:23:30Z"
     }
   ]
 }
