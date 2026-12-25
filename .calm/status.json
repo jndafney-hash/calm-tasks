@@ -1,12 +1,12 @@
 {
  "state": "working",
  "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
- "updated": "2026-12-25T01:11:36Z",
+ "updated": "2026-12-25T01:16:53Z",
  "coming": [
   {
    "build": 306,
-   "stage": "testing",
-   "eta": "~40 min",
+   "stage": "building",
+   "eta": "~25 min",
    "items": [
     "Bug reports: share or quick grab a screenshot, note pops up",
     "Mark up: pen, highlighter, arrow, circle, sticky text, blur",
