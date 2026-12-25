@@ -1,30 +1,67 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T05:02:47Z",
+  "updated": "2026-12-25T05:05:10Z",
   "coming": [
     {
-      "build": 314,
-      "stage": "planned",
-      "eta": "~3 h",
+      "build": 318,
+      "stage": "building",
+      "eta": "~15 min",
       "items": [
-        "Retro | Modern switch on game page",
-        "Readable menus on Gaming pages",
-        "Wishlist art for new games and DLC",
-        "Next build box readable",
-        "Bake timer notification"
+        "Renders to review in the app (blue hand)",
+        "Questions orange, gone once answered",
+        "Neon edge release day sheet",
+        "Readable Gaming menus + DLC cover art",
+        "Retro | Modern switch, readable Next build box"
       ]
     },
     {
-      "build": 316,
+      "build": 320,
+      "stage": "planned",
+      "eta": "~3 h",
+      "items": [
+        "Release calendar: several games a day (pick A or B)",
+        "Prices, with clearly marked estimates",
+        "Bake timer notification",
+        "Hint chat screenshots",
+        "Jokes & Quotes"
+      ]
+    },
+    {
+      "build": 322,
       "stage": "planned",
       "eta": "~7 h",
       "items": [
         "Vault",
         "General fields",
-        "Hint chat screenshots",
-        "Jokes & Quotes"
+        "Hobby cards in the Vibe style (if you say yes)"
       ]
+    }
+  ],
+  "renders": [
+    {
+      "id": "r-release-calendar",
+      "title": "Release calendar: several games a day",
+      "image": ".calm/renders/r-release-calendar.webp",
+      "options": [
+        "Month + day panel",
+        "Week rows"
+      ],
+      "about": "Release calendar wasted space",
+      "build": 320,
+      "added": "2026-12-25T05:05:10Z"
+    },
+    {
+      "id": "r-hobby-cards",
+      "title": "Hobby cards in the Vibe style",
+      "image": ".calm/renders/r-hobby-cards.webp",
+      "options": [
+        "Build it like this",
+        "Change it (say how in notes)"
+      ],
+      "about": "Hobby cards should look like Vibe coding",
+      "build": 322,
+      "added": "2026-12-25T05:05:10Z"
     }
   ]
 }
