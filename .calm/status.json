@@ -1,7 +1,7 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T21:11:05Z",
+  "updated": "2026-12-25T21:12:39Z",
   "coming": [
     {
       "build": 359,
@@ -52,19 +52,17 @@
       "added": "2026-12-25T20:39:22Z"
     },
     {
-      "id": "r-bambu-plan",
-      "title": "Bambu plan for 3D printing",
-      "image": ".calm/renders/r-bambu-plan.webp",
+      "id": "r-print3d-goals",
+      "title": "3D printing: what's possible",
+      "image": ".calm/renders/r-print3d-goals.webp",
       "options": [
-        "1 Share a sliced file",
-        "2 Open in Studio on my PC",
-        "3 Shortcuts + model cards",
-        "4 Live rings + alerts",
-        "5 AMS to Filament stash",
-        "6 Camera check-ins"
+        "Build all 5 (needs your OKs)",
+        "Start with live info + Filament Stash",
+        "Change something (notes)"
       ],
-      "about": "Two steps for two P1S printers: from Studio files first, then read-only live status over home Wi-Fi.",
-      "added": "2026-12-25T20:46:56Z"
+      "about": "Live P1S info, Filament Stash, Studio shortcuts, send designs, picture to printable model",
+      "build": 363,
+      "added": "2026-12-25T21:12:39Z"
     }
   ]
 }
