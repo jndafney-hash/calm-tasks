@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T17:28:08Z",
+  "updated": "2026-12-25T17:56:18Z",
   "coming": [
     {
       "build": 347,
       "stage": "building",
-      "eta": "~3 h",
+      "eta": "~25 min",
       "items": [
         "Priority red/yellow/white with automatic build order",
         "New idea in the plus button",
@@ -18,7 +18,7 @@
     {
       "build": 349,
       "stage": "planned",
-      "eta": "~6 h",
+      "eta": "~4 h",
       "items": [
         "Plan it fields",
         "Render feedback: draw, good/bad",
