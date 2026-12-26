@@ -813,7 +813,7 @@ class _EntriesTabState extends State<_EntriesTab> {
             _empty(
               context,
               all.isEmpty
-                  ? 'No ideas yet. Tap Add above, or the + bubble › 💡 '
+                  ? 'No ideas yet. Tap Add above, or hold the + bubble › 💡 '
                         'from any page.'
                   : 'Nothing matches.',
             ),

@@ -336,8 +336,8 @@ class _BugsAndVoiceCard extends StatelessWidget {
             secondary: Icon(Icons.bug_report_outlined, color: scheme.primary),
             title: const Text('The + bubble'),
             subtitle: const Text(
-              'Floats over every page: tap it to add anything. Hold it for '
-              'Today, Report a bug and your 2 shortcuts. Drag it anywhere. '
+              'Floats over every page. Hold it for Today, Report a bug, '
+              'New idea and your 2 shortcuts. Drag it anywhere. '
               'Sharing a screenshot to Calm Tasks works too.',
             ),
             value: on('bug.button'),

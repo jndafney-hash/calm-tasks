@@ -7,7 +7,6 @@ import '../app_nav.dart';
 import '../../data/task_store.dart';
 import '../hub/tools_hub.dart';
 import '../store_scope.dart';
-import '../widgets/add_menu.dart';
 import '../projects/idea_flow.dart' show showNewIdea;
 import 'bug_report.dart';
 
@@ -93,8 +92,9 @@ List<String> bubbleShortcuts(TaskStore s) => [
 const _blue = Color(0xFF2F6BFF);
 
 /// Build 334: the always-there bubble (render r-always-there, option C).
-/// Tap = add anything (the universal +). Hold = Today, Report a bug and
-/// your two shortcuts bloom out. Drag it anywhere; it snaps to a side.
+/// Hold = Today, Report a bug and your two shortcuts bloom out. A single
+/// tap does nothing (build 376, user's request); it only closes the open
+/// menu. Drag it anywhere; it snaps to a side.
 /// Pref `bug.button` (default on, Settings › Bug reports), place
 /// `bug.pos` ("x,y" as parts of the screen).
 class BugButton extends StatefulWidget {
@@ -156,12 +156,6 @@ class _BugButtonState extends State<BugButton>
       await openBugReport(ctx, files: [?path], screen: bugScreenName.value);
     }
     if (mounted) setState(() => _busy = false);
-  }
-
-  Future<void> _add() async {
-    await _close();
-    final ctx = appNavigator.currentContext;
-    if (ctx != null && ctx.mounted) await showAddAnything(ctx);
   }
 
   Future<void> _idea() async {
@@ -308,7 +302,7 @@ class _BugButtonState extends State<BugButton>
               top: pos.dy,
               child: GestureDetector(
                 key: const ValueKey('quick-bubble'),
-                onTap: _open ? _close : _add,
+                onTap: _open ? _close : null,
                 onLongPress: _toggle,
                 onPanUpdate: (d) => setState(
                   () => _drag = Offset(
@@ -332,7 +326,7 @@ class _BugButtonState extends State<BugButton>
                 },
                 child: Semantics(
                   button: true,
-                  label: 'Add. Hold for Today, Report a bug and shortcuts',
+                  label: 'Hold for Today, Report a bug and shortcuts',
                   child: AnimatedBuilder(
                     animation: _bloom,
                     builder: (context, child) => Transform.rotate(

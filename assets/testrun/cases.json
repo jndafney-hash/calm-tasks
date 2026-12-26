@@ -1,5 +1,5 @@
 {
- "rev": 3,
+ "rev": 4,
  "cases": [
   {
    "id": "c-clay-page",
@@ -872,7 +872,7 @@
    "title": "Add an idea: title required, plus fields to catalog it",
    "why": "Capture a thought with what matters, from anywhere",
    "steps": [
-    "Tap the + bubble › New idea (or hold it › 💡 New idea)",
+    "Hold the + bubble › 💡 New idea",
     "Try Add to Ideas with no title",
     "Type a title, pick a priority, a kind, why it matters, #tags, a screenshot or link",
     "Turn on Request a render and say what it should show",
@@ -1330,19 +1330,19 @@
    "expect": "Ready to test opens that app's Test Run on the first test of that build. A render opens its render page. A question or failed build opens the app's page. Back goes to the app's page"
   },
   {
-   "id": "c-plus-bubble",
-   "build": 334,
-   "added": "2026-12-24",
+   "id": "b376-bubble-hold-only",
+   "build": 376,
+   "added": "2026-12-25",
    "area": "Everywhere",
    "priority": 1,
-   "title": "The + bubble on every page",
-   "why": "Add, Today and bug reports from anywhere",
+   "title": "The + bubble: a single tap does nothing",
+   "why": "No more opening the add menu by accident",
    "steps": [
     "Open any page deep in the app",
-    "Tap the blue + bubble",
-    "Hold it instead; tap Today, then hold again and tap Report a bug"
+    "Tap the blue + bubble once",
+    "Hold it; tap Today, then hold again and tap Report a bug"
    ],
-   "expect": "Tap opens the add menu. Hold makes Today and Report a bug pop out with a bounce (the + turns into an x). Today goes home; Report a bug grabs the screen. Drag the bubble to move it; it snaps to a side"
+   "expect": "A tap does nothing. Hold makes Today, Report a bug and New idea pop out with a bounce (the + turns into an x; tap it to close). Today goes home; Report a bug grabs the screen. Drag the bubble to move it; it snaps to a side"
   },
   {
    "id": "c-bubble-shortcuts",
