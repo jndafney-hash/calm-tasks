@@ -2,6 +2,65 @@
  "rev": 5,
  "cases": [
   {
+   "id": "c-battery-always",
+   "build": 383,
+   "added": "2026-12-26",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "The battery cell is always on the device page",
+   "why": "You didn't see the battery icons before: they only showed once Calm Companion sent a reading",
+   "steps": [
+    "Open a device you haven't paired yet",
+    "Tap the dashed battery next to its photo",
+    "Open a paired device"
+   ],
+   "expect": "Unpaired: a dashed glass battery with a slow ghost of liquid, \"--%\" and \"pair to see it\"; tapping it opens the QR scanner. Paired with no reading yet: \"tap to check\". With a reading: the full liquid battery as before"
+  },
+  {
+   "id": "c-clay-page-mat",
+   "build": 383,
+   "added": "2026-12-26",
+   "area": "Modeling Clay",
+   "priority": 1,
+   "title": "Modeling Clay page: green mat, no Pottery, new name",
+   "why": "The pink page and the Pottery switch were in the way",
+   "steps": [
+    "Open your clay project from Today",
+    "Look at the header and the top of the page",
+    "Scroll the page"
+   ],
+   "expect": "The project is called Modeling Clay (renamed once from Clay Projects; rename it back if you like and it stays). The whole page is the green mat, the title is in the bubbly clay font, the header's clay balls squish as they land. No Molding/Pottery switch anywhere"
+  },
+  {
+   "id": "c-print-plate-everywhere",
+   "build": 383,
+   "added": "2026-12-26",
+   "area": "3D printing",
+   "priority": 1,
+   "title": "3D printing: the build plate on every page",
+   "why": "The theme only covered the print panel; the rest of the page was light blue",
+   "steps": [
+    "Open 3D printing",
+    "Scroll past the print panel to tasks, notes and files",
+    "Open a print or a project inside it"
+   ],
+   "expect": "Every part of the page is the dark build plate with orange accents and an orange Chakra Petch title, and pages inside it too. No light blue left"
+  },
+  {
+   "id": "c-print-layer-in",
+   "build": 383,
+   "added": "2026-12-26",
+   "area": "3D printing",
+   "priority": 2,
+   "title": "Cards print in, layer by layer",
+   "why": "The layer effect you liked is how things appear now",
+   "steps": [
+    "Open 3D printing",
+    "Watch the cards as the page opens"
+   ],
+   "expect": "Each printed card builds up from the bottom in quick layer steps with an orange nozzle line on top (about half a second), once. With reduced motion on, they just fade in"
+  },
+  {
    "id": "c-cards-vibe-layout",
    "build": 381,
    "added": "2026-12-26",

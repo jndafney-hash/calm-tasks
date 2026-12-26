@@ -593,3 +593,139 @@ class BatteryPill extends StatelessWidget {
     );
   }
 }
+
+/// Build 383: the cell before any reading has come in, so the device page
+/// always shows where the battery goes (user: "I didn't see the battery
+/// icons"). A dashed glass cell with a slow ghost of liquid; [paired]
+/// says whether Calm Companion is set up (then it's "tap to check").
+class BatteryCellEmpty extends StatefulWidget {
+  const BatteryCellEmpty({
+    super.key,
+    required this.paired,
+    this.retro = false,
+    this.height = 150,
+    this.onTap,
+  });
+  final bool paired;
+  final bool retro;
+  final double height;
+  final VoidCallback? onTap;
+
+  @override
+  State<BatteryCellEmpty> createState() => _BatteryCellEmptyState();
+}
+
+class _BatteryCellEmptyState extends State<BatteryCellEmpty>
+    with SingleTickerProviderStateMixin, _Loop {
+  @override
+  Widget build(BuildContext context) {
+    final retro = widget.retro;
+    final w = widget.height * (retro ? 0.5 : 0.38);
+    final label = widget.paired ? 'tap to check' : 'pair to see it';
+    final body = Semantics(
+      label: widget.paired
+          ? 'Battery: no reading yet, tap to check'
+          : 'Battery: pair Calm Companion to see it',
+      button: widget.onTap != null,
+      child: Column(
+        key: const ValueKey('device-battery-empty'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: loop,
+              builder: (_, _) => CustomPaint(
+                size: Size(w, widget.height),
+                painter: _EmptyCellPainter(t: loop.value, retro: retro),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '--%',
+            style: TextStyle(
+              fontFamily: retro ? 'PressStart2P' : 'ChakraPetch',
+              fontWeight: FontWeight.w700,
+              fontSize: retro ? 14 : 24,
+              color: Colors.white.withValues(alpha: 0.55),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            retro ? label.toUpperCase() : label,
+            key: const ValueKey('device-battery-empty-label'),
+            style: TextStyle(
+              fontFamily: retro ? 'PressStart2P' : 'ChakraPetch',
+              fontWeight: FontWeight.w600,
+              fontSize: retro ? 7 : 11.5,
+              color: Colors.white.withValues(alpha: 0.75),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (widget.onTap == null) return body;
+    return Bouncy(
+      child: GestureDetector(
+        key: const ValueKey('device-battery-empty-open'),
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: body,
+      ),
+    );
+  }
+}
+
+class _EmptyCellPainter extends CustomPainter {
+  _EmptyCellPainter({required this.t, required this.retro});
+  final double t;
+  final bool retro;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final capH = size.height * 0.05;
+    final body = Rect.fromLTWH(0, capH, size.width, size.height - capH);
+    final r = Radius.circular(retro ? 4 : size.width * 0.26);
+    final glass = RRect.fromRectAndRadius(body, r);
+    // Cap.
+    final capW = size.width * 0.4;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH((size.width - capW) / 2, 0, capW, capH + 2),
+        const Radius.circular(3),
+      ),
+      Paint()..color = Colors.white.withValues(alpha: 0.35),
+    );
+    // A slow ghost of liquid that breathes up and down.
+    final ghost = 0.18 + 0.1 * math.sin(t * math.pi * 2);
+    final top = body.bottom - body.height * ghost;
+    canvas.save();
+    canvas.clipRRect(glass);
+    final wave = Path()..moveTo(body.left, top);
+    for (var x = 0.0; x <= body.width; x += 4) {
+      wave.lineTo(
+        body.left + x,
+        top + 3 * math.sin(x / body.width * math.pi * 2 + t * math.pi * 2),
+      );
+    }
+    wave
+      ..lineTo(body.right, body.bottom)
+      ..lineTo(body.left, body.bottom)
+      ..close();
+    canvas.drawPath(wave, Paint()..color = Colors.white.withValues(alpha: 0.1));
+    canvas.restore();
+    // Dashed glass outline.
+    final dash = Paint()
+      ..color = Colors.white.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = retro ? 3 : 2;
+    for (final m in (Path()..addRRect(glass)).computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 12) {
+        canvas.drawPath(m.extractPath(d, d + 7), dash);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EmptyCellPainter o) => o.t != t || o.retro != retro;
+}

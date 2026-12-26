@@ -550,7 +550,23 @@ class _ProjectScreenState extends State<ProjectScreen> {
                               Flexible(
                                 child: Text(
                                   project.name,
-                                  style: ht.headlineMedium,
+                                  key: const ValueKey('project-title'),
+                                  // Build 383: Modeling Clay's title is
+                                  // in the bubbly clay font.
+                                  style: pageTheme?.motif == PageMotif.clay
+                                      ? ht.headlineMedium?.copyWith(
+                                          fontFamily: 'Modak',
+                                          fontWeight: FontWeight.w400,
+                                          height: 1.05,
+                                          letterSpacing: 0.5,
+                                        )
+                                      : pageTheme?.motif == PageMotif.printer
+                                      ? ht.headlineMedium?.copyWith(
+                                          fontFamily: 'ChakraPetch',
+                                          fontWeight: FontWeight.w700,
+                                          color: const Color(0xFFFF6B1A),
+                                        )
+                                      : ht.headlineMedium,
                                 ),
                               ),
                               BuildChip(listId: project.id),
@@ -1702,7 +1718,8 @@ class _PanelLink extends StatelessWidget {
     if (l == null) return const SizedBox.shrink();
     final what = switch (pageThemeOf(store, home)?.motif) {
       PageMotif.pixels => '🎮 devices, Retro and Modern',
-      PageMotif.clay || PageMotif.wheel => '🧸 Molding and Pottery',
+      PageMotif.clay ||
+      PageMotif.wheel => '🧸 pieces, bake timer and clay stash',
       PageMotif.printer => '🖨️ prints, filament and printer',
       PageMotif.terrarium => '🌿 terrariums and houseplants',
       _ => '',

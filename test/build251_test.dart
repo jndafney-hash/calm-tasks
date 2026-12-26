@@ -83,14 +83,9 @@ void main() {
     await tester.tap(find.byKey(ValueKey('clay-next-$id')));
     await tester.pumpAndSettle();
     expect(clayOf(store, l.id).pieces.single.stageLabel, 'Shaped');
-    // Pottery: the wheel theme and its own cards.
-    await tester.tap(find.text('🏺 Pottery'));
-    await tester.pumpAndSettle();
-    expect(potteryMode(store, l.id), isTrue);
-    expect(find.byKey(const ValueKey('clay-card-skills')), findsOneWidget);
-    expect(find.byKey(const ValueKey('clay-card-bake')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('clay-skill-Centering')));
-    await tester.pumpAndSettle();
-    expect(clayOf(store, l.id).skills['Centering'], 1);
+    // Build 383: Pottery is hidden for now: no switch, even if it was on.
+    expect(find.text('🏺 Pottery'), findsNothing);
+    await tester.runAsync(() => setPotteryMode(store, l.id, true));
+    expect(potteryMode(store, l.id), isFalse);
   });
 }

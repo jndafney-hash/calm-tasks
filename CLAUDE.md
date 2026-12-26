@@ -2169,6 +2169,21 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
+## Build 383: battery always, Modeling Clay page, build plate everywhere
+
+- `BatteryCellEmpty` (battery_cell.dart): dashed cell on the device page
+  when there's no reading; unpaired taps scan the QR (`onPair`), paired
+  taps Check now (`onCheck`). `_Hue` defaults in device_hero.dart were
+  self-referencing (stack overflow outside the Gaming look): fixed.
+- Clay: `PageTheme('clay')` is the green mat (label "Modeling clay"),
+  Modak page title, squash-and-stretch balls in the header. Pottery is
+  hidden (`potteryShown = false`; prefs and pieces kept). One-time
+  `renameClayProjects` (main.dart, pref `clay.renamed383`): exact name
+  "Clay Projects" → "Modeling Clay".
+- 3D printing: `PageTheme('printer')` = plate colors (dark, orange
+  accent), orange ChakraPetch title; `PrintIn` prints `PrintedPart`s in
+  bottom-up in 12 layer steps once (fade with reduced motion).
+
 ## Build 381: every project card in the vibe-code layout (render r-cards-vibe-layout, approved)
 
 - `ui/home/ring_card.dart`: `ProjectRingCard` (pop-out icon, bobs while

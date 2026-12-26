@@ -116,12 +116,15 @@ const pageThemes = <PageTheme>[
   ),
   PageTheme(
     'clay',
-    'Polymer clay',
+    'Modeling clay',
     PageMotif.clay,
-    top: 0xFFFBE7EF,
-    bottom: 0xFFE7B3C4,
-    ink: 0xFF7A3550,
-    blurb: 'Clay balls roll in, a cutter stamps',
+    // Build 383: the green cutting mat, not pink (user's pick).
+    top: 0xFF2E8468,
+    bottom: 0xFF1F6B57,
+    ink: 0xFFFFF7E8,
+    accent: 0xFFFFD36B,
+    accent2: 0xFFF08AA8,
+    blurb: 'Clay balls squish in on the green mat, a cutter stamps',
   ),
   PageTheme(
     'pottery',
@@ -196,9 +199,12 @@ const pageThemes = <PageTheme>[
     'printer',
     '3D printing',
     PageMotif.printer,
-    top: 0xFFE3F1FA,
-    bottom: 0xFFA9CFE6,
-    ink: 0xFF1F4E6B,
+    // Build 383: the build plate on every page (render r-print-throughout).
+    top: 0xFF2E3136,
+    bottom: 0xFF26282C,
+    ink: 0xFFF3F1EC,
+    accent: 0xFFFF6B1A,
+    accent2: 0xFF3D7BE0,
     blurb: 'A nozzle prints a little cube, layer by layer',
   ),
   PageTheme(

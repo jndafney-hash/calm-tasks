@@ -27,6 +27,8 @@ class DeviceHero extends StatefulWidget {
     required this.save,
     required this.onVibe,
     this.listId,
+    this.onPair,
+    this.onCheck,
   });
 
   final Device device;
@@ -36,6 +38,11 @@ class DeviceHero extends StatefulWidget {
 
   /// Build 340: where the device is kept (the Battery page follows it).
   final int? listId;
+
+  /// Build 383: the empty battery cell pairs Calm Companion (not paired
+  /// yet) or checks now (paired, no reading yet).
+  final VoidCallback? onPair;
+  final VoidCallback? onCheck;
 
   /// Devices already looked up this run (so a miss isn't retried on every
   /// open).
@@ -53,9 +60,11 @@ class _Hue {
   static Color c = const Color(0xFF8CFF6A);
   static Color d = const Color(0xFFF2B544);
   static Color ink = const Color(0xFFC9C3EA);
-  static Color top = _Hue.top;
-  static Color bottom = _Hue.bottom;
-  static Color chip = _Hue.chip;
+  // Build 383: real defaults (these pointed at themselves, which
+  // overflowed the stack if the hero ever drew without a Gaming look).
+  static Color top = const Color(0xFF2C2350);
+  static Color bottom = const Color(0xFF1A1230);
+  static Color chip = const Color(0xFF3A2F5E);
   static GamingLook? look;
 
   static void from(GamingLook? l) {
@@ -608,6 +617,24 @@ class _DeviceHeroState extends State<DeviceHero> with TickerProviderStateMixin {
                                   listId: widget.listId,
                                 ),
                               ),
+                            );
+                          },
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8, right: 4),
+                        child: Builder(
+                          builder: (context) {
+                            final retro =
+                                GamingLook.of(context)?.retro ?? d.retro;
+                            return BatteryCellEmpty(
+                              paired: d.companion != null,
+                              retro: retro,
+                              height: (150 * d.photoScale).clamp(110.0, 190.0),
+                              onTap: d.companion == null
+                                  ? widget.onPair
+                                  : widget.onCheck,
                             );
                           },
                         ),

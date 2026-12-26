@@ -385,6 +385,10 @@ class _DevicePageState extends State<DevicePage> {
                       save: save,
                       onVibe: () => _pickVibe(context, d, save),
                       listId: widget.listId,
+                      onPair: () => _scanToPair(context, d, save),
+                      onCheck: _checking
+                          ? null
+                          : () => _check(context, d, save),
                     ),
                     const SizedBox(height: 10),
                     for (final id in deviceSectionOrder(d))
@@ -520,15 +524,7 @@ class _DevicePageState extends State<DevicePage> {
                   key: const ValueKey('companion-scan'),
                   icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
                   label: const Text('Scan its QR code'),
-                  onPressed: () async {
-                    final code = await scanBarcode(
-                      context,
-                      title: 'Scan Calm Companion',
-                      hint: 'The QR code on the device\'s Calm Companion',
-                    );
-                    if (code == null || !context.mounted) return;
-                    await _pair(context, d, code, save);
-                  },
+                  onPressed: () => _scanToPair(context, d, save),
                 )
               else ...[
                 FilledButton.tonalIcon(
@@ -570,6 +566,20 @@ class _DevicePageState extends State<DevicePage> {
         ],
       ),
     );
+  }
+
+  Future<void> _scanToPair(
+    BuildContext context,
+    Device d,
+    Future<void> Function(Device) save,
+  ) async {
+    final code = await scanBarcode(
+      context,
+      title: 'Scan Calm Companion',
+      hint: 'The QR code on the device\'s Calm Companion',
+    );
+    if (code == null || !context.mounted) return;
+    await _pair(context, d, code, save);
   }
 
   Future<void> _pair(

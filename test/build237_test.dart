@@ -36,7 +36,8 @@ void main() {
     final clay = await store.addList('Clay', kind: ListKind.folder);
     expect(pageThemeOf(store, clay.id)?.id, 'clay');
     await store.setPref('clay.mode.${clay.id}', 'pottery');
-    expect(pageThemeOf(store, clay.id)?.id, 'pottery');
+    // Build 383: Pottery is hidden for now, so Clay keeps its mat.
+    expect(pageThemeOf(store, clay.id)?.id, 'clay');
   });
 
   testWidgets('the page shows its theme; Theme ideas changes it', (

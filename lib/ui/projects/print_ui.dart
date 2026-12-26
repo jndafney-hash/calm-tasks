@@ -172,6 +172,82 @@ class Tape extends StatelessWidget {
   );
 }
 
+/// Build 383 (render r-print-throughout): a card prints in, bottom-up in
+/// layer steps with an orange nozzle line on top, once, in about 0.5 s.
+/// Reduced motion: a plain fade. Tests: shown at once.
+class PrintIn extends StatefulWidget {
+  const PrintIn({super.key, required this.child, this.delay = Duration.zero});
+  final Widget child;
+  final Duration delay;
+
+  @override
+  State<PrintIn> createState() => _PrintInState();
+}
+
+class _PrintInState extends State<PrintIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  );
+  Timer? _wait;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_still) {
+      _c.value = 1;
+    } else if (widget.delay == Duration.zero) {
+      _c.forward();
+    } else {
+      _wait = Timer(widget.delay, () {
+        if (mounted) _c.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return FadeTransition(opacity: _c, child: widget.child);
+    }
+    return AnimatedBuilder(
+      animation: _c,
+      child: widget.child,
+      builder: (context, child) {
+        final v = _c.value;
+        if (v >= 1) return child!;
+        // Layer steps: 12 layers.
+        final f = (Curves.easeOut.transform(v) * 12).ceil() / 12;
+        return ClipRect(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            heightFactor: f,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                child!,
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: Container(height: 2, color: printOrange),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// A card printed in white PLA: faint layer lines, optional tape on top.
 class PrintedPart extends StatelessWidget {
   const PrintedPart({
@@ -187,31 +263,33 @@ class PrintedPart extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    clipBehavior: Clip.none,
-    children: [
-      Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(6),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.35),
-              blurRadius: 6,
-              offset: const Offset(0, 3),
-            ),
-          ],
+  Widget build(BuildContext context) => PrintIn(
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(6),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: 6,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: CustomPaint(
+            painter: const _LayerLines(),
+            child: Padding(padding: padding, child: child),
+          ),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: CustomPaint(
-          painter: const _LayerLines(),
-          child: Padding(padding: padding, child: child),
-        ),
-      ),
-      if (tape) const Positioned(top: -6, right: 26, child: Tape()),
-    ],
+        if (tape) const Positioned(top: -6, right: 26, child: Tape()),
+      ],
+    ),
   );
 }
 

@@ -64,8 +64,12 @@ PageTheme _clayMode(TaskStore store, int id, PageTheme t) =>
     : t;
 
 /// Clay pages: Molding (polymer, default) or Pottery (build 239).
+/// Build 383: Pottery is hidden for now (user: "I want to do pottery but
+/// I don't right now so it's in the way"); the saved choice and pottery
+/// pieces are kept for when it comes back.
+const potteryShown = false;
 bool potteryMode(TaskStore store, int listId) =>
-    store.pref('clay.mode.$listId') == 'pottery';
+    potteryShown && store.pref('clay.mode.$listId') == 'pottery';
 
 /// A themed header: the gradient and its motif play for about 30 s when
 /// the page opens, then rest (battery). Reduced motion: no animation.
@@ -433,13 +437,36 @@ class _MotifPainter extends CustomPainter {
       final x = z.width - 30 - i * 40.0 - (1 - settle) * (120 + i * 40);
       final y = z.height - 30 - r - (i == 1 ? 20 : 0);
       final roll = s * (i + 1) * 0.6;
+      // Build 383: claymation squash and stretch as each ball lands.
+      final land = ((s - 0.4 * i) / 1.2).clamp(0.0, 1.0).toDouble();
+      final squash = 0.22 * math.sin(land * math.pi) * (1 - land * 0.4);
+      final rect = Rect.fromCenter(
+        center: Offset(x, y + r * squash * 0.5),
+        width: 2 * r * (1 + squash),
+        height: 2 * r * (1 - squash),
+      );
       final p = Paint()
         ..shader = RadialGradient(
           center: Alignment(-0.4 + 0.1 * math.sin(roll), -0.4),
           colors: [Colors.white.withValues(alpha: 0.9), colors[i]],
           stops: const [0, 0.55],
-        ).createShader(Rect.fromCircle(center: Offset(x, y), radius: r));
-      c.drawCircle(Offset(x, y), r, p);
+        ).createShader(rect);
+      c.drawOval(
+        rect.shift(const Offset(2, 3)),
+        Paint()..color = Colors.black.withValues(alpha: 0.18),
+      );
+      c.drawOval(rect, p);
+      // A thumbprint, like real clay.
+      c.drawArc(
+        rect.deflate(r * 0.45).shift(Offset(r * 0.15, r * 0.1)),
+        0.4,
+        2.2,
+        false,
+        Paint()
+          ..color = Colors.black.withValues(alpha: 0.08)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
     }
     // A clay snake stretches out.
     final len = 30 + 60 * ((s / 6).clamp(0.0, 1.0));

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'app.dart';
+import 'ui/projects/clay_ui.dart' show renameClayProjects;
 import 'data/sqlite_task_repository.dart';
 import 'data/task_store.dart';
 import 'platform/app_updater.dart';
@@ -30,6 +31,7 @@ Future<void> main() async {
   final store = TaskStore(repo, onChanged: widgets.refresh)
     ..onFilesRemoved = FileVault().deleteAll;
   await store.load(seed: repo.isNew);
+  await renameClayProjects(store);
   // The Habits widget draws the same icons (from the app's icon font).
   await repo.saveSettings({
     'habit_icon_codes': jsonEncode([for (final i in habitIcons) i.codePoint]),

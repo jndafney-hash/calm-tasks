@@ -52,6 +52,18 @@ Future<void> saveClay(TaskStore store, int listId, ClayData d) async {
 Future<void> setPotteryMode(TaskStore store, int listId, bool on) =>
     store.setPref('clay.mode.$listId', on ? 'pottery' : 'molding');
 
+/// Build 383: once, "Clay Projects" becomes "Modeling Clay" (user's ask).
+/// Only that exact name; a project you named yourself is left alone.
+Future<void> renameClayProjects(TaskStore store) async {
+  if (store.pref('clay.renamed383') == 'yes') return;
+  for (final l in store.index.lists) {
+    if (l.name.trim().toLowerCase() == 'clay projects') {
+      await store.updateList(l.copyWith(name: 'Modeling Clay'));
+    }
+  }
+  await store.setPref('clay.renamed383', 'yes');
+}
+
 /// The Clay page's own sections (build 251), above the usual tasks,
 /// notes and files: a Molding / Pottery switch, then that mode's cards.
 class ClayPanel extends StatelessWidget {
@@ -87,41 +99,8 @@ class ClayPanel extends StatelessWidget {
                   key: ValueKey('clay-page-mat'),
                   child: ClayBuddyStage(height: 62),
                 ),
-                Row(
-                  key: const ValueKey('clay-mode'),
-                  children: [
-                    for (final (on, label) in const [
-                      (false, '🧸 Molding'),
-                      (true, '🏺 Pottery'),
-                    ]) ...[
-                      if (on) const SizedBox(width: 6),
-                      Expanded(
-                        child: Material(
-                          color: on == pottery
-                              ? const Color(0xFFFFD36B)
-                              : clayPaper,
-                          borderRadius: BorderRadius.circular(3),
-                          shadowColor: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => setPotteryMode(store, listId, on),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 9),
-                              child: Text(
-                                label,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                  color: clayMat,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                // Build 383: no Molding / Pottery switch (Pottery is
+                // hidden for now).
                 const SizedBox(height: 16),
                 ClayMatBoard(listId: listId, data: d, pottery: pottery),
                 const SizedBox(height: 14),
