@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-26T14:12:59Z",
+  "updated": "2026-12-26T14:19:40Z",
   "coming": [
     {
       "build": 381,
-      "stage": "testing",
-      "eta": "~30 min",
+      "stage": "building",
+      "eta": "~20 min",
       "items": [
         "Every project card on Today in the vibe-code layout (pop-out icon, rings, tap for panel)",
         "Gaming card: Chakra Petch + pixel font, a ring per device (battery)",
