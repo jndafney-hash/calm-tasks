@@ -1,22 +1,37 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/bug_marks.dart';
 import '../../core/bug_shortcuts.dart';
 import '../../core/testrun.dart';
+import '../../core/vibe.dart' show comingBuilds;
+import '../../data/bug_drafts.dart';
 import '../../data/task_store.dart';
 import '../../data/test_run.dart';
 import '../../data/vibe_sync.dart';
+import '../../platform/links.dart';
 import '../app_nav.dart';
+import '../projects/plan_editor.dart' show planLimit, planOverride, withPlan;
+import '../settings/test_run_bits.dart' show PriorityDot, ideaColor;
+import '../settings/test_run_home.dart'
+    show buildChoices, nextBuildLabel, nextBuildNumber;
 import '../settings/test_run_screen.dart';
 import '../store_scope.dart';
-import '../widgets/keep_place.dart' show Draft;
+import 'markup.dart';
 import 'markup_board.dart';
+import 'section_picker.dart';
+import 'touch_sheet.dart';
 
 export 'markup_board.dart' show colorName;
 
 /// Build 320: the bug button opens this page: mark up the screenshot
 /// (each pen color has a meaning), write a note with #shortcuts, Send.
-/// Every report is saved under Bug reports; Send also copies it for
-/// Claude and opens the chat, as before.
+/// Send copies it for Claude and opens the chat.
+///
+/// Build 378 (renders 1 to 5, approved): Bug or Change, touch points, a
+/// nested Section, four priorities, Add to build ▾ and Save for later.
+/// What you haven't sent saves itself as a [BugDraft].
 
 const _shortcutsPref = 'bug.shortcuts';
 
@@ -29,67 +44,166 @@ Future<void> saveBugShortcuts(TaskStore s, List<BugShortcut> l) =>
 class BugReportPage extends StatefulWidget {
   const BugReportPage({
     super.key,
-    required this.files,
+    this.files = const [],
     this.projectId,
     this.screen,
+    this.listId,
     this.asFeature,
     this.asHint,
+    this.draft,
   });
   final List<String> files;
   final int? projectId;
   final String? screen;
+
+  /// The project whose page you were on, for the section.
+  final int? listId;
   final VoidCallback? asFeature;
 
   /// Build 332: a shared screenshot can go to a game's hint chat.
   final VoidCallback? asHint;
 
+  /// Carry on with this one.
+  final BugDraft? draft;
+
+  static Route<void> resume(BugDraft d) => MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => BugReportPage(draft: d),
+  );
+
   @override
   State<BugReportPage> createState() => _BugReportPageState();
 }
 
-class _BugReportPageState extends State<BugReportPage> {
+class _BugReportPageState extends State<BugReportPage>
+    with WidgetsBindingObserver {
   // Build 334: clean and light (the dark arcade look is gone).
-  static const bg = Color(0xFFF7F8FC);
-  static const panel = Colors.white;
-  static const sub = Color(0xFF5F6577);
-  static const hot = Color(0xFF2F6BFF);
-  static const text = Color(0xFF1D2433);
-  static const line = Color(0xFFDFE3EC);
+  static const p = MarkupPalette.bug;
+  static final bg = p.bg;
+  static final panel = p.panel;
+  static final sub = p.sub;
+  static final hot = p.hot;
+  static final text = p.text;
+  static final line = p.outline!;
 
   final _mk = MarkupController();
-  final _note = TextEditingController();
-  late int? _project = widget.projectId;
+  late final _note = TextEditingController(text: widget.draft?.note ?? '');
+  late int? _project = widget.draft?.project ?? widget.projectId;
+  late final _files = widget.draft?.files ?? widget.files;
+  late final _screen = (widget.draft?.screen ?? widget.screen ?? '').trim();
+  late var _change = widget.draft?.change ?? false;
+  late var _level = widget.draft?.level ?? 5;
+  List<String> _here = const [];
+  List<String> _section = const [];
+
+  /// The build picked under the ▾ (0 = the next one).
+  int _build = 0;
   var _busy = false;
+
+  // The draft: saved shortly after a change and when you leave.
+  late final TaskStore _store;
+  late final String _id;
+  var _ready = false;
+  var _done = false;
+  var _dirty = false;
+  Timer? _wait;
+  String _device = '';
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _store = StoreScope.read(context);
+    _id = widget.draft?.id ?? '${DateTime.now().microsecondsSinceEpoch}';
+    _keepOldNote();
+    _here = _screen.isEmpty
+        ? const []
+        : _project == null
+        ? sectionHere(_store, _screen, widget.listId)
+        : [_screen];
+    _section = widget.draft == null
+        ? _here
+        : splitSection(widget.draft!.section);
+    WidgetsBinding.instance.addObserver(this);
+    _note.addListener(_touched);
+    _mk.addListener(_marked);
+    unawaited(_load());
+    // Which phone, for the report. Never waited for.
+    unawaited(Links.device().then((d) => _device = d));
+  }
+
+  /// Words left by the old page (before build 378) become a draft.
+  void _keepOldNote() {
+    final old = (_store.pref('draft.bug.page') ?? '').trim();
+    if (old.isEmpty) return;
+    unawaited(
+      BugDrafts(_store).save(
+        BugDraft(id: '${_id}0', at: _store.now, note: old),
+      ),
+    );
+    unawaited(_store.setQuietPref('draft.bug.page', ''));
   }
 
   Future<void> _load() async {
     // No picture: the note still works.
-    if (await _mk.load(widget.files.first) && mounted) setState(() {});
+    if (_files.isNotEmpty) await _mk.load(_files.first);
+    if (!mounted) return;
+    if (widget.draft case final d? when d.marks.isNotEmpty) {
+      _mk.restore([for (final m in d.marks) ?Mark.fromJson(m)]);
+    }
+    setState(() => _ready = true);
   }
 
-  /// Build 330: the note survives backing out (asks to pick it up again).
-  late final _draft = Draft.of(context, 'bug.page', _note);
+  void _marked() {
+    if (_ready) _touched();
+    if (mounted) setState(() {});
+  }
+
+  void _touched() {
+    _dirty = true;
+    _wait?.cancel();
+    _wait = Timer(const Duration(milliseconds: 900), _keep);
+  }
+
+  bool get _worthKeeping => _note.text.trim().isNotEmpty || _mk.marks.isNotEmpty;
+
+  BugDraft get _asDraft => BugDraft(
+    id: _id,
+    at: _store.now,
+    files: _files,
+    project: _project,
+    screen: _screen,
+    section: joinSection(_section),
+    note: _note.text,
+    change: _change,
+    level: _level,
+    marks: [for (final m in _mk.marks) m.toJson()],
+  );
+
+  /// Drafts save themselves.
+  void _keep() {
+    _wait?.cancel();
+    if (_done || !_dirty) return;
+    _dirty = false;
+    if (_worthKeeping) {
+      unawaited(BugDrafts(_store).save(_asDraft));
+    } else if (widget.draft == null) {
+      unawaited(BugDrafts(_store).remove(_id));
+    }
+  }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _draft;
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _keep();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _keep();
     _mk.dispose();
-    _draft.dispose();
     _note.dispose();
     super.dispose();
   }
-
-  TaskStore get _store => StoreScope.read(context);
 
   TestRun _run() => _project == null
       ? TestRun.of(_store)
@@ -106,36 +220,89 @@ class _BugReportPageState extends State<BugReportPage> {
     ];
   }
 
+  /// The next builds to pick from: number, and how many things are in it
+  /// (Claude's plan plus what you've put there).
+  List<({int build, int count})> _builds(TestRun run) {
+    final sync = VibeSync.of(_store);
+    final list = _project ?? sync.links[ownRepo];
+    final snap = list == null ? null : sync.snapshotOf(list);
+    final coming = snap == null
+        ? const <int, int>{}
+        : {
+            for (final c in comingBuilds(
+              withPlan(snap, planOverride(_store, list!)),
+            ))
+              c.build: c.items.length,
+          };
+    final later = run.later;
+    return [
+      for (final (i, b) in buildChoices(run).take(3).indexed)
+        (
+          build: b,
+          count:
+              (coming[b] ?? 0) +
+              (i == 0 ? run.batchItems.ideas.length : 0) +
+              (later[b]?.ideas.length ?? 0),
+        ),
+    ];
+  }
+
   /// The picture with your marks (and their numbers), as a new file.
   Future<List<String>> _pictures() async {
     final path = await _mk.save('testrun_files', 'marked.png');
-    if (path == null) return widget.files;
-    return [path, ...widget.files.skip(1)];
+    if (path == null) return _files;
+    return [path, ..._files.skip(1)];
   }
 
-  Future<void> _finish({required bool send}) async {
+  /// Sends it, or puts it in [build] (0 = the next one).
+  Future<void> _finish({required bool send, int build = 0}) async {
     if (_busy) return;
     setState(() => _busy = true);
     final run = _run();
     final files = await _pictures();
     final note = _note.text.trim();
-    final screen = widget.screen?.trim() ?? '';
+    final where = joinSection(_section);
+    final kind = _change ? 'Change' : 'Bug';
     final full = bugReportText(
       note: note,
       marks: _mk.groups(markMeanings(_store)),
       shortcuts: bugShortcuts(_store),
+      touches: _mk.touches,
+      device: [
+        if (run.currentBuild > 0) '${run.appName} build ${run.currentBuild}',
+        if (_device.isNotEmpty) _device,
+      ].join(' · '),
     );
     final key = await run.addIdea(
-      note.isEmpty ? (screen.isEmpty ? 'Bug report' : 'Bug on $screen') : note,
-      bug: true,
-      page: screen.isEmpty ? null : screen,
+      note.isEmpty ? (where.isEmpty ? '$kind report' : '$kind on $where') : note,
+      bug: !_change,
+      page: _screen.isEmpty ? null : _screen,
       brief: IdeaBrief(
         files: files,
         now: full,
-        areas: [if (screen.isNotEmpty) screen],
+        kind: _change ? 'change' : 'bug',
+        areas: [
+          if (_section.isNotEmpty)
+            joinSection([
+              run.appName,
+              for (final x in _section)
+                if (x != run.appName) x,
+            ]),
+        ],
       ),
     );
-    _draft.sent();
+    if (key != null && _level != 5) await run.setIdeaLevel(key, _level);
+    if (key != null && !send) {
+      final next = nextBuildNumber(run);
+      if (build == 0 || build == next) {
+        await run.addToBatch([key]);
+      } else {
+        await run.planFor(key, build);
+      }
+    }
+    _done = true;
+    _wait?.cancel();
+    await BugDrafts(_store).remove(_id);
     if (!mounted) return;
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -149,17 +316,58 @@ class _BugReportPageState extends State<BugReportPage> {
     }
     messenger?.showSnackBar(
       SnackBar(
-        content: Text('Saved in ${run.appName} › Test Run › Bug reports'),
+        persist: false,
+        duration: const Duration(seconds: 10),
+        content: Text(
+          build == 0
+              ? 'Added to ${nextBuildLabel(run)} ✓'
+              : 'Added to build $build ✓',
+        ),
         action: SnackBarAction(
           label: 'View',
           onPressed: () async {
             await TestRun.setActive(store, run.projectId);
-            await run.setKind('bugs');
-            appNavigator.currentState?.push(TestRunScreen.route(tab: 1));
+            appNavigator.currentState?.push(TestRunScreen.route());
           },
         ),
       ),
     );
+  }
+
+  /// Save for later: a draft, as you left it.
+  Future<void> _saveForLater() async {
+    _done = true;
+    _wait?.cancel();
+    final d = _asDraft;
+    await BugDrafts(_store).save(d, quiet: false);
+    if (!mounted) return;
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    nav.pop();
+    messenger?.showSnackBar(
+      SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 10),
+        content: const Text('Saved in Drafts ✓'),
+        action: SnackBarAction(
+          label: 'Open',
+          onPressed: () =>
+              appNavigator.currentState?.push(BugReportPage.resume(d)),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickSection(TestRun run) async {
+    final s = await pickSectionPath(
+      context,
+      roots: sectionsFor(_store, run),
+      current: _section,
+      here: _here,
+    );
+    if (s == null || !mounted) return;
+    setState(() => _section = s);
+    _touched();
   }
 
   @override
@@ -170,6 +378,12 @@ class _BugReportPageState extends State<BugReportPage> {
         .firstWhere((a) => a.$1 == _project, orElse: () => apps.first)
         .$2;
     final h = MediaQuery.sizeOf(context).height;
+    final waiting = widget.draft != null
+        ? const <BugDraft>[]
+        : [
+            for (final d in BugDrafts(_store).all)
+              if (d.id != _id) d,
+          ];
     return Scaffold(
       key: const ValueKey('bug-page'),
       backgroundColor: bg,
@@ -178,29 +392,9 @@ class _BugReportPageState extends State<BugReportPage> {
         surfaceTintColor: Colors.transparent,
         foregroundColor: text,
         title: const Text(
-          'Report a bug',
+          'Bug report',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: hot,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: TextButton(
-                key: const ValueKey('bug-send'),
-                onPressed: _busy ? null : () => _finish(send: true),
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
-                child: const Text(
-                  'Send ›',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
         child: ListView(
@@ -213,7 +407,15 @@ class _BugReportPageState extends State<BugReportPage> {
                 PopupMenuButton<int>(
                   key: const ValueKey('bug-app'),
                   tooltip: 'Which app',
-                  onSelected: (i) => setState(() => _project = apps[i].$1),
+                  onSelected: (i) {
+                    setState(() {
+                      if (_project == apps[i].$1) return;
+                      _project = apps[i].$1;
+                      _build = 0;
+                      _section = const [];
+                    });
+                    _touched();
+                  },
                   itemBuilder: (_) => [
                     for (final (i, a) in apps.indexed)
                       PopupMenuItem(value: i, child: Text(a.$2)),
@@ -222,95 +424,462 @@ class _BugReportPageState extends State<BugReportPage> {
                 ),
                 if (run.currentBuild > 0)
                   _chip(Text('Build ${run.currentBuild}')),
-                if ((widget.screen ?? '').isNotEmpty)
-                  _chip(Text(widget.screen!)),
-                if (widget.files.length > 1)
-                  _chip(Text('+${widget.files.length - 1} more pictures')),
+                if (_files.length > 1)
+                  _chip(Text('+${_files.length - 1} more pictures')),
               ],
             ),
-            const SizedBox(height: 10),
-            MarkupBoard(controller: _mk, maxHeight: h * 0.46),
-            _label('NOTE'),
+            if (waiting.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              _draftOffer(waiting.first),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: _kind(false, 'Bug', 'It didn\'t work')),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _kind(true, 'Change', 'Works, not as intended'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (_files.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: panel,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: line),
+                ),
+                child: MarkupBoard(controller: _mk, maxHeight: h * 0.46),
+              ),
+            for (final (i, m) in _mk.touchMarks.indexed) _touchRow(i + 1, m),
+            _label('Section'),
+            SectionLine(
+              key: const ValueKey('bug-section'),
+              path: _section,
+              palette: p,
+              onTap: () => _pickSection(run),
+            ),
+            _label('Priority'),
+            Row(
+              children: [
+                for (final (i, l) in ideaLevels.indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(child: _priority(l)),
+                ],
+              ],
+            ),
+            _label('Note'),
             TextField(
               key: const ValueKey('bug-note'),
               controller: _note,
               minLines: 3,
               maxLines: 8,
               textCapitalization: TextCapitalization.sentences,
-              style: const TextStyle(color: text, height: 1.4),
+              style: TextStyle(color: text, height: 1.4),
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'What\'s wrong? Add a #shortcut if it fits.',
-                hintStyle: const TextStyle(color: sub),
+                hintText: 'Anything the marks don\'t cover',
+                hintStyle: TextStyle(color: sub),
                 filled: true,
                 fillColor: panel,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: line),
+                  borderSide: BorderSide(color: line),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: line),
+                  borderSide: BorderSide(color: line),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: hot, width: 1.5),
+                  borderSide: BorderSide(color: hot, width: 1.5),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            _label('Tags'),
             ShortcutChips(note: _note, onChanged: () => setState(() {})),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                TextButton(
-                  key: const ValueKey('bug-save'),
-                  onPressed: _busy ? null : () => _finish(send: false),
-                  child: const Text(
-                    'Save without sending',
-                    style: TextStyle(color: sub),
-                  ),
-                ),
-                const Spacer(),
-                if (widget.asFeature != null)
-                  TextButton(
-                    key: const ValueKey('bug-as-feature'),
-                    onPressed: () {
-                      Navigator.pop(context);
-                      widget.asFeature!();
-                    },
-                    child: const Text(
-                      'It\'s a feature idea',
-                      style: TextStyle(color: sub),
-                    ),
-                  ),
-              ],
-            ),
-            if (widget.asHint != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: const ValueKey('bug-as-hint'),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    widget.asHint!();
-                  },
-                  child: const Text(
-                    '✨ Ask for a game hint instead',
-                    style: TextStyle(color: hot),
-                  ),
+            const SizedBox(height: 20),
+            FilledButton(
+              key: const ValueKey('bug-send'),
+              style: FilledButton.styleFrom(
+                backgroundColor: hot,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(54),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            const Text(
-              'Saved in Bug reports · Send copies it and opens the chat',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: sub, fontSize: 12),
+              onPressed: _busy ? null : () => _finish(send: true),
+              child: const Text('Send to chat'),
             ),
+            const SizedBox(height: 12),
+            _addToBuild(run),
+            const SizedBox(height: 12),
+            _later(),
+            if (widget.asFeature != null || widget.asHint != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  children: [
+                    if (widget.asFeature != null)
+                      TextButton(
+                        key: const ValueKey('bug-as-feature'),
+                        onPressed: () {
+                          Navigator.pop(context);
+                          widget.asFeature!();
+                        },
+                        child: Text(
+                          'It\'s a new idea instead',
+                          style: TextStyle(color: sub),
+                        ),
+                      ),
+                    if (widget.asHint != null)
+                      TextButton(
+                        key: const ValueKey('bug-as-hint'),
+                        onPressed: () {
+                          Navigator.pop(context);
+                          widget.asHint!();
+                        },
+                        child: Text(
+                          'Ask for a game hint instead',
+                          style: TextStyle(color: hot),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
     );
   }
+
+  Widget _draftOffer(BugDraft d) => Material(
+    color: p.chip,
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
+      key: const ValueKey('bug-draft-offer'),
+      borderRadius: BorderRadius.circular(14),
+      onTap: () =>
+          Navigator.of(context).pushReplacement(BugReportPage.resume(d)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Row(
+          children: [
+            Icon(Icons.schedule_rounded, color: hot, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Unfinished: ${d.title}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: text, fontSize: 14),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Continue',
+              style: TextStyle(color: hot, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _kind(bool change, String name, String what) {
+    final on = _change == change;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: GestureDetector(
+        key: ValueKey(change ? 'bug-kind-change' : 'bug-kind-bug'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          setState(() => _change = change);
+          _touched();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          constraints: const BoxConstraints(minHeight: 64),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: on ? p.chip : panel,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: on ? hot : line, width: on ? 2 : 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                name,
+                style: TextStyle(
+                  color: on ? hot : text,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(what, style: TextStyle(color: sub, fontSize: 13)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _touchRow(int n, Mark m) {
+    final t = m.touch ?? const TouchPoint();
+    Widget lineOf(String name, String value, Color c) => Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text.rich(
+        TextSpan(
+          style: TextStyle(color: text, fontSize: 14.5, height: 1.35),
+          children: [
+            TextSpan(
+              text: '$name ',
+              style: TextStyle(color: c, fontWeight: FontWeight.w700),
+            ),
+            TextSpan(text: value.trim()),
+          ],
+        ),
+      ),
+    );
+    final fill = t.animate ? animateColor : touchColor;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Material(
+        color: panel,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('bug-touch-$n'),
+          onTap: () => editTouchPoint(context, _mk, m, p),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 13,
+                      backgroundColor: fill,
+                      child: Text(
+                        '$n',
+                        style: TextStyle(
+                          color: t.animate ? text : Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        t.gesture,
+                        style: TextStyle(
+                          color: text,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'Edit',
+                      style: TextStyle(color: hot, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+                if (t.want.trim().isNotEmpty)
+                  lineOf('Expected:', t.want, const Color(0xFF1B7F4B)),
+                if (t.got.trim().isNotEmpty)
+                  lineOf('Happened:', t.got, const Color(0xFFB4480F)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _priority(int l) {
+    final on = _level == l;
+    final c = l == 5 ? sub : ideaColor(l);
+    return Semantics(
+      button: true,
+      selected: on,
+      child: GestureDetector(
+        key: ValueKey('bug-level-$l'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          setState(() => _level = l);
+          _touched();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 48,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            color: on ? c.withValues(alpha: 0.13) : panel,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: on ? c : line, width: on ? 2 : 1),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PriorityDot(l, idea: true),
+                const SizedBox(width: 5),
+                Text(
+                  ideaLevelName(l),
+                  style: TextStyle(
+                    color: text,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Add to build N, and ▾ to pick one of the next three.
+  Widget _addToBuild(TestRun run) {
+    final all = _builds(run);
+    final limit = planLimit(_store);
+    // A full build is skipped, unless it's urgent or you picked it.
+    final auto =
+        (_level == urgentLevel
+            ? null
+            : all.where((b) => b.count < limit).firstOrNull) ??
+        all.firstOrNull;
+    final pick = all.where((b) => b.build == _build).firstOrNull ?? auto;
+    final label = pick == null
+        ? 'Add to the next build'
+        : 'Add to build ${pick.build}';
+    return Material(
+      color: panel,
+      clipBehavior: Clip.antiAlias,
+      shape: StadiumBorder(side: BorderSide(color: hot)),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              key: const ValueKey('bug-build'),
+              onTap: _busy
+                  ? null
+                  : () => _finish(send: false, build: pick?.build ?? 0),
+              child: Container(
+                height: 52,
+                alignment: Alignment.center,
+                padding: EdgeInsets.only(left: all.length > 1 ? 52 : 0),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: hot,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (all.length > 1)
+            ColoredBox(
+              color: p.chip,
+              child: PopupMenuButton<int>(
+                key: const ValueKey('bug-build-pick'),
+                tooltip: 'Choose a build',
+                position: PopupMenuPosition.under,
+                onSelected: (b) => setState(() => _build = b),
+                itemBuilder: (_) => [
+                  for (final (i, b) in all.indexed)
+                    CheckedPopupMenuItem(
+                      key: ValueKey('bug-build-${b.build}'),
+                      value: b.build,
+                      checked: b.build == pick?.build,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Build ${b.build}',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            '${i == 0 ? 'Next · ' : ''}'
+                            '${b.count == 0 ? 'Empty' : '${b.count} of $limit items'}',
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: Icon(Icons.expand_more_rounded, color: hot),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _later() => Material(
+    color: panel,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: BorderSide(color: line),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      key: const ValueKey('bug-save'),
+      onTap: _busy ? null : _saveForLater,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Icon(Icons.schedule_rounded, color: hot),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Save for later',
+                    style: TextStyle(
+                      color: text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Saves a draft you can finish any time',
+                    style: TextStyle(color: sub, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _chip(Widget child) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -320,7 +889,7 @@ class _BugReportPageState extends State<BugReportPage> {
       border: Border.all(color: line),
     ),
     child: DefaultTextStyle.merge(
-      style: const TextStyle(
+      style: TextStyle(
         color: text,
         fontWeight: FontWeight.w700,
         fontSize: 12.5,
@@ -330,14 +899,13 @@ class _BugReportPageState extends State<BugReportPage> {
   );
 
   Widget _label(String t) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 16, 0, 6),
+    padding: const EdgeInsets.fromLTRB(2, 18, 0, 8),
     child: Text(
       t,
-      style: const TextStyle(
-        color: sub,
-        fontSize: 12,
-        letterSpacing: 0.7,
-        fontWeight: FontWeight.w700,
+      style: TextStyle(
+        color: text,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
       ),
     ),
   );
@@ -361,6 +929,22 @@ class ShortcutChips extends StatelessWidget {
   /// A used tag's fill, and the tags' text color.
   final Color on;
   final Color ink;
+
+  /// Takes #[tag] out of the note again.
+  void _remove(String tag) {
+    note.text = note.text
+        .replaceAll(
+          RegExp(
+            '(^|\\s)#${RegExp.escape(tag)}(?![A-Za-z0-9-])',
+            caseSensitive: false,
+          ),
+          ' ',
+        )
+        .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+        .trim();
+    note.selection = TextSelection.collapsed(offset: note.text.length);
+    onChanged();
+  }
 
   void _insert(String tag) {
     final t = note.text;
@@ -401,14 +985,14 @@ class ShortcutChips extends StatelessWidget {
                   shadowColor: used && p.glow && p.outline != null ? on : null,
                   elevation: used && p.glow && p.outline != null ? 3 : 0,
                   shape: const StadiumBorder(),
-                  onPressed: used ? null : () => _insert(s.tag),
+                  onPressed: () => used ? _remove(s.tag) : _insert(s.tag),
                 ),
               );
             },
           ),
         ActionChip(
           key: const ValueKey('bug-shortcuts-edit'),
-          label: const Text('＋ shortcut'),
+          label: const Text('＋ New tag'),
           labelStyle: TextStyle(color: p.sub, fontFamily: p.font),
           color: const WidgetStatePropertyAll(Colors.transparent),
           side: BorderSide(color: p.outline ?? const Color(0xFF6D67A8)),

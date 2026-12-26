@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../settings/test_run_link.dart';
 
 import '../../core/dates.dart';
+import '../../data/bug_drafts.dart';
 import '../../data/drafts.dart';
 import '../../data/typing_net.dart';
 import '../../data/task_store.dart';
 import '../appointments/appointments.dart';
+import '../bugs/bug_page.dart' show BugReportPage;
 import '../habits/edit_habit_screen.dart';
 import '../settings/test_run_screen.dart';
 import '../store_scope.dart';
@@ -215,6 +217,10 @@ class _DraftsScreenState extends State<DraftsScreen> {
     final box = DraftBox(store);
     final scheme = Theme.of(context).colorScheme;
     final all = box.all;
+    final bugs = [
+      for (final d in BugDrafts(store).all)
+        if (_q.isEmpty || d.title.toLowerCase().contains(_q.toLowerCase())) d,
+    ];
     final sources = {for (final d in all) d.source}.toList();
     final shown = [
       for (final d in all)
@@ -228,7 +234,7 @@ class _DraftsScreenState extends State<DraftsScreen> {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
         children: [
           Text(
-            'Words you set aside with ×. Continue picks one up again.',
+            'Bug reports you saved for later, and words you set aside with ×.',
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
@@ -284,7 +290,8 @@ class _DraftsScreenState extends State<DraftsScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          if (shown.isEmpty)
+          for (final d in bugs) _BugDraftCard(d: d, store: store),
+          if (shown.isEmpty && bugs.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 40),
               child: Column(
@@ -306,6 +313,75 @@ class _DraftsScreenState extends State<DraftsScreen> {
           _RecentlyTyped(store: store, q: _q),
           TestRunLink(page: 'Drafts'),
         ],
+      ),
+    );
+  }
+}
+
+/// Build 378: a bug report saved for later. Tap to finish it.
+class _BugDraftCard extends StatelessWidget {
+  const _BugDraftCard({required this.d, required this.store});
+  final BugDraft d;
+  final TaskStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    const color = Color(0xFF2F6BFF);
+    final bits = [
+      d.change ? 'Change' : 'Bug',
+      if (d.section.isNotEmpty) d.section,
+      if (d.marks.isNotEmpty)
+        '${d.marks.length} mark${d.marks.length == 1 ? '' : 's'}',
+      relativeDay(d.at, store.now),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: color.withValues(alpha: 0.08),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: color.withValues(alpha: 0.35)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          key: ValueKey('bug-draft-${d.id}'),
+          leading: const Icon(Icons.bug_report_outlined, color: color),
+          title: Text(
+            d.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            bits.join(' · '),
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
+          onTap: () => Navigator.of(context).push(BugReportPage.resume(d)),
+          trailing: IconButton(
+            key: ValueKey('bug-draft-delete-${d.id}'),
+            tooltip: 'Delete',
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              await BugDrafts(store).remove(d.id, quiet: false);
+              messenger
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    persist: false,
+                    duration: const Duration(seconds: 10),
+                    content: const Text('Draft deleted'),
+                    action: SnackBarAction(
+                      label: 'Undo',
+                      onPressed: () =>
+                          BugDrafts(store).save(d, quiet: false),
+                    ),
+                  ),
+                );
+            },
+          ),
+        ),
       ),
     );
   }

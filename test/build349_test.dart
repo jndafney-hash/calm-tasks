@@ -48,10 +48,16 @@ void main() {
     expect(m[0xFF39E58C], 'Keep / love this');
     expect(m[0xFFFF9A3C], 'Move it here');
     expect(m[0xFF7FE3FF], 'Question / not sure');
-    expect(allMarkColors(store).length, 6);
+    // Build 378: purple means Redesign from the start.
+    expect(m[0xFFB98CFF], 'Redesign');
+    expect(allMarkColors(store).length, 7);
     await setAddedMarkColors(store, [extraMarkColors.first]);
     expect(allMarkColors(store).length, 7);
     expect(colorName(extraMarkColors.first), 'purple');
+    // Taken away, it stays away.
+    await removeMarkPen(store, extraMarkColors.first);
+    expect(allMarkColors(store).length, 6);
+    expect(markMeanings(store)[0xFFB98CFF], isNull);
   });
 
   test('Plan it fields are saved and go to Claude', () {

@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 const _noDraft = {
   'lib/ui/bugs/markup.dart': 'a label drawn on the picture',
   'lib/ui/bugs/markup_board.dart': 'a label drawn on the picture',
+  'lib/ui/bugs/touch_sheet.dart': 'saves as you type, in the report draft',
   'lib/ui/habits/goal_checkins.dart': 'saves as you type',
   'lib/ui/habits/log_sheet.dart': 'saves as you type',
   'lib/ui/notes/note_editor_screen.dart': 'the note saves itself',

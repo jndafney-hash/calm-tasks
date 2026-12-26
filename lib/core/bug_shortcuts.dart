@@ -5,6 +5,8 @@ library;
 
 import 'dart:convert';
 
+import 'bug_marks.dart';
+
 class BugShortcut {
   const BugShortcut(this.tag, this.means);
 
@@ -37,6 +39,7 @@ const defaultShortcuts = [
 
 /// Quick picks for what a pen color means.
 const meaningPicks = [
+  'Redesign',
   'Hard to read',
   'Wrong color',
   'Too much wasted space',
@@ -114,11 +117,20 @@ String bugReportText({
   required String note,
   required List<MarkGroup> marks,
   required List<BugShortcut> shortcuts,
+  List<TouchPoint> touches = const [],
+  String device = '',
 }) {
   final n = note.trim();
   return [
     if (n.isNotEmpty) n,
-    ...markLines(note: n, marks: marks, shortcuts: shortcuts),
+    ...markLines(
+      note: n,
+      marks: marks,
+      shortcuts: shortcuts,
+      touches: touches,
+    ),
+    // Build 378: which build and phone it happened on.
+    if (device.trim().isNotEmpty) 'On: ${device.trim()}',
   ].join('\n');
 }
 
@@ -128,8 +140,9 @@ List<String> markLines({
   required String note,
   required List<MarkGroup> marks,
   required List<BugShortcut> shortcuts,
+  List<TouchPoint> touches = const [],
 }) {
-  final lines = <String>[];
+  final lines = <String>[...touchLines(touches)];
   final n = note.trim();
   if (marks.isNotEmpty) {
     lines.add(

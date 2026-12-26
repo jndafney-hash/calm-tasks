@@ -109,12 +109,20 @@ void main() {
       );
       await t.pump(const Duration(milliseconds: 100));
     }
+    // Build 378: the circle is under Shapes.
+    await t.ensureVisible(find.byKey(const ValueKey('tool-shapes')));
+    await t.tap(find.byKey(const ValueKey('tool-shapes')));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.ensureVisible(find.byKey(const ValueKey('tool-circle')));
     await t.tap(find.byKey(const ValueKey('tool-circle')));
     await t.pump(const Duration(milliseconds: 300));
     // Build 349: red already means "Remove / change this"; yellow has
     // no meaning yet, so it asks.
+    await t.ensureVisible(find.byKey(ValueKey('color-${0xFFFFD166}')));
     await t.tap(find.byKey(ValueKey('color-${0xFFFFD166}')));
     await t.pump(const Duration(milliseconds: 300));
+    await t.ensureVisible(find.byKey(const ValueKey('markup-canvas')));
+    await t.pump(const Duration(milliseconds: 100));
     final c = t.getCenter(find.byKey(const ValueKey('markup-canvas')));
     await t.dragFrom(c - const Offset(30, 30), const Offset(60, 60));
     await t.pumpAndSettle();

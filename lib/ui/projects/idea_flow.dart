@@ -22,9 +22,10 @@ import 'vibe_panel.dart' show runFor;
 /// file has the Add an idea sheet (also in the + bubble), the 4-dot
 /// track and an idea's Discussion log.
 
-/// High red, Medium yellow, None white (with a gray ring on light).
+/// Urgent red, High orange, Medium yellow, Low white (gray ring on light).
 Color levelColor(int p) => switch (p) {
-  1 => const Color(0xFFFF5C6C),
+  urgentLevel => const Color(0xFFFF5C6C),
+  1 => const Color(0xFFFF9A3C),
   3 => const Color(0xFFFFD166),
   _ => const Color(0xFFE8EEF0),
 };
@@ -665,7 +666,7 @@ class _NewIdeaSheetState extends State<NewIdeaSheet> {
   }
 }
 
-/// 🔴 High · 🟡 Medium · ⚪ None.
+/// !! Urgent · High · Medium · Low.
 class LevelPicker extends StatelessWidget {
   const LevelPicker({
     super.key,
@@ -678,22 +679,19 @@ class LevelPicker extends StatelessWidget {
   final String keyPrefix;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
     children: [
       for (final p in ideaLevels)
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: ChoiceChip(
-              key: ValueKey('$keyPrefix-$p'),
-              showCheckmark: false,
-              selected: value == p,
-              selectedColor: levelColor(p).withValues(alpha: 0.35),
-              avatar: PriorityDot(p, size: 12),
-              label: Text(ideaLevelName(p)),
-              onSelected: (_) => onChanged(p),
-            ),
-          ),
+        ChoiceChip(
+          key: ValueKey('$keyPrefix-$p'),
+          showCheckmark: false,
+          selected: value == p,
+          selectedColor: levelColor(p).withValues(alpha: 0.35),
+          avatar: PriorityDot(p, size: 12, idea: true),
+          label: Text(ideaLevelName(p)),
+          onSelected: (_) => onChanged(p),
         ),
     ],
   );
@@ -1245,18 +1243,19 @@ Future<void> showPlanIt(BuildContext context, TestRun run, String key) =>
       builder: (_) => PlanItSheet(run: run, ideaKey: key),
     );
 
-/// Where priority puts it: High first in the next build, then Medium,
-/// then None if there's room.
+/// Where priority puts it: Urgent first in the next build, then High,
+/// Medium, and Low if there's room.
 String planHint(TestRun run, String key) {
   final mine = run.levelOf(key);
   final ahead = [
     for (final k in run.batch)
-      if (k != key && run.levelOf(k) <= mine) k,
+      if (k != key && priorityRank(run.levelOf(k)) <= priorityRank(mine)) k,
   ].length;
   final who = switch (mine) {
-    1 => '🔴 High goes in first',
+    urgentLevel => '‼️ Urgent goes in first',
+    1 => '🟠 High goes in after the Urgent ones',
     3 => '🟡 Medium goes in after the High ones',
-    _ => '⚪ None goes in if there\'s room',
+    _ => '⚪ Low goes in if there\'s room',
   };
   return ahead == 0
       ? '$who · nothing ahead of it'

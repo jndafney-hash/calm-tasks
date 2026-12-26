@@ -1,6 +1,141 @@
 {
- "rev": 4,
+ "rev": 5,
  "cases": [
+  {
+   "id": "b378-page",
+   "build": 378,
+   "added": "2026-12-25",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "The new Bug report page",
+   "why": "Everything about one problem on one page",
+   "steps": [
+    "Open any page, hold the + bubble › Report a bug",
+    "Look from top to bottom"
+   ],
+   "expect": "White page: Bug or Change, your screenshot with two rows of tools, Section, Priority, Note, Tags, then Send to chat, Add to build and Save for later"
+  },
+  {
+   "id": "b378-tools",
+   "build": 378,
+   "added": "2026-12-25",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "New tools: eraser, shapes, redo, zoom",
+   "why": "Mark up without starting over",
+   "steps": [
+    "Tap Shapes and draw a star and a rectangle",
+    "Tap Eraser and rub over the star",
+    "Tap Undo, then Redo",
+    "Pinch the picture with two fingers, or use the Zoom tool"
+   ],
+   "expect": "The star goes away with the eraser, Undo brings it back and Redo takes it away again. The picture zooms and your marks stay in place"
+  },
+  {
+   "id": "b378-full",
+   "build": 378,
+   "added": "2026-12-25",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "Mark up in full screen",
+   "why": "More room to draw",
+   "steps": [
+    "On a bug report tap the round arrows button on the picture",
+    "Draw something, zoom in, tap the hand and drag",
+    "Tap Done"
+   ],
+   "expect": "The picture fills the screen with the same tools. The hand scrolls without drawing. Your marks are on the report when you come back"
+  },
+  {
+   "id": "b378-touch",
+   "build": 378,
+   "added": "2026-12-25",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "Touch points",
+   "why": "Say exactly what you tapped and what went wrong",
+   "steps": [
+    "Tap Touch, then tap a button in the screenshot",
+    "Pick what you did (try Add my own too) and fill in both boxes, tap Save",
+    "Hold the numbered dot and drag it"
+   ],
+   "expect": "A numbered blue dot appears (yellow for Animate) with a card below the picture showing Expected and Happened. Holding the dot moves it"
+  },
+  {
+   "id": "b378-pen-key",
+   "build": 378,
+   "added": "2026-12-25",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "Pen key page with Redesign",
+   "why": "Every color means something",
+   "steps": [
+    "On a bug report tap Edit all next to Pen key",
+    "Tap Edit on a color, pick a shortcut or write your own",
+    "Tap Save pen key"
+   ],
+   "expect": "Every pen is listed with its meaning, purple is Redesign, and a line shows how chat will read it"
+  },
+  {
+   "id": "b378-section",
+   "build": 378,
+   "added": "2026-12-25",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "Section picker",
+   "why": "Point to the right place, like folders",
+   "steps": [
+    "Go to a project page and report a bug",
+    "Look at Section, then tap it",
+    "Open a few folders, or type in Find a section",
+    "Tap Choose"
+   ],
+   "expect": "Section starts on the page you had open, like Projects › Clay › Clay Stash. You can pick another place, type your own, or tap Use current page"
+  },
+  {
+   "id": "b378-priority",
+   "build": 378,
+   "added": "2026-12-25",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "Four priorities with !! for Urgent",
+   "why": "Urgent things stand out",
+   "steps": [
+    "On a bug report tap Urgent",
+    "Add it to a build",
+    "Open Vibe Code › Calm Tasks › Planned"
+   ],
+   "expect": "Urgent, High, Medium and Low fit on one row. The report is first in Planned with a red !!. Your old Highs are still High, and None is now Low"
+  },
+  {
+   "id": "b378-build",
+   "build": 378,
+   "added": "2026-12-25",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "Add to a future build",
+   "why": "Plan it instead of sending it now",
+   "steps": [
+    "On a bug report tap the arrow next to Add to build",
+    "Pick one of the three builds, then tap the button"
+   ],
+   "expect": "The menu shows the next three builds and how full each is. The button changes to the one you picked and adds the report there"
+  },
+  {
+   "id": "b378-draft",
+   "build": 378,
+   "added": "2026-12-25",
+   "area": "Bug reports",
+   "priority": 1,
+   "title": "Save for later, and drafts that save themselves",
+   "why": "Nothing is lost",
+   "steps": [
+    "Mark up a bug report and tap Save for later",
+    "Start another one, draw something and press Back",
+    "Open Drafts"
+   ],
+   "expect": "Both are in Drafts with their marks, touch points, note and tags. Tapping one opens it as you left it"
+  },
   {
    "id": "c-clay-page",
    "build": 251,
@@ -1516,9 +1651,9 @@
    "steps": [
     "Open a render, type a long note, press Back",
     "Open the same render again",
-    "Do the same on the bug report page and in a hint chat"
+    "Do the same in a hint chat"
    ],
-   "expect": "The render note (and your pick) come back by themselves. The bug report page asks 'Pick up where you left off?'. After you send, the box starts empty next time"
+   "expect": "The render note (and your pick) come back by themselves. After you send, the box starts empty next time"
   },
   {
    "id": "c-recently-typed",
@@ -1850,11 +1985,10 @@
    "title": "The bug button opens the bug report page",
    "why": "Mark up and write it all in one place, no voice bar",
    "steps": [
-    "Tap the floating bug on any page",
-    "Circle something in red",
-    "Pick what red means (or write your own) and tap Done",
+    "Hold the + bubble › Report a bug",
+    "Tap Shapes › Circle and circle something in red",
     "Write a note and tap #render",
-    "Tap Send"
+    "Tap Send to chat"
    ],
    "expect": "The picture shows a numbered red mark, the color's meaning is listed under it, and the copied message spells out the mark, its meaning and what #render means"
   },
@@ -1881,26 +2015,11 @@
    "title": "Your # shortcuts",
    "why": "Shorthand for things you say often",
    "steps": [
-    "On the bug report page tap + shortcut",
+    "On the bug report page look under Tags and tap + New tag",
     "Check #render, #font, #color, #broken, #disappointed are there",
     "Add one (for example #asap) and go back"
    ],
    "expect": "The new shortcut shows as a chip; using it in a note adds what it means to the message"
-  },
-  {
-   "id": "c-bug-saved",
-   "build": 321,
-   "added": "2026-12-24",
-   "area": "Bug reports",
-   "priority": 1,
-   "title": "Every bug report is still saved",
-   "why": "Nothing gets lost, sent or not",
-   "steps": [
-    "Make a report and tap Save without sending",
-    "Make another and tap Send",
-    "Open Test Run > Bug reports"
-   ],
-   "expect": "Both reports are there with the marked picture and the note"
   },
   {
    "id": "c-edit-plan-button",
@@ -2349,22 +2468,6 @@
     "Tap the purple 🐞 bubble"
    ],
    "expect": "The page is grabbed into a bug report with the page's name filled in; the bubble isn't in the picture"
-  },
-  {
-   "id": "c-bug-markup",
-   "build": 306,
-   "added": "2026-12-24",
-   "area": "Test Run",
-   "priority": 1,
-   "title": "Mark up: pen, highlighter, arrow, circle, sticky note, blur",
-   "why": "Point at the problem and hide anything private",
-   "steps": [
-    "In a bug report tap Mark up (or the picture)",
-    "Try each tool and color, and Undo",
-    "Tap the mic and talk while you draw",
-    "Tap Done"
-   ],
-   "expect": "Your marks are saved on the picture; what you said is typed into the note"
   },
   {
    "id": "c-bug-send",

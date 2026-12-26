@@ -314,17 +314,64 @@ Color priorityColor(int p) => switch (p) {
   _ => const Color(0xFF3DA35D),
 };
 
-class PriorityDot extends StatelessWidget {
-  const PriorityDot(this.priority, {super.key, this.size = 12});
-  final int priority;
+/// Build 378: an idea's color: Urgent red, High orange, Medium yellow,
+/// Low white.
+Color ideaColor(int p) => switch (p) {
+  urgentLevel => const Color(0xFFD92D3A),
+  1 => const Color(0xFFF76B15),
+  3 => const Color(0xFFF5C400),
+  5 => const Color(0xFFFFFFFF),
+  _ => priorityColor(p),
+};
+
+/// The red !! for Urgent.
+class UrgentMark extends StatelessWidget {
+  const UrgentMark({super.key, this.size = 20});
   final double size;
 
   @override
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
+    alignment: Alignment.center,
+    decoration: const BoxDecoration(
+      color: Color(0xFFD92D3A),
+      shape: BoxShape.circle,
+    ),
+    child: Text(
+      '!!',
+      textScaler: TextScaler.noScaling,
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: size * 0.68,
+        height: 1,
+        fontWeight: FontWeight.w900,
+      ),
+    ),
+  );
+}
+
+class PriorityDot extends StatelessWidget {
+  const PriorityDot(
+    this.priority, {
+    super.key,
+    this.size = 12,
+    this.idea = false,
+  });
+
+  /// An idea's level ([ideaColor]), not a test case's color.
+  final bool idea;
+  final int priority;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => idea && priority == urgentLevel
+      ? UrgentMark(size: size + 4)
+      : Container(
+    width: size,
+    height: size,
     decoration: BoxDecoration(
-      color: priorityColor(priority),
+      color: idea ? ideaColor(priority) : priorityColor(priority),
       shape: BoxShape.circle,
       border: Border.all(
         color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
@@ -344,7 +391,7 @@ class PriorityPicker extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
 
-  /// Build 347: an idea's three priorities (High, Medium, None).
+  /// Build 347: an idea's own priorities ([ideaLevels]).
   final bool idea;
 
   @override
@@ -360,8 +407,10 @@ class PriorityPicker extends StatelessWidget {
           selected: value == p,
           selectedColor: p == 5
               ? Theme.of(context).colorScheme.surfaceContainerHighest
-              : priorityColor(p).withValues(alpha: 0.35),
-          avatar: PriorityDot(p),
+              : (idea ? ideaColor(p) : priorityColor(p)).withValues(
+                  alpha: 0.35,
+                ),
+          avatar: PriorityDot(p, idea: idea),
           label: Text(idea ? ideaLevelName(p) : priorityName(p)),
           onSelected: (_) => onChanged(p),
         ),
@@ -682,7 +731,7 @@ class MetaRow extends StatelessWidget {
                 value: p,
                 child: Row(
                   children: [
-                    PriorityDot(p, size: 14),
+                    PriorityDot(p, size: 14, idea: idea),
                     const SizedBox(width: 10),
                     Text(name(p)),
                   ],
@@ -690,7 +739,7 @@ class MetaRow extends StatelessWidget {
               ),
           ],
           child: pill(
-            lead: PriorityDot(priority, size: 10),
+            lead: PriorityDot(priority, size: 10, idea: idea),
             text: name(priority),
           ),
         ),

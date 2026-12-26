@@ -18,6 +18,21 @@ class BugScreenObserver extends NavigatorObserver {
   }
   final _stack = <String>[];
 
+  /// Build 378: each page's project, next to its name in [_stack].
+  final _lists = <int?>[];
+
+  /// The project a page is about (its `listId`), if it has one.
+  static int? listOf(Route<dynamic> r, BuildContext? context) {
+    if (r is! MaterialPageRoute || context == null) return null;
+    try {
+      final dynamic page = r.builder(context);
+      final Object? id = page.listId;
+      return id is int ? id : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// The bottom bar's tab, when no page is on top.
   static final rootTab = ValueNotifier<String>('Home');
 
@@ -47,15 +62,24 @@ class BugScreenObserver extends NavigatorObserver {
     ].join(' ');
   }
 
-  void _show() => bugScreenName.value = _stack.lastWhere(
-    (s) => s.isNotEmpty,
-    orElse: () => rootTab.value,
-  );
+  void _show() {
+    bugScreenName.value = _stack.lastWhere(
+      (s) => s.isNotEmpty,
+      orElse: () => rootTab.value,
+    );
+    bugScreenList.value = _lists.lastWhere(
+      (l) => l != null,
+      orElse: () => null,
+    );
+  }
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (route is PopupRoute) return;
     _stack.add(previousRoute == null ? '' : nameOf(route, navigator?.context));
+    _lists.add(
+      previousRoute == null ? null : listOf(route, navigator?.context),
+    );
     _show();
   }
 
@@ -63,6 +87,7 @@ class BugScreenObserver extends NavigatorObserver {
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (route is PopupRoute) return;
     if (_stack.isNotEmpty) _stack.removeLast();
+    if (_lists.isNotEmpty) _lists.removeLast();
     _show();
   }
 
@@ -74,7 +99,11 @@ class BugScreenObserver extends NavigatorObserver {
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     if (newRoute is PopupRoute) return;
     if (_stack.isNotEmpty) _stack.removeLast();
+    if (_lists.isNotEmpty) _lists.removeLast();
     _stack.add(newRoute == null ? '' : nameOf(newRoute, navigator?.context));
+    _lists.add(
+      newRoute == null ? null : listOf(newRoute, navigator?.context),
+    );
     _show();
   }
 }
@@ -153,7 +182,12 @@ class _BugButtonState extends State<BugButton>
     if (!mounted) return;
     final ctx = appNavigator.currentContext;
     if (ctx != null && ctx.mounted) {
-      await openBugReport(ctx, files: [?path], screen: bugScreenName.value);
+      await openBugReport(
+        ctx,
+        files: [?path],
+        screen: bugScreenName.value,
+        listId: bugScreenList.value,
+      );
     }
     if (mounted) setState(() => _busy = false);
   }

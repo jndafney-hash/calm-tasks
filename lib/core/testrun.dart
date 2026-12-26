@@ -152,6 +152,7 @@ const priorityOrder = [1, 2, 3, 5, 4];
 
 /// Where [p] sorts: Low before Bug.
 int priorityRank(int p) => switch (p) {
+  urgentLevel => 0,
   5 => 4,
   4 => 5,
   _ => p,
@@ -193,8 +194,8 @@ class ItemMeta {
   final String? section;
   final List<String> tags;
 
-  /// Build 347: an idea's priority, 1 High (red) or 3 Medium (yellow);
-  /// null = None (white). Kept apart from [priority] so every priority
+  /// Build 347: an idea's priority: [urgentLevel], 1 High or 3 Medium;
+  /// null = Low (was None). Kept apart from [priority] so every priority
   /// set before this system starts over at None.
   final int? level;
 
@@ -211,7 +212,7 @@ class ItemMeta {
     priority: priority,
     section: section,
     tags: tags,
-    level: l == 1 || l == 3 ? l : null,
+    level: l == urgentLevel || l == 1 || l == 3 ? l : null,
   );
 
   bool get isEmpty =>
@@ -234,6 +235,7 @@ class ItemMeta {
                 if (x is String) x,
           ],
           level: switch ((j['l'] as num?)?.toInt()) {
+            urgentLevel => urgentLevel,
             1 => 1,
             3 => 3,
             _ => null,
@@ -242,15 +244,27 @@ class ItemMeta {
       : const ItemMeta();
 }
 
-/// Build 347: an idea's priority, most to least important: 1 High (red,
-/// ASAP: the soonest build, first), 3 Medium (yellow), 5 None (white:
-/// nice to have, squeezed in when there's room).
-const ideaLevels = [1, 3, 5];
+/// Build 378: ASAP. A new number, so saved Highs stay High.
+const urgentLevel = 6;
+
+/// An idea's priority, most to least important (build 378, the user's
+/// four): Urgent (ASAP, red !!), 1 High (can wait a bit, not much
+/// longer), 3 Medium (nice when it publishes), 5 Low (get around to it;
+/// was None).
+const ideaLevels = [urgentLevel, 1, 3, 5];
 
 String ideaLevelName(int p) => switch (p) {
+  urgentLevel => 'Urgent',
   1 => 'High',
   3 => 'Medium',
-  _ => 'None',
+  _ => 'Low',
+};
+
+/// The Test Run filter's color (1 Urgent, 2 High…) as an idea's level.
+int levelForFilter(int p) => switch (p) {
+  1 => urgentLevel,
+  2 => 1,
+  _ => p,
 };
 
 /// Idea keys look like `idea:123` / `task:4`; case ids have no colon.

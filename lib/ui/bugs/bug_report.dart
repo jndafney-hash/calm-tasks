@@ -25,6 +25,9 @@ import 'markup.dart';
 /// What the app was showing when you tapped the bug ("Today", "Gaming").
 final bugScreenName = ValueNotifier<String>('');
 
+/// Build 378: the project whose page is open (for the report's section).
+final bugScreenList = ValueNotifier<int?>(null);
+
 /// Wraps the whole app so the floating bug can take its picture.
 final bugShotKey = GlobalKey();
 
@@ -57,6 +60,7 @@ Future<void> openBugReport(
   List<String> files = const [],
   int? projectId,
   String? screen,
+  int? listId,
   VoidCallback? asFeature,
   VoidCallback? asHint,
 }) {
@@ -69,6 +73,7 @@ Future<void> openBugReport(
           files: files,
           projectId: projectId,
           screen: screen,
+          listId: listId,
           asFeature: asFeature,
           asHint: asHint,
         ),

@@ -1,15 +1,18 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/bug_marks.dart';
 import '../../core/bug_shortcuts.dart';
 import '../../data/task_store.dart';
 import '../../platform/file_vault.dart';
 import '../store_scope.dart';
 import 'markup.dart';
+import 'markup_canvas.dart';
+import 'pen_key.dart';
 
 /// Build 323: the markup board from the bug report page (pens, colors
 /// with meanings, numbered marks), shared with the render page, which
@@ -25,11 +28,42 @@ const defaultMeanings = {
   0xFF7FE3FF: 'Question / not sure',
 };
 
+/// Build 378: the purple pen means Redesign until you take it away.
+const redesignPen = Color(0xFFB98CFF);
+const _redesignPref = 'bug.redesign';
+bool _hasRedesign(TaskStore s) => s.pref(_redesignPref) != 'off';
+
 /// Never set = the defaults; once you edit, your list is kept as is.
 Map<int, String> markMeanings(TaskStore s) {
   final raw = s.pref(markMeaningsPref);
-  if (raw == null || raw.isEmpty) return Map.of(defaultMeanings);
-  return decodeMeanings(raw);
+  final m = raw == null || raw.isEmpty
+      ? Map.of(defaultMeanings)
+      : decodeMeanings(raw);
+  if (_hasRedesign(s)) {
+    m.putIfAbsent(redesignPen.toARGB32(), () => 'Redesign');
+  }
+  return m;
+}
+
+/// Saves what pen [c] means ('' = nothing yet).
+Future<void> setMarkMeaning(TaskStore s, Color c, String m) async {
+  final all = markMeanings(s);
+  if (m.trim().isEmpty) {
+    all.remove(c.toARGB32());
+  } else {
+    all[c.toARGB32()] = m.trim();
+  }
+  await s.setPref(markMeaningsPref, encodeMeanings(all));
+}
+
+/// Takes an added pen away, with its meaning.
+Future<void> removeMarkPen(TaskStore s, Color c) async {
+  if (c == redesignPen) await s.setPref(_redesignPref, 'off');
+  await setAddedMarkColors(s, [
+    for (final x in addedMarkColors(s))
+      if (x != c) x,
+  ]);
+  await setMarkMeaning(s, c, '');
 }
 
 /// Build 349: pens you can add (＋ color), after the six built in.
@@ -48,10 +82,12 @@ List<Color> addedMarkColors(TaskStore s) {
     final l = jsonDecode(s.pref(markColorsPref) ?? '[]');
     return [
       for (final c in extraMarkColors)
-        if (l is List && l.contains(c.toARGB32())) c,
+        if ((l is List && l.contains(c.toARGB32())) ||
+            (c == redesignPen && _hasRedesign(s)))
+          c,
     ];
   } on Object {
-    return const [];
+    return [if (_hasRedesign(s)) redesignPen];
   }
 }
 
@@ -134,7 +170,108 @@ class MarkupController extends ChangeNotifier {
   final tick = ValueNotifier(0);
   final asked = <int>{};
 
+  /// Build 378: the shape the Shapes button draws.
+  var shape = MarkTool.rect;
+
+  final _undo = <List<Mark>>[];
+  final _redo = <List<Mark>>[];
+  bool get canUndo => _undo.isNotEmpty;
+  bool get canRedo => _redo.isNotEmpty;
+
   void notify() => notifyListeners();
+
+  /// Call before changing [marks]: Undo comes back to here.
+  void checkpoint() {
+    _undo.add([...marks]);
+    if (_undo.length > 60) _undo.removeAt(0);
+    _redo.clear();
+  }
+
+  void _show(List<Mark> l) {
+    marks
+      ..clear()
+      ..addAll(l);
+    tick.value++;
+    notifyListeners();
+  }
+
+  void undo() {
+    if (_undo.isEmpty) return;
+    _redo.add([...marks]);
+    _show(_undo.removeLast());
+  }
+
+  void redo() {
+    if (_redo.isEmpty) return;
+    _undo.add([...marks]);
+    _show(_redo.removeLast());
+  }
+
+  /// Drops the mark being drawn (a second finger landed: it's a pinch).
+  void cancelLast() {
+    if (_undo.isNotEmpty) _show(_undo.removeLast());
+  }
+
+  /// Marks kept with a draft.
+  void restore(List<Mark> l) => _show(l);
+
+  /// The touch points, in number order.
+  List<Mark> get touchMarks => [
+    for (final m in marks)
+      if (m.tool == MarkTool.touch) m,
+  ];
+  List<TouchPoint> get touches => [
+    for (final m in touchMarks) m.touch ?? const TouchPoint(),
+  ];
+
+  /// The scale marks are drawn at (the painter's `k`).
+  double get unit => (image?.width ?? 400) / 400;
+
+  /// The touch point under [p] (its place in [marks]), or -1.
+  int touchAt(Offset p) => marks.lastIndexWhere(
+    (m) =>
+        m.tool == MarkTool.touch &&
+        (m.points.first - p).distance <= 30 * unit,
+  );
+
+  /// The top mark under [p] (its place in [marks]), or -1.
+  int markAt(Offset p) => marks.lastIndexWhere((m) => _hits(m, p));
+
+  bool _hits(Mark m, Offset p) {
+    if (m.points.isEmpty) return false;
+    final r = 14 * unit;
+    final line = [for (final q in m.points) (q.dx, q.dy)];
+    bool edge(List<Offset> corners) => nearLine(
+      [for (final q in corners) (q.dx, q.dy), (corners.first.dx, corners.first.dy)],
+      p.dx,
+      p.dy,
+      r,
+    );
+    return switch (m.tool) {
+      MarkTool.touch => (m.points.first - p).distance <= 28 * unit,
+      MarkTool.blur => m.box.inflate(r).contains(p),
+      MarkTool.text => Rect.fromLTWH(
+        m.points.first.dx,
+        m.points.first.dy,
+        ((m.text?.length ?? 0) * 8.5 + 16).clamp(30, 240) * unit,
+        36 * unit,
+      ).inflate(r / 2).contains(p),
+      MarkTool.rect => edge([
+        m.box.topLeft,
+        m.box.topRight,
+        m.box.bottomRight,
+        m.box.bottomLeft,
+      ]),
+      MarkTool.circle || MarkTool.star => edge([
+        for (var i = 0; i < 20; i++)
+          Offset(
+            m.box.center.dx + m.box.width / 2 * math.cos(i * math.pi / 10),
+            m.box.center.dy + m.box.height / 2 * math.sin(i * math.pi / 10),
+          ),
+      ]),
+      _ => nearLine(line, p.dx, p.dy, r + m.width * unit),
+    };
+  }
 
   Future<bool> load(String path) async {
     try {
@@ -153,7 +290,7 @@ class MarkupController extends ChangeNotifier {
   List<Color> get used {
     final out = <Color>[];
     for (final m in marks) {
-      if (m.tool == MarkTool.blur) continue;
+      if (m.tool == MarkTool.blur || m.tool == MarkTool.touch) continue;
       if (!out.contains(m.color)) out.add(m.color);
     }
     return out;
@@ -169,7 +306,9 @@ class MarkupController extends ChangeNotifier {
         number: i + 1,
         name: colorName(c),
         meaning: meanings[c.toARGB32()] ?? '',
-        count: marks.where((k) => k.color == c).length,
+        count: marks
+            .where((k) => k.color == c && k.tool != MarkTool.touch)
+            .length,
       ),
   ];
 
@@ -201,7 +340,11 @@ class MarkupBoard extends StatefulWidget {
     this.palette = MarkupPalette.bug,
     this.maxHeight = 420,
     this.editing = true,
+    this.full = false,
   });
+
+  /// Build 378: fills the space it's given (the full screen page).
+  final bool full;
   final MarkupController controller;
   final MarkupPalette palette;
   final double maxHeight;
@@ -218,14 +361,32 @@ class _MarkupBoardState extends State<MarkupBoard> {
   TaskStore get _store => StoreScope.read(context);
   Map<int, String> get _meanings => markMeanings(_store);
 
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(MarkupBoard old) {
+    super.didUpdateWidget(old);
+    if (old.controller == widget.controller) return;
+    old.controller.removeListener(_changed);
+    _c.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    _c.removeListener(_changed);
+    super.dispose();
+  }
+
   Future<void> _setMeaning(Color c, String m) async {
-    final all = _meanings;
-    if (m.trim().isEmpty) {
-      all.remove(c.toARGB32());
-    } else {
-      all[c.toARGB32()] = m.trim();
-    }
-    await _store.setPref(markMeaningsPref, encodeMeanings(all));
+    await setMarkMeaning(_store, c, m);
     if (mounted) setState(() {});
   }
 
@@ -265,7 +426,7 @@ class _MarkupBoardState extends State<MarkupBoard> {
                   CircleAvatar(radius: 11, backgroundColor: c),
                   const SizedBox(width: 10),
                   Text(
-                    '${_cap(colorName(c))} means…',
+                    '${capFirst(colorName(c))} means…',
                     style: TextStyle(
                       color: p.text,
                       fontFamily: p.font,
@@ -357,11 +518,7 @@ class _MarkupBoardState extends State<MarkupBoard> {
     );
     text.dispose();
     if (out == '\u0000remove') {
-      await setAddedMarkColors(_store, [
-        for (final x in addedMarkColors(_store))
-          if (x != c) x,
-      ]);
-      await _setMeaning(c, '');
+      await removeMarkPen(_store, c);
       if (_c.color == c) _c.color = markColors.first;
     } else if (out != null) {
       await _setMeaning(c, out);
@@ -392,15 +549,39 @@ class _MarkupBoardState extends State<MarkupBoard> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 12, 0, 6),
-          child: Text(
-            p.label('Pen key · tap to rename'),
-            style: TextStyle(
-              color: p.sub,
-              fontFamily: p.font,
-              fontSize: 12,
-              letterSpacing: 0.7,
-              fontWeight: FontWeight.w700,
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  p.label('Pen key · tap to rename'),
+                  style: TextStyle(
+                    color: p.sub,
+                    fontFamily: p.font,
+                    fontSize: 12,
+                    letterSpacing: 0.7,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              // Build 378: every pen on one page.
+              GestureDetector(
+                key: const ValueKey('pen-key-edit'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => openPenKey(context, _c, p),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 2, 6),
+                  child: Text(
+                    'Edit all ›',
+                    style: TextStyle(
+                      color: p.hot,
+                      fontFamily: p.font,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         Wrap(
@@ -503,7 +684,12 @@ class _MarkupBoardState extends State<MarkupBoard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (img != null)
+        if (img != null && widget.editing)
+          if (widget.full)
+            Expanded(child: _canvas(p))
+          else
+            _canvas(p)
+        else if (img != null)
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: widget.maxHeight),
             child: Center(
@@ -513,16 +699,14 @@ class _MarkupBoardState extends State<MarkupBoard> {
                   child: SizedBox(
                     width: img.width.toDouble(),
                     height: img.height.toDouble(),
-                    child: widget.editing
-                        ? _canvas(img)
-                        : CustomPaint(
-                            painter: MarkupPainter(
-                              img,
-                              _c.marks,
-                              repaint: _c.tick,
-                              labels: _c.labels,
-                            ),
-                          ),
+                    child: CustomPaint(
+                      painter: MarkupPainter(
+                        img,
+                        _c.marks,
+                        repaint: _c.tick,
+                        labels: _c.labels,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -530,7 +714,7 @@ class _MarkupBoardState extends State<MarkupBoard> {
           ),
         if (widget.editing) ...[
           const SizedBox(height: 10),
-          _tools(),
+          MarkupTools(controller: _c, palette: p),
           const SizedBox(height: 10),
           Wrap(
             alignment: WrapAlignment.center,
@@ -567,7 +751,7 @@ class _MarkupBoardState extends State<MarkupBoard> {
                 ),
             ],
           ),
-          _penKey(p, meanings),
+          if (!widget.full) _penKey(p, meanings),
         ],
         // Drawing: the pen key says it all; done: what each number means.
         if (used.isNotEmpty && !widget.editing) ...[
@@ -647,57 +831,15 @@ class _MarkupBoardState extends State<MarkupBoard> {
     ),
   );
 
-  /// Drawing wins over scrolling the page: the pan claims the touch as
-  /// soon as a finger lands on the picture (sticky notes use a tap).
-  Widget _canvas(ui.Image img) {
-    final paint = CustomPaint(
-      painter: MarkupPainter(
-        img,
-        _c.marks,
-        repaint: _c.tick,
-        labels: _c.labels,
-      ),
-    );
-    if (_c.tool == MarkTool.text) {
-      return GestureDetector(
-        key: const ValueKey('markup-canvas'),
-        onTapUp: (d) => _addText(d.localPosition),
-        child: paint,
-      );
-    }
-    return RawGestureDetector(
-      key: const ValueKey('markup-canvas'),
-      gestures: {
-        _DrawPan: GestureRecognizerFactoryWithHandlers<_DrawPan>(
-          _DrawPan.new,
-          (r) => r
-            ..onStart = (d) {
-              _c.marks.add(Mark(_c.tool, _c.color, 4, [d.localPosition]));
-              setState(() {});
-            }
-            ..onUpdate = (d) {
-              if (_c.marks.isEmpty) return;
-              final m = _c.marks.last;
-              if (m.tool == MarkTool.pen || m.tool == MarkTool.highlight) {
-                m.points.add(d.localPosition);
-              } else {
-                if (m.points.length > 1) m.points.removeLast();
-                m.points.add(d.localPosition);
-              }
-              _c.tick.value++;
-            }
-            ..onEnd = (_) {
-              setState(() {});
-              widget.controller.notify();
-              if (_c.marks.isNotEmpty && _c.marks.last.tool != MarkTool.blur) {
-                _maybeAsk(_c.marks.last.color);
-              }
-            },
-        ),
-      },
-      child: paint,
-    );
-  }
+  Widget _canvas(MarkupPalette p) => MarkupCanvas(
+    key: const ValueKey('markup-view'),
+    controller: _c,
+    palette: p,
+    maxHeight: widget.full ? null : widget.maxHeight,
+    onText: _addText,
+    onDrawn: _maybeAsk,
+    onFull: widget.full ? null : () => openFullMarkup(context, _c, p),
+  );
 
   Future<void> _addText(Offset at) async {
     final c = TextEditingController();
@@ -726,91 +868,11 @@ class _MarkupBoardState extends State<MarkupBoard> {
     );
     c.dispose();
     if (t == null || t.trim().isEmpty) return;
-    setState(() => _c.marks.add(Mark(MarkTool.text, _c.color, 0, [at], t)));
+    _c.checkpoint();
+    _c.marks.add(Mark(MarkTool.text, _c.color, 0, [at], t));
     widget.controller.notify();
     await _maybeAsk(_c.color);
   }
-
-  Widget _tools() {
-    final p = widget.palette;
-    Widget tool(MarkTool t, IconData icon, String label) {
-      final on = _c.tool == t;
-      return Tooltip(
-        message: label,
-        child: GestureDetector(
-          key: ValueKey('tool-${t.name}'),
-          onTap: () => setState(() => _c.tool = t),
-          child: AnimatedScale(
-            scale: on ? 1.12 : 1,
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutBack,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                gradient: on ? LinearGradient(colors: [p.hot2, p.hot]) : null,
-                color: on ? null : p.text.withValues(alpha: 0.08),
-                border: p.outline == null
-                    ? null
-                    : Border.all(color: on ? p.hot : p.outline!, width: 1.5),
-              ),
-              child: Icon(icon, color: on ? p.onHot : p.text, size: 20),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        tool(MarkTool.pen, Icons.edit_rounded, 'Pen'),
-        tool(MarkTool.highlight, Icons.highlight_rounded, 'Highlighter'),
-        tool(MarkTool.arrow, Icons.north_east_rounded, 'Arrow'),
-        tool(MarkTool.circle, Icons.circle_outlined, 'Circle'),
-        tool(MarkTool.text, Icons.sticky_note_2_outlined, 'Sticky note'),
-        tool(MarkTool.blur, Icons.blur_on_rounded, 'Blur'),
-        Tooltip(
-          message: 'Undo',
-          child: GestureDetector(
-            key: const ValueKey('tool-undo'),
-            onTap: _c.marks.isEmpty
-                ? null
-                : () {
-                    setState(() => _c.marks.removeLast());
-                    widget.controller.notify();
-                  },
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                color: p.text.withValues(alpha: 0.08),
-              ),
-              child: Icon(
-                Icons.undo_rounded,
-                color: p.text.withValues(alpha: _c.marks.isEmpty ? 0.3 : 1),
-                size: 20,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
-/// A pan that takes the touch right away (else the page would scroll).
-class _DrawPan extends PanGestureRecognizer {
-  @override
-  void addAllowedPointer(PointerDownEvent event) {
-    super.addAllowedPointer(event);
-    resolve(GestureDisposition.accepted);
-  }
-}
-
-String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+String capFirst(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
