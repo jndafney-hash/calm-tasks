@@ -1,7 +1,7 @@
 {
   "state": "question",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-26T13:18:33Z",
+  "updated": "2026-12-26T13:27:18Z",
   "coming": [
     {
       "build": 376,
@@ -36,16 +36,17 @@
   ],
   "renders": [
     {
-      "id": "r-cards-vibe-layout",
-      "title": "Every project card on Today uses the vibe-code layout",
-      "image": ".calm/renders/r-cards-vibe-layout.webp",
+      "id": "r-picture-search",
+      "title": "Picture search: three ways to pick a picture",
+      "image": ".calm/renders/r-picture-search.webp",
       "options": [
-        "Yes, build it like this",
-        "Close, but change something (notes)"
+        "A: in-app grid, free Brave key once",
+        "B: no key, browser + Share",
+        "C: no key, search page inside the app (new package)"
       ],
-      "about": "Gaming, Modeling Clay and 3D printing cards copy the vibe-code card: pop-out icon, // summary, a row of rings, tap one for its panel with shortcuts and Open.",
+      "about": "How to find pictures for new clay pieces and devices. Only the typed name is searched; the picked picture is saved on the phone.",
       "build": 376,
-      "added": "2026-12-26T13:18:33Z"
+      "added": "2026-12-26T13:27:18Z"
     },
     {
       "id": "r-modeling-clay",
@@ -85,5 +86,5 @@
       "added": "2026-12-26T13:12:19Z"
     }
   ],
-  "question": "Picture search: in-app grid with a free Brave Search key (A), or open the web image search and share the picture back, no key (B)?"
+  "question": "Picture search: which option in the r-picture-search render, A, B or C?"
 }
