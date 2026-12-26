@@ -11,10 +11,9 @@ import '../projects/clay_buddy.dart';
 import '../projects/clay_library.dart';
 import '../projects/clay_piece_parts.dart';
 import '../projects/clay_ui.dart';
-import '../projects/page_theme_ui.dart' show potteryMode;
-import '../projects/project_screen.dart';
 import '../store_scope.dart';
 import '../widgets/shortcut_dock.dart';
+import 'ring_card.dart';
 
 /// The Clay hobby's Today card in the Craft mat look (build 328): a green
 /// cutting mat with a ruler and a light that sweeps across, a paper card
@@ -70,15 +69,10 @@ class _ClayTodayCardState extends State<ClayTodayCard>
     final store = StoreScope.of(context);
     final id = widget.area.id;
     final d = clayOf(store, id);
-    final pottery = potteryMode(store, id);
     final now = store.now;
     final going = [
       for (final p in d.pieces)
-        if (p.pottery == pottery && !p.finished) p,
-    ];
-    final other = [
-      for (final p in d.pieces)
-        if (p.pottery != pottery && !p.finished) p,
+        if (!p.pottery && !p.finished) p,
     ];
     final next = ([
       for (final c in d.classes)
@@ -86,323 +80,212 @@ class _ClayTodayCardState extends State<ClayTodayCard>
     ]..sort((a, b) => a.when.compareTo(b.when))).firstOrNull;
     final bake = d.bake;
     final sum = librarySummary(d);
-    final balls = pottery
-        ? <(Color, ClayFinish, bool)>[
-            for (final g in d.glazes) (Color(g.color), ClayFinish.solid, g.low),
-          ]
-        : <(Color, ClayFinish, bool)>[
-            for (final s in d.library)
-              if (s.count > 0 || s.low)
-                (Color(s.color), s.finish, s.status == ColorStatus.low),
-          ];
-    final lowCount = pottery ? d.glazes.where((g) => g.low).length : sum.low;
+    final balls = <(Color, ClayFinish, bool)>[
+      for (final s in d.library)
+        if (s.count > 0 || s.low)
+          (Color(s.color), s.finish, s.status == ColorStatus.low),
+    ];
+    final lowCount = sum.low;
     final picked =
         going.where((p) => p.id == _picked).firstOrNull ??
-        going
-            .where((p) => !pottery && bake != null && bake.label == p.name)
-            .firstOrNull ??
+        going.where((p) => bake != null && bake.label == p.name).firstOrNull ??
         going.firstOrNull;
 
-    final paper = Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-      decoration: BoxDecoration(
-        color: _paper,
-        borderRadius: BorderRadius.circular(4),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x55000000),
-            blurRadius: 14,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(color: Color(0xFF1C2A24)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              widget.area.name.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: 'ChakraPetch',
-                fontWeight: FontWeight.w700,
-                fontSize: 21,
-                letterSpacing: 0.8,
-                color: _mat,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                for (final (on, label) in [
-                  (false, '🧸 Molding'),
-                  (true, '🏺 Pottery'),
-                ]) ...[
-                  if (on) const SizedBox(width: 6),
-                  Expanded(
-                    child: _Tap(
-                      key: ValueKey(
-                        'clay-today-mode-${on ? 'pottery' : 'molding'}',
-                      ),
-                      onTap: () => setPotteryMode(store, id, on),
-                      color: on == pottery
-                          ? const Color(0xFFFFD36B)
-                          : Colors.white,
-                      child: Center(
-                        child: Text(
-                          label,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12.5,
-                            color: _mat,
+    // Build 376 (render r-cards-vibe-layout): the vibe-code layout on the
+    // green mat. One ring per piece (filled with its steps); tap one for
+    // its panel. Pottery is off the card (user: "it's in the way").
+    final stash = _Tap(
+      key: const ValueKey('clay-today-stash'),
+      onTap: () => Navigator.of(context).push(ClayLibraryPage.route(id)),
+      color: _paper,
+      child: Row(
+        children: [
+          Expanded(
+            child: balls.isEmpty
+                ? const Text(
+                    'Tap to fill in the clay you have.',
+                    style: TextStyle(
+                      fontFamily: clayBody,
+                      fontSize: 12,
+                      color: _sub,
+                    ),
+                  )
+                : AnimatedBuilder(
+                    animation: _c,
+                    builder: (_, _) => Wrap(
+                      spacing: 2,
+                      children: [
+                        for (final (i, (color, finish, low))
+                            in balls.take(7).indexed)
+                          Transform.translate(
+                            offset: Offset(0, -_hop(_c.value, i)),
+                            child: Transform.scale(
+                              scale: low ? _pulse(_c.value) : 1,
+                              child: ClayBall(
+                                color: color,
+                                finish: finish,
+                                size: 24,
+                                status: low ? ColorStatus.low : null,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
+                      ],
                     ),
                   ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 6),
+          ),
+          if (sum.blocks > 0)
             Text(
-              '// ${going.length} going'
-              '${!pottery && bake != null
-                  ? ' · 1 in the oven'
-                  : next != null
-                  ? ' · ${next.title} ${_when(next.when, now)}'
-                  : ''}'
-              '${lowCount > 0 ? ' · $lowCount low' : ''}',
-              key: const ValueKey('clay-today-status'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              '${sum.blocks} blocks${sum.low > 0 ? ' · ${sum.low} low' : ''}',
               style: const TextStyle(
-                fontFamily: 'JetBrainsMono',
-                fontSize: 10.5,
+                fontFamily: clayBody,
+                fontSize: 11,
                 color: _sub,
               ),
             ),
-            const SizedBox(height: 8),
-            // Build 353: one ring per piece (its stage color, filled as it
-            // moves along); tap one for its panel.
-            Row(
-              children: [
-                for (final p in going.take(4))
-                  Expanded(
-                    child: _PieceRing(
-                      key: ValueKey('hobby-piece-${p.id}'),
-                      piece: p,
-                      picked: p.id == picked?.id,
-                      sub: !pottery && bake != null && bake.label == p.name
-                          ? 'bake ${_mmss(bake.remaining(now))}'
-                          : p.currentStep != null
-                          ? 'step ${p.currentStep! + 1}/${p.steps.length}'
-                          : p.stageLabel.toLowerCase(),
-                      onTap: () => setState(() => _picked = p.id),
-                    ),
-                  ),
-                Expanded(
-                  child: _AddRing(
-                    key: const ValueKey('clay-today-add'),
-                    label: going.length > 4 ? '+${going.length - 4}' : 'new',
-                    onTap: going.length > 4
-                        ? () =>
-                              Navigator.of(context)
-                                  .push(ProjectScreen.route(id))
-                        : () => addClayPiece(
-                            context,
-                            store,
-                            id,
-                            pottery: pottery,
-                          ),
-                    onLongPress: going.length > 4 || pottery
-                        ? null
-                        : () => addClayPieceFromPicture(context, store, id),
-                  ),
-                ),
-                for (var i = going.take(4).length; i < 3; i++)
-                  const Expanded(child: SizedBox()),
-              ],
-            ),
-            if (picked != null)
-              _PiecePanel(
-                key: ValueKey('clay-today-panel-${picked.id}'),
-                piece: picked,
-                bake: !pottery && bake != null && bake.label == picked.name
-                    ? bake
-                    : null,
-                now: now,
-                onNext: picked.finished
-                    ? null
-                    : () => saveClay(
-                        store,
-                        id,
-                        movePiece(d, picked.id, picked.stage + 1, now),
-                      ),
-                onOpen: () =>
-                    Navigator.of(context)
-                        .push(ClayPiecePage.route(id, picked.id)),
-                onPhoto: picked.currentStep == null
-                    ? null
-                    : () async {
-                        final path = await ClayPhotos.pick(context);
-                        if (path == null) return;
-                        await saveClay(
-                          store,
-                          id,
-                          addStepPhoto(
-                            clayOf(store, id),
-                            picked.id,
-                            picked.currentStep!,
-                            path,
-                            store.now,
-                          ),
-                        );
-                      },
-              ),
-            _label(pottery ? 'GLAZES' : 'CLAY STASH'),
-            _Tap(
-              key: const ValueKey('clay-today-stash'),
-              onTap: pottery
-                  ? null
-                  : () => Navigator.of(context).push(ClayLibraryPage.route(id)),
-              color: Colors.white,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: balls.isEmpty
-                        ? Text(
-                            pottery
-                                ? 'Add glazes on the page.'
-                                : 'Tap to fill in the clay you have.',
-                            style: const TextStyle(fontSize: 12, color: _sub),
-                          )
-                        : AnimatedBuilder(
-                            animation: _c,
-                            builder: (_, _) => Wrap(
-                              spacing: 2,
-                              children: [
-                                for (final (i, (color, finish, low))
-                                    in balls.take(7).indexed)
-                                  Transform.translate(
-                                    offset: Offset(0, -_hop(_c.value, i)),
-                                    child: Transform.scale(
-                                      scale: low ? _pulse(_c.value) : 1,
-                                      child: ClayBall(
-                                        color: color,
-                                        finish: finish,
-                                        size: 24,
-                                        status: low ? ColorStatus.low : null,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                  ),
-                  if (!pottery && sum.blocks > 0)
-                    Text(
-                      '${sum.blocks} blocks${sum.low > 0 ? ' · ${sum.low} low' : ''}',
-                      style: const TextStyle(
-                        fontFamily: 'JetBrainsMono',
-                        fontSize: 10,
-                        color: _sub,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (other.isNotEmpty)
-              _Tap(
-                key: const ValueKey('clay-today-other'),
-                onTap: () => setPotteryMode(store, id, !pottery),
-                color: const Color(0xFFF1F5F2),
-                child: Text(
-                  '${pottery ? '🧸 Molding' : '🏺 Pottery'} · '
-                  '${other.length} going · tap to switch',
-                  style: const TextStyle(fontSize: 12, color: _sub),
-                ),
-              ),
-          ],
-        ),
+        ],
       ),
     );
-
-    return Material(
+    return KeyedSubtree(
       key: ValueKey('clay-today-${widget.area.id}'),
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      color: _mat,
-      child: CustomPaint(
-        painter: _MatPainter(_c),
-        child: InkWell(
-          key: ValueKey('hobby-card-$id'),
-          onTap: () => Navigator.of(context).push(ProjectScreen.route(id)),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 18, 14, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const ClayBuddyStage(height: 62),
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Transform.rotate(angle: -0.006, child: paper),
-                    // Washi tape holding the paper down.
-                    Positioned(
-                      right: 30,
-                      top: -9,
-                      child: Transform.rotate(
-                        angle: -0.05,
-                        child: Container(
-                          width: 70,
-                          height: 18,
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Color(0xCCFF9FBE), Color(0xCCFFD36B)],
-                              stops: [0.5, 0.5],
-                              tileMode: TileMode.repeated,
-                              begin: Alignment(-0.1, -0.1),
-                              end: Alignment(0.1, 0.1),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                DefaultTextStyle.merge(
-                  style: const TextStyle(color: _matInk),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _label('📱 APPS', color: _matInk),
-                      ShortcutDock(store: store, listId: id, onCard: true),
-                      if (widget.projects != null) ...[
-                        _label('PROJECTS', color: _matInk),
-                        widget.projects!,
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+      child: ProjectRingCard(
+        areaId: id,
+        prefix: 'hobby-piece',
+        look: clayRingLook,
+        live: bake != null,
+        background: ColoredBox(
+          color: _mat,
+          child: CustomPaint(painter: _MatPainter(_c)),
         ),
+        title: widget.area.name,
+        summary:
+            '// ${going.length} going'
+            '${bake != null
+                ? ' · 1 in the oven'
+                : next != null
+                ? ' · ${next.title} ${_when(next.when, now)}'
+                : ''}'
+            '${lowCount > 0 ? ' · $lowCount low' : ''}',
+        icon: const ClayBall(
+          color: Color(0xFFF08AA8),
+          finish: ClayFinish.solid,
+          size: 30,
+        ),
+        under: const ClayBuddyStage(height: 52),
+        initial: picked?.id,
+        items: [
+          for (final p in going)
+            RingItem(
+              id: p.id,
+              label: p.name,
+              sub: bake != null && bake.label == p.name
+                  ? 'bake ${_mmss(bake.remaining(now))}'
+                  : p.currentStep != null
+                  ? 'step ${p.currentStep! + 1}/${p.steps.length}'
+                  : p.stageLabel.toLowerCase(),
+              fraction: math.max(
+                0.08,
+                p.steps.isEmpty ? p.progress : p.stepsDone / p.steps.length,
+              ),
+              color: Color(stageColorOf(p)),
+              badge: bake != null && bake.label == p.name
+                  ? const Color(0xFFFF8C50)
+                  : null,
+              picture: ClayPieceImage(piece: p, size: 38, radius: 19),
+              onOpen: () =>
+                  Navigator.of(context).push(ClayPiecePage.route(id, p.id)),
+            ),
+        ],
+        trailing: AddRing(
+          key: const ValueKey('clay-today-add'),
+          look: clayRingLook,
+          label: 'new',
+          onTap: () => addClayPiece(context, store, id, pottery: false),
+          onLongPress: () => addClayPieceFromPicture(context, store, id),
+        ),
+        panel: (context, it) {
+          final p = going.firstWhere((p) => p.id == it.id);
+          return _PiecePanel(
+            key: ValueKey('clay-today-panel-${p.id}'),
+            piece: p,
+            bake: bake != null && bake.label == p.name ? bake : null,
+            now: now,
+            onNext: p.finished
+                ? null
+                : () =>
+                      saveClay(store, id, movePiece(d, p.id, p.stage + 1, now)),
+            onOpen: () =>
+                Navigator.of(context).push(ClayPiecePage.route(id, p.id)),
+            onPhoto: p.currentStep == null
+                ? null
+                : () async {
+                    final path = await ClayPhotos.pick(context);
+                    if (path == null) return;
+                    await saveClay(
+                      store,
+                      id,
+                      addStepPhoto(
+                        clayOf(store, id),
+                        p.id,
+                        p.currentStep!,
+                        path,
+                        store.now,
+                      ),
+                    );
+                  },
+          );
+        },
+        footer: [
+          _label('CLAY STASH', color: _matInk),
+          stash,
+          if (widget.projects != null) ...[
+            _label('PROJECTS', color: _matInk),
+            widget.projects!,
+          ],
+          _label('APPS', color: _matInk),
+          ShortcutDock(store: store, listId: id, onCard: true),
+        ],
       ),
     );
   }
 }
+
+/// Build 376: Modeling Clay's fonts (render r-cards-vibe-layout).
+const clayTitle = 'Modak';
+const clayBody = 'Fredoka';
+
+const clayRingLook = RingCardLook(
+  ink: Color(0xFFFFF7E8),
+  sub: Color(0xFFCEE8D6),
+  label: Color(0xFFE6F0E8),
+  track: Color(0x40000000),
+  iconFill: Color(0xFF285A42),
+  pickFill: Color(0x26FFFFFF),
+  titleStyle: TextStyle(fontFamily: clayTitle, fontSize: 30, height: 1.1),
+  summaryStyle: TextStyle(
+    fontFamily: clayBody,
+    fontSize: 11.5,
+    fontVariations: [FontVariation('wght', 500)],
+  ),
+  ringLabelStyle: TextStyle(
+    fontFamily: clayBody,
+    fontSize: 11.5,
+    fontVariations: [FontVariation('wght', 600)],
+  ),
+  ringSubStyle: TextStyle(
+    fontFamily: clayBody,
+    fontSize: 10,
+    fontVariations: [FontVariation('wght', 500)],
+  ),
+);
 
 Widget _label(String text, {Color color = _sub}) => Padding(
   padding: const EdgeInsets.fromLTRB(2, 12, 0, 6),
   child: Text(
     text,
     style: TextStyle(
-      fontFamily: 'JetBrainsMono',
-      fontSize: 10.5,
-      fontWeight: FontWeight.w700,
+      fontFamily: clayBody,
+      fontVariations: const [FontVariation('wght', 600)],
+      fontSize: 11,
       letterSpacing: 0.8,
       color: color,
     ),
@@ -452,7 +335,7 @@ class _MatPainter extends CustomPainter {
         text: TextSpan(
           text: '$i',
           style: const TextStyle(
-            fontFamily: 'JetBrainsMono',
+            fontFamily: clayBody,
             fontSize: 8,
             color: Color(0x88FFFFFF),
           ),
@@ -520,168 +403,6 @@ String _when(DateTime t, DateTime now) {
 
 /// A piece's ring on the Today card: its stage color, filled as far as
 /// it has come, the piece in the middle.
-class _PieceRing extends StatelessWidget {
-  const _PieceRing({
-    super.key,
-    required this.piece,
-    required this.picked,
-    required this.sub,
-    required this.onTap,
-  });
-  final ClayPiece piece;
-  final bool picked;
-  final String sub;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Color(stageColorOf(piece));
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: picked ? _mat : Colors.transparent,
-                  width: 2,
-                ),
-              ),
-              child: SizedBox(
-                width: 46,
-                height: 46,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox.expand(
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(
-                          end: math.max(
-                            0.12,
-                            piece.steps.isEmpty
-                                ? piece.progress
-                                : piece.stepsDone / piece.steps.length,
-                          ),
-                        ),
-                        duration: const Duration(milliseconds: 600),
-                        curve: Curves.easeOutCubic,
-                        builder: (_, v, _) => CircularProgressIndicator(
-                          value: v,
-                          strokeWidth: 5,
-                          color: c,
-                          backgroundColor: const Color(0xFFE6F2EC),
-                        ),
-                      ),
-                    ),
-                    ClipOval(
-                      child: ClayPieceImage(piece: piece, size: 32, radius: 16),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              piece.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: 'JetBrainsMono',
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
-                color: _mat,
-              ),
-            ),
-            Text(
-              sub,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: 'JetBrainsMono',
-                fontSize: 8.5,
-                color: _sub,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AddRing extends StatelessWidget {
-  const _AddRing({
-    super.key,
-    required this.label,
-    required this.onTap,
-    this.onLongPress,
-  });
-  final String label;
-  final VoidCallback onTap;
-
-  /// Build 359: hold for a new piece from a picture.
-  final VoidCallback? onLongPress;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    onLongPress: onLongPress,
-    borderRadius: BorderRadius.circular(8),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        children: [
-          Container(
-            width: 50,
-            height: 50,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFFE6F2EC),
-              border: Border.all(color: _mat.withValues(alpha: 0.6)),
-            ),
-            child: Text(
-              label.startsWith('+') ? label : '＋',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: _mat,
-              ),
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label.startsWith('+') ? 'more' : 'new',
-            style: const TextStyle(
-              fontFamily: 'JetBrainsMono',
-              fontSize: 9.5,
-              fontWeight: FontWeight.w700,
-              color: _mat,
-            ),
-          ),
-          if (onLongPress != null)
-            const Text(
-              'hold · 📷',
-              style: TextStyle(
-                fontFamily: 'JetBrainsMono',
-                fontSize: 8,
-                color: Color(0xFF6A7A72),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// The tapped piece's panel: stage, how far along, the oven if it's in,
-/// what's next, and a way into its page.
 class _PiecePanel extends StatelessWidget {
   const _PiecePanel({
     super.key,
@@ -714,9 +435,11 @@ class _PiecePanel extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: _mat.withValues(alpha: 0.33), width: 1.3),
+        color: _paper,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(color: Color(0x40000000), offset: Offset(0, 4)),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -729,8 +452,10 @@ class _PiecePanel extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
+                    fontFamily: clayTitle,
+                    fontSize: 17,
+                    height: 1.1,
+                    color: Color(0xFF2E5B45),
                   ),
                 ),
               ),
@@ -743,9 +468,9 @@ class _PiecePanel extends StatelessWidget {
                 child: Text(
                   p.stageLabel.toLowerCase(),
                   style: const TextStyle(
-                    fontFamily: 'JetBrainsMono',
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                    fontFamily: clayBody,
+                    fontSize: 10.5,
+                    fontVariations: [FontVariation('wght', 600)],
                     color: Color(0xFF2A2410),
                   ),
                 ),
@@ -775,7 +500,7 @@ class _PiecePanel extends StatelessWidget {
                       '${p.steps[p.currentStep!].text}'
                 : 'stage ${p.stage + 1} of ${p.stages.length}',
             style: const TextStyle(
-              fontFamily: 'JetBrainsMono',
+              fontFamily: clayBody,
               fontSize: 10,
               color: _sub,
             ),
@@ -786,7 +511,7 @@ class _PiecePanel extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontFamily: 'JetBrainsMono',
+                fontFamily: clayBody,
                 fontSize: 10,
                 color: _mat,
               ),
@@ -815,8 +540,9 @@ class _PiecePanel extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
+                        fontFamily: clayBody,
+                        fontVariations: [FontVariation('wght', 650)],
+                        fontSize: 12.5,
                         color: _mat,
                       ),
                     ),
@@ -833,8 +559,9 @@ class _PiecePanel extends StatelessWidget {
                     'Open ›',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
+                      fontFamily: clayBody,
+                      fontVariations: [FontVariation('wght', 650)],
+                      fontSize: 12.5,
                       color: Color(0xFF3A2400),
                     ),
                   ),

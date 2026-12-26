@@ -9,6 +9,7 @@ import '../../core/clay.dart' show lowClay;
 import '../projects/clay_ui.dart' show clayOf;
 import 'clay_today.dart';
 import 'gaming_today.dart';
+import 'print_today.dart';
 import '../projects/gaming_ui.dart' show openGame, openDevice;
 import '../projects/gaming_widgets.dart'
     show GameArt, gamingOf, modernMode, stateColor;
@@ -38,6 +39,13 @@ class HobbyTodayCard extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(top: 6),
         child: GamingTodayCard(area: area, projects: projects),
+      );
+    }
+    // Build 376: 3D printing gets its build-plate ring card.
+    if (theme.motif == PageMotif.printer) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: PrintTodayCard(area: area, projects: projects),
       );
     }
     // Build 328: Clay gets its Craft mat card (Molding + Pottery).

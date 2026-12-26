@@ -74,6 +74,66 @@
    "expect": "Each tab has a big title in the same place (Today, Hobbies, Coming up) and '+ ' buttons with bigger text below it. Tap Today to fold the list; tap Hobbies to switch kind. The old '+ Hobby' link is gone."
   },
   {
+   "id": "c-cards-vibe-layout",
+   "build": 376,
+   "added": "2026-12-24",
+   "area": "Today",
+   "priority": 1,
+   "title": "Every project card on Today looks like the vibe-code card",
+   "why": "One layout for all of them: pop-out icon, title, summary, rings, tap one for more",
+   "steps": [
+    "Open Today on the Projects tab",
+    "Look at Gaming, Modeling Clay and 3D printing",
+    "Tap the icon that pops out of each card's top-left corner"
+   ],
+   "expect": "Each card has a big icon sticking out of its top-left corner (it bobs while something is going), the title, a one-line summary, and a row of rings. The icon squishes when you tap it and opens the project page"
+  },
+  {
+   "id": "c-gaming-card-rings",
+   "build": 376,
+   "added": "2026-12-24",
+   "area": "Gaming",
+   "priority": 1,
+   "title": "Gaming card: a ring per device, no plain font",
+   "why": "The generic font was driving you crazy",
+   "steps": [
+    "Open Today and find the Gaming card",
+    "Tap a device ring",
+    "Tap the same ring again"
+   ],
+   "expect": "All the text is in the game fonts (Chakra Petch and the pixel font), none in the app's plain font. Each device ring fills with its battery when Calm Companion sends it, or is dashed with \"no battery\". Tapping one shows its battery and the games you're playing on it; a second tap opens the device"
+  },
+  {
+   "id": "c-clay-card-mat",
+   "build": 376,
+   "added": "2026-12-24",
+   "area": "Modeling Clay",
+   "priority": 1,
+   "title": "Clay card: green mat, clay fonts, no Pottery switch",
+   "why": "Pottery was in the way, and the pink paper wasn't the theme you wanted",
+   "steps": [
+    "Open Today and find your clay card",
+    "Tap a piece's ring",
+    "Tap Next or Open in its panel"
+   ],
+   "expect": "The card is the green cutting mat with a bubbly clay title font (Modak). There's no Molding/Pottery switch. Each piece is a ring that fills with its steps; tapping one shows a cream panel with Next and Open. The clay stash balls still hop"
+  },
+  {
+   "id": "c-print-card-rings",
+   "build": 376,
+   "added": "2026-12-24",
+   "area": "3D printing",
+   "priority": 1,
+   "title": "3D printing card: rings on the build plate",
+   "why": "It matches the 3D printing page and the vibe-code layout",
+   "steps": [
+    "Open Today and find the 3D printing card",
+    "Tap the print that's printing",
+    "Tap a printer ring"
+   ],
+   "expect": "The card is the dark build plate. The summary says how many are printing and queued and which spools are low. Prints are rings (the printing one opens first, with its stages as layers that print in one by one); printers are rings too, showing the live dial when linked"
+  },
+  {
    "id": "c-builds-glance",
    "build": 374,
    "added": "2026-12-24",

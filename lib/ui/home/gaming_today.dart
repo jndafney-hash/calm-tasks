@@ -7,12 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/gaming.dart';
 import '../../core/models.dart';
 import '../projects/gaming_ui.dart' show openGame, openDevice;
-import '../projects/device_tile.dart';
-import '../projects/gaming_widgets.dart' show GameArt, gamingOf;
+import '../projects/battery_cell.dart';
+import '../projects/gaming_widgets.dart' show DeviceIcon, GameArt, gamingOf;
 import '../projects/glow_icons.dart';
 import '../projects/project_screen.dart';
 import '../store_scope.dart';
 import '../widgets/shortcut_dock.dart';
+import 'ring_card.dart';
 
 /// Build 290: Gaming's Today card. Half warm plum (Retro), half cool
 /// indigo (Modern), split by a glowing line a little 🎮 keeps hopping
@@ -34,6 +35,41 @@ class GamingTodayCard extends StatelessWidget {
   static const violet = Color(0xFF7C8CFF);
   static const lime = Color(0xFF8CFF5A);
 
+  static const _head = 'ChakraPetch';
+  static const _pixel = 'PressStart2P';
+
+  static const look = RingCardLook(
+    ink: gold,
+    sub: Color(0xFFDCC6E4),
+    label: Color(0xFFF2E6F7),
+    track: Color(0x33FFFFFF),
+    iconFill: Color(0xFF2A1638),
+    pickFill: Color(0x1FFFFFFF),
+    titleStyle: TextStyle(
+      fontFamily: _head,
+      fontWeight: FontWeight.w700,
+      fontSize: 24,
+      letterSpacing: 0.6,
+    ),
+    summaryStyle: TextStyle(fontFamily: _pixel, fontSize: 7.5, height: 1.6),
+    ringLabelStyle: TextStyle(
+      fontFamily: _head,
+      fontWeight: FontWeight.w600,
+      fontSize: 11.5,
+    ),
+    ringSubStyle: TextStyle(fontFamily: _pixel, fontSize: 6.5, height: 1.7),
+  );
+
+  /// Build 376: the games on [x] that are in Playing now (all of them when
+  /// none are marked as on it).
+  static List<Game> playingOn(Device x, List<Game> playing) {
+    final here = [
+      for (final g in playing)
+        if (g.installedOn.contains(x.id)) g,
+    ];
+    return here.isEmpty ? playing : here;
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
@@ -42,142 +78,253 @@ class GamingTodayCard extends StatelessWidget {
       ...d.allPlaying.where((g) => g.emulated),
       ...d.allPlaying.where((g) => !g.emulated),
     ];
-    final retro = playing.where((g) => g.emulated).length;
-    final modern = playing.length - retro;
-    return Material(
-      key: ValueKey('gaming-today-${area.id}'),
-      borderRadius: BorderRadius.circular(26),
-      clipBehavior: Clip.antiAlias,
-      color: indigo,
-      child: Stack(
-        children: [
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [plum, Color(0xFF2C2350), indigo],
+    final now = DateTime.now();
+    final low = [
+      for (final x in d.devices)
+        if (batteryOf(x, now: now) case final b?
+            when !b.stale && !b.charging && b.percent < 20)
+          x,
+    ];
+    // Build 376 (render r-cards-vibe-layout): the vibe-code layout. One
+    // ring per device (the ring is its battery); tap one for what's
+    // playing on it. No devices yet: one ring per game you're playing.
+    final items = d.devices.isNotEmpty
+        ? [
+            for (final x in d.devices)
+              () {
+                final b = batteryOf(x, now: now);
+                final onIt = playing
+                    .where((g) => g.installedOn.contains(x.id))
+                    .isNotEmpty;
+                return RingItem(
+                  id: x.id,
+                  label: x.displayName,
+                  sub: b == null
+                      ? (onIt ? 'playing' : 'no battery')
+                      : '${b.percent}%${b.charging && !b.stale ? ' ⚡' : ''}',
+                  fraction: b == null ? 0 : b.percent / 100,
+                  color: b == null
+                      ? const Color(0xFFB9A3C9)
+                      : batteryColor(b.percent, stale: b.stale),
+                  dashed: b == null,
+                  badge: low.contains(x)
+                      ? gold
+                      : onIt
+                      ? pink
+                      : null,
+                  picture: ColoredBox(
+                    color: const Color(0x33000000),
+                    child: Center(child: DeviceIcon(x, size: 22)),
+                  ),
+                  onOpen: () => openDevice(context, area.id, x.id),
+                );
+              }(),
+          ]
+        : [
+            for (final g in playing)
+              RingItem(
+                id: 'g-${g.id}',
+                label: g.title,
+                sub: g.progress > 0 ? '${g.progress}%' : 'playing',
+                fraction: g.progress / 100,
+                color: g.emulated ? orange : cyan,
+                picture: ColoredBox(
+                  color: g.emulated ? orange : indigo,
+                  child: g.art.isNotEmpty
+                      ? Image.network(
+                          g.art,
+                          fit: BoxFit.cover,
+                          cacheWidth: 96,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        )
+                      : Center(
+                          child: Text(
+                            g.title.isEmpty ? '?' : g.title.characters.first,
+                            style: const TextStyle(
+                              fontFamily: _pixel,
+                              fontSize: 12,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
                 ),
+                onOpen: () => openGame(context, area.id, g.id),
               ),
+          ];
+    final summary = [
+      '// ${d.devices.length} ${d.devices.length == 1 ? 'DEVICE' : 'DEVICES'}',
+      '${playing.length} PLAYING',
+      if (low.isNotEmpty) '${low.length} LOW',
+    ].join(' · ');
+    return KeyedSubtree(
+      key: ValueKey('gaming-today-${area.id}'),
+      child: ProjectRingCard(
+        areaId: area.id,
+        prefix: 'gaming-ring',
+        look: look,
+        live: playing.isNotEmpty,
+        background: const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [plum, Color(0xFF2C2350), indigo],
             ),
           ),
-          DefaultTextStyle.merge(
-            style: const TextStyle(color: Colors.white),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 16, 0, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+        ),
+        title: area.name.toUpperCase(),
+        summary: summary,
+        icon: const GlowIcon(GlowGlyph.controller, size: 30),
+        under: const _Chomper(),
+        items: items,
+        trailing: AddRing(
+          key: const ValueKey('gaming-today-add-device'),
+          look: look,
+          label: d.devices.isEmpty ? '+ device' : '+ more',
+          onTap: () => Navigator.of(context).push(ProjectScreen.route(area.id)),
+        ),
+        panel: (context, it) {
+          final x = d.devices.where((x) => x.id == it.id).firstOrNull;
+          return _DevicePanel(
+            listId: area.id,
+            device: x,
+            games: x == null ? playing : playingOn(x, playing),
+          );
+        },
+        footer: [
+          if (projects != null) ...[
+            const _Section(null, 'PROJECTS', ''),
+            projects!,
+          ],
+          const _Section(GlowGlyph.apps, 'APPS', 'hold to reorder'),
+          ShortcutDock(store: store, listId: area.id, onCard: true),
+        ],
+      ),
+    );
+  }
+}
+
+/// Build 376: the picked device: its battery in words, what's playing on
+/// it, and Open.
+class _DevicePanel extends StatelessWidget {
+  const _DevicePanel({
+    required this.listId,
+    required this.device,
+    required this.games,
+  });
+  final int listId;
+  final Device? device;
+  final List<Game> games;
+
+  @override
+  Widget build(BuildContext context) {
+    final x = device;
+    final b = x == null ? null : batteryOf(x);
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: GamingTodayCard.gold.withValues(alpha: 0.7),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (x != null)
+            Row(
+              children: [
+                DeviceIcon(x, size: 34),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        x.displayName.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: GamingTodayCard._head,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
+                          color: GamingTodayCard.gold,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        b == null
+                            ? 'NO BATTERY READING YET'
+                            : '${b.percent}% · ${batteryStatus(b).toUpperCase()}',
+                        key: ValueKey('gaming-today-battery-${x.id}'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: GamingTodayCard._pixel,
+                          fontSize: 7,
+                          height: 1.6,
+                          color: b == null
+                              ? Colors.white.withValues(alpha: 0.7)
+                              : batteryColor(b.percent, stale: b.stale),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          const _Section(GlowGlyph.play, 'NOW PLAYING', ''),
+          SizedBox(
+            height: 120,
+            child: ListView(
+              key: const ValueKey('gaming-today-playing'),
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final g in games)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        const GlowIcon(GlowGlyph.controller, size: 28),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: InkWell(
-                            key: ValueKey('hobby-card-${area.id}'),
-                            borderRadius: BorderRadius.circular(10),
-                            onTap: () =>
-                                Navigator.of(context)
-                                    .push(ProjectScreen.route(area.id)),
-                            child: Text(
-                              area.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: 'Manrope',
-                                fontWeight: FontWeight.w800,
-                                fontSize: 21,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _Tag('RETRO $retro', retro: true),
-                        const SizedBox(width: 6),
-                        _Tag('MODERN $modern', retro: false),
-                      ],
+                    padding: const EdgeInsets.only(right: 10),
+                    child: _GameCard(game: g, listId: listId),
+                  ),
+                _AddTile(
+                  key: const ValueKey('gaming-today-add-game'),
+                  label: 'Add a game',
+                  width: 90,
+                  onTap: () =>
+                      Navigator.of(context).push(ProjectScreen.route(listId)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Material(
+            color: GamingTodayCard.orange,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              key: ValueKey('gaming-today-open-${x?.id ?? 'page'}'),
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => x == null
+                  ? Navigator.of(context).push(ProjectScreen.route(listId))
+                  : openDevice(context, listId, x.id),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Center(
+                  child: Text(
+                    x == null
+                        ? 'OPEN GAMING ›'
+                        : 'OPEN ${x.displayName.toUpperCase()} ›',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: GamingTodayCard._head,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: Color(0xFF2A1020),
                     ),
                   ),
-                  const _Chomper(),
-                  _Section(
-                    GlowGlyph.play,
-                    'NOW PLAYING',
-                    '${playing.length} ›',
-                  ),
-                  SizedBox(
-                    height: 150,
-                    child: ListView(
-                      key: const ValueKey('gaming-today-playing'),
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      children: [
-                        for (final g in playing)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: _GameCard(game: g, listId: area.id),
-                          ),
-                        _AddTile(
-                          key: const ValueKey('gaming-today-add-game'),
-                          label: 'Add a game',
-                          width: 100,
-                          onTap: () =>
-                              Navigator.of(context)
-                                  .push(ProjectScreen.route(area.id)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _Section(
-                    GlowGlyph.handheld,
-                    'DEVICES',
-                    '${d.devices.length} ›',
-                  ),
-                  SizedBox(
-                    height: 190,
-                    child: ListView(
-                      key: const ValueKey('gaming-today-devices'),
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      children: [
-                        for (final x in d.devices)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: DeviceBubbleTile(
-                              key: ValueKey('gaming-today-device-${x.id}'),
-                              device: x,
-                              games: gamesHereCount(x, d.games),
-                              onTap: () => openDevice(context, area.id, x.id),
-                            ),
-                          ),
-                        _AddTile(
-                          key: const ValueKey('gaming-today-add-device'),
-                          label: '+ Device',
-                          width: 120,
-                          onTap: () =>
-                              Navigator.of(context)
-                                  .push(ProjectScreen.route(area.id)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (projects != null) ...[
-                    const _Section(null, 'PROJECTS', ''),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: projects,
-                    ),
-                  ],
-                  const _Section(GlowGlyph.apps, 'APPS', 'hold to reorder'),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: ShortcutDock(
-                      store: store,
-                      listId: area.id,
-                      onCard: true,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -185,36 +332,6 @@ class GamingTodayCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag(this.text, {required this.retro});
-  final String text;
-  final bool retro;
-  bool get small => false;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.symmetric(
-      horizontal: small ? 5 : 8,
-      vertical: small ? 2 : (retro ? 5 : 3),
-    ),
-    decoration: BoxDecoration(
-      color: (retro ? GamingTodayCard.orange : GamingTodayCard.cyan).withValues(
-        alpha: 0.2,
-      ),
-      borderRadius: BorderRadius.circular(retro ? 3 : 99),
-    ),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontFamily: retro ? 'PressStart2P' : null,
-        fontSize: small ? (retro ? 5 : 7.5) : (retro ? 7 : 10.5),
-        fontWeight: FontWeight.w800,
-        color: retro ? GamingTodayCard.gold : GamingTodayCard.cyan,
-      ),
-    ),
-  );
 }
 
 class _Section extends StatelessWidget {
@@ -225,7 +342,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+    padding: const EdgeInsets.fromLTRB(2, 12, 2, 6),
     child: Row(
       children: [
         if (glyph != null) ...[
@@ -235,15 +352,18 @@ class _Section extends StatelessWidget {
         Text(
           title,
           style: const TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.8,
+            fontFamily: GamingTodayCard._pixel,
+            fontSize: 8,
+            height: 1.6,
+            letterSpacing: 0.5,
           ),
         ),
         const Spacer(),
         Text(
           trailing,
           style: TextStyle(
+            fontFamily: GamingTodayCard._head,
+            fontWeight: FontWeight.w600,
             fontSize: 12,
             color: Colors.white.withValues(alpha: 0.7),
           ),
@@ -305,7 +425,7 @@ class _GameCard extends StatelessWidget {
                     badge,
                     maxLines: 1,
                     style: TextStyle(
-                      fontFamily: retro ? 'PressStart2P' : null,
+                      fontFamily: retro ? 'PressStart2P' : 'ChakraPetch',
                       fontSize: retro ? 5.5 : 8,
                       fontWeight: FontWeight.w800,
                       color: retro
@@ -365,7 +485,11 @@ class _AddTile extends StatelessWidget {
       child: Text(
         label,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+        style: const TextStyle(
+          fontFamily: 'ChakraPetch',
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
       ),
     ),
   );

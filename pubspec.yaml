@@ -116,6 +116,13 @@ flutter:
         - asset: assets/fonts/ChakraPetch-700i.ttf
           weight: 700
           style: italic
+    # Build 376: Modeling Clay (claymation title + soft body text), OFL.
+    - family: Modak
+      fonts:
+        - asset: assets/fonts/Modak-400.ttf
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka-var.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

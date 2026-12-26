@@ -96,12 +96,20 @@ void main() {
     expect(find.byKey(const ValueKey('gaming-today-chomper')), findsOneWidget);
     expect(find.byKey(const ValueKey('glow-controller')), findsOneWidget);
     expect(find.byKey(const ValueKey('glow-play')), findsOneWidget);
-    expect(find.byKey(const ValueKey('glow-handheld')), findsOneWidget);
     expect(find.byKey(const ValueKey('glow-apps')), findsOneWidget);
     expect(find.byKey(const ValueKey('gaming-today-game-ct')), findsOneWidget);
-    // Build 308: one bubbly tile style for every device.
-    expect(find.byKey(const ValueKey('device-tile-name-go')), findsOneWidget);
-    expect(find.byKey(const ValueKey('device-tile-name-tb')), findsOneWidget);
+    // Build 376: one ring per device (vibe-code layout), the first open.
+    expect(find.byKey(const ValueKey('gaming-ring-go')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gaming-ring-tb')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gaming-ring-panel-go')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('gaming-today-battery-go')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('gaming-ring-tb')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('gaming-ring-panel-tb')), findsOneWidget);
     expect(find.byKey(ValueKey('card-dock-${l.id}')), findsOneWidget);
     final out = Platform.environment['SHOT'];
     if (out != null) {

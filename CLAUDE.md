@@ -2169,6 +2169,21 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
+## Build 376: every project card in the vibe-code layout (render r-cards-vibe-layout, approved)
+
+- `ui/home/ring_card.dart`: `ProjectRingCard` (pop-out icon, bobs while
+  `live`, squishes and opens the page; title, summary, rings ≤ 4 in a
+  row else a scroller, tap = panel, second tap = open) + `RingCardLook`
+  per theme. Text inside inherits the card's font (`DefaultTextStyle.merge`).
+- Gaming (`gaming_today.dart`): ring per device = battery (dashed with no
+  reading), panel = battery + games on it (`playingOn`) + open; no devices
+  = ring per game. Fonts ChakraPetch + PressStart2P only.
+- Modeling Clay (`clay_today.dart`): green mat, Modak title + Fredoka body
+  (bundled, OFL), ring per piece, no Pottery switch on the card.
+- 3D printing (`print_today.dart`): build plate, rings for prints then
+  printers, panel = stages as layers + `PrinterDial` when linked.
+- `test/build376_test.dart` checks no plain-font text on these cards.
+
 ## Build 374: builds at a glance (render r-builds-glance-2, approved)
 
 - Front build: stage in words (`stateOf`: building now / being tested /

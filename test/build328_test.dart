@@ -13,7 +13,6 @@ import 'package:calm_tasks/ui/home/clay_today.dart';
 import 'package:calm_tasks/ui/projects/clay_buddy.dart';
 import 'package:calm_tasks/ui/projects/clay_library.dart';
 import 'package:calm_tasks/ui/projects/clay_ui.dart';
-import 'package:calm_tasks/ui/projects/page_theme_ui.dart';
 import 'package:calm_tasks/ui/store_scope.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,7 +68,8 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(ClayBuddyStage), findsOneWidget);
-    expect(find.byType(ClayBall), findsNWidgets(2));
+    // Build 376: + the pop-out icon's clay ball.
+    expect(find.byType(ClayBall), findsNWidgets(3));
     expect(find.byKey(const ValueKey('hobby-piece-p1')), findsOneWidget);
     expect(find.byKey(const ValueKey('hobby-piece-p2')), findsNothing);
     expect(find.text('4 blocks · 1 low'), findsOneWidget);
@@ -84,14 +84,8 @@ void main() {
         File(out).writeAsBytesSync(png!.buffer.asUint8List());
       });
     }
-    // The other mode is one tap away on the same card.
-    await tester.tap(find.byKey(const ValueKey('clay-today-mode-pottery')));
-    await tester.pump(const Duration(seconds: 1));
-    expect(potteryMode(store, l.id), isTrue);
-    expect(find.byKey(const ValueKey('hobby-piece-p2')), findsOneWidget);
-    expect(find.byKey(const ValueKey('hobby-piece-p1')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('clay-today-mode-molding')));
-    await tester.pump(const Duration(seconds: 1));
+    // Build 376: Pottery is off the Today card (user: it's in the way).
+    expect(find.byKey(const ValueKey('clay-today-mode-pottery')), findsNothing);
     // The stash row opens the Clay Stash.
     await tester.tap(find.byKey(const ValueKey('clay-today-stash')));
     await tester.pumpAndSettle();
