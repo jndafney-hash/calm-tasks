@@ -18,9 +18,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<TaskStore> _store() async {
+  // Ticks, so two ideas never get the same id.
+  var n = 0;
   final s = TaskStore(
     MemoryTaskRepository(),
-    clock: () => DateTime(2026, 12, 25, 22),
+    clock: () => DateTime(2026, 12, 25, 22).add(Duration(milliseconds: n++)),
   );
   await s.load(seed: false);
   return s;

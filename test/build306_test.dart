@@ -82,7 +82,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(find.byKey(const ValueKey('bug-page')), findsOneWidget);
-    expect(find.text('Device page'), findsOneWidget);
+    expect(find.textContaining('Device page'), findsOneWidget);
     // Circle something in yellow (build 349: red already has a meaning):
     // it asks what yellow means.
     // Build 378: the circle is under Shapes.

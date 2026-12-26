@@ -397,162 +397,167 @@ class _BugReportPageState extends State<BugReportPage>
         ),
       ),
       body: SafeArea(
-        child: ListView(
+        // Not a lazy list: every part stays built while you scroll, so
+        // the note, marks and touch points never lose their place.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: [
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                PopupMenuButton<int>(
-                  key: const ValueKey('bug-app'),
-                  tooltip: 'Which app',
-                  onSelected: (i) {
-                    setState(() {
-                      if (_project == apps[i].$1) return;
-                      _project = apps[i].$1;
-                      _build = 0;
-                      _section = const [];
-                    });
-                    _touched();
-                  },
-                  itemBuilder: (_) => [
-                    for (final (i, a) in apps.indexed)
-                      PopupMenuItem(value: i, child: Text(a.$2)),
-                  ],
-                  child: _chip(Text('$app ▾')),
-                ),
-                if (run.currentBuild > 0)
-                  _chip(Text('Build ${run.currentBuild}')),
-                if (_files.length > 1)
-                  _chip(Text('+${_files.length - 1} more pictures')),
-              ],
-            ),
-            if (waiting.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              _draftOffer(waiting.first),
-            ],
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(child: _kind(false, 'Bug', 'It didn\'t work')),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _kind(true, 'Change', 'Works, not as intended'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (_files.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: panel,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: line),
-                ),
-                child: MarkupBoard(controller: _mk, maxHeight: h * 0.46),
-              ),
-            for (final (i, m) in _mk.touchMarks.indexed) _touchRow(i + 1, m),
-            _label('Section'),
-            SectionLine(
-              key: const ValueKey('bug-section'),
-              path: _section,
-              palette: p,
-              onTap: () => _pickSection(run),
-            ),
-            _label('Priority'),
-            Row(
-              children: [
-                for (final (i, l) in ideaLevels.indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(child: _priority(l)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  PopupMenuButton<int>(
+                    key: const ValueKey('bug-app'),
+                    tooltip: 'Which app',
+                    onSelected: (i) {
+                      setState(() {
+                        if (_project == apps[i].$1) return;
+                        _project = apps[i].$1;
+                        _build = 0;
+                        _section = const [];
+                      });
+                      _touched();
+                    },
+                    itemBuilder: (_) => [
+                      for (final (i, a) in apps.indexed)
+                        PopupMenuItem(value: i, child: Text(a.$2)),
+                    ],
+                    child: _chip(Text('$app ▾')),
+                  ),
+                  if (run.currentBuild > 0)
+                    _chip(Text('Build ${run.currentBuild}')),
+                  if (_files.length > 1)
+                    _chip(Text('+${_files.length - 1} more pictures')),
                 ],
+              ),
+              if (waiting.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                _draftOffer(waiting.first),
               ],
-            ),
-            _label('Note'),
-            TextField(
-              key: const ValueKey('bug-note'),
-              controller: _note,
-              minLines: 3,
-              maxLines: 8,
-              textCapitalization: TextCapitalization.sentences,
-              style: TextStyle(color: text, height: 1.4),
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Anything the marks don\'t cover',
-                hintStyle: TextStyle(color: sub),
-                filled: true,
-                fillColor: panel,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: line),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: line),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: hot, width: 1.5),
-                ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: _kind(false, 'Bug', 'It didn\'t work')),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _kind(true, 'Change', 'Works, not as intended'),
+                  ),
+                ],
               ),
-            ),
-            _label('Tags'),
-            ShortcutChips(note: _note, onChanged: () => setState(() {})),
-            const SizedBox(height: 20),
-            FilledButton(
-              key: const ValueKey('bug-send'),
-              style: FilledButton.styleFrom(
-                backgroundColor: hot,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(54),
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+              const SizedBox(height: 12),
+              if (_files.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: panel,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: line),
+                  ),
+                  child: MarkupBoard(controller: _mk, maxHeight: h * 0.46),
                 ),
+              for (final (i, m) in _mk.touchMarks.indexed) _touchRow(i + 1, m),
+              _label('Section'),
+              SectionLine(
+                key: const ValueKey('bug-section'),
+                path: _section,
+                palette: p,
+                onTap: () => _pickSection(run),
               ),
-              onPressed: _busy ? null : () => _finish(send: true),
-              child: const Text('Send to chat'),
-            ),
-            const SizedBox(height: 12),
-            _addToBuild(run),
-            const SizedBox(height: 12),
-            _later(),
-            if (widget.asFeature != null || widget.asHint != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  children: [
-                    if (widget.asFeature != null)
-                      TextButton(
-                        key: const ValueKey('bug-as-feature'),
-                        onPressed: () {
-                          Navigator.pop(context);
-                          widget.asFeature!();
-                        },
-                        child: Text(
-                          'It\'s a new idea instead',
-                          style: TextStyle(color: sub),
-                        ),
-                      ),
-                    if (widget.asHint != null)
-                      TextButton(
-                        key: const ValueKey('bug-as-hint'),
-                        onPressed: () {
-                          Navigator.pop(context);
-                          widget.asHint!();
-                        },
-                        child: Text(
-                          'Ask for a game hint instead',
-                          style: TextStyle(color: hot),
-                        ),
-                      ),
+              _label('Priority'),
+              Row(
+                children: [
+                  for (final (i, l) in ideaLevels.indexed) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(child: _priority(l)),
                   ],
+                ],
+              ),
+              _label('Note'),
+              TextField(
+                key: const ValueKey('bug-note'),
+                controller: _note,
+                minLines: 3,
+                maxLines: 8,
+                textCapitalization: TextCapitalization.sentences,
+                style: TextStyle(color: text, height: 1.4),
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Anything the marks don\'t cover',
+                  hintStyle: TextStyle(color: sub),
+                  filled: true,
+                  fillColor: panel,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: line),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: line),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: hot, width: 1.5),
+                  ),
                 ),
               ),
-          ],
+              _label('Tags'),
+              ShortcutChips(note: _note, onChanged: () => setState(() {})),
+              const SizedBox(height: 20),
+              FilledButton(
+                key: const ValueKey('bug-send'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: hot,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(54),
+                  textStyle: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onPressed: _busy ? null : () => _finish(send: true),
+                child: const Text('Send to chat'),
+              ),
+              const SizedBox(height: 12),
+              _addToBuild(run),
+              const SizedBox(height: 12),
+              _later(),
+              if (widget.asFeature != null || widget.asHint != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    children: [
+                      if (widget.asFeature != null)
+                        TextButton(
+                          key: const ValueKey('bug-as-feature'),
+                          onPressed: () {
+                            Navigator.pop(context);
+                            widget.asFeature!();
+                          },
+                          child: Text(
+                            'It\'s a new idea instead',
+                            style: TextStyle(color: sub),
+                          ),
+                        ),
+                      if (widget.asHint != null)
+                        TextButton(
+                          key: const ValueKey('bug-as-hint'),
+                          onPressed: () {
+                            Navigator.pop(context);
+                            widget.asHint!();
+                          },
+                          child: Text(
+                            'Ask for a game hint instead',
+                            style: TextStyle(color: hot),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
