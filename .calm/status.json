@@ -1,27 +1,8 @@
 {
-  "state": "working",
+  "state": "idle",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-25T23:17:08Z",
+  "updated": "2026-12-26T01:35:50Z",
   "coming": [
-    {
-      "build": 372,
-      "stage": "building",
-      "eta": "~5 min",
-      "items": [
-        "🔴 Finished builds leave Current and Today at once (History has them)",
-        "🔴 Build tracking stays fresh: \"checked N s ago\"",
-        "Optional GitHub key: builds update every minute",
-        "⬇ get N chip instead of the update row"
-      ]
-    },
-    {
-      "build": 374,
-      "stage": "building",
-      "eta": "~12 min",
-      "items": [
-        "🔴 Builds at a glance: stage in words, live clock time, what's in it right on the card"
-      ]
-    },
     {
       "build": 376,
       "stage": "planned",
