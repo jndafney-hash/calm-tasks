@@ -2169,6 +2169,14 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
+## Build 385: the other hobby cards in the ring layout
+
+- `HobbyTodayCard`'s generic path (yarn, Garden, plants, …) is a
+  `ProjectRingCard` (prefix `hobby-ring`): rings = `childLists(area)`
+  filled with tasks done, panel `_SubPanel` (next task, late, Open),
+  `+ project` ring, the hobby's motif keeps playing as the background.
+  Plain areas without a theme keep the project carousel.
+
 ## Build 383: battery always, Modeling Clay page, build plate everywhere
 
 - `BatteryCellEmpty` (battery_cell.dart): dashed cell on the device page

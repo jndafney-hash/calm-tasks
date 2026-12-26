@@ -2,6 +2,21 @@
  "rev": 5,
  "cases": [
   {
+   "id": "c-hobby-cards-rings",
+   "build": 385,
+   "added": "2026-12-26",
+   "area": "Today",
+   "priority": 1,
+   "title": "Garden and the other hobby cards in the vibe-code layout",
+   "why": "Every project card on Today now looks the same, not only Gaming, Clay and 3D printing",
+   "steps": [
+    "Open Today on the Projects tab",
+    "Find Garden (or another hobby with its own theme)",
+    "Tap a project's ring, then tap Open"
+   ],
+   "expect": "The card has the pop-out icon, its title, a \"// 2 projects · 5 open\" summary and one ring per project inside it, filled with its tasks done (a red dot when something is late). Tapping a ring shows its next task and an Open button; + project adds one. The hobby's own animation still plays behind it"
+  },
+  {
    "id": "c-battery-always",
    "build": 383,
    "added": "2026-12-26",

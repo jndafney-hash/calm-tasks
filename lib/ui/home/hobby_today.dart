@@ -9,6 +9,10 @@ import '../../core/clay.dart' show lowClay;
 import '../projects/clay_ui.dart' show clayOf;
 import 'clay_today.dart';
 import 'gaming_today.dart';
+import 'ring_card.dart';
+import 'home_screen.dart' show newProject;
+import '../projects/project_logo.dart' show projectIconOf;
+import '../../core/task_logic.dart' show ListSummary;
 import 'print_today.dart';
 import '../projects/gaming_ui.dart' show openGame, openDevice;
 import '../projects/gaming_widgets.dart'
@@ -61,158 +65,181 @@ class HobbyTodayCard extends StatelessWidget {
         Brightness.dark;
     final info = _info(context, store, theme.motif);
     final cardText = dark ? Colors.white : const Color(0xFF1D1F27);
-    final body = Material(
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(theme.top), Color(theme.bottom)],
-          ),
-        ),
-        child: InkWell(
-          key: ValueKey('hobby-card-${area.id}'),
-          onTap: () => Navigator.of(context).push(ProjectScreen.route(area.id)),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
-            child: DefaultTextStyle.merge(
-              style: TextStyle(color: cardText),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // The hobby's own animated motif plays behind its name,
-                  // like the Vibe Coding card (build 323: keeps playing while Today shows).
-                  ThemedHeader(
-                    theme: theme,
-                    onPage: true,
-                    loop: true,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 90, bottom: 6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            area.name,
-                            style: TextStyle(
-                              fontFamily: 'Manrope',
-                              fontWeight: FontWeight.w800,
-                              fontSize: 17,
-                              color: dark ? ink : cardText,
-                            ),
-                          ),
-                          if (info.subtitle.isNotEmpty)
-                            Text(
-                              info.subtitle,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: cardText.withValues(alpha: 0.7),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (info.stats.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        for (final (i, (big, small, warn))
-                            in info.stats.indexed) ...[
-                          if (i > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: _Tile(
-                              dark: dark,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    big,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontFamily: 'Manrope',
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 15,
-                                      color: warn
-                                          ? const Color(0xFFD94A3A)
-                                          : null,
-                                    ),
-                                  ),
-                                  Text(
-                                    small,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: cardText.withValues(alpha: 0.65),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                  if (info.items.isNotEmpty) ...[
-                    _Label(info.itemsLabel, cardText),
-                    ...info.items,
-                  ],
-                  if (projects != null) ...[
-                    _Label('PROJECTS', cardText),
-                    projects!,
-                  ],
-                  // Build 290: every hobby card ends with its apps row
-                  // (same shortcuts as the page's), sideways with a +.
-                  _Label('📱 APPS', cardText),
-                  ShortcutDock(store: store, listId: area.id, onCard: true),
+    // Build 385 (render r-cards-vibe-layout): the vibe-code layout here
+    // too. One ring per project inside the hobby (filled with its tasks
+    // done); tap one for its next task and Open.
+    final index = store.index;
+    final subs = [
+      for (final l in index.childLists(area.id))
+        (l, index.summaryOf(l, store.now)),
+    ];
+    final open = subs.fold(0, (n, x) => n + x.$2.open);
+    final late = subs.fold(0, (n, x) => n + x.$2.overdue);
+    final look = RingCardLook(
+      ink: dark ? ink : cardText,
+      sub: cardText.withValues(alpha: 0.7),
+      label: cardText.withValues(alpha: 0.9),
+      track: cardText.withValues(alpha: 0.16),
+      iconFill: Color.alphaBlend(
+        Color(theme.bottom).withValues(alpha: 0.5),
+        Colors.white,
+      ),
+      pickFill: cardText.withValues(alpha: 0.08),
+      titleStyle: const TextStyle(
+        fontFamily: 'Manrope',
+        fontWeight: FontWeight.w800,
+        fontSize: 21,
+      ),
+      summaryStyle: const TextStyle(
+        fontFamily: 'JetBrainsMono',
+        fontSize: 10.5,
+      ),
+      ringLabelStyle: const TextStyle(
+        fontFamily: 'Manrope',
+        fontWeight: FontWeight.w700,
+        fontSize: 11.5,
+      ),
+      ringSubStyle: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 9),
+    );
+    return DefaultTextStyle.merge(
+      style: TextStyle(color: cardText),
+      child: ProjectRingCard(
+        areaId: area.id,
+        prefix: 'hobby-ring',
+        look: look,
+        live: open > 0,
+        background: ThemedHeader(
+          theme: theme,
+          onPage: true,
+          loop: true,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(theme.top).withValues(alpha: 0),
+                  Color(theme.bottom).withValues(alpha: 0.35),
                 ],
               ),
             ),
+            child: const SizedBox.expand(),
           ),
         ),
-      ),
-    );
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Padding(padding: const EdgeInsets.only(top: 22), child: body),
-        Positioned(
-          left: 14,
-          top: 0,
-          child: Container(
-            width: 54,
-            height: 54,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Color.alphaBlend(
-                Color(theme.bottom).withValues(alpha: 0.5),
-                Colors.white,
-              ),
-              borderRadius: BorderRadius.circular(17),
-              border: Border.all(
-                color: Theme.of(context).colorScheme.surface,
-                width: 3,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+        title: area.name,
+        summary: [
+          '// ${subs.length} ${subs.length == 1 ? 'project' : 'projects'}',
+          '$open open',
+          if (late > 0) '$late late',
+          if (subs.isEmpty && info.subtitle.isNotEmpty) info.subtitle,
+        ].join(' · '),
+        icon: Text(
+          _emoji(store, area.id, theme.motif),
+          style: const TextStyle(fontSize: 27),
+        ),
+        items: [
+          for (final (l, sum) in subs)
+            RingItem(
+              id: 'p-${l.id}',
+              label: l.name,
+              sub: sum.open + sum.done == 0
+                  ? 'no tasks'
+                  : sum.open == 0
+                  ? 'all done'
+                  : '${sum.done}/${sum.open + sum.done}',
+              fraction: sum.open + sum.done == 0
+                  ? 0
+                  : sum.done / (sum.open + sum.done),
+              color: Color(l.color),
+              dashed: sum.open + sum.done == 0,
+              badge: sum.overdue > 0 ? const Color(0xFFFF5F7A) : null,
+              picture: ColoredBox(
+                color: Color(l.color).withValues(alpha: 0.25),
+                child: Center(
+                  child: projectIconOf(store, l.id) != null
+                      ? Icon(
+                          projectIconOf(store, l.id),
+                          size: 20,
+                          color: cardText,
+                        )
+                      : Text(
+                          l.name.isEmpty ? '?' : l.name.characters.first,
+                          style: TextStyle(
+                            fontFamily: 'Manrope',
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            color: cardText,
+                          ),
+                        ),
                 ),
-              ],
+              ),
+              onOpen: () =>
+                  Navigator.of(context).push(ProjectScreen.route(l.id)),
             ),
-            child: Text(
-              _emoji(store, area.id, theme.motif),
-              style: const TextStyle(fontSize: 27),
-            ),
-          ),
+        ],
+        trailing: AddRing(
+          key: ValueKey('hobby-ring-add-${area.id}'),
+          look: look,
+          label: '+ project',
+          onTap: () => newProject(context, area: area),
         ),
-      ],
+        panel: (context, it) {
+          final (l, sum) = subs.firstWhere((x) => 'p-${x.$1.id}' == it.id);
+          return _SubPanel(list: l, summary: sum, dark: dark);
+        },
+        under: info.stats.isEmpty
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 4),
+                child: Row(
+                  children: [
+                    for (final (i, (big, small, warn))
+                        in info.stats.indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: _Tile(
+                          dark: dark,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                big,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Manrope',
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15,
+                                  color: warn ? const Color(0xFFD94A3A) : null,
+                                ),
+                              ),
+                              Text(
+                                small,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: cardText.withValues(alpha: 0.65),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+        footer: [
+          if (info.items.isNotEmpty) ...[
+            _Label(info.itemsLabel, cardText),
+            ...info.items,
+          ],
+          // Build 290: every hobby card ends with its apps row.
+          _Label('📱 APPS', cardText),
+          ShortcutDock(store: store, listId: area.id, onCard: true),
+        ],
+      ),
     );
   }
 
@@ -748,4 +775,111 @@ class _BounceState extends State<_Bounce> with SingleTickerProviderStateMixin {
     },
     child: widget.child,
   );
+}
+
+/// Build 385: a project's panel on its hobby card: its next task, what's
+/// late, and Open.
+class _SubPanel extends StatelessWidget {
+  const _SubPanel({
+    required this.list,
+    required this.summary,
+    required this.dark,
+  });
+  final TaskList list;
+  final ListSummary summary;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = dark ? Colors.white : const Color(0xFF1D1F27);
+    final next = summary.next;
+    return Container(
+      key: ValueKey('hobby-sub-panel-${list.id}'),
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: (dark ? Colors.white : Colors.white).withValues(
+          alpha: dark ? 0.1 : 0.7,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Color(list.color), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            list.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'Manrope',
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+              color: ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            next == null
+                ? (summary.done > 0 ? 'Everything is done ✓' : 'No tasks yet')
+                : 'Next: ${next.title}',
+            key: ValueKey('hobby-sub-next-${list.id}'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontFamily: 'Manrope', fontSize: 13, color: ink),
+          ),
+          if (summary.overdue > 0 || summary.dueSoon > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                [
+                  if (summary.overdue > 0) '${summary.overdue} late',
+                  if (summary.dueSoon > 0) '${summary.dueSoon} due this week',
+                ].join(' · '),
+                style: TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 10.5,
+                  color: summary.overdue > 0
+                      ? const Color(0xFFFF5F7A)
+                      : ink.withValues(alpha: 0.7),
+                ),
+              ),
+            ),
+          const SizedBox(height: 10),
+          Material(
+            color: Color(list.color),
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              key: ValueKey('hobby-sub-open-${list.id}'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () =>
+                  Navigator.of(context).push(ProjectScreen.route(list.id)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Center(
+                  child: Text(
+                    'Open ${list.name} ›',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Manrope',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      color:
+                          ThemeData.estimateBrightnessForColor(
+                                Color(list.color),
+                              ) ==
+                              Brightness.dark
+                          ? Colors.white
+                          : const Color(0xFF1D1F27),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
