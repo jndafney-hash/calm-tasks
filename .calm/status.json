@@ -1,7 +1,7 @@
 {
   "state": "question",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-26T14:42:43Z",
+  "updated": "2026-12-26T14:59:00Z",
   "coming": [
     {
       "build": 383,
@@ -23,10 +23,10 @@
     },
     {
       "build": 387,
-      "stage": "planned",
-      "eta": "after your picture search pick",
+      "stage": "building",
+      "eta": "~2 h",
       "items": [
-        "Picture search for devices and clay pieces"
+        "Picture search in the app (C): type a name, tap a picture to use it, for devices and clay pieces"
       ]
     },
     {
@@ -92,5 +92,5 @@
       "added": "2026-12-26T13:12:19Z"
     }
   ],
-  "question": "Picture search: A (in-app grid, free Brave key), B (browser + Share, no key) or C (in-app webview, new package)? Also: GPU for Sculpt?"
+  "question": "Sculpt: which GPU does your PC have?"
 }
