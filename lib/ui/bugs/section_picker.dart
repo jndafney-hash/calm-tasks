@@ -9,7 +9,6 @@ import '../../data/vibe_sync.dart';
 import '../hub/tools_hub.dart' show allTools;
 import '../projects/page_theme_ui.dart' show pageThemeOf;
 import '../projects/panel_home.dart' show panelHome;
-import '../store_scope.dart';
 import 'markup_board.dart' show MarkupPalette;
 
 /// Build 378: where in the app something is, picked like folders:
