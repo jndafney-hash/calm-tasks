@@ -1,16 +1,15 @@
 {
-  "state": "question",
+  "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-26T13:27:18Z",
+  "updated": "2026-12-26T13:52:53Z",
   "coming": [
     {
       "build": 376,
-      "stage": "planned",
-      "eta": "~2 h after your picks",
+      "stage": "building",
+      "eta": "~2 h",
       "items": [
         "Every project card on Today in the vibe-code layout (pop-out icon, rings, tap for panel)",
-        "Modeling Clay: green mat everywhere, no Pottery, clay font, claymation motion",
-        "Picture search for new clay pieces"
+        "Gaming card: Chakra Petch + pixel font, no plain font"
       ]
     },
     {
