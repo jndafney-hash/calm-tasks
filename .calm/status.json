@@ -1,14 +1,14 @@
 {
   "state": "question",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-26T13:12:19Z",
+  "updated": "2026-12-26T13:18:33Z",
   "coming": [
     {
       "build": 376,
       "stage": "planned",
       "eta": "~2 h after your picks",
       "items": [
-        "Pop-out icons on every project card + themed Gaming card",
+        "Every project card on Today in the vibe-code layout (pop-out icon, rings, tap for panel)",
         "Modeling Clay: green mat everywhere, no Pottery, clay font, claymation motion",
         "Picture search for new clay pieces"
       ]
@@ -36,16 +36,16 @@
   ],
   "renders": [
     {
-      "id": "r-today-popout",
-      "title": "Today: pop-out icons on every project, themed Gaming",
-      "image": ".calm/renders/r-today-popout.webp",
+      "id": "r-cards-vibe-layout",
+      "title": "Every project card on Today uses the vibe-code layout",
+      "image": ".calm/renders/r-cards-vibe-layout.webp",
       "options": [
         "Yes, build it like this",
         "Close, but change something (notes)"
       ],
-      "about": "Every project card's icon pops out like the vibe-code card; Gaming drops the plain font.",
+      "about": "Gaming, Modeling Clay and 3D printing cards copy the vibe-code card: pop-out icon, // summary, a row of rings, tap one for its panel with shortcuts and Open.",
       "build": 376,
-      "added": "2026-12-26T13:12:19Z"
+      "added": "2026-12-26T13:18:33Z"
     },
     {
       "id": "r-modeling-clay",
