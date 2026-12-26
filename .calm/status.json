@@ -1,12 +1,12 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-26T14:19:40Z",
+  "updated": "2026-12-26T14:32:39Z",
   "coming": [
     {
       "build": 381,
       "stage": "building",
-      "eta": "~20 min",
+      "eta": "~10 min",
       "items": [
         "Every project card on Today in the vibe-code layout (pop-out icon, rings, tap for panel)",
         "Gaming card: Chakra Petch + pixel font, a ring per device (battery)",
@@ -16,16 +16,24 @@
     },
     {
       "build": 383,
-      "stage": "planned",
-      "eta": "~2.5 h after 381",
+      "stage": "building",
+      "eta": "~25 min",
       "items": [
-        "Battery cell always on the device page",
-        "3D printing theme on every page + layer motion",
-        "Modeling Clay page: green mat, no Pottery, renamed, claymation look"
+        "Battery cell always on the device page (dashed until paired)",
+        "Modeling Clay page: green mat, no Pottery, renamed, claymation header",
+        "3D printing: build plate on every page, cards print in layer by layer"
       ]
     },
     {
       "build": 385,
+      "stage": "planned",
+      "eta": "~2 h",
+      "items": [
+        "Plain project cards (Garden and others) in the vibe-code layout: rings for sub-projects"
+      ]
+    },
+    {
+      "build": 387,
       "stage": "planned",
       "eta": "after your picture search pick",
       "items": [
@@ -33,7 +41,7 @@
       ]
     },
     {
-      "build": 387,
+      "build": 389,
       "stage": "planned",
       "eta": "~4 h",
       "items": [
