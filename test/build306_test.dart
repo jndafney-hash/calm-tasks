@@ -82,13 +82,21 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(find.byKey(const ValueKey('bug-page')), findsOneWidget);
-    expect(find.text('Device page'), findsOneWidget);
+    expect(find.textContaining('Device page'), findsOneWidget);
     // Circle something in yellow (build 349: red already has a meaning):
     // it asks what yellow means.
+    // Build 378: the circle is under Shapes.
+    await t.ensureVisible(find.byKey(const ValueKey('tool-shapes')));
+    await t.tap(find.byKey(const ValueKey('tool-shapes')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const ValueKey('tool-circle')));
     await t.tap(find.byKey(const ValueKey('tool-circle')));
     await t.pump(const Duration(milliseconds: 300));
+    await t.ensureVisible(find.byKey(ValueKey('color-${0xFFFFD166}')));
     await t.tap(find.byKey(ValueKey('color-${0xFFFFD166}')));
     await t.pump(const Duration(milliseconds: 300));
+    await t.ensureVisible(find.byKey(const ValueKey('markup-canvas')));
+    await t.pump(const Duration(milliseconds: 100));
     final c = t.getCenter(find.byKey(const ValueKey('markup-canvas')));
     await t.dragFrom(c - const Offset(30, 30), const Offset(60, 60));
     await t.pumpAndSettle();
@@ -122,11 +130,11 @@ void main() {
     await t.tap(find.byKey(const ValueKey('bug-tag-render')));
     await t.pump();
     await t.scrollUntilVisible(
-      find.byKey(const ValueKey('bug-save')),
+      find.byKey(const ValueKey('bug-build')),
       150,
       scrollable: find.byType(Scrollable).first,
     );
-    await t.tap(find.byKey(const ValueKey('bug-save')));
+    await t.tap(find.byKey(const ValueKey('bug-build')));
     for (
       var i = 0;
       i < 40 && find.byKey(const ValueKey('bug-page')).evaluate().isNotEmpty;
@@ -146,13 +154,15 @@ void main() {
     expect(bugs, hasLength(1));
     expect(bugs.single.text, contains('Mine is the Go 2 #render'));
     expect(bugs.single.brief.files.single, isNot(shot));
-    expect(bugs.single.brief.areas, ['Device page']);
+    expect(bugs.single.brief.areas, ['Calm Tasks › Device page']);
+    expect(bugs.single.brief.kind, 'bug');
+    expect(run.inBatch(bugs.single.key), isTrue);
     expect(bugs.single.brief.now, contains('1 yellow = Hard to read'));
     expect(
       bugs.single.brief.now,
       contains('#render = make a mockup for me to review in the app first'),
     );
-    expect(find.textContaining('Test Run › Bug reports'), findsOneWidget);
+    expect(find.textContaining('Added to the next build'), findsOneWidget);
   });
 
   testWidgets('mark up draws on the picture and saves a new one', (t) async {

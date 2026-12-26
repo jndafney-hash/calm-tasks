@@ -316,7 +316,7 @@ class TestRunHome extends StatelessWidget {
         (ownId != null && store.index.list(ownId) != null ? ownId : null);
 
     Widget ideaRow(Suggestion s) => _CartRow(
-      color: priorityColor(run.ideaPriority(s)),
+      color: ideaColor(run.ideaPriority(s)),
       title: ideaTitle(s),
       sub: [
         run.ideaSection(s),
@@ -701,7 +701,7 @@ class _Later extends StatelessWidget {
                   children: [
                     for (final s in e.value.ideas)
                       _CartRow(
-                        color: priorityColor(run.ideaPriority(s)),
+                        color: ideaColor(run.ideaPriority(s)),
                         title: ideaTitle(s),
                         sub: run.ideaSection(s),
                         onTap: () =>
@@ -1169,7 +1169,7 @@ class _Queue extends StatelessWidget {
                               height: 8,
                               margin: const EdgeInsets.only(right: 8),
                               decoration: BoxDecoration(
-                                color: priorityColor(run.ideaPriority(s)),
+                                color: ideaColor(run.ideaPriority(s)),
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: scheme.outlineVariant,
@@ -1683,7 +1683,7 @@ Future<void> showSendDetails(BuildContext context, TestRun run, SendRecord r) {
                 dense: true,
                 leading: Icon(
                   s.bug ? Icons.bug_report_rounded : Icons.auto_awesome_rounded,
-                  color: priorityColor(run.ideaPriority(s)),
+                  color: ideaColor(run.ideaPriority(s)),
                 ),
                 title: Text(ideaTitle(s)),
                 onTap: () {

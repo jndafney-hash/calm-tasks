@@ -573,7 +573,8 @@ class _IdeasState extends State<_Ideas> {
         for (final s in pool)
           if (run.kindFits(bug: ideaBug(s)))
             if ((section.isEmpty || run.ideaSection(s) == section) &&
-                (prio == 0 || run.ideaPriority(s) == prio) &&
+                (prio == 0 ||
+                    run.ideaPriority(s) == levelForFilter(prio)) &&
                 (tag.isEmpty || run.tagsOf(s.key).contains(tag)) &&
                 matches(s))
               s,
@@ -824,7 +825,7 @@ class _IdeaTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: BubbleCard(
-        tint: priorityColor(p),
+        tint: ideaColor(p),
         strength: faded ? 0.3 : 0.7,
         child: InkWell(
           onTap: () => Navigator.of(context).push(IdeaEditor.route(s.key)),

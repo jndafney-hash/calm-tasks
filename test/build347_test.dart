@@ -42,7 +42,7 @@ Future<void> _pump(WidgetTester tester, TaskStore store, Widget child) async {
 }
 
 void main() {
-  test('priority: High, Medium, None; old priorities start at None', () async {
+  test('priority: High, Medium, Low; old priorities start at Low', () async {
     final (store, id) = await _project();
     final run = runFor(store, id);
     final a = (await run.addIdea('Old urgent idea'))!;
@@ -74,7 +74,7 @@ void main() {
     expect(run.batch, [e, d, b, c]);
     expect(
       run.logOf(b).map((x) => x.text),
-      containsAll(['Idea added', 'Priority: None → Medium']),
+      containsAll(['Idea added', 'Priority: Low → Medium']),
     );
     expect(run.logOf(b).any((x) => x.kind == 'planned'), isTrue);
   });

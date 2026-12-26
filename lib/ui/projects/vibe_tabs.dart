@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/testrun.dart';
 import '../../data/task_store.dart';
 import '../../data/test_run.dart';
+import '../settings/test_run_bits.dart' show UrgentMark;
 import '../settings/test_run_screen.dart' show IdeaEditor, TestRunScreen;
 import '../store_scope.dart';
 import 'project_test_run.dart' show ProjectTestRunCard;
@@ -364,8 +365,8 @@ class _ItemRow extends StatelessWidget {
               message: '${ideaLevelName(level)} priority',
               child: Container(
                 key: ValueKey('vibe-level-${s.key}-$level'),
-                width: 10,
-                height: 10,
+                width: level == urgentLevel ? 18 : 10,
+                height: level == urgentLevel ? 18 : 10,
                 margin: const EdgeInsets.only(right: 8),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -374,6 +375,8 @@ class _ItemRow extends StatelessWidget {
                       ? Border.all(color: look.sub.withValues(alpha: 0.6))
                       : null,
                 ),
+                // Build 378: Urgent stands out without opening it.
+                child: level == urgentLevel ? const UrgentMark(size: 18) : null,
               ),
             ),
             Container(
@@ -547,7 +550,7 @@ class _QueueTab extends StatelessWidget {
             _empty(
               context,
               'Nothing planned yet. Tap "+ plan" on an idea in Ideas. '
-              'New ones go in by priority: High, then Medium, then None.',
+              'New ones go in by priority: Urgent, High, Medium, Low.',
             ),
           if (items.isNotEmpty)
             ReorderableListView(
@@ -845,7 +848,7 @@ class _EntriesTabState extends State<_EntriesTab> {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(
-            'High first, then Medium, then None · oldest first in each',
+            'Urgent first, then High, Medium, Low · oldest first in each',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11.5, color: look.sub),
           ),

@@ -39,6 +39,18 @@ class Links {
     }
   }
 
+  /// Build 378: this phone, for bug reports ("samsung SM-F956U ·
+  /// Android 16"); '' if it can't tell.
+  static Future<String> device() async {
+    try {
+      return await _channel.invokeMethod<String>('device') ?? '';
+    } on MissingPluginException {
+      return '';
+    } on PlatformException {
+      return '';
+    }
+  }
+
   /// Build 312: copies [files] (the app's own pictures) to the phone's
   /// photos, so the chat's photo picker offers them first. How many.
   static Future<int> toPhotos(List<String> files) async {
