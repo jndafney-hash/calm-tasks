@@ -1,19 +1,89 @@
 {
-  "state": "idle",
+  "state": "question",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-26T01:35:50Z",
+  "updated": "2026-12-26T13:12:19Z",
   "coming": [
     {
       "build": 376,
       "stage": "planned",
+      "eta": "~2 h after your picks",
+      "items": [
+        "Pop-out icons on every project card + themed Gaming card",
+        "Modeling Clay: green mat everywhere, no Pottery, clay font, claymation motion",
+        "Picture search for new clay pieces"
+      ]
+    },
+    {
+      "build": 378,
+      "stage": "planned",
+      "eta": "~2 h after 376",
+      "items": [
+        "Device picture search",
+        "Battery cell always on the device page",
+        "3D printing theme on every page + layer motion"
+      ]
+    },
+    {
+      "build": 380,
+      "stage": "planned",
       "eta": "~4 h",
       "items": [
         "✨ Sculpt from shapes: photo → printable model",
-        "Cut a turnaround into angle slots",
         "Angles from a video or a 3D file",
         "✨ Draw the missing angles"
       ]
     }
   ],
-  "renders": []
+  "renders": [
+    {
+      "id": "r-today-popout",
+      "title": "Today: pop-out icons on every project, themed Gaming",
+      "image": ".calm/renders/r-today-popout.webp",
+      "options": [
+        "Yes, build it like this",
+        "Close, but change something (notes)"
+      ],
+      "about": "Every project card's icon pops out like the vibe-code card; Gaming drops the plain font.",
+      "build": 376,
+      "added": "2026-12-26T13:12:19Z"
+    },
+    {
+      "id": "r-modeling-clay",
+      "title": "Modeling Clay: green mat, claymation, picture search",
+      "image": ".calm/renders/r-modeling-clay.webp",
+      "options": [
+        "Font A: Modak",
+        "Font B: Lilita One",
+        "Font C: Fredoka"
+      ],
+      "about": "Green mat everywhere (no pink), no Pottery, renamed Modeling Clay, stop-motion feel, image search for a new piece's picture.",
+      "build": 376,
+      "added": "2026-12-26T13:12:19Z"
+    },
+    {
+      "id": "r-gaming-device-pics",
+      "title": "Gaming: device picture search + battery always on the device page",
+      "image": ".calm/renders/r-gaming-device-pics.webp",
+      "options": [
+        "Yes, build it like this",
+        "Close, but change something (notes)"
+      ],
+      "about": "Type the device name, pick a picture; the battery cell always shows (live, this phone, or pair to see it).",
+      "build": 378,
+      "added": "2026-12-26T13:12:19Z"
+    },
+    {
+      "id": "r-print-throughout",
+      "title": "3D printing: build-plate theme on every page, layer motion",
+      "image": ".calm/renders/r-print-throughout.webp",
+      "options": [
+        "Yes, build it like this",
+        "Close, but change something (notes)"
+      ],
+      "about": "The plate theme reaches the project page and every page inside; cards print in layer by layer.",
+      "build": 378,
+      "added": "2026-12-26T13:12:19Z"
+    }
+  ],
+  "question": "Picture search: in-app grid with a free Brave Search key (A), or open the web image search and share the picture back, no key (B)?"
 }
