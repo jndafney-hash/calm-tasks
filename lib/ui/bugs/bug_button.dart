@@ -7,7 +7,6 @@ import '../app_nav.dart';
 import '../../data/task_store.dart';
 import '../hub/tools_hub.dart';
 import '../store_scope.dart';
-import '../widgets/add_menu.dart';
 import '../projects/idea_flow.dart' show showNewIdea;
 import 'bug_report.dart';
 
@@ -18,6 +17,21 @@ class BugScreenObserver extends NavigatorObserver {
     rootTab.addListener(_show);
   }
   final _stack = <String>[];
+
+  /// Build 378: each page's project, next to its name in [_stack].
+  final _lists = <int?>[];
+
+  /// The project a page is about (its `listId`), if it has one.
+  static int? listOf(Route<dynamic> r, BuildContext? context) {
+    if (r is! MaterialPageRoute || context == null) return null;
+    try {
+      final dynamic page = r.builder(context);
+      final Object? id = page.listId;
+      return id is int ? id : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// The bottom bar's tab, when no page is on top.
   static final rootTab = ValueNotifier<String>('Home');
@@ -48,15 +62,24 @@ class BugScreenObserver extends NavigatorObserver {
     ].join(' ');
   }
 
-  void _show() => bugScreenName.value = _stack.lastWhere(
-    (s) => s.isNotEmpty,
-    orElse: () => rootTab.value,
-  );
+  void _show() {
+    bugScreenName.value = _stack.lastWhere(
+      (s) => s.isNotEmpty,
+      orElse: () => rootTab.value,
+    );
+    bugScreenList.value = _lists.lastWhere(
+      (l) => l != null,
+      orElse: () => null,
+    );
+  }
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (route is PopupRoute) return;
     _stack.add(previousRoute == null ? '' : nameOf(route, navigator?.context));
+    _lists.add(
+      previousRoute == null ? null : listOf(route, navigator?.context),
+    );
     _show();
   }
 
@@ -64,6 +87,7 @@ class BugScreenObserver extends NavigatorObserver {
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (route is PopupRoute) return;
     if (_stack.isNotEmpty) _stack.removeLast();
+    if (_lists.isNotEmpty) _lists.removeLast();
     _show();
   }
 
@@ -75,7 +99,9 @@ class BugScreenObserver extends NavigatorObserver {
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     if (newRoute is PopupRoute) return;
     if (_stack.isNotEmpty) _stack.removeLast();
+    if (_lists.isNotEmpty) _lists.removeLast();
     _stack.add(newRoute == null ? '' : nameOf(newRoute, navigator?.context));
+    _lists.add(newRoute == null ? null : listOf(newRoute, navigator?.context));
     _show();
   }
 }
@@ -93,8 +119,9 @@ List<String> bubbleShortcuts(TaskStore s) => [
 const _blue = Color(0xFF2F6BFF);
 
 /// Build 334: the always-there bubble (render r-always-there, option C).
-/// Tap = add anything (the universal +). Hold = Today, Report a bug and
-/// your two shortcuts bloom out. Drag it anywhere; it snaps to a side.
+/// Hold = Today, Report a bug and your two shortcuts bloom out. A single
+/// tap does nothing (build 376, user's request); it only closes the open
+/// menu. Drag it anywhere; it snaps to a side.
 /// Pref `bug.button` (default on, Settings › Bug reports), place
 /// `bug.pos` ("x,y" as parts of the screen).
 class BugButton extends StatefulWidget {
@@ -153,15 +180,14 @@ class _BugButtonState extends State<BugButton>
     if (!mounted) return;
     final ctx = appNavigator.currentContext;
     if (ctx != null && ctx.mounted) {
-      await openBugReport(ctx, files: [?path], screen: bugScreenName.value);
+      await openBugReport(
+        ctx,
+        files: [?path],
+        screen: bugScreenName.value,
+        listId: bugScreenList.value,
+      );
     }
     if (mounted) setState(() => _busy = false);
-  }
-
-  Future<void> _add() async {
-    await _close();
-    final ctx = appNavigator.currentContext;
-    if (ctx != null && ctx.mounted) await showAddAnything(ctx);
   }
 
   Future<void> _idea() async {
@@ -308,7 +334,7 @@ class _BugButtonState extends State<BugButton>
               top: pos.dy,
               child: GestureDetector(
                 key: const ValueKey('quick-bubble'),
-                onTap: _open ? _close : _add,
+                onTap: _open ? _close : null,
                 onLongPress: _toggle,
                 onPanUpdate: (d) => setState(
                   () => _drag = Offset(
@@ -332,7 +358,7 @@ class _BugButtonState extends State<BugButton>
                 },
                 child: Semantics(
                   button: true,
-                  label: 'Add. Hold for Today, Report a bug and shortcuts',
+                  label: 'Hold for Today, Report a bug and shortcuts',
                   child: AnimatedBuilder(
                     animation: _bloom,
                     builder: (context, child) => Transform.rotate(

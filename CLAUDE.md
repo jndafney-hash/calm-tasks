@@ -2169,7 +2169,7 @@ one's meaning so every project's chat understands it):
 - Keep motion cheap: `RepaintBoundary` around painters, one controller
   per widget (tickers already pause off-screen).
 
-## Build 376: every project card in the vibe-code layout (render r-cards-vibe-layout, approved)
+## Build 381: every project card in the vibe-code layout (render r-cards-vibe-layout, approved)
 
 - `ui/home/ring_card.dart`: `ProjectRingCard` (pop-out icon, bobs while
   `live`, squishes and opens the page; title, summary, rings ≤ 4 in a
@@ -2182,7 +2182,7 @@ one's meaning so every project's chat understands it):
   (bundled, OFL), ring per piece, no Pottery switch on the card.
 - 3D printing (`print_today.dart`): build plate, rings for prints then
   printers, panel = stages as layers + `PrinterDial` when linked.
-- `test/build376_test.dart` checks no plain-font text on these cards.
+- `test/build381_test.dart` checks no plain-font text on these cards.
 
 ## Build 374: builds at a glance (render r-builds-glance-2, approved)
 

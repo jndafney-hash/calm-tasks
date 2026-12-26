@@ -430,8 +430,8 @@ class TestRun extends ChangeNotifier {
   int priorityOf(TestCase c) => meta(c.id).priority ?? c.priority;
   String sectionOfCase(TestCase c) => meta(c.id).section ?? c.section;
 
-  /// Build 347: an idea's priority, 1 High, 3 Medium or 5 None (the
-  /// default: every priority from before this system starts at None).
+  /// Build 347: an idea's priority, Urgent, High, Medium or Low (the
+  /// default: every priority from before this system starts at Low).
   int ideaPriority(Suggestion s) => meta(s.key).level ?? 5;
 
   int levelOf(String key) => meta(key).level ?? 5;

@@ -98,7 +98,7 @@ void main() {
     expect(find.byKey(const ValueKey('glow-play')), findsOneWidget);
     expect(find.byKey(const ValueKey('glow-apps')), findsOneWidget);
     expect(find.byKey(const ValueKey('gaming-today-game-ct')), findsOneWidget);
-    // Build 376: one ring per device (vibe-code layout), the first open.
+    // Build 381: one ring per device (vibe-code layout), the first open.
     expect(find.byKey(const ValueKey('gaming-ring-go')), findsOneWidget);
     expect(find.byKey(const ValueKey('gaming-ring-tb')), findsOneWidget);
     expect(find.byKey(const ValueKey('gaming-ring-panel-go')), findsOneWidget);

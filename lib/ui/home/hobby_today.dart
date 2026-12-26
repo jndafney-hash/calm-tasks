@@ -41,7 +41,7 @@ class HobbyTodayCard extends StatelessWidget {
         child: GamingTodayCard(area: area, projects: projects),
       );
     }
-    // Build 376: 3D printing gets its build-plate ring card.
+    // Build 381: 3D printing gets its build-plate ring card.
     if (theme.motif == PageMotif.printer) {
       return Padding(
         padding: const EdgeInsets.only(top: 6),

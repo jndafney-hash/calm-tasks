@@ -1,10 +1,10 @@
 {
   "state": "working",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-26T14:06:46Z",
+  "updated": "2026-12-26T14:12:59Z",
   "coming": [
     {
-      "build": 376,
+      "build": 381,
       "stage": "testing",
       "eta": "~30 min",
       "items": [
@@ -15,9 +15,9 @@
       ]
     },
     {
-      "build": 378,
+      "build": 383,
       "stage": "planned",
-      "eta": "~2.5 h after 376",
+      "eta": "~2.5 h after 381",
       "items": [
         "Battery cell always on the device page",
         "3D printing theme on every page + layer motion",
@@ -25,7 +25,7 @@
       ]
     },
     {
-      "build": 380,
+      "build": 385,
       "stage": "planned",
       "eta": "after your picture search pick",
       "items": [
@@ -33,7 +33,7 @@
       ]
     },
     {
-      "build": 382,
+      "build": 387,
       "stage": "planned",
       "eta": "~4 h",
       "items": [

@@ -425,6 +425,7 @@ class _RenderReviewPageState extends State<RenderReviewPage> {
         note: _notes.text,
         marks: _mk.groups(markMeanings(store)),
         shortcuts: bugShortcuts(store),
+        touches: _mk.touches,
       ),
     );
     final picture = await _mk.save('renders', 'marked-${r.id}.png');

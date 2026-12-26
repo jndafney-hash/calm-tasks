@@ -71,6 +71,10 @@ class MainActivity : FlutterFragmentActivity() {
                     runOnUiThread { result.success(b) }
                 }.start()
                 "openApp" -> result.success(Apps.open(this, call.argument<String>("pkg") ?: ""))
+                // Build 378: which phone a bug report is about.
+                "device" -> result.success(
+                    "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}",
+                )
                 // Build 312: bug report screenshots go to the top of the
                 // photos (Pictures/Calm Tasks), so they're the first one
                 // offered when you tap + in the Claude chat.

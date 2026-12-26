@@ -52,7 +52,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('kind-hobby')), findsOneWidget);
-    // Build 376: game cards show the name in capitals.
+    // Build 381: game cards show the name in capitals.
     expect(find.text(games.name.toUpperCase()), findsWidgets);
     expect(find.text(titleCase(shop.name)), findsNothing);
 

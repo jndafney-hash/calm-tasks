@@ -91,7 +91,7 @@ class _ClayTodayCardState extends State<ClayTodayCard>
         going.where((p) => bake != null && bake.label == p.name).firstOrNull ??
         going.firstOrNull;
 
-    // Build 376 (render r-cards-vibe-layout): the vibe-code layout on the
+    // Build 381 (render r-cards-vibe-layout): the vibe-code layout on the
     // green mat. One ring per piece (filled with its steps); tap one for
     // its panel. Pottery is off the card (user: "it's in the way").
     final stash = _Tap(
@@ -249,7 +249,7 @@ class _ClayTodayCardState extends State<ClayTodayCard>
   }
 }
 
-/// Build 376: Modeling Clay's fonts (render r-cards-vibe-layout).
+/// Build 381: Modeling Clay's fonts (render r-cards-vibe-layout).
 const clayTitle = 'Modak';
 const clayBody = 'Fredoka';
 

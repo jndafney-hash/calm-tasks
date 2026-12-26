@@ -68,7 +68,7 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(ClayBuddyStage), findsOneWidget);
-    // Build 376: + the pop-out icon's clay ball.
+    // Build 381: + the pop-out icon's clay ball.
     expect(find.byType(ClayBall), findsNWidgets(3));
     expect(find.byKey(const ValueKey('hobby-piece-p1')), findsOneWidget);
     expect(find.byKey(const ValueKey('hobby-piece-p2')), findsNothing);
@@ -84,7 +84,7 @@ void main() {
         File(out).writeAsBytesSync(png!.buffer.asUint8List());
       });
     }
-    // Build 376: Pottery is off the Today card (user: it's in the way).
+    // Build 381: Pottery is off the Today card (user: it's in the way).
     expect(find.byKey(const ValueKey('clay-today-mode-pottery')), findsNothing);
     // The stash row opens the Clay Stash.
     await tester.tap(find.byKey(const ValueKey('clay-today-stash')));

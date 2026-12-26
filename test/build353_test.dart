@@ -127,7 +127,7 @@ void main() {
     await _shot(tester, 'today');
     await tester.tap(find.byKey(const ValueKey('hobby-piece-mush')));
     await tester.pump(const Duration(milliseconds: 700));
-    // Build 376: the old panel fades out first.
+    // Build 381: the old panel fades out first.
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byKey(const ValueKey('clay-today-panel-mush')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('clay-today-next')));

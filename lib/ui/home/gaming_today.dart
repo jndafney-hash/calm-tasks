@@ -60,7 +60,7 @@ class GamingTodayCard extends StatelessWidget {
     ringSubStyle: TextStyle(fontFamily: _pixel, fontSize: 6.5, height: 1.7),
   );
 
-  /// Build 376: the games on [x] that are in Playing now (all of them when
+  /// Build 381: the games on [x] that are in Playing now (all of them when
   /// none are marked as on it).
   static List<Game> playingOn(Device x, List<Game> playing) {
     final here = [
@@ -85,7 +85,7 @@ class GamingTodayCard extends StatelessWidget {
             when !b.stale && !b.charging && b.percent < 20)
           x,
     ];
-    // Build 376 (render r-cards-vibe-layout): the vibe-code layout. One
+    // Build 381 (render r-cards-vibe-layout): the vibe-code layout. One
     // ring per device (the ring is its battery); tap one for what's
     // playing on it. No devices yet: one ring per game you're playing.
     final items = d.devices.isNotEmpty
@@ -204,7 +204,7 @@ class GamingTodayCard extends StatelessWidget {
   }
 }
 
-/// Build 376: the picked device: its battery in words, what's playing on
+/// Build 381: the picked device: its battery in words, what's playing on
 /// it, and Open.
 class _DevicePanel extends StatelessWidget {
   const _DevicePanel({

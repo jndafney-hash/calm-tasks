@@ -48,6 +48,24 @@ void main() {
     expect(find.byKey(const ValueKey('bubble-today')), findsNothing);
   });
 
+  testWidgets('+ bubble: a single tap only closes the menu', (t) async {
+    final s = await _store(t);
+    await t.pumpWidget(_app(s));
+    final bubble = find.byKey(const ValueKey('quick-bubble'));
+    await t.tap(bubble);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('bubble-today')), findsNothing);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(appNavigator.currentState!.canPop(), isFalse);
+    // Open: a tap on the × still closes it.
+    await t.longPress(bubble);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('bubble-today')), findsOneWidget);
+    await t.tap(bubble);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('bubble-today')), findsNothing);
+  });
+
   testWidgets('Shortcuts: at most two, and you can hide the bubble', (t) async {
     final s = await _store(t);
     await t.pumpWidget(_app(s));

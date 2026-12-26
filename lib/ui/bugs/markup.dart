@@ -4,20 +4,93 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/bug_marks.dart';
 import '../../platform/file_vault.dart';
 import '../voice.dart';
 
 /// Build 306: drawing on a bug report's screenshot.
-enum MarkTool { pen, highlight, arrow, circle, text, blur }
+///
+/// Build 378 added shapes and [touch]; [eraser] and [zoom] are tools that
+/// leave no mark. Saved in drafts by name.
+enum MarkTool {
+  pen,
+  highlight,
+  arrow,
+  circle,
+  text,
+  blur,
+  rect,
+  star,
+  line,
+  touch,
+  eraser,
+  zoom,
+}
+
+/// The tools behind the Shapes button.
+const shapeTools = [
+  MarkTool.star,
+  MarkTool.rect,
+  MarkTool.circle,
+  MarkTool.arrow,
+  MarkTool.line,
+];
+
+/// Touch points are blue; yellow ones ask for an animation.
+const touchColor = Color(0xFF2F6BFF);
+const animateColor = Color(0xFFFFD166);
 
 class Mark {
-  Mark(this.tool, this.color, this.width, [List<Offset>? points, this.text])
-    : points = points ?? [];
+  Mark(
+    this.tool,
+    this.color,
+    this.width, [
+    List<Offset>? points,
+    this.text,
+    this.touch,
+  ]) : points = points ?? [];
   final MarkTool tool;
   final Color color;
   final double width;
   final List<Offset> points;
   String? text;
+
+  /// What a touch point says (only for [MarkTool.touch]).
+  TouchPoint? touch;
+
+  /// Its own copy, to change without changing what Undo goes back to.
+  Mark copy() => Mark(tool, color, width, [...points], text, touch);
+
+  Map<String, Object?> toJson() => {
+    'k': tool.name,
+    'c': color.toARGB32(),
+    'w': width,
+    'p': [
+      for (final p in points) ...[p.dx.roundToDouble(), p.dy.roundToDouble()],
+    ],
+    if (text != null) 'x': text,
+    if (touch != null) 't': touch!.toJson(),
+  };
+
+  static Mark? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final tool = MarkTool.values.where((t) => t.name == j['k']).firstOrNull;
+    final c = j['c'], p = j['p'];
+    if (tool == null || c is! int || p is! List) return null;
+    final n = [
+      for (final x in p)
+        if (x is num) x.toDouble(),
+    ];
+    if (n.length < 2) return null;
+    return Mark(
+      tool,
+      Color(c),
+      (j['w'] as num?)?.toDouble() ?? 4,
+      [for (var i = 0; i + 1 < n.length; i += 2) Offset(n[i], n[i + 1])],
+      j['x'] as String?,
+      j['t'] == null ? null : TouchPoint.fromJson(j['t']),
+    );
+  }
 
   Rect get box => points.length < 2
       ? Rect.fromCenter(center: points.first, width: 0, height: 0)
@@ -32,6 +105,21 @@ const markColors = [
   Color(0xFF7FE3FF),
   Colors.white,
 ];
+
+/// A five-point star that fills [r].
+Path starPath(Rect r) {
+  final p = Path();
+  for (var i = 0; i < 10; i++) {
+    final a = -math.pi / 2 + i * math.pi / 5;
+    final d = i.isEven ? 1.0 : 0.42;
+    final at = Offset(
+      r.center.dx + math.cos(a) * d * r.width / 2,
+      r.center.dy + math.sin(a) * d * r.height / 2,
+    );
+    i == 0 ? p.moveTo(at.dx, at.dy) : p.lineTo(at.dx, at.dy);
+  }
+  return p..close();
+}
 
 /// Draws the picture and the marks on it, in the picture's own pixels:
 /// the same painter shows the page and makes the saved file.
@@ -55,6 +143,7 @@ class MarkupPainter extends CustomPainter {
     final dst = Offset.zero & size;
     canvas.drawImageRect(image, src, dst, Paint());
     final k = size.width / 400; // marks scale with the picture
+    var touches = 0;
     for (final m in marks) {
       if (m.points.isEmpty) continue;
       final w = m.width * k;
@@ -102,6 +191,23 @@ class MarkupPainter extends CustomPainter {
         case MarkTool.circle:
           if (m.points.length < 2) break;
           canvas.drawOval(m.box, p);
+        case MarkTool.rect:
+          if (m.points.length < 2) break;
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(m.box, Radius.circular(3 * k)),
+            p,
+          );
+        case MarkTool.star:
+          if (m.points.length < 2) break;
+          canvas.drawPath(starPath(m.box), p);
+        case MarkTool.line:
+          if (m.points.length < 2) break;
+          canvas.drawLine(m.points.first, m.points.last, p);
+        case MarkTool.touch:
+          _touch(canvas, m, ++touches, k);
+        case MarkTool.eraser:
+        case MarkTool.zoom:
+          break;
         case MarkTool.blur:
           if (m.points.length < 2) break;
           final r = m.box.intersect(dst);
@@ -161,6 +267,43 @@ class MarkupPainter extends CustomPainter {
     _labels(canvas, k);
   }
 
+  /// A numbered dot in a soft ring.
+  void _touch(Canvas canvas, Mark m, int n, double k) {
+    final at = m.points.first;
+    final c = (m.touch?.animate ?? false) ? animateColor : touchColor;
+    canvas
+      ..drawCircle(at, 24 * k, Paint()..color = c.withValues(alpha: 0.28))
+      ..drawCircle(
+        at,
+        24 * k,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5 * k,
+      )
+      ..drawCircle(
+        at,
+        24 * k,
+        Paint()
+          ..color = c
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2 * k,
+      )
+      ..drawCircle(at, 13 * k, Paint()..color = c);
+    final tp = TextPainter(
+      text: TextSpan(
+        text: '$n',
+        style: TextStyle(
+          color: c == animateColor ? const Color(0xFF1D2433) : Colors.white,
+          fontSize: 15 * k,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
+  }
+
   void _labels(Canvas canvas, double k) {
     final l = labels;
     if (l == null) return;
@@ -168,10 +311,11 @@ class MarkupPainter extends CustomPainter {
     for (final m in marks) {
       final c = m.color.toARGB32();
       final n = l[c];
-      if (n == null || m.points.isEmpty || m.tool == MarkTool.blur) continue;
+      if (n == null || m.points.isEmpty) continue;
+      if (m.tool == MarkTool.blur || m.tool == MarkTool.touch) continue;
       if (!done.add(c)) continue;
       var at = m.points.first;
-      if (m.tool == MarkTool.circle || m.tool == MarkTool.arrow) {
+      if (shapeTools.contains(m.tool)) {
         at = m.box.topRight;
       } else {
         for (final p in m.points) {

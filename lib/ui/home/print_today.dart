@@ -12,7 +12,7 @@ import '../store_scope.dart';
 import '../widgets/shortcut_dock.dart';
 import 'ring_card.dart';
 
-/// Build 376 (render r-cards-vibe-layout): 3D printing's Today card in the
+/// Build 381 (render r-cards-vibe-layout): 3D printing's Today card in the
 /// vibe-code layout, on the build plate. One ring per print (filled with
 /// its stages), then your printers; tap one for its panel. A printer's
 /// live dial only connects while its panel is open.

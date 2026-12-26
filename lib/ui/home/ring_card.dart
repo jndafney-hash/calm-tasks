@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../projects/project_screen.dart';
 
-/// Build 376 (render r-cards-vibe-layout, approved): every hobby card on
+/// Build 381 (render r-cards-vibe-layout, approved): every hobby card on
 /// Today uses the vibe-code card's layout. The icon pops out of the top
 /// edge, then the title in the project's own font, a "//" summary, a row
 /// of rings (one per thing it tracks) and, under the picked ring, its
@@ -208,7 +208,7 @@ class _ProjectRingCardState extends State<ProjectRingCard>
       borderRadius: BorderRadius.circular(24),
       clipBehavior: Clip.antiAlias,
       color: Colors.transparent,
-      // Build 376: shared pieces inside (the app dock, game art) take the
+      // Build 381: shared pieces inside (the app dock, game art) take the
       // card's own font, never the plain app font.
       child: DefaultTextStyle.merge(
         style: TextStyle(
