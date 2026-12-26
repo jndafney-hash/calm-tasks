@@ -1,23 +1,12 @@
 {
-  "state": "working",
+  "state": "question",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-26T14:32:39Z",
+  "updated": "2026-12-26T14:42:43Z",
   "coming": [
-    {
-      "build": 381,
-      "stage": "building",
-      "eta": "~10 min",
-      "items": [
-        "Every project card on Today in the vibe-code layout (pop-out icon, rings, tap for panel)",
-        "Gaming card: Chakra Petch + pixel font, a ring per device (battery)",
-        "Modeling Clay card: green mat, Modak font, no Pottery switch",
-        "3D printing card: build plate, rings for prints and printers"
-      ]
-    },
     {
       "build": 383,
       "stage": "building",
-      "eta": "~25 min",
+      "eta": "~10 min",
       "items": [
         "Battery cell always on the device page (dashed until paired)",
         "Modeling Clay page: green mat, no Pottery, renamed, claymation header",
@@ -26,10 +15,10 @@
     },
     {
       "build": 385,
-      "stage": "planned",
-      "eta": "~2 h",
+      "stage": "building",
+      "eta": "~20 min",
       "items": [
-        "Plain project cards (Garden and others) in the vibe-code layout: rings for sub-projects"
+        "Garden and the other hobby cards in the vibe-code layout: a ring per project"
       ]
     },
     {
@@ -43,7 +32,7 @@
     {
       "build": 389,
       "stage": "planned",
-      "eta": "~4 h",
+      "eta": "after your GPU answer, ~4 h",
       "items": [
         "✨ Sculpt from shapes: photo → printable model",
         "Angles from a video or a 3D file",
@@ -103,5 +92,5 @@
       "added": "2026-12-26T13:12:19Z"
     }
   ],
-  "question": "Picture search: which option in the r-picture-search render, A, B or C?"
+  "question": "Picture search: A (in-app grid, free Brave key), B (browser + Share, no key) or C (in-app webview, new package)? Also: GPU for Sculpt?"
 }
