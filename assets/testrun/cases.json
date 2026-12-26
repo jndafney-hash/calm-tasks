@@ -3,7 +3,7 @@
  "cases": [
   {
    "id": "b378-page",
-   "build": 378,
+   "build": 380,
    "added": "2026-12-25",
    "area": "Bug reports",
    "priority": 1,
@@ -17,7 +17,7 @@
   },
   {
    "id": "b378-tools",
-   "build": 378,
+   "build": 380,
    "added": "2026-12-25",
    "area": "Bug reports",
    "priority": 1,
@@ -33,7 +33,7 @@
   },
   {
    "id": "b378-full",
-   "build": 378,
+   "build": 380,
    "added": "2026-12-25",
    "area": "Bug reports",
    "priority": 1,
@@ -48,7 +48,7 @@
   },
   {
    "id": "b378-touch",
-   "build": 378,
+   "build": 380,
    "added": "2026-12-25",
    "area": "Bug reports",
    "priority": 1,
@@ -63,7 +63,7 @@
   },
   {
    "id": "b378-pen-key",
-   "build": 378,
+   "build": 380,
    "added": "2026-12-25",
    "area": "Bug reports",
    "priority": 1,
@@ -78,7 +78,7 @@
   },
   {
    "id": "b378-section",
-   "build": 378,
+   "build": 380,
    "added": "2026-12-25",
    "area": "Bug reports",
    "priority": 1,
@@ -94,7 +94,7 @@
   },
   {
    "id": "b378-priority",
-   "build": 378,
+   "build": 380,
    "added": "2026-12-25",
    "area": "Bug reports",
    "priority": 1,
@@ -109,7 +109,7 @@
   },
   {
    "id": "b378-build",
-   "build": 378,
+   "build": 380,
    "added": "2026-12-25",
    "area": "Bug reports",
    "priority": 1,
@@ -123,7 +123,7 @@
   },
   {
    "id": "b378-draft",
-   "build": 378,
+   "build": 380,
    "added": "2026-12-25",
    "area": "Bug reports",
    "priority": 1,
