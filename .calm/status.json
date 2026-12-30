@@ -1,5 +1,6 @@
 {
-  "state": "idle",
+  "state": "question",
   "session": "https://claude.ai/code/session_01UKGuNHXNuTcT2BdFsX5cAz",
-  "updated": "2026-12-30T20:15:33Z"
+  "updated": "2026-12-30T20:18:15Z",
+  "question": "Archiving the prototype: OK to add the archive notice to README before you rename and archive?"
 }
